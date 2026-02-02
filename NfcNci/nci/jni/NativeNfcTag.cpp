@@ -799,6 +799,10 @@ static int reSelect(tNFA_INTF_TYPE rfInterface, bool fSwitchIfNeeded) {
   gIsSelectingRfInterface = false;
   sRfInterfaceMutex.unlock();
   natTag.setReselect(FALSE);
+  if (NfcTag::getInstance().getActivationState() == NfcTag::Idle) {
+    LOG(WARNING) << StringPrintf("%s: Tag idle at end of reselect", __func__);
+    NfcTag::getInstance().resetTechnologies();
+  }
   LOG(DEBUG) << StringPrintf("%s: exit; status=%d", __func__, rVal);
   return rVal;
 }
@@ -918,6 +922,7 @@ jboolean nativeNfcTag_doDisconnect(JNIEnv*, jobject) {
   }
 
 TheEnd:
+  NfcTag::getInstance().resetTechnologies();
   sIsDisconnecting = false;
   LOG(DEBUG) << StringPrintf("%s: exit", __func__);
   return (nfaStat == NFA_STATUS_OK) ? JNI_TRUE : JNI_FALSE;
