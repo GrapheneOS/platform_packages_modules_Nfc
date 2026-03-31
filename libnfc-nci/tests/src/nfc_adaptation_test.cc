@@ -28,13 +28,13 @@ void mock_callback2(__attribute__((unused)) uint16_t data_len,
 
 class NfcAdaptionTest : public ::testing::Test {
  protected:
-  NfcAdaptation* theInstance;
+  std::shared_ptr<NfcAdaptation> theInstance;
   void SetUp() override {
     ABinderProcess_startThreadPool();
-    theInstance = &NfcAdaptation::GetInstance();
+    theInstance = NfcAdaptation::GetInstance();
     theInstance->Initialize();
   }
-  void TearDown() override { theInstance->Finalize(); }
+  void TearDown() override { theInstance = nullptr; }
 };
 
 TEST_F(NfcAdaptionTest, Dump) {
