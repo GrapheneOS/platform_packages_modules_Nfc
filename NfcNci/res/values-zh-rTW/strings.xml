@@ -3,6 +3,8 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name" msgid="6065635506543927196">"NFC 服務"</string>
     <string name="nfcUserLabel" msgid="8399413714687124782">"NFC"</string>
+    <!-- no translation found for nfcWeblinkUserLabel (365306014461740589) -->
+    <skip />
     <string name="accessibility_nfc_enabled" msgid="830589378553181410">"NFC 已啟用。"</string>
     <string name="tap_to_beam" msgid="2022424274840394451">"輕觸即可傳輸"</string>
     <string name="beam_progress" msgid="1929294166633309327">"正在接收傳輸..."</string>
