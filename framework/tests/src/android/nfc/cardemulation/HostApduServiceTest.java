@@ -20,6 +20,8 @@ import static android.nfc.cardemulation.HostApduService.MSG_RESPONSE_APDU;
 import static android.nfc.cardemulation.HostApduService.MSG_UNHANDLED;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -206,5 +208,31 @@ public class HostApduServiceTest {
         mSampleService.setNfcService(nfcService);
 
         assertEquals(nfcService, mSampleService.getNfcService());
+    }
+
+    @Test
+    public void testOnDestroy() throws Exception {
+        Messenger nfcService = mock(Messenger.class);
+        mSampleService.setNfcService(nfcService);
+        assertEquals(nfcService, mSampleService.getNfcService());
+
+        mSampleService.onDestroy();
+
+        assertNull(mSampleService.getNfcService());
+    }
+
+    @Test
+    public void testHandleMessageAfterServiceGCed() throws Exception {
+        Message msg = Message.obtain();
+        msg.what = HostApduService.MSG_COMMAND_APDU;
+
+        // Use the newly public mService field directly
+        mHandler.mService.clear();
+
+        // This should return immediately without crashing or calling any methods on the service
+        mHandler.handleMessage(msg);
+
+        // Verify no interactions with the service regarding processCommandApdu
+        verify(mSampleService, never()).processCommandApdu(any(), any());
     }
 }
