@@ -57,6 +57,7 @@ android_test {
     srcs: [
         "src/com/android/nfc/reader/**/*.java",
     ],
+    resource_dirs: ["src/com/android/nfc/reader/res"],
     manifest: "src/com/android/nfc/reader/AndroidManifest.xml",
     static_libs: [
         "framework-nfc.impl",

@@ -1,4 +1,4 @@
-<host-apdu-service xmlns:android="http://schemas.android.com/apk/res/android"
+<host-apdu-service   xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/pollingLoopAnnotationService">
     <aid-group>
         <aid-filter android:name="F00506070A"/>

@@ -18,7 +18,6 @@ package com.android.nfc.reader;
 
 import android.content.Intent;
 import android.nfc.NfcAdapter;
-import android.nfc.NfcAdapter.ReaderCallback;
 import android.nfc.Tag;
 import android.nfc.tech.IsoDep;
 import android.os.Parcelable;
@@ -30,29 +29,31 @@ import com.android.nfc.utils.HceUtils;
 import java.io.IOException;
 import java.util.Arrays;
 
-/** Basic reader activity that sends and receives APDUs to tag when discovered. */
-public class SimpleReaderActivity extends BaseReaderActivity implements ReaderCallback {
-    public static final String EXTRA_APDUS = "apdus";
-    public static final String EXTRA_RESPONSES = "responses";
+public class SimpleReaderActivity extends BaseReaderActivity implements NfcAdapter.ReaderCallback {
 
     private static final String TAG = "SimpleReaderActivity";
     private static final String EXTRA_NFC_TECH = "nfc_tech";
-    public static final int NFC_TECH_A_POLLING_ON =
-            NfcAdapter.FLAG_READER_NFC_A
-                    | NfcAdapter.FLAG_READER_NFC_BARCODE
-                    | NfcAdapter.FLAG_READER_SKIP_NDEF_CHECK;
-
 
     private CommandApdu[] mApdus;
     private String[] mResponses;
+
+    public static final String EXTRA_APDUS = "apdus";
+    public static final String EXTRA_RESPONSES = "responses";
 
     @Override
     protected void onResume() {
         super.onResume();
         Intent intent = getIntent();
-        setIntent(intent);
-        int nfcTech = intent.getIntExtra(EXTRA_NFC_TECH, NFC_TECH_A_POLLING_ON);
-        mAdapter.enableReaderMode(this, this, nfcTech, null);
+
+        mAdapter.enableReaderMode(this, this,
+                NfcAdapter.FLAG_READER_NFC_A
+                        | NfcAdapter.FLAG_READER_NFC_B
+                        | NfcAdapter.FLAG_READER_NFC_F
+                        | NfcAdapter.FLAG_READER_NFC_V
+                        | NfcAdapter.FLAG_READER_NFC_BARCODE
+                        | NfcAdapter.FLAG_READER_SKIP_NDEF_CHECK,
+                null);
+
         Parcelable[] apdus = intent.getParcelableArrayExtra(EXTRA_APDUS);
         if (apdus != null) {
             mApdus = new CommandApdu[apdus.length];
@@ -69,86 +70,110 @@ public class SimpleReaderActivity extends BaseReaderActivity implements ReaderCa
     @Override
     protected void onPause() {
         super.onPause();
-        mAdapter.disableReaderMode(this);
+        if (mAdapter != null) {
+            mAdapter.disableReaderMode(this);
+        }
         Log.d(TAG, "onPause");
     }
 
     @Override
     public void onTagDiscovered(Tag tag) {
         Log.d(TAG, "onTagDiscovered: " + tag);
+        if (mApdus == null || mResponses == null) {
+            Log.d(TAG, "No APDUs to send.");
+            return;
+        }
+
         final StringBuilder sb = new StringBuilder();
         IsoDep isoDep = IsoDep.get(tag);
         if (isoDep == null) {
             return;
         }
 
-        boolean success = true;
-        long startTime = System.currentTimeMillis();
-        try {
-            isoDep.connect();
-            isoDep.setTimeout(5000);
-            int count = 0;
+        boolean success = false;
+        int retries = 5;
+        while (retries > 0 && !success) {
+            sb.setLength(0);
+            success = true;
+            long startTime = System.currentTimeMillis();
+            try {
+                isoDep.connect();
+                isoDep.setTimeout(5000);
+                int count = 0;
 
-            for (CommandApdu apdu : mApdus) {
-                sb.append("Request APDU:\n");
-                sb.append(apdu.getApdu()).append("\n\n");
-                long apduStartTime = System.currentTimeMillis();
-                byte[] response = isoDep.transceive(HceUtils.hexStringToBytes(apdu.getApdu()));
-                long apduEndTime = System.currentTimeMillis();
-                sb.append("Response APDU (in ")
-                        .append(apduEndTime - apduStartTime)
-                        .append(" ms):\n");
-                sb.append(HceUtils.getHexBytes(null, response));
+                for (CommandApdu apdu : mApdus) {
+                    sb.append("Request APDU:\n");
+                    sb.append(apdu.getApdu()).append("\n\n");
+                    long apduStartTime = System.currentTimeMillis();
+                    byte[] response = isoDep.transceive(HceUtils.hexStringToBytes(apdu.getApdu()));
+                    long apduEndTime = System.currentTimeMillis();
+                    sb.append("Response APDU (in ")
+                            .append(apduEndTime - apduStartTime)
+                            .append(" ms):\n");
+                    sb.append(HceUtils.getHexBytes(null, response));
 
-                sb.append("\n\n\n");
-                boolean wildCard = "*".equals(mResponses[count]);
-                byte[] expectedResponse = HceUtils.hexStringToBytes(mResponses[count]);
-                Log.d(TAG, HceUtils.getHexBytes("APDU response: ", response));
-                if (!wildCard && !Arrays.equals(response, expectedResponse)) {
-                    Log.d(TAG, "Unexpected APDU response: " + HceUtils.getHexBytes("", response)
-                            + " expected: " + mResponses[count]);
-                    success = false;
-                    break;
-                }
-                count++;
-            }
-        } catch (IOException e) {
-            sb.insert(
-                    0,
-                    "Error while reading: (did you keep the devices in range?)\nPlease try "
-                            + "again\n.");
-            Log.e(TAG, sb.toString());
-        }
-        if (success) {
-            sb.insert(
-                    0,
-                    "Total APDU exchange time: "
-                            + (System.currentTimeMillis() - startTime)
-                            + " ms.\n\n");
-            Log.d(TAG, sb.toString());
-            Intent intent = new Intent(BaseReaderActivity.ACTION_TEST_PASSED);
-            // If it's an NDEF exchange, extract URL
-            if (mResponses.length > 0 && mResponses[mResponses.length - 1].startsWith("D101")) {
-                byte[] lastResponse = HceUtils.hexStringToBytes(mResponses[mResponses.length - 1]);
-                if (lastResponse.length > 5) {
-                    String url = new String(java.util.Arrays.copyOfRange(
-                            lastResponse, 5, lastResponse.length - 2));
-                    // Add prefix based on protocol code (0x04 for https://)
-                    if (lastResponse[4] == 0x04) {
-                        url = "https://" + url;
-                    } else if (lastResponse[4] == 0x03) {
-                        url = "http://" + url;
+                    sb.append("\n\n\n");
+                    boolean wildCard = "*".equals(mResponses[count]);
+                    byte[] expectedResponse = HceUtils.hexStringToBytes(mResponses[count]);
+                    Log.d(TAG, HceUtils.getHexBytes("APDU response: ", response));
+                    if (!wildCard && !Arrays.equals(response, expectedResponse)) {
+                        Log.d(TAG, "Unexpected APDU response: " + HceUtils.getHexBytes("", response)
+                                + " expected: " + mResponses[count]);
+                        success = false;
+                        break;
                     }
-                    intent.putExtra("url", url);
+                    count++;
+                }
+                if (success) {
+                    sb.insert(
+                            0,
+                            "Total APDU exchange time: "
+                                    + (System.currentTimeMillis() - startTime)
+                                    + " ms.\n\n");
+                    Log.d(TAG, sb.toString());
+                    Intent intent = new Intent(BaseReaderActivity.ACTION_TEST_PASSED);
+                    // If it's an NDEF exchange, extract URL
+                    if (mResponses.length > 0
+                            && mResponses[mResponses.length - 1].startsWith("D101")) {
+                        byte[] lastResponse =
+                                HceUtils.hexStringToBytes(mResponses[mResponses.length - 1]);
+                        if (lastResponse.length > 5) {
+                            String url = new String(java.util.Arrays.copyOfRange(
+                                    lastResponse, 5, lastResponse.length - 2));
+                            // Add prefix based on protocol code (0x04 for https://)
+                            if (lastResponse[4] == 0x04) {
+                                url = "https://" + url;
+                            } else if (lastResponse[4] == 0x03) {
+                                url = "http://" + url;
+                            }
+                            intent.putExtra("url", url);
+                        }
+                    }
+                    sendBroadcast(intent);
+                }
+            } catch (IOException e) {
+                Log.e(TAG, "Error while reading: " + e.getMessage());
+                success = false;
+            } finally {
+                try {
+                    isoDep.close();
+                } catch (IOException e) {
                 }
             }
-            sendBroadcast(intent);
-        } else {
-            sb.insert(
-                    0,
-                    "FAIL. Total APDU exchange time: "
-                            + (System.currentTimeMillis() - startTime)
-                            + " ms.\n\n");
+            if (!success) {
+                retries--;
+                if (retries > 0) {
+                    Log.d(TAG, "Retrying APDU sequence... (" + retries + " left)");
+                    try {
+                        android.os.SystemClock.sleep(2000);
+                    } catch (Exception e) {
+                    }
+                }
+            }
+        }
+
+        if (!success) {
+            sb.insert(0, "FAIL after retries.\n\n");
             Log.w(TAG, sb.toString());
         }
     }

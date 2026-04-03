@@ -71,7 +71,21 @@ public abstract class BaseEmulatorActivity extends Activity {
     protected RoleManager mRoleManager;
     protected boolean mShouldDisableServicesOnDestroy = true;
     private boolean mIsNfcSupported;
+    private static BaseEmulatorActivity sInstance;
+    private static java.util.concurrent.CountDownLatch sResumedLatch =
+            new java.util.concurrent.CountDownLatch(1);
 
+    public static BaseEmulatorActivity getInstance() {
+        return sInstance;
+    }
+
+    /** Waits for the activity to resume. */
+    public static boolean waitResumed(long timeout, java.util.concurrent.TimeUnit unit)
+            throws InterruptedException {
+        return sResumedLatch.await(timeout, unit);
+    }
+
+    /** Receiver for APDUs */
     final BroadcastReceiver mReceiver =
             new BroadcastReceiver() {
                 @Override
@@ -92,6 +106,12 @@ public abstract class BaseEmulatorActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        setContentView(R.layout.base_emulator);
+        sInstance = this;
+        sResumedLatch = new java.util.concurrent.CountDownLatch(1);
+
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+                .getUiAutomation().adoptShellPermissionIdentity();
 
         mAdapter = NfcAdapter.getDefaultAdapter(this);
         mCardEmulation = CardEmulation.getInstance(mAdapter);
@@ -99,6 +119,12 @@ public abstract class BaseEmulatorActivity extends Activity {
         mIsNfcSupported = getPackageManager().hasSystemFeature(PackageManager.FEATURE_NFC);
         IntentFilter filter = new IntentFilter(HceService.ACTION_APDU_SEQUENCE_COMPLETE);
         registerReceiver(mReceiver, filter, RECEIVER_EXPORTED);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        sResumedLatch.countDown();
     }
 
     public void registerEventListener(CardEmulation.NfcEventCallback eventListener) {
@@ -114,6 +140,9 @@ public abstract class BaseEmulatorActivity extends Activity {
         unregisterReceiver(mReceiver);
         if (mShouldDisableServicesOnDestroy) {
             disableServices();
+        }
+        if (sInstance == this) {
+            sInstance = null;
         }
     }
 
@@ -183,7 +212,7 @@ public abstract class BaseEmulatorActivity extends Activity {
                                             cardEmulation
                                                     .getDescriptionForPreferredPaymentService()
                                                     .toString()));
-        } catch (Exception|AssertionError e) {
+        } catch (Exception | AssertionError e) {
             Log.e(TAG, "Default service not updated. This may cause tests to fail", e);
         }
     }
@@ -216,7 +245,7 @@ public abstract class BaseEmulatorActivity extends Activity {
         try {
             CommonTestUtils.waitUntil("Observe mode has not been set", 6,
                     () -> mAdapter.isObserveModeEnabled() == enabled);
-        } catch (Exception|AssertionError e) {
+        } catch (Exception | AssertionError e) {
             Log.e(TAG, "Observe mode not set to " + enabled + ". This may cause tests to fail", e);
         }
     }
@@ -244,6 +273,25 @@ public abstract class BaseEmulatorActivity extends Activity {
                         PACKAGE_NAME,
                         PACKAGE_NAME + ".BogusService");
         mCardEmulation.isDefaultServiceForCategory(bogusComponent, CardEmulation.CATEGORY_PAYMENT);
+
+        // Wait for services to be picked up by NFC service
+        try {
+            CommonTestUtils.waitUntil(
+                    "Services were not enabled in time",
+                    20,
+                    () -> {
+                        for (ComponentName component : enableComponents) {
+                            List<String> aids = getAidsForService(component);
+                            Log.d(TAG, "AIDs for " + component + ": " + aids);
+                            if (aids.isEmpty()) {
+                                return false;
+                            }
+                        }
+                        return true;
+                    });
+        } catch (Exception | AssertionError e) {
+            Log.e(TAG, "Not all services were enabled in time. This may cause tests to fail", e);
+        }
 
         onServicesSetup();
     }

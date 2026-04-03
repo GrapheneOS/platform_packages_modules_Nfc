@@ -30,4 +30,7 @@
     <string name="visa">Visa</string>
     <string name="gesture_exchange_service">Gesture Exchange Service</string>
     <string name="pollingLoopAnnotationService">Polling Loop Annotation Service</string>
+    <string name="accessService2">Access Service 2</string>
+    <string name="accessPrefixService">Access Prefix Service</string>
+    <string name="exitFrameService">Exit Frame Service</string>
 </resources>

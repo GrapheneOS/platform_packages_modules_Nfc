@@ -6069,7 +6069,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                 return null;
             }
             int aidLen = aidStr.length() / 2;
-            byte[] selectCmd = new byte[5 + aidLen]; // 5 bytes for APDU header + AID payload
+            byte[] selectCmd = new byte[6 + aidLen]; // 5 bytes APDU hdr + AID + 1 byte Le
 
             // Set standard APDU Header
             selectCmd[0] = (byte) 0x00; // CLA
@@ -6082,6 +6082,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                 selectCmd[5 + (i / 2)] = (byte) ((Character.digit(aidStr.charAt(i), 16) << 4)
                         + Character.digit(aidStr.charAt(i + 1), 16));
             }
+            selectCmd[5 + aidLen] = (byte) 0x00; // Le
 
             return selectCmd;
         }

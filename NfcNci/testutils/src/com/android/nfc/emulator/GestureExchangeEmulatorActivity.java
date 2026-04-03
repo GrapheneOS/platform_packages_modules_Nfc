@@ -26,9 +26,19 @@ public class GestureExchangeEmulatorActivity extends BaseEmulatorActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
-                .getUiAutomation().adoptShellPermissionIdentity();
         setupServices(GestureExchangeService.COMPONENT);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        mCardEmulation.setPreferredService(this, GestureExchangeService.COMPONENT);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        mCardEmulation.unsetPreferredService(this);
     }
 
     @Override
@@ -40,6 +50,6 @@ public class GestureExchangeEmulatorActivity extends BaseEmulatorActivity {
 
     @Override
     public ComponentName getPreferredServiceComponent() {
-        return null;
+        return GestureExchangeService.COMPONENT;
     }
 }

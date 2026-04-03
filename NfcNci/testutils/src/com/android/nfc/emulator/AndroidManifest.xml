@@ -42,6 +42,12 @@
             android:label="Gesture Exchange Emulator"
             android:exported="true">
         </activity>
+
+        <activity
+            android:name=".GestureExchangeObserveModeEmulatorActivity"
+            android:label="Gesture Exchange Observe Mode Emulator"
+            android:exported="true">
+        </activity>
         <activity
             android:name=".AccessServiceTurnObserveModeOnProcessApduEmulatorActivity"
             android:label="Access Service Observe Mode Emulator"
@@ -141,7 +147,7 @@
         </activity>
         <service android:name="com.android.nfc.service.PollingLoopService" android:exported="true"
             android:permission="android.permission.BIND_NFC_SERVICE"
-            android:enabled="true">
+            android:enabled="false">
             <intent-filter>
                 <action android:name="android.nfc.cardemulation.action.HOST_APDU_SERVICE"/>
                 <category android:name="android.intent.category.DEFAULT"/>
@@ -150,7 +156,7 @@
         </service>
         <service android:name="com.android.nfc.service.PollingLoopService2" android:exported="true"
             android:permission="android.permission.BIND_NFC_SERVICE"
-            android:enabled="true">
+            android:enabled="false">
             <intent-filter>
                 <action android:name="android.nfc.cardemulation.action.HOST_APDU_SERVICE"/>
                 <category android:name="android.intent.category.DEFAULT"/>
@@ -351,7 +357,7 @@
 
         <service android:name="com.android.nfc.service.PollingLoopAnnotationService" android:exported="true"
             android:permission="android.permission.BIND_NFC_SERVICE"
-            android:enabled="true">
+            android:enabled="false">
             <intent-filter>
                 <action android:name="android.nfc.cardemulation.action.HOST_APDU_SERVICE"/>
                 <category android:name="android.intent.category.DEFAULT"/>

@@ -61,6 +61,22 @@
             android:label="Polling Loop Annotation Reader Activity"
             android:exported="true">
         </activity>
+
+        <activity
+            android:name=".GestureExchangeReaderActivity"
+            android:label="Gesture Exchange Reader"
+            android:exported="true">
+        </activity>
+
+        <activity
+            android:name=".GestureExchangeIntentReaderActivity"
+            android:label="Gesture Exchange Intent Reader"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
     </application>
 
     <instrumentation android:name="com.google.android.mobly.snippet.SnippetRunner"
