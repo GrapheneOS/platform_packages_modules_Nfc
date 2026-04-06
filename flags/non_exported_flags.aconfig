@@ -34,3 +34,10 @@ flag {
     description: "Use a notification to replace showWebLinkConfirmation"
     bug: "487776769"
 }
+
+flag {
+    name: "rust_stack"
+    namespace: "nfc"
+    description: "Use the Rust based implementation of the native NFC stack"
+    bug: "492632031"
+}

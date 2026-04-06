@@ -50,6 +50,7 @@ custom_apex {
             // Extractor process runs only with the primary ABI.
             jni_libs: [
                 "libnfc_nci_jni",
+                "libnfc_rust_jni",
             ],
         },
     },

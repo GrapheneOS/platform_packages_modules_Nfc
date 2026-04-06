@@ -51,6 +51,7 @@ java_defaults {
     flags_packages: [
         "com.android.nfc.flags-aconfig",
         "com.android.nfc.module.flags-aconfig",
+        "com.android.nfc.module.flags-aconfig-non-exported",
     ],
     privileged: true,
     optimize: {
@@ -81,7 +82,10 @@ android_app {
         // if sdk_version="" this gets automatically included, but here we need to add manually.
         "framework-res",
     ],
-    jni_libs: ["libnfc_nci_jni"],
+    jni_libs: [
+        "libnfc_nci_jni",
+        "libnfc_rust_jni",
+    ],
     required: [
         // Provide a default libnfc-nci.conf in /system/etc for devices that
         // does not ship one in /product
