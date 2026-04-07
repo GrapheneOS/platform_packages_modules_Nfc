@@ -76,7 +76,7 @@ public class NfcWeblinkNotification {
         Notification.Action cancelAction = new Notification.Action.Builder(null,
                 mContext.getString(R.string.cancel), cancelPendingIntent).build();
 
-        builder.setContentTitle(mContext.getString(R.string.title_confirm_url_open))
+        builder.setContentTitle(mContext.getString(R.string.title_confirm_nfc_url_open))
                 .setContentText(mUri)
                 .setSmallIcon(R.drawable.nfc_icon)
                 .setPriority(Notification.PRIORITY_HIGH)

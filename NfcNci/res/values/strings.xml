@@ -87,6 +87,8 @@
     <!-- Message shown in a toast when user wants to Beam a file, but application doesn't have required permission -->
     <string name="beam_requires_external_storage_permission">Application does not have External Storage Permission. This is required to Beam this file</string>
 
+    <!-- Strings for a notification title, informing the user a URL was read from an NFC tag -->
+    <string name="title_confirm_nfc_url_open">Open link found via NFC?</string>
     <!-- Strings for a dialog informing the user a URL was read from an NFC tag, and allowing confirmation that they want to open it -->
     <!-- Title of the dialog -->
     <string name="title_confirm_url_open">Open link?</string>
