@@ -72,9 +72,9 @@ import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 
 import androidx.annotation.NonNull;
-import androidx.test.InstrumentationRegistry;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.filters.RequiresDevice;
+import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.compatibility.common.util.PollingCheck;
 import com.android.compatibility.common.util.PropertyUtil;
@@ -125,7 +125,8 @@ public class NfcAdapterTest {
     @Before
     public void setUp() throws NoSuchFieldException {
         MockitoAnnotations.initMocks(this);
-        mContext = spy(new ContextWrapper(InstrumentationRegistry.getContext()));
+        mContext = spy(new ContextWrapper(
+                InstrumentationRegistry.getInstrumentation().getContext()));
         assumeTrue("Device must support NFC", supportsHardware());
 
         NfcAdapter adapter = NfcAdapter.getDefaultAdapter(mContext);
@@ -272,32 +273,36 @@ public class NfcAdapterTest {
     public void testEnableThenDisableControllerAlwaysOnSupported()
         throws NoSuchFieldException, InterruptedException, RemoteException {
         NfcAdapter adapter = getDefaultAdapter();
-        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
-            .getUiAutomation().adoptShellPermissionIdentity(NFC_SET_CONTROLLER_ALWAYS_ON);
-        assumeTrue("Device must support controller always on",
-            adapter.isControllerAlwaysOnSupported());
-        NfcControllerAlwaysOnListener cb = null;
-        CountDownLatch countDownLatch;
         try {
-            countDownLatch = new CountDownLatch(1);
-            cb = new NfcControllerAlwaysOnListener(countDownLatch);
-            adapter.registerControllerAlwaysOnListener(Executors.newSingleThreadExecutor(), cb);
-            assertTrue(adapter.setControllerAlwaysOn(true));
-            assertTrue(countDownLatch.await(1, TimeUnit.SECONDS));
-            assertTrue(adapter.isControllerAlwaysOn());
-            adapter.unregisterControllerAlwaysOnListener(cb);
-
-            countDownLatch = new CountDownLatch(1);
-            cb = new NfcControllerAlwaysOnListener(countDownLatch);
-            adapter.registerControllerAlwaysOnListener(Executors.newSingleThreadExecutor(), cb);
-            assertTrue(adapter.setControllerAlwaysOn(false));
-            assertTrue(countDownLatch.await(1, TimeUnit.SECONDS));
-            assertFalse(adapter.isControllerAlwaysOn());
-            adapter.unregisterControllerAlwaysOnListener(cb);
-        } finally {
-            if (cb != null)
+            InstrumentationRegistry.getInstrumentation()
+                .getUiAutomation().adoptShellPermissionIdentity(NFC_SET_CONTROLLER_ALWAYS_ON);
+            assumeTrue("Device must support controller always on",
+                    adapter.isControllerAlwaysOnSupported());
+            NfcControllerAlwaysOnListener cb = null;
+            CountDownLatch countDownLatch;
+            try {
+                countDownLatch = new CountDownLatch(1);
+                cb = new NfcControllerAlwaysOnListener(countDownLatch);
+                adapter.registerControllerAlwaysOnListener(Executors.newSingleThreadExecutor(), cb);
+                assertTrue(adapter.setControllerAlwaysOn(true));
+                assertTrue(countDownLatch.await(1, TimeUnit.SECONDS));
+                assertTrue(adapter.isControllerAlwaysOn());
                 adapter.unregisterControllerAlwaysOnListener(cb);
-            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+
+                countDownLatch = new CountDownLatch(1);
+                cb = new NfcControllerAlwaysOnListener(countDownLatch);
+                adapter.registerControllerAlwaysOnListener(Executors.newSingleThreadExecutor(), cb);
+                assertTrue(adapter.setControllerAlwaysOn(false));
+                assertTrue(countDownLatch.await(1, TimeUnit.SECONDS));
+                assertFalse(adapter.isControllerAlwaysOn());
+                adapter.unregisterControllerAlwaysOnListener(cb);
+            } finally {
+                if (cb != null) {
+                    adapter.unregisterControllerAlwaysOnListener(cb);
+                }
+            }
+        } finally {
+            InstrumentationRegistry.getInstrumentation()
                 .getUiAutomation().dropShellPermissionIdentity();
         }
 
@@ -864,16 +869,16 @@ public class NfcAdapterTest {
         assumeTrue(getDefaultAdapter().isPowerSavingModeSupported());
 
         NfcAdapter adapter = getDefaultAdapter();
-        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
-                .getUiAutomation().adoptShellPermissionIdentity(NFC_SET_CONTROLLER_ALWAYS_ON);
         try {
+            InstrumentationRegistry.getInstrumentation()
+                    .getUiAutomation().adoptShellPermissionIdentity(NFC_SET_CONTROLLER_ALWAYS_ON);
             adapter.setPowerSavingMode(true);
             assertTrue(adapter.isPowerSavingModeEnabled());
 
             adapter.setPowerSavingMode(false);
             assertFalse(adapter.isPowerSavingModeEnabled());
         } finally {
-            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+            InstrumentationRegistry.getInstrumentation()
                     .getUiAutomation().dropShellPermissionIdentity();
         }
     }
@@ -1198,31 +1203,34 @@ public class NfcAdapterTest {
         assertNotNull(nfcAdapter);
         NfcOemExtension nfcOemExtension = nfcAdapter.getNfcOemExtension();
         assertNotNull(nfcOemExtension);
-        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
-                .getUiAutomation().adoptShellPermissionIdentity(NFC_SET_CONTROLLER_ALWAYS_ON);
-        assumeTrue("Device must support controller always on",
-            nfcAdapter.isControllerAlwaysOnSupported());
-        NfcControllerAlwaysOnListener cb = null;
-        CountDownLatch countDownLatch;
         try {
-            countDownLatch = new CountDownLatch(1);
-            cb = new NfcControllerAlwaysOnListener(countDownLatch);
-            nfcAdapter.registerControllerAlwaysOnListener(
-                    Executors.newSingleThreadExecutor(), cb);
-            nfcOemExtension.setControllerAlwaysOnMode(NfcOemExtension.ENABLE_TRANSPARENT);
-            assertTrue(countDownLatch.await(1, TimeUnit.SECONDS));
-            nfcAdapter.unregisterControllerAlwaysOnListener(cb);
+            InstrumentationRegistry.getInstrumentation()
+                    .getUiAutomation().adoptShellPermissionIdentity(NFC_SET_CONTROLLER_ALWAYS_ON);
+            assumeTrue("Device must support controller always on",
+                    nfcAdapter.isControllerAlwaysOnSupported());
+            NfcControllerAlwaysOnListener cb = null;
+            CountDownLatch countDownLatch;
+            try {
+                countDownLatch = new CountDownLatch(1);
+                cb = new NfcControllerAlwaysOnListener(countDownLatch);
+                nfcAdapter.registerControllerAlwaysOnListener(
+                        Executors.newSingleThreadExecutor(), cb);
+                nfcOemExtension.setControllerAlwaysOnMode(NfcOemExtension.ENABLE_TRANSPARENT);
+                assertTrue(countDownLatch.await(1, TimeUnit.SECONDS));
+                nfcAdapter.unregisterControllerAlwaysOnListener(cb);
 
-            countDownLatch = new CountDownLatch(1);
-            cb = new NfcControllerAlwaysOnListener(countDownLatch);
-            nfcAdapter.registerControllerAlwaysOnListener(
-                    Executors.newSingleThreadExecutor(), cb);
-            nfcOemExtension.setControllerAlwaysOnMode(NfcOemExtension.DISABLE);
-            assertTrue(countDownLatch.await(1, TimeUnit.SECONDS));
-            nfcAdapter.unregisterControllerAlwaysOnListener(cb);
+                countDownLatch = new CountDownLatch(1);
+                cb = new NfcControllerAlwaysOnListener(countDownLatch);
+                nfcAdapter.registerControllerAlwaysOnListener(
+                        Executors.newSingleThreadExecutor(), cb);
+                nfcOemExtension.setControllerAlwaysOnMode(NfcOemExtension.DISABLE);
+                assertTrue(countDownLatch.await(1, TimeUnit.SECONDS));
+                nfcAdapter.unregisterControllerAlwaysOnListener(cb);
+            } finally {
+                if (cb != null) nfcAdapter.unregisterControllerAlwaysOnListener(cb);
+            }
         } finally {
-            if (cb != null) nfcAdapter.unregisterControllerAlwaysOnListener(cb);
-            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+            InstrumentationRegistry.getInstrumentation()
                     .getUiAutomation().dropShellPermissionIdentity();
         }
     }
@@ -1262,9 +1270,14 @@ public class NfcAdapterTest {
     @RequiresFlagsEnabled(com.android.nfc.module.flags.Flags.FLAG_TAP_TO_X)
     public void testGetGestureExchangeAid() {
         NfcAdapter adapter = getDefaultAdapter();
-        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
-                .getUiAutomation().adoptShellPermissionIdentity(PERFORM_GESTURE_EXCHANGE);
-        adapter.getGestureExchangeAid();
+        try {
+            InstrumentationRegistry.getInstrumentation()
+                    .getUiAutomation().adoptShellPermissionIdentity(PERFORM_GESTURE_EXCHANGE);
+            adapter.getGestureExchangeAid();
+        } finally {
+            InstrumentationRegistry.getInstrumentation()
+                    .getUiAutomation().dropShellPermissionIdentity();
+        }
     }
 
     @Test
@@ -1275,13 +1288,17 @@ public class NfcAdapterTest {
         assertNotNull(nfcAdapter);
         NfcAdapter.ReaderCallback cb = new CtsReaderCallback();
         try {
-            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+            InstrumentationRegistry.getInstrumentation()
                     .getUiAutomation().adoptShellPermissionIdentity(PERFORM_GESTURE_EXCHANGE);
-            nfcAdapter.registerGestureExchangeReaderCallback(
-                    Executors.newSingleThreadExecutor(), cb);
-
+            try {
+                nfcAdapter.registerGestureExchangeReaderCallback(
+                        Executors.newSingleThreadExecutor(), cb);
+            } finally {
+                nfcAdapter.unregisterGestureExchangeReaderCallback(cb);
+            }
         } finally {
-            nfcAdapter.unregisterGestureExchangeReaderCallback(cb);
+            InstrumentationRegistry.getInstrumentation()
+                    .getUiAutomation().dropShellPermissionIdentity();
         }
     }
 
