@@ -127,6 +127,7 @@ import android.view.Display;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.android.dx.mockito.inline.extended.ExtendedMockito;
+import com.android.modules.utils.build.SdkLevel;
 import com.android.nfc.cardemulation.CardEmulationManager;
 import com.android.nfc.cardemulation.util.StatsdUtils;
 import com.android.nfc.dhimpl.NativeNfcManager;
@@ -240,6 +241,7 @@ public final class NfcServiceTest {
                 .mockStatic(NativeNfcManager.class)
                 .mockStatic(android.provider.Settings.Secure.class)
                 .mockStatic(com.android.nfc.module.flags.Flags.class)
+                .mockStatic(SdkLevel.class)
                 .strictness(Strictness.LENIENT)
                 .startMocking();
         MockitoAnnotations.initMocks(this);
@@ -3008,14 +3010,8 @@ public final class NfcServiceTest {
         verify(mockTagEndpoint, never()).stopPresenceChecking(anyBoolean());
     }
 
-    @Test
-    public void testMsg_Ndef_Tag_GestureExchange() throws RemoteException {
-        Handler handler = mNfcService.getHandler();
-        Assert.assertNotNull(handler);
-        Message msg = handler.obtainMessage(NfcService.MSG_NDEF_TAG);
+    private DeviceHost.TagEndpoint setupGestureExchangeTest(android.nfc.IReaderCallback gestureCallback) throws RemoteException {
         mNfcService.mState.set(NfcAdapter.STATE_ON);
-
-        android.nfc.IReaderCallback gestureCallback = mock(android.nfc.IReaderCallback.class);
         mNfcService.mNfcAdapter.registerGestureExchangeCallback(gestureCallback);
 
         DeviceHost.TagEndpoint tagEndpoint = mock(DeviceHost.TagEndpoint.class);
@@ -3028,9 +3024,21 @@ public final class NfcServiceTest {
         byte[] respData = new byte[]{(byte) 0x90, 0x00};
         when(tagEndpoint.transceive(any(), eq(false), any())).thenReturn(respData);
 
+        mNfcService.mGestureExchangeEnabled = true;
+        return tagEndpoint;
+    }
+
+    @Test
+    public void testMsg_Ndef_Tag_GestureExchange_SdkAtLeastC() throws RemoteException {
+        when(SdkLevel.isAtLeastC()).thenReturn(true);
+        Handler handler = mNfcService.getHandler();
+        Assert.assertNotNull(handler);
+        Message msg = handler.obtainMessage(NfcService.MSG_NDEF_TAG);
+
+        android.nfc.IReaderCallback gestureCallback = mock(android.nfc.IReaderCallback.class);
+        DeviceHost.TagEndpoint tagEndpoint = setupGestureExchangeTest(gestureCallback);
         msg.obj = tagEndpoint;
 
-        mNfcService.mGestureExchangeEnabled = true;
         when(android.provider.Settings.Secure.getString(
                 any(), eq(NfcService.GESTURE_EXCHANGE_COMPONENT_SETTINGS_KEY)))
                 .thenReturn("some_component");
@@ -3040,31 +3048,20 @@ public final class NfcServiceTest {
 
         Assert.assertNotEquals(-1, mNfcService.mCookieUpToDate);
         verify(tagEndpoint, atLeastOnce()).startPresenceChecking(anyInt(), any());
+        verify(gestureCallback).onTagDiscovered(any());
     }
 
     @Test
-    public void testMsg_Ndef_Tag_GestureExchange_CookieAlreadySet() throws RemoteException {
+    public void testMsg_Ndef_Tag_GestureExchange_CookieAlreadySet_SdkAtLeastC() throws RemoteException {
+        when(SdkLevel.isAtLeastC()).thenReturn(true);
         Handler handler = mNfcService.getHandler();
         Assert.assertNotNull(handler);
         Message msg = handler.obtainMessage(NfcService.MSG_NDEF_TAG);
-        mNfcService.mState.set(NfcAdapter.STATE_ON);
 
         android.nfc.IReaderCallback gestureCallback = mock(android.nfc.IReaderCallback.class);
-        mNfcService.mNfcAdapter.registerGestureExchangeCallback(gestureCallback);
-
-        DeviceHost.TagEndpoint tagEndpoint = mock(DeviceHost.TagEndpoint.class);
-        when(tagEndpoint.getConnectedTechnology()).thenReturn(TagTechnology.ISO_DEP);
-        when(tagEndpoint.getUid()).thenReturn(new byte[]{0x01, 0x02});
-        when(tagEndpoint.getTechList()).thenReturn(new int[]{TagTechnology.ISO_DEP});
-        when(tagEndpoint.getTechExtras()).thenReturn(new Bundle[]{new Bundle()});
-        when(tagEndpoint.getHandle()).thenReturn(1);
-
-        byte[] respData = new byte[]{(byte) 0x90, 0x00};
-        when(tagEndpoint.transceive(any(), eq(false), any())).thenReturn(respData);
-
+        DeviceHost.TagEndpoint tagEndpoint = setupGestureExchangeTest(gestureCallback);
         msg.obj = tagEndpoint;
 
-        mNfcService.mGestureExchangeEnabled = true;
         when(android.provider.Settings.Secure.getString(
                 any(), eq(NfcService.GESTURE_EXCHANGE_COMPONENT_SETTINGS_KEY)))
                 .thenReturn("some_component");
@@ -3075,6 +3072,84 @@ public final class NfcServiceTest {
         Assert.assertNotEquals(12345L, mNfcService.mCookieUpToDate);
         Assert.assertTrue(mNfcService.mCookieUpToDate >= 0);
         verify(tagEndpoint, atLeastOnce()).startPresenceChecking(anyInt(), any());
+        verify(gestureCallback).onTagDiscovered(any());
+    }
+
+    @Test
+    public void testMsg_Ndef_Tag_GestureExchange_SdkBelowC() throws RemoteException {
+        when(SdkLevel.isAtLeastC()).thenReturn(false);
+        Handler handler = mNfcService.getHandler();
+        Assert.assertNotNull(handler);
+        Message msg = handler.obtainMessage(NfcService.MSG_NDEF_TAG);
+
+        android.nfc.IReaderCallback gestureCallback = mock(android.nfc.IReaderCallback.class);
+        DeviceHost.TagEndpoint tagEndpoint = setupGestureExchangeTest(gestureCallback);
+        msg.obj = tagEndpoint;
+
+        when(android.provider.Settings.Secure.getString(
+                any(), eq(NfcService.GESTURE_EXCHANGE_COMPONENT_SETTINGS_KEY)))
+                .thenReturn("some_component");
+        mNfcService.mCookieUpToDate = -1;
+
+        handler.handleMessage(msg);
+
+        Assert.assertNotEquals(-1, mNfcService.mCookieUpToDate);
+        verify(tagEndpoint, atLeastOnce()).startPresenceChecking(anyInt(), any());
+        verify(gestureCallback, never()).onTagDiscovered(any());
+        verify(mNfcDispatcher).dispatchTag(any());
+    }
+
+    @Test
+    public void testMsg_Ndef_Tag_GestureExchange_Secondary_SdkAtLeastC() throws RemoteException {
+        when(SdkLevel.isAtLeastC()).thenReturn(true);
+        Handler handler = mNfcService.getHandler();
+        Assert.assertNotNull(handler);
+        Message msg = handler.obtainMessage(NfcService.MSG_NDEF_TAG);
+
+        android.nfc.IReaderCallback gestureCallback = mock(android.nfc.IReaderCallback.class);
+        DeviceHost.TagEndpoint tagEndpoint = setupGestureExchangeTest(gestureCallback);
+        msg.obj = tagEndpoint;
+
+        when(android.provider.Settings.Secure.getString(
+                any(), eq(NfcService.GESTURE_EXCHAGE_SECONDARY_AID_SETTINGS_KEY)))
+                .thenReturn("A00000047609");
+        when(android.provider.Settings.Secure.getString(
+                any(), eq(NfcService.GESTURE_EXCHANGE_COMPONENT_SETTINGS_KEY)))
+                .thenReturn("some_component");
+        mNfcService.mCookieUpToDate = -1;
+
+        handler.handleMessage(msg);
+
+        Assert.assertNotEquals(-1, mNfcService.mCookieUpToDate);
+        verify(tagEndpoint, atLeastOnce()).startPresenceChecking(anyInt(), any());
+        verify(gestureCallback).onTagDiscovered(any());
+    }
+
+    @Test
+    public void testMsg_Ndef_Tag_GestureExchange_Secondary_SdkBelowC() throws RemoteException {
+        when(SdkLevel.isAtLeastC()).thenReturn(false);
+        Handler handler = mNfcService.getHandler();
+        Assert.assertNotNull(handler);
+        Message msg = handler.obtainMessage(NfcService.MSG_NDEF_TAG);
+
+        android.nfc.IReaderCallback gestureCallback = mock(android.nfc.IReaderCallback.class);
+        DeviceHost.TagEndpoint tagEndpoint = setupGestureExchangeTest(gestureCallback);
+        msg.obj = tagEndpoint;
+
+        when(android.provider.Settings.Secure.getString(
+                any(), eq(NfcService.GESTURE_EXCHAGE_SECONDARY_AID_SETTINGS_KEY)))
+                .thenReturn("A00000047609");
+        when(android.provider.Settings.Secure.getString(
+                any(), eq(NfcService.GESTURE_EXCHANGE_COMPONENT_SETTINGS_KEY)))
+                .thenReturn("some_component");
+        mNfcService.mCookieUpToDate = -1;
+
+        handler.handleMessage(msg);
+
+        Assert.assertNotEquals(-1, mNfcService.mCookieUpToDate);
+        verify(tagEndpoint, atLeastOnce()).startPresenceChecking(anyInt(), any());
+        verify(gestureCallback, never()).onTagDiscovered(any());
+        verify(mNfcDispatcher).dispatchTag(any());
     }
 
     @Test
