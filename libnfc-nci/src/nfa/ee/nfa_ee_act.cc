@@ -650,11 +650,16 @@ int nfa_ee_find_max_aid_cfg_len(void) {
   int max_lmrt_size = NFC_GetLmrtSize();
   int reserved =
       (NFA_EE_MAX_PROTO_TECH_EXT_ROUTE_LEN + NFA_EE_MAX_SYSTEM_CODE_CFG_LEN);
+  int max_aid_cfg_len = 0;
   if (max_lmrt_size > reserved) {
-    return (max_lmrt_size - reserved);
-  } else {
-    return 0;
+    max_aid_cfg_len = (max_lmrt_size - reserved);
   }
+  if (max_aid_cfg_len > NFA_EE_MAX_AID_CFG_LEN) {
+    LOG(ERROR) << StringPrintf("%s: max_aid_cfg_len > NFA_EE_MAX_AID_CFG_LEN",
+                                 __func__);
+    max_aid_cfg_len = NFA_EE_MAX_AID_CFG_LEN;
+  }
+  return max_aid_cfg_len;
 }
 
 /*******************************************************************************
