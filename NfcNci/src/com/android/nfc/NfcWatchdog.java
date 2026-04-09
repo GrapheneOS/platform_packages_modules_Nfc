@@ -33,7 +33,7 @@ import java.util.concurrent.TimeUnit;
 /** @hide */
 public class NfcWatchdog extends BroadcastReceiver {
     static final String TAG = "NfcWatchdog";
-    static final long NFC_SERVICE_TIMEOUT_MS = 1000;
+    static final long NFC_SERVICE_TIMEOUT_MS = 2000;
     static final long NFC_MONITOR_INTERVAL = 60_000;
     static final String ACTION_WATCHDOG = "android.nfc.intent.action.WATCHDOG";
 
