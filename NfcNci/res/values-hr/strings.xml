@@ -3,8 +3,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name" msgid="6065635506543927196">"NFC usluga"</string>
     <string name="nfcUserLabel" msgid="8399413714687124782">"NFC"</string>
-    <!-- no translation found for nfcWeblinkUserLabel (365306014461740589) -->
-    <skip />
+    <string name="nfcWeblinkUserLabel" msgid="365306014461740589">"NFC veza"</string>
     <string name="accessibility_nfc_enabled" msgid="830589378553181410">"NFC omogućen."</string>
     <string name="tap_to_beam" msgid="2022424274840394451">"Dodirnite za emitiranje"</string>
     <string name="beam_progress" msgid="1929294166633309327">"Dolazno emitiranje..."</string>
@@ -47,6 +46,8 @@
     <string name="beam_requires_nfc_enabled" msgid="1943159298389147033">"Android Beam zahtijeva da bude omogućena funkcija NFC. Želite li je omogućiti?"</string>
     <string name="android_beam" msgid="5505991354821548221">"Android Beam"</string>
     <string name="beam_requires_external_storage_permission" msgid="1414485338750858306">"Aplikacija nema dopuštenje za vanjsku pohranu. To je potrebno za emitiranje datoteke"</string>
+    <!-- no translation found for title_confirm_nfc_url_open (8458992025569999326) -->
+    <skip />
     <string name="title_confirm_url_open" msgid="5517813934880640232">"Želite li otvoriti vezu?"</string>
     <string name="summary_confirm_url_open" msgid="7945693255033907131">"Vaš je telefon primio vezu NFC-om:"</string>
     <string name="summary_confirm_url_open_tablet" msgid="7988255063558403447">"Vaš je tablet primio vezu NFC-om:"</string>
