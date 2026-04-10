@@ -36,6 +36,7 @@ import com.android.nfc.NfcProprietaryCaps;
 import com.android.nfc.NfcService;
 import com.android.nfc.NfcStatsLog;
 import com.android.nfc.NfcVendorNciResponse;
+import com.android.nfc.module.nonexported.flags.Flags;
 
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
@@ -81,7 +82,13 @@ public class NativeNfcManager implements DeviceHost {
     private static final int OBSERVE_MODE_SUSPENDED_FRAME_TYPE_B = 0x01;
 
     private void loadLibrary() {
-        System.loadLibrary("nfc_nci_jni");
+        if (Flags.rustStack()) {
+            Log.i(TAG, "Loading Rust NFC Support");
+            System.loadLibrary("nfc_rust_jni");
+        } else {
+            Log.i(TAG, "Loading C NFC Support");
+            System.loadLibrary("nfc_nci_jni");
+        }
     }
 
     private static NativeNfcManager sInstance;
