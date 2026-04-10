@@ -164,11 +164,15 @@ class CtsNfcHceMultiDevicePhone2PhoneTestCases(base_test.BaseTestClass):
         """
         handler_snippet = self.reader.nfc_reader if is_offhost else (
             self.emulator.nfc_emulator)
-
         test_pass_handler = handler_snippet.asyncWaitForTestPass('ApduSuccess')
         if start_reader_fun is None:
             raise Exception('start_reader_fun must be defined.')
         start_reader_fun()
+
+        self.emulator.nfc_emulator.setNfcState(False)
+        time.sleep(1)
+        self.emulator.nfc_emulator.setNfcState(True)
+
         test_pass_handler.waitAndGet('ApduSuccess', _NFC_TIMEOUT_SEC)
 
     def _is_cuttlefish_device(self, ad: android_device.AndroidDevice) -> bool:
@@ -273,6 +277,8 @@ class CtsNfcHceMultiDevicePhone2PhoneTestCases(base_test.BaseTestClass):
 
         self.emulator.nfc_emulator.logInfo("*** TEST START: " + self.current_test_info.name +
                                            " ***")
+        self.emulator.nfc_reader.logInfo("*** TEST START: " + self.current_test_info.name +
+                                         " ***")
         self.emulator.nfc_emulator.turnScreenOn()
         self.emulator.nfc_emulator.pressMenu()
         self.reader.nfc_reader.turnScreenOn()
@@ -415,11 +421,15 @@ class CtsNfcHceMultiDevicePhone2PhoneTestCases(base_test.BaseTestClass):
         Verifies:
         1. Verifies that the gesture exchange callback is triggered and the APDU exchange is successful.
         """
-        self.emulator.nfc_emulator.startGestureExchangeEmulatorActivity(_GESTURE_EXCHANGE_AID)
-        time.sleep(10)  # Add delay for HCE service to start
-
         test_pass_handler = self.reader.nfc_reader.asyncWaitForTestPass('TestPass')
         self.reader.nfc_reader.startGestureExchangeReaderActivity()
+
+        self.emulator.nfc_emulator.setNfcState(False)
+        time.sleep(1)
+        self.emulator.nfc_emulator.setNfcState(True)
+        time.sleep(1)
+
+        self.emulator.nfc_emulator.startGestureExchangeEmulatorActivity(_GESTURE_EXCHANGE_AID)
 
         test_pass_handler.waitAndGet('TestPass', _NFC_TIMEOUT_SEC)
 
@@ -480,7 +490,87 @@ class CtsNfcHceMultiDevicePhone2PhoneTestCases(base_test.BaseTestClass):
 
         test_pass_handler.waitAndGet("TestPass", _NFC_TIMEOUT_SEC)
 
+    @CddTest(requirements = ["7.4.4/C-2-2", "7.4.4/C-1-2"])
+    def test_gesture_exchange_new_path(self):
+        """Tests that gesture exchange new path works correctly.
+
+        Test Steps:
+        1. Set configuration for new gesture exchange on reader device.
+        2. Set callback handler on reader for when a TestPass event is received.
+        3. Start emulator activity in observe mode and wait for the custom polling frame.
+        4. Disable observe mode on the emulator device when the frame is seen.
+        5. Verify that the reader device receives the correct callback trigger.
+        """
+        self.reader.adb.shell(['settings', 'put', 'secure', 'nfc.gesture_exchange_component', 'com.android.nfc.reader'])
+        self.reader.adb.shell(['settings', 'put', 'secure', 'nfc.gesture_exchange_secondary_aid', 'A00000047609'])
+        self.reader.adb.shell(['settings', 'put', 'secure', 'nfc.gesture_poll_frame', '6A01CF0001'])
+
+        # Turn NFC off and on to apply settings
+        self.reader.nfc_reader.setNfcState(False)
+        time.sleep(1)
+        self.reader.nfc_reader.setNfcState(True)
+        time.sleep(1)
+
+        self.reader.nfc_reader.registerGestureExchangeCallback()
+
+        test_pass_handler = self.reader.nfc_reader.asyncWaitForTestPass('TestPass')
+
+        # Emulator starts GestureExchangeObserveModeEmulatorActivity
+        seen_frame_handler = self.emulator.nfc_emulator.asyncWaitsForSeenCorrectPollingLoop('SeenFrame')
+        self.emulator.nfc_emulator.startGestureExchangeObserveModeEmulatorActivity('6A01CF0001', False)
+
+        # Wait for the frame to be seen on emulator
+        seen_frame_handler.waitAndGet('SeenFrame', _NFC_TIMEOUT_SEC)
+
+        # Disable observe mode to let the transaction proceed
+        self.emulator.nfc_emulator.setObserveModeEnabled(False)
+
+        # Wait for reader to get the intent
+        test_pass_handler.waitAndGet('TestPass', _NFC_TIMEOUT_SEC)
+
+        self.reader.nfc_reader.unregisterGestureExchangeCallback()
+
+    @CddTest(requirements = ["7.4.4/C-2-2", "7.4.4/C-1-2"])
+    def test_gesture_exchange_autotransact(self):
+        """Tests that gesture exchange works with autotransact.
+
+        Test Steps:
+        1. Set configuration for new gesture exchange on reader device.
+        2. Set callback handler on reader for when a TestPass event is received.
+        3. Start emulator activity in observe mode with autoTransact=true.
+        4. Verify that the reader device receives the correct callback trigger.
+        """
+        self.reader.adb.shell(['settings', 'put', 'secure', 'nfc.gesture_exchange_component', 'com.android.nfc.reader'])
+        self.reader.adb.shell(['settings', 'put', 'secure', 'nfc.gesture_exchange_secondary_aid', 'A00000047609'])
+        self.reader.adb.shell(['settings', 'put', 'secure', 'nfc.gesture_poll_frame', '6A01CF0001'])
+
+        # Turn NFC off and on to apply settings
+        self.reader.nfc_reader.setNfcState(False)
+        time.sleep(1)
+        self.reader.nfc_reader.setNfcState(True)
+        time.sleep(1)
+
+        self.reader.nfc_reader.registerGestureExchangeCallback()
+
+        test_pass_handler = self.reader.nfc_reader.asyncWaitForTestPass('TestPass')
+
+        # Emulator starts GestureExchangeObserveModeEmulatorActivity with autoTransact=true
+        seen_frame_handler = self.emulator.nfc_emulator.asyncWaitsForSeenCorrectPollingLoop('SeenFrame')
+        self.emulator.nfc_emulator.startGestureExchangeObserveModeEmulatorActivity('6A01CF0001', True)
+
+        # Wait for the frame to be seen on emulator
+        seen_frame_handler.waitAndGet('SeenFrame', _NFC_TIMEOUT_SEC)
+
+        # Wait for reader to get the intent
+        test_pass_handler.waitAndGet('TestPass', _NFC_TIMEOUT_SEC)
+
+        self.reader.nfc_reader.unregisterGestureExchangeCallback()
+
     def teardown_test(self):
+        self.reader.adb.shell(['settings', 'delete', 'secure', 'nfc.gesture_exchange_component'])
+        self.reader.adb.shell(['settings', 'delete', 'secure', 'nfc.gesture_exchange_secondary_aid'])
+        self.reader.adb.shell(['settings', 'delete', 'secure', 'nfc.gesture_poll_frame'])
+
         if hasattr(self, 'emulator') and hasattr(self.emulator, 'nfc_emulator'):
             self.emulator.nfc_emulator.closeActivity()
             self.emulator.nfc_emulator.logInfo(

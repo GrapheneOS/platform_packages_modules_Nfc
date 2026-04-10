@@ -17,10 +17,17 @@
 package com.android.nfc.service;
 
 import android.content.ComponentName;
+import android.content.Intent;
+import android.nfc.cardemulation.PollingFrame;
+import android.util.Log;
 
 import com.android.nfc.utils.HceUtils;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class GestureExchangeService extends HceService {
+    public static final String TAG = "GestureExchangeService";
     public static final ComponentName COMPONENT =
             new ComponentName(
                     "com.android.nfc.emulator", GestureExchangeService.class.getName());
@@ -34,5 +41,19 @@ public class GestureExchangeService extends HceService {
     @Override
     public ComponentName getComponent() {
         return GestureExchangeService.COMPONENT;
+    }
+
+    @Override
+    public void processPollingFrames(List<PollingFrame> frames) {
+        Log.d(TAG, "processPollingFrames of size " + frames.size());
+        Intent pollingFrameIntent = new Intent(PollingLoopService.POLLING_FRAME_ACTION);
+        pollingFrameIntent.putExtra(EXTRA_COMPONENT, getComponent());
+        pollingFrameIntent.putExtra(
+                EXTRA_DURATION, System.currentTimeMillis() - mStartTime);
+        pollingFrameIntent.putExtra(PollingLoopService.POLLING_FRAME_EXTRA,
+                new ArrayList<PollingFrame>(frames));
+        pollingFrameIntent.putExtra(PollingLoopService.SERVICE_NAME_EXTRA,
+                this.getClass().getName());
+        sendBroadcast(pollingFrameIntent);
     }
 }

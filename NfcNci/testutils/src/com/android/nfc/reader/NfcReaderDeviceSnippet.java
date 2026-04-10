@@ -35,62 +35,67 @@ import com.google.android.mobly.snippet.rpc.Rpc;
 public class NfcReaderDeviceSnippet extends NfcSnippet {
     protected static final String TAG = "NfcSnippet";
 
-    private BaseReaderActivity mActivity;
+    private NfcAdapter.ReaderCallback mGestureExchangeCallback;
 
     /** Opens NFC reader for single non-payment test */
     @Rpc(description = "Open simple reader activity for single non-payment test")
-    public void startSingleNonPaymentReaderActivity() {
+    public void startSingleNonPaymentReaderActivity() throws InterruptedException {
         Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
         Intent intent =
                 buildReaderIntentWithApduSequence(
                         instrumentation,
                         HceUtils.COMMAND_APDUS_BY_SERVICE.get(TransportService1.class.getName()),
                         HceUtils.RESPONSE_APDUS_BY_SERVICE.get(TransportService1.class.getName()));
-        mActivity = (SimpleReaderActivity) instrumentation.startActivitySync(intent);
+        mContext.startActivity(intent);
+        BaseReaderActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
     /** Opens simple reader activity for NDEF test */
     @Rpc(description = "Open simple reader activity for NDEF test")
-    public void startNdefReaderActivity() {
+    public void startNdefReaderActivity() throws InterruptedException {
         Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
         Intent intent =
                 buildReaderIntentWithApduSequence(
                         instrumentation,
                         HceUtils.COMMAND_APDUS_BY_SERVICE.get(NdefService.class.getName()),
                         HceUtils.RESPONSE_APDUS_BY_SERVICE.get(NdefService.class.getName()));
-        mActivity = (SimpleReaderActivity) instrumentation.startActivitySync(intent);
+        mContext.startActivity(intent);
+        BaseReaderActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
     /** Open simple reader activity for polling loop annotation test */
     @Rpc(description = "Open simple reader activity for polling loop annotation test")
-    public void startPollingLoopAnnotationReaderActivity() {
+    public void startPollingLoopAnnotationReaderActivity() throws InterruptedException {
         startPollingLoopAnnotationReaderActivityWithAid(null);
     }
 
     /** Open simple reader activity for polling loop annotation test with AID */
     @Rpc(description = "Open simple reader activity for polling loop annotation test with AID")
-    public void startPollingLoopAnnotationReaderActivityWithAid(String aid) {
+    public void startPollingLoopAnnotationReaderActivityWithAid(String aid)
+            throws InterruptedException {
         Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
         Intent intent = new Intent(Intent.ACTION_MAIN);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         intent.setClassName(
                 instrumentation.getTargetContext(),
                 PollingLoopAnnotationReaderActivity.class.getName());
         if (aid != null) {
             intent.putExtra(PollingLoopAnnotationReaderActivity.EXTRA_AID, aid);
         }
-        mActivity = (PollingLoopAnnotationReaderActivity) instrumentation.startActivitySync(intent);
+        mContext.startActivity(intent);
+        BaseReaderActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
     /** Open simple reader activity for single payment test */
     @Rpc(description = "Open simple reader activity for single payment test")
-    public void startSinglePaymentReaderActivity() {
+    public void startSinglePaymentReaderActivity() throws InterruptedException {
         Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
         Intent intent =
                 buildReaderIntentWithApduSequence(
                         instrumentation,
                         HceUtils.COMMAND_APDUS_BY_SERVICE.get(PaymentService1.class.getName()),
                         HceUtils.RESPONSE_APDUS_BY_SERVICE.get(PaymentService1.class.getName()));
-        mActivity = (SimpleReaderActivity) instrumentation.startActivitySync(intent);
+        mContext.startActivity(intent);
+        BaseReaderActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
     /** Registers receiver for Test Pass event */
@@ -102,23 +107,34 @@ public class NfcReaderDeviceSnippet extends NfcSnippet {
 
     /** Opens reader activity for gesture exchange test */
     @Rpc(description = "Open reader activity for gesture exchange test")
-    public void startGestureExchangeReaderActivity() {
+    public void startGestureExchangeReaderActivity() throws InterruptedException {
         Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
         Intent intent =
                 buildReaderIntentWithApduSequence(
                         instrumentation,
                         new CommandApdu[] {
-                                HceUtils.buildSelectApdu(HceUtils.GESTURE_EXCHANGE_AID, true)
+                                HceUtils.buildSelectApduWithLeBytes(
+                                        HceUtils.GESTURE_EXCHANGE_AID, true)
                         },
                         new String[] {"9000"});
-        mActivity = (SimpleReaderActivity) instrumentation.startActivitySync(intent);
+        mContext.startActivity(intent);
+        BaseReaderActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
     /** Closes reader activity between tests */
     @Rpc(description = "Close activity if one was opened.")
     public void closeActivity() {
-        if (mActivity != null) {
-            mActivity.finish();
+        BaseReaderActivity activity = BaseReaderActivity.getInstance();
+        if (activity != null) {
+            activity.finish();
+            try {
+                com.android.compatibility.common.util.CommonTestUtils.waitUntil(
+                        "Activity didn't finish in 5 seconds",
+                        5,
+                        () -> activity.isDestroyed()
+                );
+            } catch (InterruptedException | AssertionError e) {
+            }
         }
     }
 
@@ -138,25 +154,61 @@ public class NfcReaderDeviceSnippet extends NfcSnippet {
     /** Gets the gesture exchange AID. */
     @Rpc(description = "Gets the gesture exchange AID.")
     public String getGestureExchangeAid() {
+        InstrumentationRegistry.getInstrumentation()
+                .getUiAutomation()
+                .adoptShellPermissionIdentity();
         NfcAdapter adapter = NfcAdapter.getDefaultAdapter(mContext);
-        return adapter.getGestureExchangeAid();
+        String aid = adapter.getGestureExchangeAid();
+        InstrumentationRegistry.getInstrumentation()
+                .getUiAutomation()
+                .dropShellPermissionIdentity();
+        return aid;
+    }
+
+    /** Registers gesture exchange callback and sends Test Passed broadcast on trigger. */
+    @Rpc(description = "Registers Gesture Exchange callback")
+    public void registerGestureExchangeCallback() {
+        InstrumentationRegistry.getInstrumentation()
+                .getUiAutomation()
+                .adoptShellPermissionIdentity();
+        NfcAdapter adapter = NfcAdapter.getDefaultAdapter(mContext);
+        mGestureExchangeCallback = tag -> {
+            Intent intent = new Intent(BaseReaderActivity.ACTION_TEST_PASSED);
+            mContext.sendBroadcast(intent);
+        };
+        adapter.registerGestureExchangeReaderCallback(
+                mContext.getMainExecutor(), mGestureExchangeCallback);
+    }
+
+    /** Unregisters gesture exchange callback. */
+    @Rpc(description = "Unregisters Gesture Exchange callback")
+    public void unregisterGestureExchangeCallback() {
+        if (mGestureExchangeCallback != null) {
+            NfcAdapter adapter = NfcAdapter.getDefaultAdapter(mContext);
+            adapter.unregisterGestureExchangeReaderCallback(mGestureExchangeCallback);
+            InstrumentationRegistry.getInstrumentation()
+                    .getUiAutomation()
+                    .dropShellPermissionIdentity();
+            mGestureExchangeCallback = null;
+        }
     }
 
     /** Opens reader activity for NDEF ACTION_VIEW test */
     @Rpc(description = "Open reader activity for NDEF ACTION_VIEW test")
-    public void startNdefActionViewReaderActivity() {
+    public void startNdefActionViewReaderActivity() throws InterruptedException {
         Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
         Intent intent = new Intent(Intent.ACTION_MAIN);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         intent.setClassName(
                 instrumentation.getTargetContext(), NdefUrlReaderActivity.class.getName());
-        mActivity = (NdefUrlReaderActivity) instrumentation.startActivitySync(intent);
+        mContext.startActivity(intent);
+        BaseReaderActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
     private Intent buildReaderIntentWithApduSequence(
             Instrumentation instrumentation, CommandApdu[] commandApdus, String[] responseApdus) {
         Intent intent = new Intent(Intent.ACTION_MAIN);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         intent.setClassName(
                 instrumentation.getTargetContext(), SimpleReaderActivity.class.getName());
         intent.putExtra(SimpleReaderActivity.EXTRA_APDUS, commandApdus);
