@@ -24,6 +24,7 @@ use log::{error, LevelFilter};
 use thiserror::Error;
 
 mod manager;
+mod routing_option_manager;
 mod t4t_nfcee_manager;
 mod tag;
 
@@ -64,6 +65,7 @@ pub unsafe extern "system" fn JNI_OnLoad(
         tag::TagAPI::get(env, &Default::default())?;
         t4t_nfcee_manager::T4tNfceeManagerAPI::get(env, &Default::default())?;
         manager::ManagerAPI::get(env, &Default::default())?;
+        routing_option_manager::RoutingOptionManagerAPI::get(env, &Default::default())?;
         Ok(())
     }) {
         error!("{e}");
