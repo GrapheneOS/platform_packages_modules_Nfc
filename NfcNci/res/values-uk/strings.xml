@@ -3,8 +3,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name" msgid="6065635506543927196">"Сервіс NFC"</string>
     <string name="nfcUserLabel" msgid="8399413714687124782">"NFC"</string>
-    <!-- no translation found for nfcWeblinkUserLabel (365306014461740589) -->
-    <skip />
+    <string name="nfcWeblinkUserLabel" msgid="365306014461740589">"NFC-посилання"</string>
     <string name="accessibility_nfc_enabled" msgid="830589378553181410">"NFC увімкнено."</string>
     <string name="tap_to_beam" msgid="2022424274840394451">"Торкніться, щоб надіслати"</string>
     <string name="beam_progress" msgid="1929294166633309327">"Вхідне передавання даних..."</string>
@@ -47,6 +46,8 @@
     <string name="beam_requires_nfc_enabled" msgid="1943159298389147033">"Для роботи функції передавання даних Android потрібно ввімкнути NFC. Увімкнути?"</string>
     <string name="android_beam" msgid="5505991354821548221">"Передавання даних Android"</string>
     <string name="beam_requires_external_storage_permission" msgid="1414485338750858306">"Додаток не має доступу до зовнішньої пам’яті. Доступ потрібен для передавання файлу"</string>
+    <!-- no translation found for title_confirm_nfc_url_open (8458992025569999326) -->
+    <skip />
     <string name="title_confirm_url_open" msgid="5517813934880640232">"Відкрити посилання?"</string>
     <string name="summary_confirm_url_open" msgid="7945693255033907131">"На телефон надіслано посилання через зв’язок малого радіуса дії (NFC):"</string>
     <string name="summary_confirm_url_open_tablet" msgid="7988255063558403447">"На планшеті отримано посилання через NFC:"</string>

@@ -3,8 +3,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name" msgid="6065635506543927196">"Usługa NFC"</string>
     <string name="nfcUserLabel" msgid="8399413714687124782">"NFC"</string>
-    <!-- no translation found for nfcWeblinkUserLabel (365306014461740589) -->
-    <skip />
+    <string name="nfcWeblinkUserLabel" msgid="365306014461740589">"Połączenie NFC"</string>
     <string name="accessibility_nfc_enabled" msgid="830589378553181410">"Komunikacja NFC włączona."</string>
     <string name="tap_to_beam" msgid="2022424274840394451">"Kliknij, by przesłać"</string>
     <string name="beam_progress" msgid="1929294166633309327">"Odbieram dane zbliżeniowo..."</string>
@@ -47,6 +46,8 @@
     <string name="beam_requires_nfc_enabled" msgid="1943159298389147033">"Android Beam wymaga włączenia NFC. Włączyć?"</string>
     <string name="android_beam" msgid="5505991354821548221">"Android Beam"</string>
     <string name="beam_requires_external_storage_permission" msgid="1414485338750858306">"Aplikacja nie ma uprawnień do korzystania z pamięci zewnętrznej. Jest to wymagane, by można było przesłać ten plik zbliżeniowo"</string>
+    <!-- no translation found for title_confirm_nfc_url_open (8458992025569999326) -->
+    <skip />
     <string name="title_confirm_url_open" msgid="5517813934880640232">"Otworzyć link?"</string>
     <string name="summary_confirm_url_open" msgid="7945693255033907131">"Na telefon został przesłany link przez NFC:"</string>
     <string name="summary_confirm_url_open_tablet" msgid="7988255063558403447">"Na tablet został przesłany link przez NFC:"</string>

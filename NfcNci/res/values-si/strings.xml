@@ -3,8 +3,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name" msgid="6065635506543927196">"NFC සේවාව"</string>
     <string name="nfcUserLabel" msgid="8399413714687124782">"NFC"</string>
-    <!-- no translation found for nfcWeblinkUserLabel (365306014461740589) -->
-    <skip />
+    <string name="nfcWeblinkUserLabel" msgid="365306014461740589">"NFC සබැඳිය"</string>
     <string name="accessibility_nfc_enabled" msgid="830589378553181410">"NFC සබලයි."</string>
     <string name="tap_to_beam" msgid="2022424274840394451">"කදම්බ කිරීමට තට්ටු කරන්න"</string>
     <string name="beam_progress" msgid="1929294166633309327">"එන බීම්..."</string>
@@ -47,6 +46,8 @@
     <string name="beam_requires_nfc_enabled" msgid="1943159298389147033">"Android Beam වලට NFC සබල කර තිබීමට අවශ්‍යය. ඔබට එය සබල කිරීමට අවශ්‍යයද?"</string>
     <string name="android_beam" msgid="5505991354821548221">"Android බීම්"</string>
     <string name="beam_requires_external_storage_permission" msgid="1414485338750858306">"යෙදුමට බාහිර ගබඩා අවසරය නොමැත. මෙය මෙම ගොනුව කදම්බ කිරීමට අවශ්‍යයි"</string>
+    <!-- no translation found for title_confirm_nfc_url_open (8458992025569999326) -->
+    <skip />
     <string name="title_confirm_url_open" msgid="5517813934880640232">"සබැදිය විවෘත කරන්නද?"</string>
     <string name="summary_confirm_url_open" msgid="7945693255033907131">"ඔබගේ දුරකථනයට NFC හරහා සබැඳියක් ලැබුණි:"</string>
     <string name="summary_confirm_url_open_tablet" msgid="7988255063558403447">"ඔබේ ටැබ්ලටයට NFC හරහා සබැඳියක් ලැබුණි:"</string>

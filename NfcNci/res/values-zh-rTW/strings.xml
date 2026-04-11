@@ -3,8 +3,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name" msgid="6065635506543927196">"NFC 服務"</string>
     <string name="nfcUserLabel" msgid="8399413714687124782">"NFC"</string>
-    <!-- no translation found for nfcWeblinkUserLabel (365306014461740589) -->
-    <skip />
+    <string name="nfcWeblinkUserLabel" msgid="365306014461740589">"NFC 連結"</string>
     <string name="accessibility_nfc_enabled" msgid="830589378553181410">"NFC 已啟用。"</string>
     <string name="tap_to_beam" msgid="2022424274840394451">"輕觸即可傳輸"</string>
     <string name="beam_progress" msgid="1929294166633309327">"正在接收傳輸..."</string>
@@ -47,6 +46,8 @@
     <string name="beam_requires_nfc_enabled" msgid="1943159298389147033">"需要 NFC 才能啟用 Android Beam。你要啟用嗎？"</string>
     <string name="android_beam" msgid="5505991354821548221">"Android Beam"</string>
     <string name="beam_requires_external_storage_permission" msgid="1414485338750858306">"應用程式沒有外部儲存空間權限，授予該權限後才能傳輸這個檔案"</string>
+    <!-- no translation found for title_confirm_nfc_url_open (8458992025569999326) -->
+    <skip />
     <string name="title_confirm_url_open" msgid="5517813934880640232">"要開啟連結嗎？"</string>
     <string name="summary_confirm_url_open" msgid="7945693255033907131">"你的手機已透過 NFC 收到 1 個連結："</string>
     <string name="summary_confirm_url_open_tablet" msgid="7988255063558403447">"平板電腦已透過 NFC 收到連結："</string>
