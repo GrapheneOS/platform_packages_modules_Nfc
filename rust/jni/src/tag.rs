@@ -47,68 +47,88 @@ impl TagNativeInterface for TagAPI {
         _handle: jint,
         _force: bool,
     ) -> Result<jint, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_connect is unimplemented");
+        Ok(0)
     }
     fn do_disconnect<'local>(
         _env: &mut Env<'local>,
         _this: Tag<'local>,
     ) -> Result<bool, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_disconnect is unimplemented");
+        Ok(true)
     }
     fn do_reconnect<'local>(
         _env: &mut Env<'local>,
         _this: Tag<'local>,
     ) -> Result<jint, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_reconnect is unimplemented");
+        Ok(0)
     }
     fn do_transceive<'local>(
-        _env: &mut Env<'local>,
+        env: &mut Env<'local>,
         _this: Tag<'local>,
         _data: JByteArray<'local>,
         _raw: bool,
         _return_code: JIntArray<'local>,
     ) -> Result<JByteArray<'local>, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_transceive is unimplemented");
+        env.new_byte_array(0)
     }
     fn do_check_ndef<'local>(
         _env: &mut Env<'local>,
         _this: Tag<'local>,
         _ndefinfo: JIntArray<'local>,
     ) -> Result<jint, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_check_ndef is unimplemented");
+        Ok(0)
     }
     fn do_read<'local>(
-        _env: &mut Env<'local>,
+        env: &mut Env<'local>,
         _this: Tag<'local>,
     ) -> Result<JByteArray<'local>, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_read is unimplemented");
+        env.new_byte_array(0)
     }
     fn do_write<'local>(
         _env: &mut Env<'local>,
         _this: Tag<'local>,
         _buf: JByteArray<'local>,
     ) -> Result<bool, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_write is unimplemented");
+        Ok(true)
     }
     fn do_presence_check<'local>(
         _env: &mut Env<'local>,
         _this: Tag<'local>,
     ) -> Result<bool, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_presence_check is unimplemented");
+        Ok(true)
     }
     fn do_ndef_format<'local>(
         _env: &mut Env<'local>,
         _this: Tag<'local>,
         _key: JByteArray<'local>,
     ) -> Result<bool, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_ndef_format is unimplemented");
+        Ok(true)
     }
     fn do_make_readonly<'local>(
         _env: &mut Env<'local>,
         _this: Tag<'local>,
         _key: JByteArray<'local>,
     ) -> Result<bool, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_make_readonly is unimplemented");
+        Ok(true)
     }
     fn do_is_iso_dep_ndef_formatable<'local>(
         _env: &mut Env<'local>,
@@ -116,7 +136,9 @@ impl TagNativeInterface for TagAPI {
         _poll: JByteArray<'local>,
         _act: JByteArray<'local>,
     ) -> Result<bool, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_is_iso_dep_ndef_formatable is unimplemented");
+        Ok(false)
     }
     fn do_get_ndef_type<'local>(
         _env: &mut Env<'local>,
@@ -124,6 +146,8 @@ impl TagNativeInterface for TagAPI {
         _libnfctype: jint,
         _javatype: jint,
     ) -> Result<jint, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_get_ndef_type is unimplemented");
+        Ok(0)
     }
 }

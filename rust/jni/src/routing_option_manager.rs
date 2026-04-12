@@ -42,62 +42,80 @@ impl RoutingOptionManagerNativeInterface for RoutingOptionManagerAPI {
         _env: &mut Env<'local>,
         _this: RoutingOptionManager<'local>,
     ) -> Result<jint, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_get_default_route_destination is unimplemented");
+        Ok(0)
     }
 
     fn do_get_default_iso_dep_route_destination<'local>(
         _env: &mut Env<'local>,
         _this: RoutingOptionManager<'local>,
     ) -> Result<jint, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_get_default_iso_dep_route_destination is unimplemented");
+        Ok(0)
     }
 
     fn do_get_default_off_host_route_destination<'local>(
         _env: &mut Env<'local>,
         _this: RoutingOptionManager<'local>,
     ) -> Result<jint, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_get_default_off_host_route_destination is unimplemented");
+        Ok(0)
     }
 
     fn do_get_default_felica_route_destination<'local>(
         _env: &mut Env<'local>,
         _this: RoutingOptionManager<'local>,
     ) -> Result<jint, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_get_default_felica_route_destination is unimplemented");
+        Ok(0)
     }
 
     fn do_get_default_sc_route_destination<'local>(
         _env: &mut Env<'local>,
         _this: RoutingOptionManager<'local>,
     ) -> Result<jint, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_get_default_sc_route_destination is unimplemented");
+        Ok(0)
     }
 
     fn do_get_off_host_uicc_destination<'local>(
-        _env: &mut Env<'local>,
+        env: &mut Env<'local>,
         _this: RoutingOptionManager<'local>,
     ) -> Result<JByteArray<'local>, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_get_off_host_uicc_destination is unimplemented");
+        env.new_byte_array(0)
     }
 
     fn do_get_off_host_ese_destination<'local>(
-        _env: &mut Env<'local>,
+        env: &mut Env<'local>,
         _this: RoutingOptionManager<'local>,
     ) -> Result<JByteArray<'local>, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_get_off_host_ese_destination is unimplemented");
+        env.new_byte_array(0)
     }
 
     fn do_get_aid_matching_mode<'local>(
         _env: &mut Env<'local>,
         _this: RoutingOptionManager<'local>,
     ) -> Result<jint, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_get_aid_matching_mode is unimplemented");
+        Ok(0)
     }
 
     fn do_get_euicc_mep_mode<'local>(
         _env: &mut Env<'local>,
         _this: RoutingOptionManager<'local>,
     ) -> Result<jint, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_get_euicc_mep_mode is unimplemented");
+        Ok(0)
     }
 }
