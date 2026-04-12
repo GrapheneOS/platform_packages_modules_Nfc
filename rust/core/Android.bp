@@ -1,0 +1,36 @@
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+genrule {
+    name: "nci_packets_rust_gen",
+    defaults: ["pdl_rust_generator_defaults"],
+    srcs: ["src/nci/nci_packets.pdl"],
+    out: ["nci_packets.rs"],
+    visibility: ["//visibility:private"],
+}
+
+rust_library {
+    name: "libnfc_nci_rust",
+    crate_name: "nfc_nci_rust",
+    srcs: [
+        "src/lib.rs",
+        ":nci_packets_rust_gen",
+    ],
+    rustlibs: [
+        "android.hardware.nfc-V2-rust",
+        "libtokio",
+        "liblog_rust",
+        "libpdl_runtime",
+        "libbytes",
+        "libbinder_rs",
+        "libbinder_tokio_rs",
+        "libthiserror",
+    ],
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.nfcservices",
+    ],
+    min_sdk_version: "36",
+    host_supported: false,
+}
