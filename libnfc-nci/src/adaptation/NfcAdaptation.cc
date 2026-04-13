@@ -85,7 +85,7 @@ extern void GKI_shutdown();
 extern void verify_stack_non_volatile_store();
 extern void delete_stack_non_volatile_store(bool forceDelete);
 
-NfcAdaptation* NfcAdaptation::mpInstance = nullptr;
+std::weak_ptr<NfcAdaptation> NfcAdaptation::mpInstance;
 ThreadMutex NfcAdaptation::sLock;
 ThreadCondVar NfcAdaptation::mHalOpenCompletedEvent;
 sp<INfc> NfcAdaptation::mHal;
@@ -410,10 +410,12 @@ class NfcAidlClientCallback
 **
 *******************************************************************************/
 NfcAdaptation::NfcAdaptation() {
+  ALOGI("%s:%d", __func__, __LINE__);
   memset(&mHalEntryFuncs, 0, sizeof(mHalEntryFuncs));
   mDeathRecipient = ::ndk::ScopedAIBinder_DeathRecipient(
       AIBinder_DeathRecipient_new(HalAidlBinderDied));
   sNfcVendorExtn = NfcVendorExtn::getInstance();
+  InitializeHalDeviceContext();
 }
 
 /*******************************************************************************
@@ -425,7 +427,10 @@ NfcAdaptation::NfcAdaptation() {
 ** Returns:     none
 **
 *******************************************************************************/
-NfcAdaptation::~NfcAdaptation() { mpInstance = nullptr; }
+NfcAdaptation::~NfcAdaptation() {
+  ALOGI("%s:%d", __func__, __LINE__);
+  Finalize();
+}
 
 /*******************************************************************************
 **
@@ -436,14 +441,17 @@ NfcAdaptation::~NfcAdaptation() { mpInstance = nullptr; }
 ** Returns:     pointer to the singleton object
 **
 *******************************************************************************/
-NfcAdaptation& NfcAdaptation::GetInstance() {
+std::shared_ptr<NfcAdaptation> NfcAdaptation::GetInstance() {
   AutoThreadMutex a(sLock);
-
-  if (!mpInstance) {
-    mpInstance = new NfcAdaptation;
-    mpInstance->InitializeHalDeviceContext();
+  // If valid instance exists return it
+  std::shared_ptr adapter = mpInstance.lock();
+  if (adapter) {
+    return adapter;
   }
-  return *mpInstance;
+  // Else create new object and return it.
+  adapter = std::shared_ptr<NfcAdaptation>(new NfcAdaptation());
+  mpInstance = adapter;
+  return adapter;
 }
 
 void NfcAdaptation::GetVendorConfigs(
@@ -603,6 +611,11 @@ void NfcAdaptation::GetVendorConfigs(
 *******************************************************************************/
 void NfcAdaptation::Initialize() {
   const char* func = "NfcAdaptation::Initialize";
+  AutoThreadMutex a(sLock);
+  if (mInitialized) {
+    LOG(INFO) << StringPrintf("%s: Already initialized", func);
+    return;
+  }
   if (sVndExtnsPresent) {
     sNfcVendorExtn->processEvent(HANDLE_NFC_ADAPTATION_INIT, HAL_NFC_STATUS_OK);
   }
@@ -719,6 +732,7 @@ void NfcAdaptation::Initialize() {
   }
 
   debug_nfcsnoop_init();
+  mInitialized = true;
   LOG(VERBOSE) << StringPrintf("%s: exit", func);
 }
 
@@ -736,10 +750,9 @@ void NfcAdaptation::Finalize() {
   AutoThreadMutex a(sLock);
 
   LOG(DEBUG) << StringPrintf("%s: enter", func);
-  GKI_shutdown();
-
-  NfcConfig::clear();
-
+  if (mInitialized) {
+    GKI_shutdown();
+  }
   if (mAidlHal != nullptr && AIBinder_isAlive(mAidlHal->asBinder().get())) {
     if (sVndExtnsPresent) {
       sNfcVendorExtn->finalize();
@@ -753,8 +766,8 @@ void NfcAdaptation::Finalize() {
     }
     mNfcHalDeathRecipient->finalize();
   }
+  mInitialized = false;
   LOG(DEBUG) << StringPrintf("%s: exit", func);
-  delete this;
 }
 
 void NfcAdaptation::FactoryReset() {
@@ -861,9 +874,10 @@ uint32_t NfcAdaptation::Thread(__attribute__((unused)) uint32_t arg) {
                     (pthread_cond_t*)CondVar, (pthread_mutex_t*)CondVar);
     CondVar.wait();
   }
-
-  NfcAdaptation::GetInstance().signal();
-
+  std::shared_ptr adapter = mpInstance.lock();
+  if (adapter) {
+    adapter->signal();
+  }
   LOG(VERBOSE) << StringPrintf("%s: exit", func);
   return 0;
 }
