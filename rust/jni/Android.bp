@@ -35,4 +35,5 @@ rust_ffi_shared {
         "//apex_available:platform",
         "com.android.nfcservices",
     ],
+    prefer_rlib: true,
 }
