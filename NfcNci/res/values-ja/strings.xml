@@ -46,8 +46,7 @@
     <string name="beam_requires_nfc_enabled" msgid="1943159298389147033">"Androidビームを使用するにはNFCを有効にする必要があります。有効にしますか？"</string>
     <string name="android_beam" msgid="5505991354821548221">"Androidビーム"</string>
     <string name="beam_requires_external_storage_permission" msgid="1414485338750858306">"アプリに外部ストレージへのアクセス権限が付与されていません。このファイルをビームするには、権限を付与してください"</string>
-    <!-- no translation found for title_confirm_nfc_url_open (8458992025569999326) -->
-    <skip />
+    <string name="title_confirm_nfc_url_open" msgid="8458992025569999326">"NFC で見つかったリンクを開きますか？"</string>
     <string name="title_confirm_url_open" msgid="5517813934880640232">"リンクを開きますか？"</string>
     <string name="summary_confirm_url_open" msgid="7945693255033907131">"スマートフォンで NFC を使用してリンクを受信しました。"</string>
     <string name="summary_confirm_url_open_tablet" msgid="7988255063558403447">"タブレットで NFC を使用してリンクを受信しました。"</string>

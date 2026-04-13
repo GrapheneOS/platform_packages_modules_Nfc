@@ -46,8 +46,7 @@
     <string name="beam_requires_nfc_enabled" msgid="1943159298389147033">"Android Beam kräver att NFC har aktiverats. Vill du göra det?"</string>
     <string name="android_beam" msgid="5505991354821548221">"Android Beam"</string>
     <string name="beam_requires_external_storage_permission" msgid="1414485338750858306">"Appen har inte behörighet till externt lagringsutrymme. Detta krävs för att överföra filen trådlöst."</string>
-    <!-- no translation found for title_confirm_nfc_url_open (8458992025569999326) -->
-    <skip />
+    <string name="title_confirm_nfc_url_open" msgid="8458992025569999326">"Vill du öppna länken som hittades via NFC?"</string>
     <string name="title_confirm_url_open" msgid="5517813934880640232">"Vill du öppna länken?"</string>
     <string name="summary_confirm_url_open" msgid="7945693255033907131">"En länk har skickats till mobilen via NFC:"</string>
     <string name="summary_confirm_url_open_tablet" msgid="7988255063558403447">"En länk har skickats till surfplattan via NFC:"</string>

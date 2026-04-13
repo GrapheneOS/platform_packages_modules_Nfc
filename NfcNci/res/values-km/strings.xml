@@ -46,8 +46,7 @@
     <string name="beam_requires_nfc_enabled" msgid="1943159298389147033">"Android Beam ទាមទារ​ឲ្យ​បើក NFC ។ តើ​អ្នក​ចង់​បើក​វា​ឬ?"</string>
     <string name="android_beam" msgid="5505991354821548221">"Android Beam"</string>
     <string name="beam_requires_external_storage_permission" msgid="1414485338750858306">"កម្មវិធីមិនមាន​ការអនុញ្ញាតសម្រាប់ទំហំផ្ទុកខាងក្រៅទេ។ វាត្រូវការ​ការអនុញ្ញាតដើម្បីបញ្ជូនឯកសារនេះ។"</string>
-    <!-- no translation found for title_confirm_nfc_url_open (8458992025569999326) -->
-    <skip />
+    <string name="title_confirm_nfc_url_open" msgid="8458992025569999326">"បើកតំណដែលបានរកឃើញតាមរយៈ NFC ឬ?"</string>
     <string name="title_confirm_url_open" msgid="5517813934880640232">"បើក​តំណ?"</string>
     <string name="summary_confirm_url_open" msgid="7945693255033907131">"ទូរសព្ទរបស់អ្នកទទួលបានតំណមួយតាមរយៈ NFC៖"</string>
     <string name="summary_confirm_url_open_tablet" msgid="7988255063558403447">"ថេប្លេតរបស់អ្នកទទួលបានតំណមួយតាមរយៈ NFC៖"</string>

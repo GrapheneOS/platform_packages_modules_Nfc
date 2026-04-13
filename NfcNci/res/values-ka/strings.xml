@@ -46,8 +46,7 @@
     <string name="beam_requires_nfc_enabled" msgid="1943159298389147033">"Android Beam საჭიროებს NFC ჩართვას. გსურთ მისი ჩართვა?"</string>
     <string name="android_beam" msgid="5505991354821548221">"Android სხივი"</string>
     <string name="beam_requires_external_storage_permission" msgid="1414485338750858306">"აპლიკაციისთვის გარე მეხსიერების ნებართვა მინიჭებული არაა. ამ ფაილის სხივით გადასაცემად, ეს აუცილებელია"</string>
-    <!-- no translation found for title_confirm_nfc_url_open (8458992025569999326) -->
-    <skip />
+    <string name="title_confirm_nfc_url_open" msgid="8458992025569999326">"გსურთ NFC-ს საშუალებით ნაპოვნი ბმულის გახსნა?"</string>
     <string name="title_confirm_url_open" msgid="5517813934880640232">"გსურთ ბმულის გახსნა?"</string>
     <string name="summary_confirm_url_open" msgid="7945693255033907131">"თქვენმა ტელეფონმა მიიღო ბმული NFC-ს მეშვეობით:"</string>
     <string name="summary_confirm_url_open_tablet" msgid="7988255063558403447">"თქვენმა ტაბლეტმა მიიღო ბმული NFC-ის მეშვეობით:"</string>

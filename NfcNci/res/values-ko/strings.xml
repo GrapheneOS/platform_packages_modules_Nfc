@@ -46,8 +46,7 @@
     <string name="beam_requires_nfc_enabled" msgid="1943159298389147033">"Android Beam을 사용하려면 NFC를 사용 설정해야 합니다. NFC를 사용 설정하시겠습니까?"</string>
     <string name="android_beam" msgid="5505991354821548221">"Android Beam"</string>
     <string name="beam_requires_external_storage_permission" msgid="1414485338750858306">"애플리케이션에 외부 저장소 권한이 없습니다. 이 파일을 공유하려면 외부 저장소 권한이 필요합니다."</string>
-    <!-- no translation found for title_confirm_nfc_url_open (8458992025569999326) -->
-    <skip />
+    <string name="title_confirm_nfc_url_open" msgid="8458992025569999326">"NFC를 통해 찾은 링크를 여시겠습니까?"</string>
     <string name="title_confirm_url_open" msgid="5517813934880640232">"링크를 여시겠습니까?"</string>
     <string name="summary_confirm_url_open" msgid="7945693255033907131">"휴대전화에서 NFC를 통해 링크 수신:"</string>
     <string name="summary_confirm_url_open_tablet" msgid="7988255063558403447">"태블릿에서 NFC를 통해 링크를 수신함:"</string>

@@ -25,7 +25,7 @@
     <string name="pairing_peripheral" msgid="5319926791325775305">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> po çiftohet"</string>
     <string name="pairing_peripheral_failed" msgid="5905500974914016272">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> nuk mund të çiftohej"</string>
     <string name="failed_to_enable_bt" msgid="5978409523818027926">"Bluetooth-i nuk mund të aktivizohej"</string>
-    <string name="confirm_pairing" msgid="6587809107551647782">"E konfirmon që dëshiron ta çiftosh pajisjen me bluetooth: <xliff:g id="DEVICE_NAME">%1$s</xliff:g>?"</string>
+    <string name="confirm_pairing" msgid="6587809107551647782">"E konfirmon që dëshiron ta çiftosh pajisjen me Bluetooth: <xliff:g id="DEVICE_NAME">%1$s</xliff:g>?"</string>
     <string name="pair_yes" msgid="3624986519335168604">"Po"</string>
     <string name="pair_no" msgid="1333098406083837138">"Jo"</string>
     <string name="tap_again_to_pay" msgid="4338572813931564301">"Trokit përsëri për të paguar me <xliff:g id="APP">%1$s</xliff:g>"</string>
@@ -46,8 +46,7 @@
     <string name="beam_requires_nfc_enabled" msgid="1943159298389147033">"Dërgimi me rreze i androidit kërkon që NFC-ja të jetë e aktivizuar. Dëshiron që ta aktivizosh?"</string>
     <string name="android_beam" msgid="5505991354821548221">"Dërgimi me rreze i androidit"</string>
     <string name="beam_requires_external_storage_permission" msgid="1414485338750858306">"Aplikacioni nuk ka leje për hapësirën ruajtëse të jashtme. Kjo kërkohet për dërgimin e këtij skedari me rreze"</string>
-    <!-- no translation found for title_confirm_nfc_url_open (8458992025569999326) -->
-    <skip />
+    <string name="title_confirm_nfc_url_open" msgid="8458992025569999326">"Të hapet lidhja e gjetur nëpërmjet NFC-së?"</string>
     <string name="title_confirm_url_open" msgid="5517813934880640232">"Të hapet lidhja?"</string>
     <string name="summary_confirm_url_open" msgid="7945693255033907131">"Telefoni yt mori një lidhje nëpërmjet NFC-së:"</string>
     <string name="summary_confirm_url_open_tablet" msgid="7988255063558403447">"Tableti yt mori një lidhje nëpërmjet NFC-së:"</string>
