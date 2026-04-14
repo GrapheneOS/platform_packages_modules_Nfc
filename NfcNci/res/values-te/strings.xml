@@ -46,8 +46,7 @@
     <string name="beam_requires_nfc_enabled" msgid="1943159298389147033">"Android Beam కోసం NFC ప్రారంభించబడటం అవసరం. మీరు దాన్ని ప్రారంభించాలనుకుంటున్నారా?"</string>
     <string name="android_beam" msgid="5505991354821548221">"Android Beam"</string>
     <string name="beam_requires_external_storage_permission" msgid="1414485338750858306">"అప్లికేషన్ బాహ్య స్టోరేజ్‌ అనుమతిని కలిగి లేదు. దీనికి ఈ ఫైల్‌ని బీమ్ చేయడం అవసరమవుతుంది"</string>
-    <!-- no translation found for title_confirm_nfc_url_open (8458992025569999326) -->
-    <skip />
+    <string name="title_confirm_nfc_url_open" msgid="8458992025569999326">"NFC ద్వారా కనుగొన్న లింక్‌ను తెరవాలా?"</string>
     <string name="title_confirm_url_open" msgid="5517813934880640232">"లింక్‌ని తెరవాలా?"</string>
     <string name="summary_confirm_url_open" msgid="7945693255033907131">"మీ ఫోన్ NFC ద్వారా లింక్‌ని పొందింది:"</string>
     <string name="summary_confirm_url_open_tablet" msgid="7988255063558403447">"మీ టాబ్లెట్ NFC ద్వారా లింక్‌ను పొందింది:"</string>

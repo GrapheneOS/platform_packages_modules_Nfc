@@ -46,8 +46,7 @@
     <string name="beam_requires_nfc_enabled" msgid="1943159298389147033">"L\'attivazione della funzione Android Beam richiede la tecnologia NFC. Vuoi attivarla?"</string>
     <string name="android_beam" msgid="5505991354821548221">"Android Beam"</string>
     <string name="beam_requires_external_storage_permission" msgid="1414485338750858306">"L\'applicazione non presenta l\'autorizzazione per lo spazio di archiviazione esterno che è obbligatoria per trasmettere questo file."</string>
-    <!-- no translation found for title_confirm_nfc_url_open (8458992025569999326) -->
-    <skip />
+    <string name="title_confirm_nfc_url_open" msgid="8458992025569999326">"Aprire il link trovato tramite NFC?"</string>
     <string name="title_confirm_url_open" msgid="5517813934880640232">"Aprire il link?"</string>
     <string name="summary_confirm_url_open" msgid="7945693255033907131">"Hai ricevuto un link tramite NFC sul telefono:"</string>
     <string name="summary_confirm_url_open_tablet" msgid="7988255063558403447">"Hai ricevuto un link tramite NFC sul tablet:"</string>

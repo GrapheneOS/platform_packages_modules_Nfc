@@ -46,8 +46,7 @@
     <string name="beam_requires_nfc_enabled" msgid="1943159298389147033">"Android Beam-г идэвхжүүлэхэд NFC шаардлагатай. Үүнийг идэвхжүүлэх үү?"</string>
     <string name="android_beam" msgid="5505991354821548221">"Андройд Цацраг"</string>
     <string name="beam_requires_external_storage_permission" msgid="1414485338750858306">"Аппад Гадаад сангийн зөвшөөрөл алга. Энэ файлыг дамжуулахад энэ зөвшөөрөл шаардлагатай"</string>
-    <!-- no translation found for title_confirm_nfc_url_open (8458992025569999326) -->
-    <skip />
+    <string name="title_confirm_nfc_url_open" msgid="8458992025569999326">"NFC-р уншсан холбоосыг нээх үү?"</string>
     <string name="title_confirm_url_open" msgid="5517813934880640232">"Холбоосыг нээх үү?"</string>
     <string name="summary_confirm_url_open" msgid="7945693255033907131">"Таны утас NFC-р холбоос авсан байна:"</string>
     <string name="summary_confirm_url_open_tablet" msgid="7988255063558403447">"Таны таблет NFC-р дамжуулан холбоос хүлээн авсан:"</string>

@@ -46,8 +46,7 @@
     <string name="beam_requires_nfc_enabled" msgid="1943159298389147033">"Android বীমে NFC সক্ষম কৰিব লাগিব৷ আপুনি ইয়াক সক্ষম কৰিবলৈ বিচাৰেনে?"</string>
     <string name="android_beam" msgid="5505991354821548221">"Android বীম"</string>
     <string name="beam_requires_external_storage_permission" msgid="1414485338750858306">"এপ্লিকেশ্বনটোৰ বাহ্যিক ষ্ট’ৰেজ ব্যৱহাৰ কৰাৰ অনুমতি নাই৷ এই ফাইলটো বীম কৰিবলৈ এয়া প্ৰয়োজন।"</string>
-    <!-- no translation found for title_confirm_nfc_url_open (8458992025569999326) -->
-    <skip />
+    <string name="title_confirm_nfc_url_open" msgid="8458992025569999326">"NFCৰ জৰিয়তে পোৱা লিংকটো খুলিব নেকি?"</string>
     <string name="title_confirm_url_open" msgid="5517813934880640232">"লিংক খুলিবনে?"</string>
     <string name="summary_confirm_url_open" msgid="7945693255033907131">"আপোনাৰ ফ\'নে NFC যোগে এই লিংক পাইছে:"</string>
     <string name="summary_confirm_url_open_tablet" msgid="7988255063558403447">"আপোনাৰ টেবলেটে NFCৰ জৰিয়তে এই লিংক পাইছে:"</string>

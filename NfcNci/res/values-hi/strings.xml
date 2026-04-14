@@ -46,8 +46,7 @@
     <string name="beam_requires_nfc_enabled" msgid="1943159298389147033">"Android बीम के लिए नियर फ़ील्ड कम्यूनिकेशन (NFC) को सक्षम करना ज़रूरी है. क्या आप इसे सक्षम करना चाहते हैं?"</string>
     <string name="android_beam" msgid="5505991354821548221">"Android बीम"</string>
     <string name="beam_requires_external_storage_permission" msgid="1414485338750858306">"ऐप्लिकेशन में बाहरी जगह की अनुमति नहीं है. इस फ़ाइल को बीम करने के लिए यह अनुमति ज़रूरी है"</string>
-    <!-- no translation found for title_confirm_nfc_url_open (8458992025569999326) -->
-    <skip />
+    <string name="title_confirm_nfc_url_open" msgid="8458992025569999326">"क्या आपको एनएफ़सी से मिला लिंक खोलना है?"</string>
     <string name="title_confirm_url_open" msgid="5517813934880640232">"लिंक को खोलें?"</string>
     <string name="summary_confirm_url_open" msgid="7945693255033907131">"आपके फ़ोन पर NFC के ज़रिए एक लिंक आया है:"</string>
     <string name="summary_confirm_url_open_tablet" msgid="7988255063558403447">"आपके टैबलेट पर एनएफ़सी के ज़रिए एक लिंक आया है:"</string>
