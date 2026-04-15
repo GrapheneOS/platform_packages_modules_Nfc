@@ -846,12 +846,14 @@ void NfcTag::fillNativeNfcTagMembers4(JNIEnv* e, jclass tag_cls, jobject tag,
     for (int i = 0; i < mNumTechList; i++) {
       merge_sak = (merge_sak | mTechParams[i].param.pa.sel_rsp);
     }
+    tNFC_RF_TECH_PARAMS tech_params[MAX_NUM_TECHNOLOGY];
+    memcpy(tech_params, mTechParams, sizeof(mTechParams));
     for (int i = 0; i < mNumTechList; i++) {
       if (TARGET_TYPE_ISO14443_3A == mTechList[i]) {
-        mTechParams[i].param.pa.sel_rsp = merge_sak;
+        tech_params[i].param.pa.sel_rsp = merge_sak;
         actBytes.reset(e->NewByteArray(1));
         e->SetByteArrayRegion(actBytes.get(), 0, 1,
-                              (jbyte*)&mTechParams[i].param.pa.sel_rsp);
+                              (jbyte*)&tech_params[i].param.pa.sel_rsp);
         e->SetObjectArrayElement(techActBytes.get(), i, actBytes.get());
       }
     }
