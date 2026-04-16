@@ -964,13 +964,13 @@ class NfcDispatcher {
                     return false;
                 }
                 Intent appLaunchIntent = pm.getLaunchIntentForPackage(firstPackage);
-                Tag tag = dispatch.tag;
-                appLaunchIntent.putExtra(NfcAdapter.EXTRA_TAG, tag);
-                String aid = getAidFromGestureTag(tag);
-                if (aid != null) {
-                    appLaunchIntent.putExtra(NfcAdapter.EXTRA_AID, aid);
-                }
                 if (appLaunchIntent != null) {
+                    Tag tag = dispatch.tag;
+                    appLaunchIntent.putExtra(NfcAdapter.EXTRA_TAG, tag);
+                    String aid = getAidFromGestureTag(tag);
+                    if (aid != null) {
+                        appLaunchIntent.putExtra(NfcAdapter.EXTRA_AID, aid);
+                    }
                     ResolveInfo ri = pm.resolveActivity(appLaunchIntent, 0);
                     if (ri != null && ri.activityInfo != null && ri.activityInfo.exported
                             && dispatch.tryStartActivity(appLaunchIntent)) {
