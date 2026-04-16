@@ -46,8 +46,7 @@
     <string name="beam_requires_nfc_enabled" msgid="1943159298389147033">"Funkce Android Beam k aktivaci vyžaduje technologii NFC. Chcete ji aktivovat?"</string>
     <string name="android_beam" msgid="5505991354821548221">"Teleport Android"</string>
     <string name="beam_requires_external_storage_permission" msgid="1414485338750858306">"Aplikace nemá přístup k externímu úložišti. Přístup je vyžadován k odeslání souboru pomocí funkce Beam."</string>
-    <!-- no translation found for title_confirm_nfc_url_open (8458992025569999326) -->
-    <skip />
+    <string name="title_confirm_nfc_url_open" msgid="8458992025569999326">"Otevřít odkaz nalezený přes NFC?"</string>
     <string name="title_confirm_url_open" msgid="5517813934880640232">"Otevřít odkaz?"</string>
     <string name="summary_confirm_url_open" msgid="7945693255033907131">"Telefon obdržel odkaz přes NFC:"</string>
     <string name="summary_confirm_url_open_tablet" msgid="7988255063558403447">"Tablet obdržel odkaz přes NFC:"</string>
