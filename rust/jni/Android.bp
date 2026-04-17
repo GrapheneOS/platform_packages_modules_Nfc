@@ -24,6 +24,7 @@ rust_ffi_shared {
     crate_name: "nfc_rust_jni",
     srcs: ["src/lib.rs"],
     rustlibs: [
+        "libnfc_nci_rust",
         "libjni",
         "libthiserror",
         "liblog_rust",

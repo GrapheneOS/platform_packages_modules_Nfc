@@ -16,7 +16,7 @@
 
 use crate::tag::Tag;
 use jni::objects::{JByteArray, JObjectArray, JString};
-use jni::sys::jint;
+use jni::sys::{jint, jlong};
 use jni::Env;
 
 jni::bind_java_type! {
@@ -121,83 +121,178 @@ jni::bind_java_type! {
     },
 }
 
+impl<'local> Manager<'local> {
+    /// Retrieves the `NfcStack` reference from the native pointer stored in Java.
+    ///
+    /// # Safety
+    /// This assumes the native pointer stored in the Java object is valid and has not been freed.
+    fn nfc_stack(
+        &self,
+        env: &mut Env<'local>,
+    ) -> jni::errors::Result<&nfc_nci_rust::api::NfcStack> {
+        let ptr = self.native(env)?;
+        if ptr == 0 {
+            log::error!("NfcStack pointer is null");
+            return Err(jni::errors::Error::JniCall(jni::errors::JniError::Unknown));
+        }
+        // SAFETY:
+        // 1. The pointer was created via Box::into_raw in initialize_native_structure.
+        // 2. It is valid as long as do_shutdown has not been called to free it.
+        unsafe {
+            let stack_ptr = ptr as usize as *const nfc_nci_rust::api::NfcStack;
+            Ok(&*stack_ptr)
+        }
+    }
+}
+
 impl ManagerNativeInterface for ManagerAPI {
     type Error = jni::errors::Error;
 
     fn initialize_native_structure<'local>(
-        _env: &mut Env<'local>,
-        _this: Manager<'local>,
+        env: &mut Env<'local>,
+        this: Manager<'local>,
     ) -> Result<bool, Self::Error> {
-        unimplemented!()
+        log::debug!("initialize_native_structure");
+
+        let _guard = env.lock_obj(&this.0)?;
+
+        // Check if already initialized
+        let existing = this.native(env)?;
+        if existing != 0 {
+            log::warn!("initialize_native_structure: already initialized");
+            return Ok(true);
+        }
+
+        let stack = match nfc_nci_rust::api::NfcStack::new() {
+            Ok(s) => s,
+            Err(e) => {
+                log::error!("Failed to create NfcStack: {:?}", e);
+                return Ok(false);
+            }
+        };
+
+        let ptr = Box::into_raw(Box::new(stack)) as jlong;
+
+        if let Err(e) = this.set_native(env, ptr) {
+            log::error!("Failed to store NfcStack pointer: {:?}", e);
+            // Clean up to avoid leak
+            // SAFETY: The pointer was just created from Box::into_raw and not stored anywhere else yet.
+            unsafe {
+                let _ = Box::from_raw(ptr as *mut nfc_nci_rust::api::NfcStack);
+            }
+            return Ok(false);
+        }
+
+        Ok(true)
     }
     fn do_download<'local>(
         _env: &mut Env<'local>,
         _this: Manager<'local>,
     ) -> Result<bool, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_download is unimplemented");
+        Ok(true)
     }
     fn do_initialize<'local>(
-        _env: &mut Env<'local>,
-        _this: Manager<'local>,
+        env: &mut Env<'local>,
+        this: Manager<'local>,
     ) -> Result<bool, Self::Error> {
-        unimplemented!()
+        log::info!("do_initialize called");
+        this.nfc_stack(env)?.initialize().map_err(|e| {
+            log::error!("Failed to initialize NFC stack: {:?}", e);
+            jni::errors::Error::JniCall(jni::errors::JniError::Unknown)
+        })?;
+        Ok(true)
     }
     fn get_iso_dep_max_transceive_length<'local>(
         _env: &mut Env<'local>,
         _this: Manager<'local>,
     ) -> Result<jint, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub get_iso_dep_max_transceive_length is unimplemented");
+        Ok(0)
     }
     fn do_set_partial_init_mode<'local>(
         _env: &mut Env<'local>,
         _this: Manager<'local>,
         _mode: jint,
     ) -> Result<(), Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_set_partial_init_mode is unimplemented");
+        Ok(())
     }
     fn do_enable_dta_mode<'local>(
         _env: &mut Env<'local>,
         _this: Manager<'local>,
     ) -> Result<(), Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_enable_dta_mode is unimplemented");
+        Ok(())
     }
     fn do_disable_dta_mode<'local>(
         _env: &mut Env<'local>,
         _this: Manager<'local>,
     ) -> Result<(), Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_disable_dta_mode is unimplemented");
+        Ok(())
     }
     fn do_factory_reset<'local>(
         _env: &mut Env<'local>,
         _this: Manager<'local>,
     ) -> Result<(), Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_factory_reset is unimplemented");
+        Ok(())
     }
     fn do_set_power_saving_mode<'local>(
         _env: &mut Env<'local>,
         _this: Manager<'local>,
         _flag: bool,
     ) -> Result<bool, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_set_power_saving_mode is unimplemented");
+        Ok(true)
     }
     fn do_shutdown<'local>(
-        _env: &mut Env<'local>,
-        _this: Manager<'local>,
+        env: &mut Env<'local>,
+        this: Manager<'local>,
     ) -> Result<(), Self::Error> {
-        unimplemented!()
+        log::debug!("do_shutdown");
+
+        let _guard = env.lock_obj(&this.0)?;
+
+        let ptr_long = this.native(env)?;
+        if ptr_long != 0 {
+            // Clear the field in Java
+            this.set_native(env, 0)?;
+
+            let ptr = ptr_long as usize as *mut nfc_nci_rust::api::NfcStack;
+            // Reconstruct the Box to drop it and free memory
+            // SAFETY: The pointer was stored in Java and we are taking ownership back to free it.
+            unsafe {
+                drop(Box::from_raw(ptr));
+            }
+        }
+        Ok(())
     }
     fn do_deinitialize<'local>(
-        _env: &mut Env<'local>,
-        _this: Manager<'local>,
+        env: &mut Env<'local>,
+        this: Manager<'local>,
     ) -> Result<bool, Self::Error> {
-        unimplemented!()
+        log::info!("do_deinitialize called");
+
+        let success = this.nfc_stack(env)?.deinitialize();
+        Ok(success)
     }
     fn send_raw_frame<'local>(
         _env: &mut Env<'local>,
         _this: Manager<'local>,
         _data: JByteArray<'local>,
     ) -> Result<bool, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub send_raw_frame is unimplemented");
+        Ok(true)
     }
     fn route_aid<'local>(
         _env: &mut Env<'local>,
@@ -207,47 +302,61 @@ impl ManagerNativeInterface for ManagerAPI {
         _aid_info: jint,
         _power: jint,
     ) -> Result<bool, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub route_aid is unimplemented");
+        Ok(true)
     }
     fn unroute_aid<'local>(
         _env: &mut Env<'local>,
         _this: Manager<'local>,
         _aid: JByteArray<'local>,
     ) -> Result<bool, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub unroute_aid is unimplemented");
+        Ok(true)
     }
     fn commit_routing<'local>(
         _env: &mut Env<'local>,
         _this: Manager<'local>,
     ) -> Result<jint, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub commit_routing is unimplemented");
+        Ok(0)
     }
     fn do_register_t3t_identifier<'local>(
         _env: &mut Env<'local>,
         _this: Manager<'local>,
         _t3t_identifier: JByteArray<'local>,
     ) -> Result<jint, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_register_t3t_identifier is unimplemented");
+        Ok(0)
     }
     fn inject_ntf<'local>(
         _env: &mut Env<'local>,
         _this: Manager<'local>,
         _data: JByteArray<'local>,
     ) -> Result<(), Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub inject_ntf is unimplemented");
+        Ok(())
     }
     fn set_observe_mode<'local>(
         _env: &mut Env<'local>,
         _this: Manager<'local>,
         _enabled: bool,
     ) -> Result<bool, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub set_observe_mode is unimplemented");
+        Ok(true)
     }
     fn is_observe_mode_enabled<'local>(
         _env: &mut Env<'local>,
         _this: Manager<'local>,
     ) -> Result<bool, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub is_observe_mode_enabled is unimplemented");
+        Ok(false)
     }
     fn set_firmware_exit_frame_table<'local>(
         _env: &mut Env<'local>,
@@ -255,20 +364,26 @@ impl ManagerNativeInterface for ManagerAPI {
         _exit_frames: JObjectArray<'local, ExitFrame<'local>>,
         _timeout_ms: JByteArray<'local>,
     ) -> Result<bool, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub set_firmware_exit_frame_table is unimplemented");
+        Ok(true)
     }
     fn do_deregister_t3t_identifier<'local>(
         _env: &mut Env<'local>,
         _this: Manager<'local>,
         _handle: jint,
     ) -> Result<(), Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_deregister_t3t_identifier is unimplemented");
+        Ok(())
     }
     fn get_lf_t3t_max<'local>(
         _env: &mut Env<'local>,
         _this: Manager<'local>,
     ) -> Result<jint, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub get_lf_t3t_max is unimplemented");
+        Ok(0)
     }
     fn do_set_screen_state<'local>(
         _env: &mut Env<'local>,
@@ -276,13 +391,17 @@ impl ManagerNativeInterface for ManagerAPI {
         _screen_state_mask: jint,
         _always_poll: bool,
     ) -> Result<(), Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_set_screen_state is unimplemented");
+        Ok(())
     }
     fn get_nci_version<'local>(
         _env: &mut Env<'local>,
         _this: Manager<'local>,
     ) -> Result<jint, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub get_nci_version is unimplemented");
+        Ok(0)
     }
     fn do_enable_discovery<'local>(
         _env: &mut Env<'local>,
@@ -295,26 +414,34 @@ impl ManagerNativeInterface for ManagerAPI {
         _extra_annotation: JByteArray<'local>,
         _restart: bool,
     ) -> Result<(), Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_enable_discovery is unimplemented");
+        Ok(())
     }
     fn disable_discovery<'local>(
         _env: &mut Env<'local>,
         _this: Manager<'local>,
     ) -> Result<(), Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub disable_discovery is unimplemented");
+        Ok(())
     }
     fn do_reset_timeouts<'local>(
         _env: &mut Env<'local>,
         _this: Manager<'local>,
     ) -> Result<(), Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_reset_timeouts is unimplemented");
+        Ok(())
     }
     fn do_abort<'local>(
         _env: &mut Env<'local>,
         _this: Manager<'local>,
         _msg: JString<'local>,
     ) -> Result<(), Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_abort is unimplemented");
+        Ok(())
     }
     fn do_set_timeout<'local>(
         _env: &mut Env<'local>,
@@ -322,78 +449,102 @@ impl ManagerNativeInterface for ManagerAPI {
         _tech: jint,
         _timeout: jint,
     ) -> Result<bool, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_set_timeout is unimplemented");
+        Ok(true)
     }
     fn do_get_timeout<'local>(
         _env: &mut Env<'local>,
         _this: Manager<'local>,
         _tech: jint,
     ) -> Result<jint, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_get_timeout is unimplemented");
+        Ok(0)
     }
     fn get_aid_table_size<'local>(
         _env: &mut Env<'local>,
         _this: Manager<'local>,
     ) -> Result<jint, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub get_aid_table_size is unimplemented");
+        Ok(0)
     }
     fn do_dump<'local>(
         _env: &mut Env<'local>,
         _this: Manager<'local>,
         _fd: FileDescriptor<'local>,
     ) -> Result<(), Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_dump is unimplemented");
+        Ok(())
     }
     fn do_restart_rf_discovery<'local>(
         _env: &mut Env<'local>,
         _this: Manager<'local>,
     ) -> Result<(), Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_restart_rf_discovery is unimplemented");
+        Ok(())
     }
     fn do_set_nfc_secure<'local>(
         _env: &mut Env<'local>,
         _this: Manager<'local>,
         _enable: bool,
     ) -> Result<bool, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_set_nfc_secure is unimplemented");
+        Ok(true)
     }
     fn do_start_stop_polling<'local>(
         _env: &mut Env<'local>,
         _this: Manager<'local>,
         _start: bool,
     ) -> Result<(), Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_start_stop_polling is unimplemented");
+        Ok(())
     }
     fn do_set_nfcee_power_and_link_ctrl<'local>(
         _env: &mut Env<'local>,
         _this: Manager<'local>,
         _enable: bool,
     ) -> Result<(), Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_set_nfcee_power_and_link_ctrl is unimplemented");
+        Ok(())
     }
     fn get_routing_table<'local>(
-        _env: &mut Env<'local>,
+        env: &mut Env<'local>,
         _this: Manager<'local>,
     ) -> Result<JByteArray<'local>, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub get_routing_table is unimplemented");
+        env.new_byte_array(0)
     }
     fn get_max_routing_table_size<'local>(
         _env: &mut Env<'local>,
         _this: Manager<'local>,
     ) -> Result<jint, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub get_max_routing_table_size is unimplemented");
+        Ok(0)
     }
     fn is_multi_tag<'local>(
         _env: &mut Env<'local>,
         _this: Manager<'local>,
     ) -> Result<bool, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub is_multi_tag is unimplemented");
+        Ok(false)
     }
     fn dofetch_active_nfcee_list<'local>(
         _env: &mut Env<'local>,
         _this: Manager<'local>,
     ) -> Result<Map<'local>, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub dofetch_active_nfcee_list is unimplemented");
+        Err(jni::errors::Error::JniCall(jni::errors::JniError::Unknown))
     }
     fn native_send_raw_vendor_cmd<'local>(
         _env: &mut Env<'local>,
@@ -403,14 +554,18 @@ impl ManagerNativeInterface for ManagerAPI {
         _oid: jint,
         _payload: JByteArray<'local>,
     ) -> Result<NfcVendorNciResponse<'local>, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub native_send_raw_vendor_cmd is unimplemented");
+        Err(jni::errors::Error::JniCall(jni::errors::JniError::Unknown))
     }
     fn do_detect_ep_removal<'local>(
         _env: &mut Env<'local>,
         _this: Manager<'local>,
         _waiting_time_int: jint,
     ) -> Result<bool, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_detect_ep_removal is unimplemented");
+        Ok(false)
     }
     fn set_discovery_tech<'local>(
         _env: &mut Env<'local>,
@@ -418,27 +573,35 @@ impl ManagerNativeInterface for ManagerAPI {
         _poll_tech: jint,
         _listen_tech: jint,
     ) -> Result<(), Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub set_discovery_tech is unimplemented");
+        Ok(())
     }
     fn reset_discovery_tech<'local>(
         _env: &mut Env<'local>,
         _this: Manager<'local>,
     ) -> Result<(), Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub reset_discovery_tech is unimplemented");
+        Ok(())
     }
     fn clear_routing_entry<'local>(
         _env: &mut Env<'local>,
         _this: Manager<'local>,
         _clear_flags: jint,
     ) -> Result<(), Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub clear_routing_entry is unimplemented");
+        Ok(())
     }
     fn set_iso_dep_protocol_route<'local>(
         _env: &mut Env<'local>,
         _this: Manager<'local>,
         _route: jint,
     ) -> Result<(), Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub set_iso_dep_protocol_route is unimplemented");
+        Ok(())
     }
     fn set_technology_abf_route<'local>(
         _env: &mut Env<'local>,
@@ -446,27 +609,35 @@ impl ManagerNativeInterface for ManagerAPI {
         _route: jint,
         _felica_route: jint,
     ) -> Result<(), Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub set_technology_abf_route is unimplemented");
+        Ok(())
     }
     fn set_system_code_route<'local>(
         _env: &mut Env<'local>,
         _this: Manager<'local>,
         _route: jint,
     ) -> Result<(), Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub set_system_code_route is unimplemented");
+        Ok(())
     }
     fn get_proprietary_caps<'local>(
-        _env: &mut Env<'local>,
+        env: &mut Env<'local>,
         _this: Manager<'local>,
     ) -> Result<JByteArray<'local>, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub get_proprietary_caps is unimplemented");
+        env.new_byte_array(0)
     }
     fn enable_vendor_nci_notifications<'local>(
         _env: &mut Env<'local>,
         _this: Manager<'local>,
         _enabled: bool,
     ) -> Result<(), Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub enable_vendor_nci_notifications is unimplemented");
+        Ok(())
     }
     fn set_nci_config<'local>(
         _env: &mut Env<'local>,
@@ -476,25 +647,33 @@ impl ManagerNativeInterface for ManagerAPI {
         _length: jint,
         _custom: bool,
     ) -> Result<(), Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub set_nci_config is unimplemented");
+        Ok(())
     }
     fn get_rf_discover_config<'local>(
-        _env: &mut Env<'local>,
+        env: &mut Env<'local>,
         _this: Manager<'local>,
     ) -> Result<JByteArray<'local>, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub get_rf_discover_config is unimplemented");
+        env.new_byte_array(0)
     }
     fn do_set_default_frame<'local>(
         _env: &mut Env<'local>,
         _this: Manager<'local>,
         _frame: JByteArray<'local>,
     ) -> Result<(), Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_set_default_frame is unimplemented");
+        Ok(())
     }
     fn is_removal_detection_in_poll_mode_supported<'local>(
         _env: &mut Env<'local>,
         _this: Manager<'local>,
     ) -> Result<bool, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub is_removal_detection_in_poll_mode_supported is unimplemented");
+        Ok(false)
     }
 }

@@ -47,55 +47,73 @@ impl T4tNfceeManagerNativeInterface for T4tNfceeManagerAPI {
         _file_id: JByteArray<'local>,
         _data: JByteArray<'local>,
     ) -> Result<jint, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_write_data is unimplemented");
+        Ok(0)
     }
     fn do_read_data<'local>(
-        _env: &mut Env<'local>,
+        env: &mut Env<'local>,
         _this: T4tNfceeManager<'local>,
         _file_id: JByteArray<'local>,
     ) -> Result<JByteArray<'local>, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_read_data is unimplemented");
+        env.new_byte_array(0)
     }
     fn do_clear_ndef_data<'local>(
         _env: &mut Env<'local>,
         _this: T4tNfceeManager<'local>,
     ) -> Result<bool, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub do_clear_ndef_data is unimplemented");
+        Ok(true)
     }
     fn is_ndef_operation_ongoing<'local>(
         _env: &mut Env<'local>,
         _this: T4tNfceeManager<'local>,
     ) -> Result<bool, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub is_ndef_operation_ongoing is unimplemented");
+        Ok(false)
     }
     fn is_ndef_nfcee_emulation_supported<'local>(
         _env: &mut Env<'local>,
         _this: T4tNfceeManager<'local>,
     ) -> Result<bool, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub is_ndef_nfcee_emulation_supported is unimplemented");
+        Ok(false)
     }
     fn get_ndef_nfcee_route_id<'local>(
         _env: &mut Env<'local>,
         _this: T4tNfceeManager<'local>,
     ) -> Result<jint, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub get_ndef_nfcee_route_id is unimplemented");
+        Ok(0)
     }
     fn get_t4t_nfcee_power_state<'local>(
         _env: &mut Env<'local>,
         _this: T4tNfceeManager<'local>,
     ) -> Result<jint, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub get_t4t_nfcee_power_state is unimplemented");
+        Ok(0)
     }
     fn is_ndef_nfceefeature_enabled<'local>(
         _env: &mut Env<'local>,
         _this: T4tNfceeManager<'local>,
     ) -> Result<bool, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub is_ndef_nfceefeature_enabled is unimplemented");
+        Ok(false)
     }
     fn get_t4t_nfcee_aid<'local>(
-        _env: &mut Env<'local>,
+        env: &mut Env<'local>,
         _this: T4tNfceeManager<'local>,
     ) -> Result<JByteArray<'local>, Self::Error> {
-        unimplemented!()
+        // TODO(b/502469987): Temporary stub.
+        log::warn!("Stub get_t4t_nfcee_aid is unimplemented");
+        env.new_byte_array(0)
     }
 }
