@@ -27,7 +27,6 @@ import static android.nfc.OemLogItems.EVENT_ENABLE;
 import static com.android.nfc.ScreenStateHelper.SCREEN_STATE_ON_LOCKED;
 import static com.android.nfc.ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED;
 import static com.android.nfc.module.flags.Flags.nfcstack26q2Updates;
-import static com.android.nfc.module.nonexported.flags.Flags.coalesceRfFieldOnOffBroadcasts;
 
 import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
@@ -780,9 +779,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         if (Flags.coalesceRfEvents()) {
             mHandler.sendMessageDelayed(
                     mHandler.obtainMessage(MSG_RF_FIELD_DEACTIVATED),
-                    coalesceRfFieldOnOffBroadcasts()
-                            ? RF_COALESCING_WINDOW_2
-                            : RF_COALESCING_WINDOW_1);
+                    RF_COALESCING_WINDOW_2);
         } else {
             sendMessage(MSG_RF_FIELD_DEACTIVATED, null);
         }
@@ -6212,8 +6209,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
             }
             Intent intent = new Intent(action);
             intent.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
-            Bundle rfFieldBroadcastOptions = coalesceRfFieldOnOffBroadcasts()
-                    ? RF_FIELD_ON_OFF_BROADCAST_OPTIONS : null;
+            Bundle rfFieldBroadcastOptions = RF_FIELD_ON_OFF_BROADCAST_OPTIONS;
             Runnable task = () -> {
                 Map<Integer, List<String>> packagesCopy = new HashMap<>(mNfcEventInstalledPackages);
                 Intent broadcastIntent = new Intent(intent);
