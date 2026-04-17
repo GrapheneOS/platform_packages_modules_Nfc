@@ -171,7 +171,13 @@ public final class NfcActivityManager extends IAppCallback.Stub
         boolean isResumed;
         Binder token;
         synchronized (NfcActivityManager.this) {
-            NfcActivityState state = getActivityState(activity);
+            NfcActivityState state;
+            try {
+                state = getActivityState(activity);
+            } catch (IllegalStateException e) {
+                Log.e(TAG, "Exception in disableReaderMode: " + e);
+                return;
+            }
             state.readerCallback = null;
             state.readerModeFlags = 0;
             state.readerModeExtras = null;
