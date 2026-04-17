@@ -18,11 +18,19 @@ package android.nfc;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
+import android.app.Activity;
 import android.app.Application;
+import android.content.Context;
 import android.os.RemoteException;
 
 import org.junit.Before;
@@ -31,6 +39,7 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.mockito.internal.util.reflection.FieldSetter;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -38,11 +47,21 @@ public class NfcActivityManagerTest {
     private NfcActivityManager mNfcActivityManager;
     @Mock
     private NfcAdapter mNfcAdapter;
+    @Mock
+    private Context mContext;
 
     @Before
     public void setUp() {
         MockitoAnnotations.initMocks(this);
+        when(mNfcAdapter.getContext()).thenReturn(mContext);
+        when(mContext.getPackageName()).thenReturn("com.android.nfc");
         mNfcActivityManager = new NfcActivityManager(mNfcAdapter);
+    }
+
+    private void setNfcService(INfcAdapter service) throws Exception {
+        Field field = NfcAdapter.class.getDeclaredField("sService");
+        field.setAccessible(true);
+        field.set(null, service);
     }
 
     @Test
@@ -194,5 +213,82 @@ public class NfcActivityManagerTest {
 
         mNfcActivityManager.registerApplication(app);
         verify(nfcApplicationState).register();
+    }
+
+    private static void setNfcActivityStateField(NfcActivityState nfcActivityState,
+            String field, Object value) {
+        try {
+            FieldSetter.setField(nfcActivityState,
+                    nfcActivityState.getClass().getDeclaredField(field),
+                    value);
+        } catch (NoSuchFieldException nsfe) {
+            throw new RuntimeException(nsfe);
+        }
+    }
+
+    @Test
+    public void testOnActivityResumed_setReaderMode() throws Exception {
+        Activity activity = mock(Activity.class);
+        INfcAdapter mockService = mock(INfcAdapter.class);
+        setNfcService(mockService);
+        NfcActivityState nfcActivityState = mock(NfcActivityState.class);
+        setNfcActivityStateField(nfcActivityState, "readerModeFlags", 1);
+        NfcActivityManager nfcActivityManager = spy(mNfcActivityManager);
+        when(nfcActivityManager.findActivityState(any())).thenReturn(nfcActivityState);
+
+        nfcActivityManager.onActivityResumed(activity);
+
+        verify(mockService, timeout(1000)).setReaderMode(any(), any(), anyInt(), any(), any());
+        verify(mockService, timeout(1000)).setAppCallback(any());
+    }
+
+    @Test
+    public void testOnActivityResumed_changeDiscoveryTech() throws Exception {
+        Activity activity = mock(Activity.class);
+        INfcAdapter mockService = mock(INfcAdapter.class);
+        setNfcService(mockService);
+        NfcActivityState nfcActivityState = mock(NfcActivityState.class);
+        setNfcActivityStateField(nfcActivityState, "mPollTech", 1);
+        setNfcActivityStateField(nfcActivityState, "mListenTech", 2);
+        NfcActivityManager nfcActivityManager = spy(mNfcActivityManager);
+        when(nfcActivityManager.findActivityState(any())).thenReturn(nfcActivityState);
+
+        nfcActivityManager.onActivityResumed(activity);
+
+        verify(mockService, timeout(1000)).updateDiscoveryTechnology(any(), anyInt(), anyInt(),
+                any());
+        verify(mockService, timeout(1000)).setAppCallback(any());
+    }
+
+    @Test
+    public void testOnActivityPaused_setReaderMode() throws Exception {
+        Activity activity = mock(Activity.class);
+        INfcAdapter mockService = mock(INfcAdapter.class);
+        setNfcService(mockService);
+        NfcActivityState nfcActivityState = mock(NfcActivityState.class);
+        setNfcActivityStateField(nfcActivityState, "readerModeFlags", 1);
+        NfcActivityManager nfcActivityManager = spy(mNfcActivityManager);
+        when(nfcActivityManager.findActivityState(any())).thenReturn(nfcActivityState);
+
+        nfcActivityManager.onActivityPaused(activity);
+
+        verify(mockService, timeout(1000)).setReaderMode(any(), any(), anyInt(), any(), any());
+    }
+
+    @Test
+    public void testOnActivityPaused_changeDiscoveryTech() throws Exception {
+        Activity activity = mock(Activity.class);
+        INfcAdapter mockService = mock(INfcAdapter.class);
+        setNfcService(mockService);
+        NfcActivityState nfcActivityState = mock(NfcActivityState.class);
+        setNfcActivityStateField(nfcActivityState, "mPollTech", 1);
+        setNfcActivityStateField(nfcActivityState, "mListenTech", 2);
+        NfcActivityManager nfcActivityManager = spy(mNfcActivityManager);
+        when(nfcActivityManager.findActivityState(any())).thenReturn(nfcActivityState);
+
+        nfcActivityManager.onActivityPaused(activity);
+
+        verify(mockService, timeout(1000)).updateDiscoveryTechnology(any(),
+                eq(NfcAdapter.FLAG_USE_ALL_TECH), eq(NfcAdapter.FLAG_USE_ALL_TECH), any());
     }
 }
