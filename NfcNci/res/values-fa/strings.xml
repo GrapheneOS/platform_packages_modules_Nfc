@@ -46,8 +46,7 @@
     <string name="beam_requires_nfc_enabled" msgid="1943159298389147033">"‏Android Beam برای فعال شدن به NFC نیاز دارد. می‌خواهید آن را فعال کنید؟"</string>
     <string name="android_beam" msgid="5505991354821548221">"Android Beam"</string>
     <string name="beam_requires_external_storage_permission" msgid="1414485338750858306">"برنامه،ِ مجوز فضای ذخیره‌سازی خارجی را ندارد. این مجوز برای «پرتوی» فایل لازم است"</string>
-    <!-- no translation found for title_confirm_nfc_url_open (8458992025569999326) -->
-    <skip />
+    <string name="title_confirm_nfc_url_open" msgid="8458992025569999326">"‏پیوند پیدا‌شده ازطریق NFC باز شود؟"</string>
     <string name="title_confirm_url_open" msgid="5517813934880640232">"پیوند باز شود؟"</string>
     <string name="summary_confirm_url_open" msgid="7945693255033907131">"‏تلفنتان پیوندی ازطریق NFC دریافت کرد:"</string>
     <string name="summary_confirm_url_open_tablet" msgid="7988255063558403447">"‏رایانه لوحی‌تان پیوندی ازطریق NFC دریافت کرد:"</string>

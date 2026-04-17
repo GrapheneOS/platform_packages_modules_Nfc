@@ -46,8 +46,7 @@
     <string name="beam_requires_nfc_enabled" msgid="1943159298389147033">"Za Android Beam mora biti omogočen NFC. Ali ga želite omogočiti?"</string>
     <string name="android_beam" msgid="5505991354821548221">"Android Beam"</string>
     <string name="beam_requires_external_storage_permission" msgid="1414485338750858306">"Aplikacija nima dovoljenja za zunanjo shrambo. Dovoljenje je obvezno za prenos te datoteke."</string>
-    <!-- no translation found for title_confirm_nfc_url_open (8458992025569999326) -->
-    <skip />
+    <string name="title_confirm_nfc_url_open" msgid="8458992025569999326">"Želite odpreti povezavo, najdeno prek NFC-ja?"</string>
     <string name="title_confirm_url_open" msgid="5517813934880640232">"Želite odpreti povezavo?"</string>
     <string name="summary_confirm_url_open" msgid="7945693255033907131">"Telefon je prejel povezavo prek vmesnika NFC:"</string>
     <string name="summary_confirm_url_open_tablet" msgid="7988255063558403447">"Tablični računalnik je prejel povezavo prek vmesnika NFC:"</string>
