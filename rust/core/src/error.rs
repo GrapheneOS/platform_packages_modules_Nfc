@@ -35,9 +35,21 @@ pub enum NfcError {
     /// Stack already initialized.
     #[error("Stack already initialized")]
     AlreadyInitialized,
+    /// Protocol error (e.g. unexpected message type).
+    #[error("Protocol error")]
+    ProtocolError,
     /// Initialization failed
     #[error("Initialization failed")]
     InitFailed,
+    /// Deinitialization failed
+    #[error("Deinitialization failed")]
+    DeinitFailed,
+    /// PDL Encode error
+    #[error("PDL encode error: {0}")]
+    Encode(#[from] pdl_runtime::EncodeError),
+    /// PDL Decode error
+    #[error("PDL decode error: {0}")]
+    Decode(#[from] pdl_runtime::DecodeError),
     /// Runtime creation failed
     #[error("Runtime error: {0}")]
     RuntimeError(#[from] std::io::Error),
