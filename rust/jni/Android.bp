@@ -28,6 +28,7 @@ rust_defaults {
         "libjni",
         "libthiserror",
         "liblog_rust",
+        "librustutils",
     ],
 }
 
@@ -49,5 +50,8 @@ rust_ffi_shared {
 rust_test {
     name: "nfc_rust_jni_tests",
     defaults: ["nfc_rust_jni_defaults"],
+    rustlibs: [
+        "libtempfile",
+    ],
     host_supported: true,
 }

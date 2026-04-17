@@ -15,8 +15,11 @@
 //! * Keys may not be defined multiple times in a config file.
 
 use std::collections::HashMap;
+use std::fs;
 use std::io;
+use std::path::{Path, PathBuf};
 use std::str::FromStr;
+use std::sync::LazyLock;
 use thiserror::Error;
 
 #[derive(Error, Debug)]
@@ -93,9 +96,57 @@ impl FromStr for Value {
 }
 
 /// Parsed NFC Configuration Information
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub struct Config {
     configs: HashMap<String, Value>,
+}
+
+/// Global lazily-initialized configuration
+pub static CONFIG: LazyLock<Config> = LazyLock::new(Config::load);
+
+const SEARCH_PATHS: &[&str] = &[
+    "/product/etc/",
+    "/odm/etc/",
+    "/vendor/etc/",
+    "/system_ext/etc/",
+    "/etc/",
+    "/apex/com.android.nfcservices/etc/",
+];
+
+const PATH_NCI_UPDATE_CONF: &str = "/data/vendor/nfc/libnfc-nci-update.conf";
+
+fn search_config_path(file_name: &str, search_paths: &[&str]) -> Option<PathBuf> {
+    if file_name.is_empty() {
+        return None;
+    }
+    for path in search_paths {
+        let mut full_path = PathBuf::from(path);
+        full_path.push(file_name);
+        if full_path.is_file() {
+            return Some(full_path);
+        }
+    }
+    None
+}
+
+fn find_config_path(
+    get_prop: impl Fn(&str) -> Option<String>,
+    search_paths: &[&str],
+) -> Option<PathBuf> {
+    if let Some(prop_file_name) = get_prop("persist.nfc_cfg.config_file_name") {
+        if let Some(path) = search_config_path(&prop_file_name, search_paths) {
+            return Some(path);
+        }
+    }
+
+    if let Some(sku) = get_prop("ro.boot.product.hardware.sku") {
+        let sku_file_name = format!("libnfc-nci-{}.conf", sku);
+        if let Some(path) = search_config_path(&sku_file_name, search_paths) {
+            return Some(path);
+        }
+    }
+
+    search_config_path("libnfc-nci.conf", search_paths)
 }
 
 impl Config {
@@ -127,6 +178,53 @@ impl Config {
 
         Ok(Self { configs })
     }
+
+    /// Loads the configuration following the procedure in libnfc-nci
+    pub fn load() -> Self {
+        #[cfg(target_os = "android")]
+        let get_prop =
+            |name: &str| rustutils::android::system_properties::read(name).ok().flatten();
+        #[cfg(not(target_os = "android"))]
+        let get_prop = |_name: &str| None;
+
+        Self::load_with_props(get_prop, SEARCH_PATHS, PATH_NCI_UPDATE_CONF)
+    }
+
+    fn load_with_props(
+        get_prop: impl Fn(&str) -> Option<String>,
+        search_paths: &[&str],
+        update_conf_path: &str,
+    ) -> Self {
+        let mut config = Self::default();
+        if let Some(config_path) = find_config_path(get_prop, search_paths) {
+            if let Ok(file) = fs::File::open(config_path) {
+                if let Ok(c) = Config::parse_lines(io::BufReader::new(file)) {
+                    config = c;
+                }
+            }
+        }
+
+        if Path::new(update_conf_path).is_file() {
+            if let Ok(file) = fs::File::open(update_conf_path) {
+                if let Ok(update_config) = Config::parse_lines(io::BufReader::new(file)) {
+                    config.extend(update_config);
+                }
+            }
+        }
+
+        config
+    }
+
+    /// Merges another Config into this one, overwriting existing keys.
+    /// Keys from `other` that do not exist in this config are ignored.
+    pub fn extend(&mut self, other: Config) {
+        for (key, value) in other.configs {
+            if let Some(existing_value) = self.configs.get_mut(&key) {
+                *existing_value = value;
+            }
+        }
+    }
+
     /// Fetches a config value if present
     pub fn get(&self, key: &str) -> Option<&Value> {
         self.configs.get(key)
@@ -135,8 +233,10 @@ impl Config {
 
 #[cfg(test)]
 mod test {
-    use super::{Config, Error, Value};
+    use super::{find_config_path, search_config_path, Config, Error, Value};
+    use std::fs;
     use std::io::BufReader;
+    use tempfile::tempdir;
 
     #[test]
     fn comprehensive_smoke() {
@@ -225,5 +325,95 @@ ARRAY_BASIC={fF:Fe}
             let config = config.expect("Should parse large hex");
             assert_eq!(config.get("MAX_USIZE"), Some(&Value::Unsigned(usize::MAX)));
         }
+    }
+
+    #[test]
+    fn test_search_config_path() {
+        let dir = tempdir().unwrap();
+        let file_path = dir.path().join("test.conf");
+        fs::write(&file_path, "KEY=1").unwrap();
+
+        let search_paths = vec![dir.path().to_str().unwrap()];
+        assert_eq!(search_config_path("test.conf", &search_paths), Some(file_path));
+        assert_eq!(search_config_path("non_existent.conf", &search_paths), None);
+    }
+
+    #[test]
+    fn test_find_config_path() {
+        let dir = tempdir().unwrap();
+        let default_path = dir.path().join("libnfc-nci.conf");
+        let sku_path = dir.path().join("libnfc-nci-SKU1.conf");
+        let prop_path = dir.path().join("custom.conf");
+
+        fs::write(&default_path, "DEFAULT=1").unwrap();
+        fs::write(&sku_path, "SKU=1").unwrap();
+        fs::write(&prop_path, "PROP=1").unwrap();
+
+        let search_paths = vec![dir.path().to_str().unwrap()];
+
+        // 1. Property priority
+        let get_prop = |name: &str| match name {
+            "persist.nfc_cfg.config_file_name" => Some("custom.conf".to_string()),
+            "ro.boot.product.hardware.sku" => Some("SKU1".to_string()),
+            _ => None,
+        };
+        assert_eq!(find_config_path(get_prop, &search_paths), Some(prop_path.clone()));
+
+        // 2. SKU priority (when prop is missing)
+        let get_prop = |name: &str| match name {
+            "persist.nfc_cfg.config_file_name" => None,
+            "ro.boot.product.hardware.sku" => Some("SKU1".to_string()),
+            _ => None,
+        };
+        assert_eq!(find_config_path(get_prop, &search_paths), Some(sku_path.clone()));
+
+        // 3. Default (when both are missing)
+        let get_prop = |_name: &str| None;
+        assert_eq!(find_config_path(get_prop, &search_paths), Some(default_path.clone()));
+
+        // 4. Default (when SKU doesn't match any file)
+        let get_prop = |name: &str| match name {
+            "persist.nfc_cfg.config_file_name" => None,
+            "ro.boot.product.hardware.sku" => Some("SKU2".to_string()),
+            _ => None,
+        };
+        assert_eq!(find_config_path(get_prop, &search_paths), Some(default_path.clone()));
+    }
+
+    #[test]
+    fn test_load_with_props() {
+        let dir = tempdir().unwrap();
+        let config_path = dir.path().join("libnfc-nci.conf");
+        let update_path = dir.path().join("update.conf");
+
+        fs::write(&config_path, "KEY1=1\nKEY2=2").unwrap();
+        fs::write(&update_path, "KEY2=20\nKEY3=30").unwrap();
+
+        let search_paths = vec![dir.path().to_str().unwrap()];
+        let get_prop = |_name: &str| None;
+
+        let config =
+            Config::load_with_props(get_prop, &search_paths, update_path.to_str().unwrap());
+
+        assert_eq!(config.get("KEY1"), Some(&Value::Unsigned(1)));
+        assert_eq!(config.get("KEY2"), Some(&Value::Unsigned(20))); // Overwritten by update
+        assert_eq!(config.get("KEY3"), None); // Ignored because it wasn't in the base config
+    }
+
+    #[test]
+    fn test_extend() {
+        let mut c1 = Config::default();
+        c1.configs.insert("A".to_string(), Value::Unsigned(1));
+        c1.configs.insert("B".to_string(), Value::Unsigned(2));
+
+        let mut c2 = Config::default();
+        c2.configs.insert("B".to_string(), Value::Unsigned(3));
+        c2.configs.insert("C".to_string(), Value::Unsigned(4));
+
+        c1.extend(c2);
+
+        assert_eq!(c1.get("A"), Some(&Value::Unsigned(1)));
+        assert_eq!(c1.get("B"), Some(&Value::Unsigned(3)));
+        assert_eq!(c1.get("C"), None);
     }
 }
