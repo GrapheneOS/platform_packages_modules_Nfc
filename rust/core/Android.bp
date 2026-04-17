@@ -32,5 +32,5 @@ rust_library {
         "com.android.nfcservices",
     ],
     min_sdk_version: "36",
-    host_supported: false,
+    host_supported: true,
 }

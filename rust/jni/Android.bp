@@ -19,8 +19,8 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
-rust_ffi_shared {
-    name: "libnfc_rust_jni",
+rust_defaults {
+    name: "nfc_rust_jni_defaults",
     crate_name: "nfc_rust_jni",
     srcs: ["src/lib.rs"],
     rustlibs: [
@@ -28,6 +28,13 @@ rust_ffi_shared {
         "libjni",
         "libthiserror",
         "liblog_rust",
+    ],
+}
+
+rust_ffi_shared {
+    name: "libnfc_rust_jni",
+    defaults: ["nfc_rust_jni_defaults"],
+    rustlibs: [
         "libandroid_logger",
     ],
     host_supported: false,
@@ -37,4 +44,10 @@ rust_ffi_shared {
         "com.android.nfcservices",
     ],
     prefer_rlib: true,
+}
+
+rust_test {
+    name: "nfc_rust_jni_tests",
+    defaults: ["nfc_rust_jni_defaults"],
+    host_supported: true,
 }
