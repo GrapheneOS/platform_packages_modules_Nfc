@@ -124,8 +124,8 @@ public class ForegroundUtils implements ActivityManager.OnUidImportanceListener 
     }
 
     private boolean isInForegroundLocked(int uid) {
-        if (mForegroundUids.get(uid)) {
-            return true;
+        if (mForegroundUids.indexOfKey(uid) >= 0) {
+            return mForegroundUids.get(uid);
         }
         if (DBG) Log.d(TAG, "isInForegroundLocked: Checking UID:" + Integer.toString(uid));
         // If the onForegroundActivitiesChanged() has not yet been called,
