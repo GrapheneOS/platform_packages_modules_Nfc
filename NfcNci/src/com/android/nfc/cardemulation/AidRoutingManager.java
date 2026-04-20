@@ -424,6 +424,16 @@ public class AidRoutingManager {
             seList.add(firstRoute);
         }
 
+        boolean isSecureNfcStateChangedForUser =
+                NfcService.getInstance().getAndClearSecureNfcStateChange();
+        if (isSecureNfcStateChangedForUser) {
+            force = true;
+            if (DBG) {
+                Log.d(TAG, "configureRouting: Secure NFC state changed Force routing"
+                                 + " table updating");
+            }
+        }
+
         synchronized (mLock) {
             if (routeForAid.equals(mRouteForAid) && powerForAid.equals(mPowerForAid) && !force) {
                 if (DBG) Log.d(TAG, "configureRouting: Routing table unchanged, not updating");
