@@ -406,6 +406,7 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
     public void onBootCompleted() {
         mHostEmulationManager.onBootCompleted();
         mServiceCache.onBootCompleted();
+        updateForShouldDefaultToObserveMode(ActivityManager.getCurrentUser());
     }
 
     public void onUserSwitched(int userId) {
