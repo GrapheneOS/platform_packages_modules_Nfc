@@ -229,6 +229,39 @@ impl Config {
     pub fn get(&self, key: &str) -> Option<&Value> {
         self.configs.get(key)
     }
+
+    /// Fetches a config value as u32, with a default if not present or wrong type
+    pub fn get_u32(&self, key: &str, default: u32) -> u32 {
+        self.get(key)
+            .and_then(|v| match v {
+                Value::Unsigned(u) => Some(*u as u32),
+                _ => None,
+            })
+            .unwrap_or(default)
+    }
+
+    /// Fetches a config value as bytes
+    pub fn get_bytes(&self, key: &str) -> Option<&[u8]> {
+        self.get(key).and_then(|v| match v {
+            Value::Bytes(b) => Some(b.as_slice()),
+            _ => None,
+        })
+    }
+
+    /// Returns true if the key exists
+    pub fn has_key(&self, key: &str) -> bool {
+        self.configs.contains_key(key)
+    }
+
+    /// Returns true if the key exists and is non-zero (for unsigned)
+    pub fn is_set(&self, key: &str) -> bool {
+        self.get(key)
+            .map(|v| match v {
+                Value::Unsigned(u) => *u != 0,
+                _ => true,
+            })
+            .unwrap_or(false)
+    }
 }
 
 #[cfg(test)]

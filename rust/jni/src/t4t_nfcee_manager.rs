@@ -12,9 +12,14 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+use crate::config::CONFIG;
 use jni::objects::JByteArray;
 use jni::sys::jint;
 use jni::Env;
+
+const NAME_DEFAULT_NDEF_NFCEE_ROUTE: &str = "DEFAULT_NDEF_NFCEE_ROUTE";
+const NAME_DEFAULT_T4TNFCEE_AID_POWER_STATE: &str = "DEFAULT_T4TNFCEE_AID_POWER_STATE";
+const NAME_T4T_NFCEE_ENABLE: &str = "T4T_NFCEE_ENABLE";
 
 jni::bind_java_type! {
     pub T4tNfceeManager => com.android.nfc.dhimpl.NativeT4tNfceeManager,
@@ -88,25 +93,19 @@ impl T4tNfceeManagerNativeInterface for T4tNfceeManagerAPI {
         _env: &mut Env<'local>,
         _this: T4tNfceeManager<'local>,
     ) -> Result<jint, Self::Error> {
-        // TODO(b/502469987): Temporary stub.
-        log::warn!("Stub get_ndef_nfcee_route_id is unimplemented");
-        Ok(0)
+        Ok(CONFIG.get_u32(NAME_DEFAULT_NDEF_NFCEE_ROUTE, 0x10) as jint)
     }
     fn get_t4t_nfcee_power_state<'local>(
         _env: &mut Env<'local>,
         _this: T4tNfceeManager<'local>,
     ) -> Result<jint, Self::Error> {
-        // TODO(b/502469987): Temporary stub.
-        log::warn!("Stub get_t4t_nfcee_power_state is unimplemented");
-        Ok(0)
+        Ok(CONFIG.get_u32(NAME_DEFAULT_T4TNFCEE_AID_POWER_STATE, 0x01) as jint)
     }
     fn is_ndef_nfceefeature_enabled<'local>(
         _env: &mut Env<'local>,
         _this: T4tNfceeManager<'local>,
     ) -> Result<bool, Self::Error> {
-        // TODO(b/502469987): Temporary stub.
-        log::warn!("Stub is_ndef_nfceefeature_enabled is unimplemented");
-        Ok(false)
+        Ok(CONFIG.is_set(NAME_T4T_NFCEE_ENABLE))
     }
     fn get_t4t_nfcee_aid<'local>(
         env: &mut Env<'local>,
