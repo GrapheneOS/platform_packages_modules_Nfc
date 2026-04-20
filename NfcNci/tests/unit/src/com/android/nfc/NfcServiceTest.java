@@ -1195,8 +1195,6 @@ public final class NfcServiceTest {
         when(callback.asBinder()).thenReturn(mock(IBinder.class));
         mNfcService.mNfcAdapter.registerOemExtensionCallback(callback);
         mNfcService.mState.set(NfcAdapter.STATE_ON);
-        INfcUnlockHandler binder = mock(INfcUnlockHandler.class);
-        mNfcService.mNfcAdapter.removeNfcUnlockHandler(binder);
 
         doAnswer(new Answer() {
             @Override
@@ -1206,10 +1204,13 @@ public final class NfcServiceTest {
                 return null;
             }
         }).when(callback).onApplyRouting(any(ResultReceiver.class));
+
+        INfcUnlockHandler binder = mock(INfcUnlockHandler.class);
+        mNfcService.mNfcAdapter.removeNfcUnlockHandler(binder);
         mContentObserver.onChange(true);
         ArgumentCaptor<ResultReceiver> receiverArgumentCaptor = ArgumentCaptor
                 .forClass(ResultReceiver.class);
-        verify(callback).onApplyRouting(receiverArgumentCaptor.capture());
+        verify(callback, times(2)).onApplyRouting(receiverArgumentCaptor.capture());
         ResultReceiver resultReceiver = receiverArgumentCaptor.getValue();
         Assert.assertNotNull(resultReceiver);
     }
