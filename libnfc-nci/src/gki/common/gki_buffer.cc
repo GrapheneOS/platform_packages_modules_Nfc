@@ -489,6 +489,17 @@ void GKI_freebuf(void* p_buf) {
   FREE_QUEUE_T* Q;
 
 #if (GKI_ENABLE_BUF_CORRUPTION_CHECK == TRUE)
+  // On ARM64, valid user-space addresses (including TBI-tagged ones) must have
+  // bits[55:48] clear. A pointer with those bits set has corrupted upper bytes
+  // and will cause gki_chk_buf_damage to SIGSEGV when dereferencing p_hdr.
+#if defined(__aarch64__)
+  if (p_buf && ((uintptr_t)p_buf & 0x00FF000000000000ULL)) {
+    LOG(ERROR) << StringPrintf("%s: corrupted buf pointer %p, aborting free",
+                               __func__, p_buf);
+    GKI_exception(GKI_ERROR_BUF_CORRUPTED, "Free - Corrupted Buf Ptr");
+    return;
+  }
+#endif
   if (!p_buf || gki_chk_buf_damage(p_buf)) {
     GKI_exception(GKI_ERROR_BUF_CORRUPTED, "Free - Buf Corrupted");
     return;
