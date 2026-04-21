@@ -58,6 +58,7 @@ import android.sysprop.NfcProperties;
 import android.telephony.SubscriptionInfo;
 import android.text.TextUtils;
 import android.util.Log;
+import android.util.SparseArray;
 import android.util.proto.ProtoOutputStream;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -176,6 +177,9 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
 
     private boolean mIsEuiccCapable;
     private final NfcPermissions mNfcPermissions;
+
+    private final SparseArray<List<ExitFrame>> mLastExitFramesPerUser =
+            new SparseArray<>();
 
     // TODO: Move this object instantiation and dependencies to NfcInjector.
     public CardEmulationManager(Context context, NfcInjector nfcInjector,
@@ -428,6 +432,8 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
         mT3tIdentifiersCache.onUserSwitched();
         mEnabledNfcFServices.onUserSwitched(userId);
         mNfcFServicesCache.onUserSwitched();
+        //clearing firmware exit frame cache.
+        mLastExitFramesPerUser.clear();
     }
 
     public void migrateSettingsFilesFromCe(Context ceContext) {
@@ -458,6 +464,7 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
         mNfcFServicesCache.onNfcDisabled();
         mT3tIdentifiersCache.onNfcDisabled();
         mEnabledNfcFServices.onNfcDisabled();
+        mLastExitFramesPerUser.clear();
     }
 
     public void onTriggerRoutingTableUpdate() {
@@ -2028,6 +2035,16 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
                 .filter(Objects::nonNull)
                 .limit(nfcService.getNumberOfFirmwareExitFramesSupported())
                 .collect(Collectors.toList());
+
+        List<ExitFrame> lastFrames = mLastExitFramesPerUser.get(userId);
+        if (lastFrames != null && lastFrames.equals(exitFrames)) {
+            Log.d(TAG, "Firmware exit frames unchanged, skipping FW update");
+            return;
+        }
+
+        // Update cache BEFORE programming firmware
+        mLastExitFramesPerUser.put(userId, exitFrames);
+
         Log.d(TAG, "updateFirmwareExitFramesForWalletRole: " + exitFrames.size() + " frames");
         nfcService.setFirmwareExitFrameTable(exitFrames, FIRMWARE_EXIT_FRAME_TIMEOUT_MS);
     }

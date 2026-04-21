@@ -483,6 +483,37 @@ public class CardEmulationManagerTest {
     }
 
     @Test
+    public void testFirmwareExitFramesCacheClearedOnNfcDisable() {
+        when(mWalletRoleObserver.isWalletRoleFeatureEnabled()).thenReturn(true);
+        when(Flags.exitFrames()).thenReturn(true);
+        when(mNfcService.isFirmwareExitFramesSupported()).thenReturn(true);
+        when(mNfcService.getNumberOfFirmwareExitFramesSupported()).thenReturn(5);
+        when(mPreferredServices.onServicesUpdated()).thenReturn(true);
+
+        // 1. First update: should program firmware
+        mCardEmulationManager.onServicesUpdated(USER_ID, UPDATED_SERVICES, false);
+        mLooper.dispatchAll();
+        verify(mNfcService, times(1)).setFirmwareExitFrameTable(any(), anyInt());
+
+        // 2. Second update with same services: should NOT program firmware (cached)
+        mCardEmulationManager.onServicesUpdated(USER_ID, UPDATED_SERVICES, false);
+        mLooper.dispatchAll();
+        // verify still times(1)
+        verify(mNfcService, times(1)).setFirmwareExitFrameTable(any(), anyInt());
+
+        // 3. Disable NFC: should clear cache
+        mCardEmulationManager.onNfcDisabled();
+
+        // 4. Enable NFC
+        mCardEmulationManager.onNfcEnabled();
+
+        // 5. Third update with same services: should program firmware again (cache cleared)
+        mCardEmulationManager.onServicesUpdated(USER_ID, UPDATED_SERVICES, false);
+        mLooper.dispatchAll();
+        verify(mNfcService, times(2)).setFirmwareExitFrameTable(any(), anyInt());
+    }
+
+    @Test
     public void testOnNfcFServicesUpdated() {
         mCardEmulationManager.onNfcFServicesUpdated(USER_ID, UPDATED_NFC_SERVICES);
 
