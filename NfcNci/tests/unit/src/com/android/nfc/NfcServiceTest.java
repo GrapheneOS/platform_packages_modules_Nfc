@@ -28,7 +28,6 @@ import static com.android.nfc.NfcService.PREF_NFC_ON;
 import static com.android.nfc.NfcService.RF_FIELD_ON_OFF_BROADCAST_OPTIONS;
 import static com.android.nfc.NfcService.SOUND_END;
 import static com.android.nfc.NfcService.SOUND_ERROR;
-import static com.android.nfc.module.nonexported.flags.Flags.coalesceRfFieldOnOffBroadcasts;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -721,7 +720,6 @@ public final class NfcServiceTest {
 
     @Test
     public void testMsg_Rf_Field_Activated() {
-        Assume.assumeTrue(coalesceRfFieldOnOffBroadcasts());
         Handler handler = mNfcService.getHandler();
         Assert.assertNotNull(handler);
         Message msg = handler.obtainMessage(NfcService.MSG_RF_FIELD_ACTIVATED);
@@ -741,30 +739,6 @@ public final class NfcServiceTest {
         Bundle bundle = mBundleArgumentCaptor.getValue();
         Assert.assertNotNull(bundle);
         Assert.assertEquals(RF_FIELD_ON_OFF_BROADCAST_OPTIONS, bundle);
-        verify(mApplication).sendBroadcast(mIntentArgumentCaptor.capture());
-        intent = mIntentArgumentCaptor.getValue();
-        Assert.assertEquals(NfcAdapter.ACTION_REQUIRE_UNLOCK_FOR_NFC, intent.getAction());
-    }
-
-    @Test
-    public void testMsg_Rf_Field_Activated_withBroadcastCoalescingDisabled() {
-        Assume.assumeFalse(coalesceRfFieldOnOffBroadcasts());
-        Handler handler = mNfcService.getHandler();
-        Assert.assertNotNull(handler);
-        Message msg = handler.obtainMessage(NfcService.MSG_RF_FIELD_ACTIVATED);
-        List<String> userlist = new ArrayList<>();
-        userlist.add("com.android.nfc");
-        mNfcService.mNfcEventInstalledPackages.put(1, userlist);
-        mNfcService.mIsSecureNfcEnabled = true;
-        mNfcService.mIsRequestUnlockShowed = false;
-        when(mNfcInjector.isDeviceLocked()).thenReturn(true);
-        handler.handleMessage(msg);
-        mLooper.dispatchAll();
-        verify(mApplication).sendBroadcastAsUser(mIntentArgumentCaptor.capture(), any(),
-                isNull(), isNull());
-        Intent intent = mIntentArgumentCaptor.getValue();
-        Assert.assertNotNull(intent);
-        Assert.assertEquals(NfcService.ACTION_RF_FIELD_ON_DETECTED, intent.getAction());
         verify(mApplication).sendBroadcast(mIntentArgumentCaptor.capture());
         intent = mIntentArgumentCaptor.getValue();
         Assert.assertEquals(NfcAdapter.ACTION_REQUIRE_UNLOCK_FOR_NFC, intent.getAction());
@@ -772,7 +746,6 @@ public final class NfcServiceTest {
 
     @Test
     public void testMsg_Rf_Field_Deactivated() {
-        Assume.assumeTrue(coalesceRfFieldOnOffBroadcasts());
         Handler handler = mNfcService.getHandler();
         Assert.assertNotNull(handler);
         Message msg = handler.obtainMessage(NfcService.MSG_RF_FIELD_DEACTIVATED);
@@ -789,24 +762,6 @@ public final class NfcServiceTest {
         Bundle bundle = mBundleArgumentCaptor.getValue();
         Assert.assertNotNull(bundle);
         Assert.assertEquals(RF_FIELD_ON_OFF_BROADCAST_OPTIONS, bundle);
-    }
-
-    @Test
-    public void testMsg_Rf_Field_Deactivated_withBroadcastCoalescingDisabled() {
-        Assume.assumeFalse(coalesceRfFieldOnOffBroadcasts());
-        Handler handler = mNfcService.getHandler();
-        Assert.assertNotNull(handler);
-        Message msg = handler.obtainMessage(NfcService.MSG_RF_FIELD_DEACTIVATED);
-        List<String> userlist = new ArrayList<>();
-        userlist.add("com.android.nfc");
-        mNfcService.mNfcEventInstalledPackages.put(1, userlist);
-        handler.handleMessage(msg);
-        mLooper.dispatchAll();
-        verify(mApplication).sendBroadcastAsUser(mIntentArgumentCaptor.capture(), any(),
-                isNull(), isNull());
-        Intent intent = mIntentArgumentCaptor.getValue();
-        Assert.assertNotNull(intent);
-        Assert.assertEquals(NfcService.ACTION_RF_FIELD_OFF_DETECTED, intent.getAction());
     }
 
     @Test
@@ -1587,7 +1542,6 @@ public final class NfcServiceTest {
         verify(tagEndpoint).startPresenceChecking(anyInt(), any());
     }
 
-    @EnableFlags(com.android.nfc.module.nonexported.flags.Flags.FLAG_COALESCE_RF_FIELD_ON_OFF_BROADCASTS)
     @Test
     public void testOnRemoteFieldActivated() throws RemoteException {
         createNfcServiceWithoutStatsdUtils();
@@ -1612,33 +1566,7 @@ public final class NfcServiceTest {
     }
 
     @Test
-    public void testOnRemoteFieldActivated_withBroadcastCoalesciingDisabled()
-            throws RemoteException {
-        Assume.assumeFalse(coalesceRfFieldOnOffBroadcasts());
-        createNfcServiceWithoutStatsdUtils();
-        List<String> userlist = new ArrayList<>();
-        userlist.add("com.android.nfc");
-        mNfcService.mIsSecureNfcEnabled = true;
-        mNfcService.mIsRequestUnlockShowed = false;
-        when(mNfcInjector.isDeviceLocked()).thenReturn(true);
-        mNfcService.mNfcEventInstalledPackages.put(1, userlist);
-        INfcOemExtensionCallback callback = mock(INfcOemExtensionCallback.class);
-        when(callback.asBinder()).thenReturn(mock(IBinder.class));
-        mNfcService.mNfcAdapter.registerOemExtensionCallback(callback);
-        when(android.nfc.Flags.nfcPersistLog()).thenReturn(true);
-        mNfcService.onRemoteFieldActivated();
-        verify(callback, atLeastOnce()).onRfFieldDetected(anyBoolean());
-        mLooper.dispatchAll();
-        verify(mCardEmulationManager).onFieldChangeDetected(anyBoolean());
-        verify(mApplication).sendBroadcastAsUser(any(), any(), isNull(), isNull());
-        verify(mApplication).sendBroadcast(any());
-        verify(mStatsdUtils).logFieldChanged(anyBoolean(), anyInt());
-        verify(mNfcEventLog, atLeast(2)).logEvent(any());
-    }
-
-    @Test
     public void testOnRemoteFieldDeactivated() throws RemoteException {
-        Assume.assumeTrue(coalesceRfFieldOnOffBroadcasts());
         createNfcServiceWithoutStatsdUtils();
         List<String> userlist = new ArrayList<>();
         userlist.add("com.android.nfc");
@@ -1656,31 +1584,6 @@ public final class NfcServiceTest {
         mLooper.dispatchAll();
         verify(mCardEmulationManager).onFieldChangeDetected(anyBoolean());
         verify(mApplication).sendBroadcastAsUser(any(), any(), isNull(), any());
-        verify(mStatsdUtils).logFieldChanged(anyBoolean(), anyInt());
-        verify(mNfcEventLog, atLeast(2)).logEvent(any());
-    }
-
-    @Test
-    public void testOnRemoteFieldDeactivated_withBroadcastCoalesciingDisabled()
-            throws RemoteException {
-        Assume.assumeFalse(coalesceRfFieldOnOffBroadcasts());
-        createNfcServiceWithoutStatsdUtils();
-        List<String> userlist = new ArrayList<>();
-        userlist.add("com.android.nfc");
-        mNfcService.mIsSecureNfcEnabled = true;
-        mNfcService.mIsRequestUnlockShowed = false;
-        when(mKeyguardManager.isKeyguardLocked()).thenReturn(true);
-        mNfcService.mNfcEventInstalledPackages.put(1, userlist);
-        INfcOemExtensionCallback callback = mock(INfcOemExtensionCallback.class);
-        when(callback.asBinder()).thenReturn(mock(IBinder.class));
-        mNfcService.mNfcAdapter.registerOemExtensionCallback(callback);
-        when(android.nfc.Flags.nfcPersistLog()).thenReturn(true);
-        mNfcService.onRemoteFieldDeactivated();
-        verify(callback, atLeastOnce()).onRfFieldDetected(anyBoolean());
-        mClock.mOffset += 60;
-        mLooper.dispatchAll();
-        verify(mCardEmulationManager).onFieldChangeDetected(anyBoolean());
-        verify(mApplication).sendBroadcastAsUser(any(), any(), isNull(), isNull());
         verify(mStatsdUtils).logFieldChanged(anyBoolean(), anyInt());
         verify(mNfcEventLog, atLeast(2)).logEvent(any());
     }
