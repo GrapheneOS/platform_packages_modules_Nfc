@@ -197,7 +197,7 @@ public class NfcEmulatorDeviceSnippet extends NfcSnippet {
                 mContext,
                 DualNonPaymentPrefixEmulatorActivity.class.getName());
 
-        mContext.startActivity(intent);
+        instrumentation.startActivitySync(intent);
         BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
@@ -248,7 +248,7 @@ public class NfcEmulatorDeviceSnippet extends NfcSnippet {
         intent.setClassName(
                 mContext, ThroughputEmulatorActivity.class.getName());
 
-        mContext.startActivity(intent);
+        instrumentation.startActivitySync(intent);
         BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
@@ -297,7 +297,7 @@ public class NfcEmulatorDeviceSnippet extends NfcSnippet {
         intent.setClassName(
                 mContext,
                 ConflictingNonPaymentPrefixEmulatorActivity.class.getName());
-        mContext.startActivity(intent);
+        instrumentation.startActivitySync(intent);
         BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 

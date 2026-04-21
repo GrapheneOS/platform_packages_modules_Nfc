@@ -16,7 +16,7 @@
  */
 package com.android.nfc.utils;
 
-
+import android.app.Instrumentation;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -38,7 +38,8 @@ import java.util.concurrent.TimeUnit;
 
 public abstract class NfcSnippet implements Snippet {
     protected static final String TAG = "NfcSnippet";
-    protected final Context mContext = InstrumentationRegistry.getInstrumentation().getContext();
+    protected final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+    protected final Context mContext = instrumentation.getContext();
     private UiDevice mDevice;
 
     public NfcSnippet() {
@@ -46,7 +47,7 @@ public abstract class NfcSnippet implements Snippet {
 
     private UiDevice getDevice() {
         if (mDevice == null) {
-            mDevice = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation());
+            mDevice = UiDevice.getInstance(instrumentation);
         }
         return mDevice;
     }
