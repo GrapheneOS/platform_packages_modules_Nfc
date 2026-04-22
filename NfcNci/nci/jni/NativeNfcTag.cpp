@@ -335,7 +335,16 @@ static jbyteArray nativeNfcTag_doRead(JNIEnv* e, jobject) {
       SyncEventGuard g(sReadEvent);
       sIsReadingNdefMessage = true;
       status = NFA_RwReadNDef();
-      sReadEvent.wait();  // wait for NFA_READ_CPLT_EVT
+      int timeout = NfcConfig::getUnsigned(NAME_TAG_PROCEDURE_TIMEOUT, 10000);
+      if (gIsDtaEnabled == false) {
+        if (!sReadEvent.wait(timeout)) {  // wait for NFA_READ_CPLT_EVT
+          LOG(ERROR) << StringPrintf("%s: Timeout reading tag NDEF content", __func__);
+          sReadDataLen = 0;
+        }
+      } else {
+        // Allow unlimited time for NFC Forum test on long contents
+        sReadEvent.wait();  // wait for NFA_READ_CPLT_EVT
+      }
     }
     sIsReadingNdefMessage = false;
 
@@ -1285,8 +1294,12 @@ static jint nativeNfcTag_doCheckNdef(JNIEnv* e, jobject o, jintArray ndefInfo) {
   LOG(DEBUG) << StringPrintf("%s: wait for check NDEF completion", __func__);
   {
     SyncEventGuard g(sCheckNdefEvent);
-    if (!sCheckNdefEventNotified &&
-        sCheckNdefEvent.wait(15000) == false)  // if timeout occurred
+    int timeout = NfcConfig::getUnsigned(NAME_TAG_PROCEDURE_TIMEOUT, 15000);
+    if (!sCheckNdefEventNotified && gIsDtaEnabled) {
+      // Wait indefinitely in NFC Forum test mode.
+      sCheckNdefEvent.wait();
+    } else if ((!sCheckNdefEventNotified) &&
+               (sCheckNdefEvent.wait(timeout) == false))  // if timeout occurred
     {
       LOG(ERROR) << StringPrintf("%s: timeout waiting for CheckNdefEvent",
                                  __func__);
