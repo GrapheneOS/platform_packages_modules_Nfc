@@ -903,11 +903,14 @@ tHAL_NFC_ENTRY* NfcAdaptation::GetHalEntryFuncs() { return &mHalEntryFuncs; }
 **
 *******************************************************************************/
 std::shared_ptr<INfcAidl> waitForNfcServiceAsync() {
-  auto future = std::async(std::launch::async, []() -> std::shared_ptr<INfcAidl> {
-      ::ndk::SpAIBinder binder(
-          AServiceManager_waitForService(NFC_AIDL_HAL_SERVICE_NAME.c_str()));
-      return INfcAidl::fromBinder(binder);
-  });
+  std::packaged_task<std::shared_ptr<INfcAidl>()> task(
+      []() -> std::shared_ptr<INfcAidl> {
+        ::ndk::SpAIBinder binder(
+            AServiceManager_waitForService(NFC_AIDL_HAL_SERVICE_NAME.c_str()));
+        return INfcAidl::fromBinder(binder);
+      });
+  std::future<std::shared_ptr<INfcAidl>> future = task.get_future();
+  std::thread(std::move(task)).detach();
 
   constexpr auto timeout = std::chrono::seconds(5);
   if (future.wait_for(timeout) == std::future_status::ready) {
