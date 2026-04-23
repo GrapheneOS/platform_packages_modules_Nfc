@@ -1964,6 +1964,22 @@ public final class NfcServiceTest {
     }
 
     @Test
+    public void testIsPowerSavingModeSupportedWhenNfcOff() throws RemoteException {
+        mNfcService.mState.set(NfcAdapter.STATE_OFF);
+        when(mDeviceHost.isPowerSavingModeSupported()).thenReturn(true);
+        boolean result = mNfcService.mNfcAdapter.isPowerSavingModeSupported();
+        assertThat(result).isTrue();
+    }
+
+    @Test
+    public void testIsPowerSavingModeSupportedWhenNfcOff_False() throws RemoteException {
+        mNfcService.mState.set(NfcAdapter.STATE_OFF);
+        when(mDeviceHost.isPowerSavingModeSupported()).thenReturn(false);
+        boolean result = mNfcService.mNfcAdapter.isPowerSavingModeSupported();
+        assertThat(result).isFalse();
+    }
+
+    @Test
     public void testSetSystemCodeRoute() throws Exception {
         enableAndVerify();
 
