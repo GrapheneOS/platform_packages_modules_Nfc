@@ -7194,6 +7194,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         public void onChange(boolean selfChange) {
             super.onChange(selfChange);
             updateGesturePollFrame();
+            applyRouting(true);
         }
 
         void updateGesturePollFrame() {
