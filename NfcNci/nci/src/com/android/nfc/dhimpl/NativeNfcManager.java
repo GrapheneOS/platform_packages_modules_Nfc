@@ -131,11 +131,7 @@ public class NativeNfcManager implements DeviceHost {
         mIsoDepMaxTransceiveLength = getIsoDepMaxTransceiveLength();
         return ret;
     }
-
     boolean isObserveModeSupportedWithoutRfDeactivation() {
-        if (!com.android.nfc.flags.Flags.observeModeWithoutRf()) {
-            return false;
-        }
         return mProprietaryCaps != null &&
                 mProprietaryCaps.getPassiveObserveMode() ==
                         NfcProprietaryCaps.PassiveObserveMode.SUPPORT_WITHOUT_RF_DEACTIVATION;
@@ -239,17 +235,10 @@ public class NativeNfcManager implements DeviceHost {
         if (!NfcProperties.observe_mode_supported().orElse(true)) {
             return false;
         }
-        if (com.android.nfc.flags.Flags.observeModeWithoutRf()) {
-            if (isProprietaryGetCapsSupported()) {
-                return isObserveModeSupportedWithoutRfDeactivation();
-            }
-            return false;
-        } else {
-            if (isProprietaryGetCapsSupported()) {
-                return isObserveModeSupportedCaps(mProprietaryCaps);
-            }
-            return true;
+        if (isProprietaryGetCapsSupported()) {
+            return isObserveModeSupportedWithoutRfDeactivation();
         }
+        return false;
     }
 
     @Override
