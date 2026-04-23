@@ -39,7 +39,7 @@ enum Error {
 const JNI_VERSION: JNIVersion = JNIVersion::V1_6;
 
 #[allow(non_snake_case)]
-#[no_mangle]
+#[unsafe(no_mangle)]
 /// Loads and binds JNI methods
 ///
 /// # Safety
