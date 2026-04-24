@@ -559,6 +559,7 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
         if (!isActivated) {
             Log.d(TAG, "onEeListenActivated: Listen Mode is deactivated, "
                     + "try to recovery routing table");
+            mHostEmulationManager.onHostEmulationDeactivated();
             mPreferredServices.onHostEmulationDeactivated();
         }
     }
