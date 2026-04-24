@@ -2142,42 +2142,42 @@ public class CardEmulationManagerTest {
 
     @Test
     public void testOnPreferredPaymentServiceChanged_observeModeEnabled() {
+        ComponentNameAndUser componentNameAndUser =
+                new ComponentNameAndUser(USER_ID, WALLET_PAYMENT_SERVICE);
         when(mRegisteredAidCache.getPreferredService())
-                .thenReturn(new ComponentNameAndUser(-1, null));
-        mCardEmulationManager.onPreferredPaymentServiceChanged(new ComponentNameAndUser(0, null));
+                .thenReturn(new ComponentNameAndUser(-1, null))
+                .thenReturn(componentNameAndUser);
 
         when(mRegisteredServicesCache.doesServiceShouldDefaultToObserveMode(anyInt(), any()))
                 .thenReturn(true);
-        ComponentNameAndUser componentNameAndUser =
-                new ComponentNameAndUser(USER_ID, WALLET_PAYMENT_SERVICE);
         mCardEmulationManager.onPreferredPaymentServiceChanged(componentNameAndUser);
-        when(mRegisteredAidCache.getPreferredService()).thenReturn(componentNameAndUser);
 
         verify(mHostEmulationManager).onPreferredPaymentServiceChanged(eq(componentNameAndUser));
         verify(mRegisteredAidCache)
                 .onWalletRoleHolderChanged(eq(WALLET_HOLDER_PACKAGE_NAME), eq(USER_ID));
         verify(mRegisteredAidCache).onPreferredPaymentServiceChanged(eq(componentNameAndUser));
         verify(mRegisteredServicesCache).initialize();
-        verify(mNfcService, times(2))
+        verify(mNfcService)
                 .onPreferredPaymentChanged(eq(NfcAdapter.PREFERRED_PAYMENT_CHANGED));
     }
 
 
     @Test
     public void testOnPreferredForegroundServiceChanged_observeModeEnabled() {
+        ComponentNameAndUser componentNameAndUser =
+                new ComponentNameAndUser(USER_ID, WALLET_PAYMENT_SERVICE);
         when(mRegisteredServicesCache.doesServiceShouldDefaultToObserveMode(anyInt(), any()))
                 .thenReturn(true);
         when(mRegisteredAidCache.getPreferredService())
-                .thenReturn(new ComponentNameAndUser(USER_ID, WALLET_PAYMENT_SERVICE));
+                .thenReturn(new ComponentNameAndUser(-1, null))
+                .thenReturn(componentNameAndUser);
 
-        mCardEmulationManager.onPreferredForegroundServiceChanged(
-                new ComponentNameAndUser(USER_ID, WALLET_PAYMENT_SERVICE));
+        mCardEmulationManager.onPreferredForegroundServiceChanged(componentNameAndUser);
 
         verify(mRegisteredAidCache)
                 .onWalletRoleHolderChanged(eq(WALLET_HOLDER_PACKAGE_NAME), eq(USER_ID));
         verify(mHostEmulationManager)
-                .onPreferredForegroundServiceChanged(
-                        eq(new ComponentNameAndUser(USER_ID, WALLET_PAYMENT_SERVICE)));
+                .onPreferredForegroundServiceChanged(eq(componentNameAndUser));
         verify(mRegisteredServicesCache).initialize();
         verify(mNfcService).onPreferredPaymentChanged(eq(NfcAdapter.PREFERRED_PAYMENT_CHANGED));
     }
