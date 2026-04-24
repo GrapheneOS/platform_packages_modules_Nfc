@@ -583,7 +583,7 @@ public class HostEmulationManager {
             }
         }
         // TODO(b/468068051): Remove this flag check once the feature is reverted.
-        if (Flags.autoDisableObserveMode() && !revertAutoDisableObserveMode()) {
+        if (!revertAutoDisableObserveMode()) {
             if (mAutoDisableObserveModeRunnable == null) {
                 mAutoDisableObserveModeRunnable = new AutoDisableObserveModeRunnable(name);
                 mHandler.postDelayed(mAutoDisableObserveModeRunnable, 3000);

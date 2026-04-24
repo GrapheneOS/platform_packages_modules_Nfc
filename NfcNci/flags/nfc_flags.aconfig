@@ -16,15 +16,5 @@ flag {
 }
 
 
-flag {
-    name: "auto_disable_observe_mode"
-    namespace: "nfc"
-    description: "Automatically disable observe mode if preferred service is misbehaving"
-    bug: "347728416"
-        metadata {
-        purpose: PURPOSE_BUGFIX
-  }
-}
-
 # Don't add any new flags for Android 16+ targeting features. Use the flags
 # in com.android.nfc.module.flags (packages/modules/Nfc/flags) instead.
