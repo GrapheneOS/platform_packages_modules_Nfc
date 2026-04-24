@@ -1761,8 +1761,7 @@ public class CardEmulationTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({com.android.nfc.flags.Flags.FLAG_AUTO_DISABLE_OBSERVE_MODE,
-                           Flags.FLAG_NFC_OBSERVE_MODE,
+    @RequiresFlagsEnabled({Flags.FLAG_NFC_OBSERVE_MODE,
                            android.permission.flags.Flags.FLAG_WALLET_ROLE_ENABLED})
     @RequiresFlagsDisabled({
             com.android.nfc.module.nonexported.flags.Flags.FLAG_REVERT_AUTO_DISABLE_OBSERVE_MODE})
@@ -1800,8 +1799,7 @@ public class CardEmulationTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({com.android.nfc.flags.Flags.FLAG_AUTO_DISABLE_OBSERVE_MODE,
-                           Flags.FLAG_NFC_OBSERVE_MODE})
+    @RequiresFlagsEnabled({Flags.FLAG_NFC_OBSERVE_MODE})
     public void testDontAutoDisableObserveModeInForeground() throws Exception {
         assumeTrue(getVendorApiLevel() > 202404);
         assumeVsrApiGreaterThanUdc();
@@ -1837,8 +1835,7 @@ public class CardEmulationTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({com.android.nfc.flags.Flags.FLAG_AUTO_DISABLE_OBSERVE_MODE,
-                           Flags.FLAG_NFC_OBSERVE_MODE})
+    @RequiresFlagsEnabled({Flags.FLAG_NFC_OBSERVE_MODE})
     public void testDontAutoDisableObserveModeInForegroundTwoServices() throws Exception {
         assumeTrue(getVendorApiLevel() > 202404);
         assumeVsrApiGreaterThanUdc();
