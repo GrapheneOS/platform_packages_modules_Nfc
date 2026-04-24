@@ -13,7 +13,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package android.nfc.test;
 
 import static android.nfc.test.TestUtils.createAndResumeActivity;
@@ -45,6 +44,7 @@ import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -58,7 +58,24 @@ public class ObserveModeTests {
   @Before
   public void setUp() throws NoSuchFieldException, RemoteException {
     assumeTrue(supportsHardware());
-    mContext = InstrumentationRegistry.getInstrumentation().getContext();
+    mContext = InstrumentationRegistry.getInstrumentation().getTargetContext();
+    NfcAdapter adapter = NfcAdapter.getDefaultAdapter(mContext);
+    if (adapter != null) {
+      InstrumentationRegistry.getInstrumentation().getUiAutomation()
+          .adoptShellPermissionIdentity(android.Manifest.permission.WRITE_SECURE_SETTINGS);
+      adapter.setDiscoveryTechnology(null, NfcAdapter.FLAG_READER_DISABLE,
+          NfcAdapter.FLAG_LISTEN_DISABLE);
+    }
+  }
+
+  @After
+  public void tearDown() {
+    NfcAdapter adapter = NfcAdapter.getDefaultAdapter(mContext);
+    if (adapter != null) {
+      adapter.resetDiscoveryTechnology(null);
+      InstrumentationRegistry.getInstrumentation().getUiAutomation()
+          .dropShellPermissionIdentity();
+    }
   }
 
   @Test(timeout = 20000)
