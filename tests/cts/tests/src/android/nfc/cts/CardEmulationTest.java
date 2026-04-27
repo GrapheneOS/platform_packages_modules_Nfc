@@ -1864,13 +1864,36 @@ public class CardEmulationTest {
             ensurePreferredService(CtsMyHostApduService.class);
             assertTrue(adapter.setObserveModeEnabled(true));
             assertTrue(adapter.isObserveModeEnabled());
-            List<PollingFrame> receivedFrames =
-                    notifyPollingLoopAndWait(frames1,
-                            WalletRoleTestUtils.getWalletRoleHolderService().getClassName());
-            assertFalse(receivedFrames.get(0).getTriggeredAutoTransact());
-            receivedFrames =
-                    notifyPollingLoopAndWait(frames2, CtsMyHostApduService.class.getName());
-            assertFalse(receivedFrames.get(0).getTriggeredAutoTransact());
+            PollLoopReceiver pollLoopReceiver1 = new PollLoopReceiver(
+                    frames1, WalletRoleTestUtils.getWalletRoleHolderService().getClassName());
+            PollLoopReceiver pollLoopReceiver2 = new PollLoopReceiver(
+                    frames2, CtsMyHostApduService.class.getName());
+            sWalletRolePollLoopReceiver = pollLoopReceiver1;
+            sCurrentPollLoopReceiver = pollLoopReceiver2;
+            for (PollingFrame frame : frames1) {
+                adapter.notifyPollingLoop(frame);
+            }
+            for (PollingFrame frame : frames2) {
+                adapter.notifyPollingLoop(frame);
+            }
+            synchronized (pollLoopReceiver1) {
+                try {
+                    pollLoopReceiver1.wait(5000);
+                } catch (InterruptedException ie) {
+                    assertNull(ie);
+                }
+            }
+            synchronized (pollLoopReceiver2) {
+                try {
+                    pollLoopReceiver2.wait(5000);
+                } catch (InterruptedException ie) {
+                    assertNull(ie);
+                }
+            }
+            pollLoopReceiver1.test();
+            pollLoopReceiver2.test();
+            assertFalse(pollLoopReceiver1.mReceivedFrames.get(0).getTriggeredAutoTransact());
+            assertFalse(pollLoopReceiver2.mReceivedFrames.get(0).getTriggeredAutoTransact());
             Thread.currentThread().sleep(5000);
             assertTrue(adapter.isObserveModeEnabled());
             assertTrue(cardEmulation.removePollingLoopFilterForService(ctsComponentName,
