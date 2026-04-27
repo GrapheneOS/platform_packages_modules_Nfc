@@ -234,6 +234,11 @@ static bool rw_t4t_set_ber_tlv(NFC_HDR* p_c_apdu, uint8_t* p, uint32_t length) {
     } else {
       /* Realign with MLc (taking into account header now) */
       length = p_t4t->max_update_size;
+      if (p_t4t->max_update_size <= data_header) {
+        LOG(ERROR) << StringPrintf(
+            "%s: max_update_size too small for ODO/DDO header", __func__);
+        return false;
+      }
       data_length = p_t4t->max_update_size - data_header;
     }
   } else {
@@ -242,6 +247,11 @@ static bool rw_t4t_set_ber_tlv(NFC_HDR* p_c_apdu, uint8_t* p, uint32_t length) {
     } else {
       /* Realign with MLc (taking into account header now) */
       length = p_t4t->max_update_size;
+      if (p_t4t->max_update_size <= data_header) {
+        LOG(ERROR) << StringPrintf(
+            "%s: max_update_size too small for ODO/DDO header", __func__);
+        return false;
+      }
       data_length = p_t4t->max_update_size - data_header;
     }
   }
