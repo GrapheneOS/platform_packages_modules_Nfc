@@ -2864,10 +2864,7 @@ static jobject nfcManager_dofetchActiveNfceeList(JNIEnv* e, jobject o) {
 static jobject nfcManager_nativeSendRawVendorCmd(JNIEnv* env, jobject o,
                                                  jint mt, jint gid, jint oid,
                                                  jbyteArray payload) {
-  if (sIsShuttingDown || sIsRecovering || sIsDisabling || !sIsNfaEnabled)
-    return nullptr;
   LOG(DEBUG) << StringPrintf("%s : enter", __func__);
-  ScopedByteArrayRO payloaBytes(env, payload);
   ScopedLocalRef<jclass> cls(env,
                              env->FindClass(gNfcVendorNciResponseClassName));
   jmethodID responseConstructor =
@@ -2877,6 +2874,15 @@ static jobject nfcManager_nativeSendRawVendorCmd(JNIEnv* env, jobject o,
   jint resGid = 0;
   jint resOid = 0;
   jbyteArray resPayload = nullptr;
+
+  if (sIsShuttingDown || sIsRecovering || sIsDisabling || !sIsNfaEnabled) {
+    LOG(ERROR) << StringPrintf("%s: Invalid state for sendRawVendorCmd",
+                               __func__);
+    return env->NewObject(cls.get(), responseConstructor, mStatus, gid, oid,
+                          resPayload);
+  }
+
+  ScopedByteArrayRO payloaBytes(env, payload);
 
   sRawVendorCmdResponse.clear();
 
