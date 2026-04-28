@@ -165,10 +165,14 @@ public class PreferredServices implements com.android.nfc.ForegroundUtils.Callba
     @TargetApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
     public boolean onWalletRoleHolderChanged(String defaultWalletHolderPackageName, int userId) {
         if (defaultWalletHolderPackageName == null) {
-            mDefaultWalletHolderPaymentService = null;
-            mUserIdDefaultWalletHolder = userId;
-            mCallback.onPreferredPaymentServiceChanged(new ComponentNameAndUser(userId, null));
-            return true;
+            if (mDefaultWalletHolderPaymentService != null
+                    || mUserIdDefaultWalletHolder != userId) {
+                mDefaultWalletHolderPaymentService = null;
+                mUserIdDefaultWalletHolder = userId;
+                mCallback.onPreferredPaymentServiceChanged(new ComponentNameAndUser(userId, null));
+                return true;
+            }
+            return false;
         }
         List<ApduServiceInfo> serviceInfos = mServiceCache.getInstalledServices(userId);
         List<ComponentName> roleHolderPaymentServices = new ArrayList<>();

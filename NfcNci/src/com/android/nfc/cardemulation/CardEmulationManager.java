@@ -1857,9 +1857,9 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
         mHostEmulationManager.onPreferredPaymentServiceChanged(service);
         ComponentNameAndUser newPreferredService = mAidCache.getPreferredService();
 
-        NfcService.getInstance().onPreferredPaymentChanged(
-                    NfcAdapter.PREFERRED_PAYMENT_CHANGED);
         if (!Objects.equals(oldPreferredService, newPreferredService)) {
+            NfcService.getInstance().onPreferredPaymentChanged(
+                        NfcAdapter.PREFERRED_PAYMENT_CHANGED);
             updateForShouldDefaultToObserveMode(newPreferredService.getUserId());
             notifyPreferredServiceListeners(newPreferredService);
         }
@@ -1871,14 +1871,14 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
         ComponentNameAndUser oldPreferredService = mAidCache.getPreferredService();
         mHostEmulationManager.onPreferredForegroundServiceChanged(service);
         ComponentNameAndUser newPreferredService = mAidCache.getPreferredService();
-
-        NfcService.getInstance().onPreferredPaymentChanged(
-                NfcAdapter.PREFERRED_PAYMENT_CHANGED);
         if (!Objects.equals(oldPreferredService, newPreferredService)) {
+            NfcService.getInstance().onPreferredPaymentChanged(
+                    NfcAdapter.PREFERRED_PAYMENT_CHANGED);
             updateForShouldDefaultToObserveMode(newPreferredService.getUserId());
             notifyPreferredServiceListeners(newPreferredService);
         }
     }
+
 
     public void updateForDefaultSwpToEuicc() {
         if (!android.nfc.Flags.enableCardEmulationEuicc()) {

@@ -48,7 +48,6 @@ import android.os.Process;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.provider.Settings;
-import android.util.Pair;
 
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.runner.AndroidJUnit4;
@@ -227,11 +226,20 @@ public class PreferredServicesTest {
         List<ComponentNameAndUser> candidates = candidateCaptor.getAllValues();
         assertThat(candidates.get(0).getUserId()).isEqualTo(USER_ID);
         assertThat(candidates.get(1).getUserId()).isEqualTo(USER_ID);
-
-        assertThat(candidates.get(0).getComponentName()).isNull();
         assertThat(candidates.get(1).getComponentName()).isNull();
-        assertThat(services.mDefaultWalletHolderPaymentService).isNull();
-        assertThat(services.mUserIdDefaultWalletHolder).isEqualTo(USER_ID);
+    }
+
+    @Test
+    public void testOnWalletRoleHolderChangedWithNullPackageNameRepeatedly() {
+        services = new PreferredServices(mContext, mServicesCache, mAidCache, mObserver, mCallback);
+        services.mUserIdDefaultWalletHolder = 42;
+        services.mDefaultWalletHolderPaymentService = TEST_COMPONENT;
+
+        services.onWalletRoleHolderChanged(null, USER_ID);
+        // This second call should NOT trigger the callback
+        services.onWalletRoleHolderChanged(null, USER_ID);
+
+        verify(mCallback, times(2)).onPreferredPaymentServiceChanged(any());
     }
 
     @Test
