@@ -118,6 +118,16 @@ public class PreferredSubscriptionService implements TelephonyUtils.Callback {
 
     @Override
     public void onActiveSubscriptionsUpdated(List<SubscriptionInfo> activeSubscriptionList) {
+        if (activeSubscriptionList != null) {
+            int eSIMId = activeSubscriptionList.stream()
+                    .filter(SubscriptionInfo::isEmbedded)
+                    .map(SubscriptionInfo::getSubscriptionId)
+                    .findFirst()
+                    .orElse(-1);
+            if (eSIMId != -1) {
+                setPreferredSubscriptionId(eSIMId, true);
+            }
+        }
         if (checkSubscriptionStateChanged(activeSubscriptionList)) {
             mCallback.onPreferredSubscriptionChanged(mDefaultSubscriptionId,
                     mActiveSubscriptoinState == TelephonyUtils.SUBSCRIPTION_STATE_ACTIVATE);
