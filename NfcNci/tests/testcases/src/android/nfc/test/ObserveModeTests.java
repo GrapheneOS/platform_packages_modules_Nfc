@@ -55,17 +55,20 @@ public class ObserveModeTests {
   private Context mContext;
   final int STRESS_TEST_DURATION = 10000;
 
+  static class SetObserveModeThread extends Thread {
+    boolean success = true;
+  }
+
   @Before
   public void setUp() throws NoSuchFieldException, RemoteException {
     assumeTrue(supportsHardware());
     mContext = InstrumentationRegistry.getInstrumentation().getTargetContext();
     NfcAdapter adapter = NfcAdapter.getDefaultAdapter(mContext);
-    if (adapter != null) {
-      InstrumentationRegistry.getInstrumentation().getUiAutomation()
-          .adoptShellPermissionIdentity(android.Manifest.permission.WRITE_SECURE_SETTINGS);
-      adapter.setDiscoveryTechnology(null, NfcAdapter.FLAG_READER_DISABLE,
-          NfcAdapter.FLAG_LISTEN_DISABLE);
-    }
+    assertNotNull(adapter);
+    InstrumentationRegistry.getInstrumentation().getUiAutomation()
+        .adoptShellPermissionIdentity(android.Manifest.permission.WRITE_SECURE_SETTINGS);
+    adapter.setDiscoveryTechnology(null, NfcAdapter.FLAG_READER_DISABLE,
+        NfcAdapter.FLAG_LISTEN_DISABLE);
   }
 
   @After
@@ -91,22 +94,28 @@ public class ObserveModeTests {
               activity, new ComponentName(mContext, CustomHostApduService.class)));
       TestUtils.ensurePreferredService(CustomHostApduService.class, mContext);
       long stop = System.currentTimeMillis() + STRESS_TEST_DURATION;
-      Thread thread1 =
-          new Thread() {
+      SetObserveModeThread thread1 =
+          new SetObserveModeThread() {
             @Override
             public void run() {
               while (System.currentTimeMillis() < stop) {
-                assertTrue(adapter.setObserveModeEnabled(true));
+                if (!adapter.setObserveModeEnabled(true)) {
+                  success = false;
+                  break;
+                }
               }
             }
           };
 
-      Thread thread2 =
-          new Thread() {
+      SetObserveModeThread thread2 =
+          new SetObserveModeThread() {
             @Override
             public void run() {
               while (System.currentTimeMillis() < stop) {
-                assertTrue(adapter.setObserveModeEnabled(false));
+                if (!adapter.setObserveModeEnabled(false)) {
+                  success = false;
+                  break;
+                }
               }
             }
           };
@@ -115,6 +124,8 @@ public class ObserveModeTests {
       thread1.join();
       thread2.join();
 
+      assertTrue(thread1.success);
+      assertTrue(thread2.success);
     } finally {
       cardEmulation.setShouldDefaultToObserveModeForService(
           new ComponentName(mContext, CustomHostApduService.class), false);
