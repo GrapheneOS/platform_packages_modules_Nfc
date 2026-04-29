@@ -335,8 +335,8 @@ static jbyteArray nativeNfcTag_doRead(JNIEnv* e, jobject) {
       SyncEventGuard g(sReadEvent);
       sIsReadingNdefMessage = true;
       status = NFA_RwReadNDef();
-      int timeout = NfcConfig::getUnsigned(NAME_TAG_PROCEDURE_TIMEOUT, 10000);
-      if (gIsDtaEnabled == false) {
+      int timeout = NfcConfig::getUnsigned(NAME_TAG_READ_EVT_TIMEOUT, 0);
+      if (gIsDtaEnabled == false && timeout != 0) {
         if (!sReadEvent.wait(timeout)) {  // wait for NFA_READ_CPLT_EVT
           LOG(ERROR) << StringPrintf("%s: Timeout reading tag NDEF content", __func__);
           sReadDataLen = 0;
