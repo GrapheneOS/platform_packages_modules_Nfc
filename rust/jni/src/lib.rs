@@ -17,12 +17,16 @@
 
 #![allow(clippy::too_many_arguments)]
 
+#[cfg(not(test))]
 use android_logger::Config;
 use jni::sys::jint;
 use jni::JNIVersion;
-use log::{error, LevelFilter};
+use log::error;
+#[cfg(not(test))]
+use log::LevelFilter;
 use thiserror::Error;
 
+pub mod config;
 mod manager;
 mod routing_option_manager;
 mod t4t_nfcee_manager;
@@ -49,6 +53,7 @@ pub unsafe extern "system" fn JNI_OnLoad(
     raw_vm: *mut jni::sys::JavaVM,
     _unused: *const (),
 ) -> jint {
+    #[cfg(not(test))]
     android_logger::init_once(
         Config::default().with_max_level(LevelFilter::Trace).with_tag("nfc-rust"),
     );
