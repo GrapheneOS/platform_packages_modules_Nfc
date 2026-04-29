@@ -24,8 +24,8 @@ pub enum NfcError {
     #[error("HAL error: {0:?}")]
     Hal(NfcStatus),
     /// Operation timed out.
-    #[error("Operation timed out")]
-    Timeout,
+    #[error("Operation timed out: {0}")]
+    Timeout(#[from] tokio::time::error::Elapsed),
     /// Channel closed.
     #[error("Channel closed")]
     ChannelClosed,

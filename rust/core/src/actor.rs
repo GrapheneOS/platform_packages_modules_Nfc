@@ -25,7 +25,13 @@ use android_hardware_nfc::aidl::android::hardware::nfc::{
 use android_hardware_nfc::binder::Strong;
 use binder_tokio::Tokio;
 use pdl_runtime::Packet;
+use std::time::Duration;
 use tokio::sync::{mpsc, oneshot};
+
+const HAL_OPEN_TIMEOUT: Duration = Duration::from_secs(5);
+const NCI_RESPONSE_TIMEOUT: Duration = Duration::from_secs(2);
+const HAL_POST_INIT_TIMEOUT: Duration = Duration::from_secs(5);
+const HAL_CLOSE_TIMEOUT: Duration = Duration::from_secs(2);
 
 /// Commands that can be sent to the NFC Actor.
 pub enum NciCommand {
@@ -38,10 +44,8 @@ pub enum NciCommand {
 /// The core async actor responsible for handling NCI state and commands.
 pub struct NfcActor {
     fw_rx: mpsc::Receiver<NciCommand>,
-    #[allow(dead_code)] // Will be used when full actor loop is implemented
     hal: Strong<dyn INfcAsync<Tokio>>,
     hw_rx: mpsc::Receiver<NfcEventMsg>,
-    #[allow(dead_code)] // Will be used when full actor loop is implemented
     callback: Strong<dyn INfcClientCallback>,
     state: NfcState,
 }
@@ -58,34 +62,42 @@ impl NfcActor {
     pub async fn run(mut self) {
         log::info!("Starting event loop");
         loop {
-            tokio::select! {
-                // Handle commands from JNI
-                Some(cmd) = self.fw_rx.recv() => {
-                    match cmd {
-                        NciCommand::Initialize(reply) => self.handle_initialize(reply).await,
-                        NciCommand::Deinitialize(reply) => self.handle_deinitialize(reply).await,
-                    }
-                }
-                // Handle async events/data from HAL
-                Some(msg) = self.hw_rx.recv() => {
-                    self.handle_hal_message(msg).await;
-                }
-                else => break,
+            match self.inner().await {
+                Ok(()) => {}
+                Err(NfcError::ChannelClosed) => break,
+                Err(e) => self.handle_actor_error(e).await,
             }
         }
         log::info!("Event loop stopped");
     }
 
-    async fn handle_hal_message(&mut self, msg: NfcEventMsg) {
-        log::debug!("Received async HAL message: {:?}", msg);
-        // TODO: Implement handling of async notifications and data
+    async fn inner(&mut self) -> Result<(), NfcError> {
+        tokio::select! {
+            Some(cmd) = self.fw_rx.recv() => {
+                self.handle_command(cmd).await;
+                Ok(())
+            }
+            Some(msg) = self.hw_rx.recv() => self.handle_async_message(msg).await,
+            else => Err(NfcError::ChannelClosed),
+        }
+    }
+
+    async fn handle_actor_error(&mut self, error: NfcError) {
+        log::error!("NFC actor error: {:?}", error);
+        self.state = NfcState::Error;
+    }
+
+    async fn handle_command(&mut self, cmd: NciCommand) {
+        match cmd {
+            NciCommand::Initialize(reply) => self.handle_initialize(reply).await,
+            NciCommand::Deinitialize(reply) => self.handle_deinitialize(reply).await,
+        }
     }
 
     async fn handle_initialize(&mut self, reply: oneshot::Sender<Result<(), NfcError>>) {
         let result = self.do_initialize().await;
         if let Err(e) = &result {
             log::error!("Initialization failed: {:?}", e);
-            self.state = NfcState::Uninitialized;
         }
         let _ = reply.send(result);
     }
@@ -95,155 +107,271 @@ impl NfcActor {
             return Err(NfcError::AlreadyInitialized);
         }
 
+        let mut hal_opened = false;
+        let result = self.do_initialize_sequence(&mut hal_opened).await;
+        match result {
+            Ok(()) => Ok(()),
+            Err(e) if hal_opened => self.cleanup_failed_initialize(e).await,
+            Err(e) => {
+                self.state = NfcState::Uninitialized;
+                Err(e)
+            }
+        }
+    }
+
+    async fn do_initialize_sequence(&mut self, hal_opened: &mut bool) -> Result<(), NfcError> {
+        self.state = NfcState::OpeningHal;
+
         log::info!("Calling async HAL open()...");
         self.hal.open(&self.callback).await.map_err(|_| NfcError::InitFailed)?;
+        *hal_opened = true;
 
         log::info!("Waiting for OPEN_CPLT...");
-        let msg = Self::call_with_timeout(self.read_next_hw_msg(), 5000).await?;
-        match msg {
-            NfcEventMsg::Event(NfcEvent::OPEN_CPLT, status) => {
-                if status != NfcStatus::OK {
-                    return Err(NfcError::InitFailed);
-                }
-                log::info!("Received OPEN_CPLT with status {:?}", status);
+        let status = self.recv_hal_event(NfcEvent::OPEN_CPLT, HAL_OPEN_TIMEOUT).await?;
+        Self::ensure_hal_status_ok(status, "OPEN_CPLT")?;
+
+        self.send_core_reset_command().await?;
+
+        let rsp = self.recv_control_packet::<nci::CoreResetResponse>(NCI_RESPONSE_TIMEOUT).await?;
+        Self::verify_core_reset_response(&rsp)?;
+
+        self.recv_control_packet::<nci::CoreResetNotification>(NCI_RESPONSE_TIMEOUT).await?;
+        log::debug!("Received CORE_RESET_NTF");
+
+        self.send_core_init_command().await?;
+
+        let rsp = self.recv_control_packet::<nci::CoreInitResponse>(NCI_RESPONSE_TIMEOUT).await?;
+        Self::verify_core_init_response(&rsp)?;
+
+        self.state = NfcState::PostInitializing;
+        log::debug!("Calling HAL coreInitialized()...");
+        self.hal.coreInitialized().await.map_err(|_| NfcError::InitFailed)?;
+
+        let status = self.recv_hal_event(NfcEvent::POST_INIT_CPLT, HAL_POST_INIT_TIMEOUT).await?;
+        Self::ensure_hal_status_ok(status, "POST_INIT_CPLT")?;
+
+        self.state = NfcState::Idle;
+        log::info!("NfcActor boot sequence complete");
+        Ok(())
+    }
+
+    async fn cleanup_failed_initialize(
+        &mut self,
+        original_error: NfcError,
+    ) -> Result<(), NfcError> {
+        log::info!("Closing HAL after initialization failure...");
+        self.state = NfcState::Closing;
+
+        if let Err(e) = self.hal.close(NfcCloseType::DISABLE).await {
+            log::error!("HAL close during initialization cleanup failed: {:?}", e);
+            self.state = NfcState::Error;
+            return Err(original_error);
+        }
+
+        match self.recv_hal_event(NfcEvent::CLOSE_CPLT, HAL_CLOSE_TIMEOUT).await {
+            Ok(status) if status == NfcStatus::OK => {
+                self.state = NfcState::Uninitialized;
             }
-            _ => {
-                return Err(NfcError::InitFailed);
+            Ok(status) => {
+                log::error!("Cleanup CLOSE_CPLT returned status {:?}", status);
+                self.state = NfcState::Error;
+            }
+            Err(e) => {
+                log::error!("Failed waiting for cleanup CLOSE_CPLT: {:?}", e);
+                self.state = NfcState::Error;
             }
         }
 
-        // Send CORE_RESET
+        Err(original_error)
+    }
+
+    async fn handle_deinitialize(&mut self, reply: oneshot::Sender<Result<(), NfcError>>) {
+        let result = self.do_deinitialize().await;
+        if let Err(e) = &result {
+            log::error!("Deinitialization failed: {:?}", e);
+        }
+        let _ = reply.send(result);
+    }
+
+    async fn do_deinitialize(&mut self) -> Result<(), NfcError> {
+        if self.state == NfcState::Uninitialized {
+            return Err(NfcError::DeinitFailed);
+        }
+
+        log::info!("Calling async HAL close()...");
+        self.state = NfcState::Closing;
+        self.hal.close(NfcCloseType::DISABLE).await.map_err(|_| NfcError::DeinitFailed)?;
+
+        log::info!("Waiting for CLOSE_CPLT...");
+        let status = self.recv_hal_event(NfcEvent::CLOSE_CPLT, HAL_CLOSE_TIMEOUT).await?;
+        Self::ensure_hal_status_ok(status, "CLOSE_CPLT").map_err(|_| NfcError::DeinitFailed)?;
+
+        self.state = NfcState::Uninitialized;
+        Ok(())
+    }
+
+    async fn handle_async_message(&mut self, msg: NfcEventMsg) -> Result<(), NfcError> {
+        log::debug!("Received async HAL message: {:?}", msg);
+        match msg {
+            NfcEventMsg::Event(event, status) => self.handle_async_hal_event(event, status).await,
+            NfcEventMsg::Data(data) => self.handle_async_nci_data(data).await,
+        }
+    }
+
+    async fn handle_async_hal_event(
+        &mut self,
+        event: NfcEvent,
+        status: NfcStatus,
+    ) -> Result<(), NfcError> {
+        match event {
+            NfcEvent::ERROR => {
+                log::error!("HAL reported error status {:?}", status);
+                Err(NfcError::Hal(status))
+            }
+            NfcEvent::OPEN_CPLT | NfcEvent::CLOSE_CPLT | NfcEvent::POST_INIT_CPLT => {
+                log::warn!("Unexpected HAL lifecycle event {:?} in state {:?}", event, self.state);
+                Err(NfcError::ProtocolError)
+            }
+            _ => {
+                log::debug!("Ignoring unhandled HAL event {:?} in state {:?}", event, self.state);
+                Ok(())
+            }
+        }
+    }
+
+    async fn handle_async_nci_data(&mut self, data: bytes::Bytes) -> Result<(), NfcError> {
+        if Self::try_decode_control_packet::<nci::CoreResetNotification>(&data).is_some() {
+            log::error!("Received unexpected CORE_RESET_NTF in state {:?}", self.state);
+            self.state = NfcState::Error;
+            return Err(NfcError::ProtocolError);
+        }
+
+        if Self::try_decode_control_packet::<nci::CoreResetResponse>(&data).is_some()
+            || Self::try_decode_control_packet::<nci::CoreInitResponse>(&data).is_some()
+        {
+            log::warn!("Ignoring unexpected NCI response in state {:?}", self.state);
+            return Ok(());
+        }
+
+        log::debug!("Ignoring unhandled NCI data in state {:?}: {:?}", self.state, data);
+        Ok(())
+    }
+
+    async fn recv_control_packet<T>(&mut self, timeout_duration: Duration) -> Result<T, NfcError>
+    where
+        T: TryFrom<nci::ControlPacket>,
+    {
+        tokio::time::timeout(timeout_duration, self.recv_control_packet_inner::<T>()).await?
+    }
+
+    async fn recv_control_packet_inner<T>(&mut self) -> Result<T, NfcError>
+    where
+        T: TryFrom<nci::ControlPacket>,
+    {
+        loop {
+            match self.hw_rx.recv().await.ok_or(NfcError::ChannelClosed)? {
+                NfcEventMsg::Data(data) => {
+                    if let Some(packet) = Self::try_decode_control_packet::<T>(&data) {
+                        return Ok(packet);
+                    }
+                    self.handle_async_nci_data(data).await?;
+                }
+                NfcEventMsg::Event(event, status) => {
+                    self.handle_async_hal_event(event, status).await?;
+                }
+            }
+        }
+    }
+
+    async fn recv_hal_event(
+        &mut self,
+        expected_event: NfcEvent,
+        timeout_duration: Duration,
+    ) -> Result<NfcStatus, NfcError> {
+        tokio::time::timeout(timeout_duration, self.recv_hal_event_inner(expected_event)).await?
+    }
+
+    async fn recv_hal_event_inner(
+        &mut self,
+        expected_event: NfcEvent,
+    ) -> Result<NfcStatus, NfcError> {
+        loop {
+            match self.hw_rx.recv().await.ok_or(NfcError::ChannelClosed)? {
+                NfcEventMsg::Event(event, status) => {
+                    if event == expected_event {
+                        return Ok(status);
+                    }
+                    self.handle_async_hal_event(event, status).await?;
+                }
+                NfcEventMsg::Data(data) => {
+                    self.handle_async_nci_data(data).await?;
+                }
+            }
+        }
+    }
+
+    fn try_decode_control_packet<T>(data: &[u8]) -> Option<T>
+    where
+        T: TryFrom<nci::ControlPacket>,
+    {
+        Self::decode_control_packet(data).ok().and_then(|packet| packet.try_into().ok())
+    }
+
+    fn decode_control_packet(data: &[u8]) -> Result<nci::ControlPacket, NfcError> {
+        let (packet, _) = nci::ControlPacket::decode(data)?;
+        Ok(packet)
+    }
+
+    async fn send_core_reset_command(&mut self) -> Result<(), NfcError> {
+        self.state = NfcState::Resetting;
+
         let reset_cmd = nci::CoreResetCommand { len: 1, reset_type: nci::ResetType::ResetConfig };
         let core_packet: nci::CorePacket = reset_cmd.try_into()?;
         let bytes = core_packet.encode_to_bytes()?;
 
         log::debug!("Sending CORE_RESET_CMD...");
         self.hal.write(&bytes).await.map_err(|_| NfcError::InitFailed)?;
+        Ok(())
+    }
 
-        // Wait for CORE_RESET_RSP
-        let data = self.read_nci_data_with_timeout(2000).await?;
-        self.verify_core_reset_response(&data)?;
+    async fn send_core_init_command(&mut self) -> Result<(), NfcError> {
+        self.state = NfcState::Initializing;
 
-        // Wait for CORE_RESET_NTF
-        let data = self.read_nci_data_with_timeout(2000).await?;
-        self.verify_core_reset_notification(&data)?;
-
-        // Send CORE_INIT
+        // Current CL targets the NCI 2.x initialization sequence. NCI 1.x uses
+        // a zero-length CORE_INIT_CMD and should be added as an explicit
+        // compatibility path if older controllers need support.
         let init_cmd = nci::CoreInitCommand { len: 2, feature_enable: nci::FeatureEnable {} };
         let core_packet: nci::CorePacket = init_cmd.try_into()?;
         let bytes = core_packet.encode_to_bytes()?;
 
         log::debug!("Sending CORE_INIT_CMD...");
         self.hal.write(&bytes).await.map_err(|_| NfcError::InitFailed)?;
-
-        // Wait for CORE_INIT_RSP
-        let data = self.read_nci_data_with_timeout(2000).await?;
-        self.verify_core_init_response(&data)?;
-
-        self.state = NfcState::Idle;
-        log::info!("NfcActor Boot sequence COMPLETE!");
         Ok(())
     }
 
-    async fn read_nci_data_with_timeout(
-        &mut self,
-        timeout_ms: u64,
-    ) -> Result<bytes::Bytes, NfcError> {
-        let msg = Self::call_with_timeout(self.read_next_hw_msg(), timeout_ms).await?;
-        match msg {
-            NfcEventMsg::Data(data) => Ok(data),
-            // Expected data message, but got something else. This is a protocol violation.
-            _ => Err(NfcError::ProtocolError),
+    fn ensure_hal_status_ok(status: NfcStatus, name: &str) -> Result<(), NfcError> {
+        if status != NfcStatus::OK {
+            log::error!("{} returned status {:?}", name, status);
+            return Err(NfcError::InitFailed);
         }
+        Ok(())
     }
 
-    fn decode_core_packet(data: &[u8]) -> Result<nci::CorePacket, NfcError> {
-        let (packet, _) = nci::ControlPacket::decode(data)?;
-        let child: Result<nci::ControlPacketChild, _> = packet.specialize();
-        match child {
-            Ok(nci::ControlPacketChild::CorePacket(core_packet)) => Ok(core_packet),
-            // Failed to specialize packet into CorePacket. This is a protocol violation.
-            _ => Err(NfcError::ProtocolError),
+    fn verify_core_reset_response(rsp: &nci::CoreResetResponse) -> Result<(), NfcError> {
+        if rsp.status() != nci::Status::Ok {
+            log::error!("CORE_RESET_RSP returned status {:?}", rsp.status());
+            return Err(NfcError::InitFailed);
         }
-    }
-
-    fn verify_core_reset_response(&self, data: &[u8]) -> Result<(), NfcError> {
-        let core_packet = Self::decode_core_packet(data)?;
-        let _: nci::CoreResetResponse = core_packet.try_into()?;
         log::debug!("Received CORE_RESET_RSP");
         Ok(())
     }
 
-    fn verify_core_reset_notification(&self, data: &[u8]) -> Result<(), NfcError> {
-        let core_packet = Self::decode_core_packet(data)?;
-        let _: nci::CoreResetNotification = core_packet.try_into()?;
-        log::debug!("Received CORE_RESET_NTF");
-        Ok(())
-    }
-
-    fn verify_core_init_response(&self, data: &[u8]) -> Result<(), NfcError> {
-        let core_packet = Self::decode_core_packet(data)?;
-        let _: nci::CoreInitResponse = core_packet.try_into()?;
+    fn verify_core_init_response(rsp: &nci::CoreInitResponse) -> Result<(), NfcError> {
+        if rsp.status() != nci::Status::Ok {
+            log::error!("CORE_INIT_RSP returned status {:?}", rsp.status());
+            return Err(NfcError::InitFailed);
+        }
         log::debug!("Received CORE_INIT_RSP");
         Ok(())
-    }
-
-    async fn handle_deinitialize(&mut self, reply: oneshot::Sender<Result<(), NfcError>>) {
-        if self.state == NfcState::Uninitialized {
-            let _ = reply.send(Err(NfcError::DeinitFailed));
-            return;
-        }
-
-        log::info!("Calling async HAL close()...");
-        if let Err(e) = self.hal.close(NfcCloseType::DISABLE).await {
-            log::error!("HAL close failed: {:?}", e);
-            self.state = NfcState::Uninitialized;
-            let _ = reply.send(Err(NfcError::DeinitFailed));
-            return;
-        }
-
-        log::info!("Waiting for CLOSE_CPLT...");
-        loop {
-            match Self::call_with_timeout(self.read_next_hw_msg(), 2000).await {
-                Ok(NfcEventMsg::Event(NfcEvent::CLOSE_CPLT, status)) => {
-                    log::info!("Received CLOSE_CPLT with status {:?}", status);
-                    self.state = NfcState::Uninitialized;
-                    let _ = reply.send(Ok(()));
-                    break;
-                }
-                Ok(NfcEventMsg::Data(_)) => {
-                    log::debug!("Ignoring data while waiting for CLOSE_CPLT");
-                }
-                Ok(msg) => {
-                    log::warn!("Unexpected message while waiting for CLOSE_CPLT: {:?}", msg);
-                    self.state = NfcState::Uninitialized;
-                    let _ = reply.send(Err(NfcError::DeinitFailed));
-                    break;
-                }
-                Err(e) => {
-                    log::error!("Failed to receive CLOSE_CPLT: {:?}", e);
-                    self.state = NfcState::Uninitialized;
-                    let _ = reply.send(Err(e));
-                    break;
-                }
-            }
-        }
-    }
-
-    #[allow(dead_code)] // Will be used when full actor loop is implemented
-    async fn read_next_hw_msg(&mut self) -> Result<NfcEventMsg, NfcError> {
-        self.hw_rx.recv().await.ok_or(NfcError::ChannelClosed)
-    }
-
-    /// Helper to call a future with a timeout.
-    #[allow(dead_code)] // Will be used when full actor loop is implemented
-    async fn call_with_timeout<T>(
-        future: impl std::future::Future<Output = Result<T, NfcError>>,
-        duration_ms: u64,
-    ) -> Result<T, NfcError> {
-        match tokio::time::timeout(std::time::Duration::from_millis(duration_ms), future).await {
-            Ok(result) => result,
-            Err(_) => Err(NfcError::Timeout),
-        }
     }
 }
