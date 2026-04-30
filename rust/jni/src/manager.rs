@@ -410,14 +410,14 @@ impl ManagerNativeInterface for ManagerAPI {
         Ok(0)
     }
     fn do_set_screen_state<'local>(
-        _env: &mut Env<'local>,
-        _this: Manager<'local>,
-        _screen_state_mask: jint,
-        _always_poll: bool,
+        env: &mut Env<'local>,
+        this: Manager<'local>,
+        screen_state_mask: jint,
+        always_poll: bool,
     ) -> Result<(), Self::Error> {
-        // TODO(b/502469987): Temporary stub.
-        log::warn!("Stub do_set_screen_state is unimplemented");
-        Ok(())
+        this.nfc_stack(env)?
+            .set_screen_state(screen_state_mask, always_poll)
+            .map_err(|e| nfc_error_to_jni("do_set_screen_state", e))
     }
     fn get_nci_version<'local>(
         env: &mut Env<'local>,
@@ -516,13 +516,13 @@ impl ManagerNativeInterface for ManagerAPI {
         Ok(())
     }
     fn do_set_nfc_secure<'local>(
-        _env: &mut Env<'local>,
-        _this: Manager<'local>,
-        _enable: bool,
+        env: &mut Env<'local>,
+        this: Manager<'local>,
+        enable: bool,
     ) -> Result<bool, Self::Error> {
-        // TODO(b/502469987): Temporary stub.
-        log::warn!("Stub do_set_nfc_secure is unimplemented");
-        Ok(true)
+        this.nfc_stack(env)?
+            .set_nfc_secure(enable)
+            .map_err(|e| nfc_error_to_jni("do_set_nfc_secure", e))
     }
     fn do_start_stop_polling<'local>(
         _env: &mut Env<'local>,
@@ -598,22 +598,22 @@ impl ManagerNativeInterface for ManagerAPI {
         Ok(false)
     }
     fn set_discovery_tech<'local>(
-        _env: &mut Env<'local>,
-        _this: Manager<'local>,
-        _poll_tech: jint,
-        _listen_tech: jint,
+        env: &mut Env<'local>,
+        this: Manager<'local>,
+        poll_tech: jint,
+        listen_tech: jint,
     ) -> Result<(), Self::Error> {
-        // TODO(b/502469987): Temporary stub.
-        log::warn!("Stub set_discovery_tech is unimplemented");
-        Ok(())
+        this.nfc_stack(env)?
+            .set_discovery_tech(poll_tech, listen_tech)
+            .map_err(|e| nfc_error_to_jni("set_discovery_tech", e))
     }
     fn reset_discovery_tech<'local>(
-        _env: &mut Env<'local>,
-        _this: Manager<'local>,
+        env: &mut Env<'local>,
+        this: Manager<'local>,
     ) -> Result<(), Self::Error> {
-        // TODO(b/502469987): Temporary stub.
-        log::warn!("Stub reset_discovery_tech is unimplemented");
-        Ok(())
+        this.nfc_stack(env)?
+            .reset_discovery_tech()
+            .map_err(|e| nfc_error_to_jni("reset_discovery_tech", e))
     }
     fn clear_routing_entry<'local>(
         _env: &mut Env<'local>,

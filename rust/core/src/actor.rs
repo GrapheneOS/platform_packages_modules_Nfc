@@ -18,6 +18,7 @@ use crate::capabilities::HalCapabilities;
 use crate::error::NfcError;
 use crate::message::NfcEventMsg;
 use crate::packets::nci;
+use crate::policy::FrameworkPolicy;
 use crate::state::NfcState;
 use android_hardware_nfc::aidl::android::hardware::nfc::{
     INfc::INfcAsync, INfcClientCallback::INfcClientCallback, NfcCloseType::NfcCloseType,
@@ -46,6 +47,33 @@ pub enum NciCommand {
     GetMaxRoutingTableSize(oneshot::Sender<Result<u16, NfcError>>),
     /// Get the maximum AID routing table size available after reserved routing entries.
     GetAidTableSize(oneshot::Sender<Result<u16, NfcError>>),
+    /// Cache the current Java framework screen-state policy.
+    SetScreenState {
+        /// Framework screen-state bit mask.
+        screen_state_mask: i32,
+        /// Whether polling should remain enabled regardless of screen state.
+        always_poll: bool,
+        /// Reply channel used to complete the framework request.
+        reply: oneshot::Sender<Result<(), NfcError>>,
+    },
+    /// Cache the current Java framework discovery technology policy.
+    SetDiscoveryTech {
+        /// Poll technology bit mask selected by the framework.
+        poll_tech: i32,
+        /// Listen technology bit mask selected by the framework.
+        listen_tech: i32,
+        /// Reply channel used to complete the framework request.
+        reply: oneshot::Sender<Result<(), NfcError>>,
+    },
+    /// Reset the cached Java framework discovery technology policy.
+    ResetDiscoveryTech(oneshot::Sender<Result<(), NfcError>>),
+    /// Cache whether NFC secure mode is enabled in framework policy.
+    SetNfcSecure {
+        /// Whether NFC secure mode is enabled.
+        enable: bool,
+        /// Reply channel used to return whether the policy was accepted.
+        reply: oneshot::Sender<Result<bool, NfcError>>,
+    },
 }
 
 /// The core async actor responsible for handling NCI state and commands.
@@ -56,6 +84,7 @@ pub struct NfcActor {
     callback: Strong<dyn INfcClientCallback>,
     state: NfcState,
     capabilities: HalCapabilities,
+    policy: FrameworkPolicy,
 }
 
 impl NfcActor {
@@ -70,6 +99,7 @@ impl NfcActor {
             callback,
             state: NfcState::Uninitialized,
             capabilities: HalCapabilities::default(),
+            policy: FrameworkPolicy::default(),
         }
     }
 
@@ -116,7 +146,31 @@ impl NfcActor {
             NciCommand::GetAidTableSize(reply) => {
                 let _ = reply.send(self.get_aid_table_size());
             }
+            NciCommand::SetScreenState { screen_state_mask, always_poll, reply } => {
+                self.policy.set_screen_state(screen_state_mask, always_poll);
+                self.log_policy("set screen state");
+                let _ = reply.send(Ok(()));
+            }
+            NciCommand::SetDiscoveryTech { poll_tech, listen_tech, reply } => {
+                self.policy.set_discovery_tech(poll_tech, listen_tech);
+                self.log_policy("set discovery tech");
+                let _ = reply.send(Ok(()));
+            }
+            NciCommand::ResetDiscoveryTech(reply) => {
+                self.policy.reset_discovery_tech();
+                self.log_policy("reset discovery tech");
+                let _ = reply.send(Ok(()));
+            }
+            NciCommand::SetNfcSecure { enable, reply } => {
+                self.policy.set_nfc_secure(enable);
+                self.log_policy("set NFC secure");
+                let _ = reply.send(Ok(true));
+            }
         }
+    }
+
+    fn log_policy(&self, reason: &str) {
+        log::info!("Framework NFC policy updated after {}: {}", reason, self.policy.describe());
     }
 
     fn ensure_initialized(&self) -> Result<(), NfcError> {
