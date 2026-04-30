@@ -35,6 +35,9 @@ pub enum NfcError {
     /// Stack already initialized.
     #[error("Stack already initialized")]
     AlreadyInitialized,
+    /// Stack is not initialized
+    #[error("Stack is not initialized")]
+    NotInitialized,
     /// Protocol error (e.g. unexpected message type).
     #[error("Protocol error")]
     ProtocolError,

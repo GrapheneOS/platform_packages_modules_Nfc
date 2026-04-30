@@ -16,6 +16,8 @@
 
 use crate::packets::nci;
 
+const NFA_EE_MAX_PROTO_TECH_EXT_ROUTE_LEN: u16 = 60;
+
 /// NFCC capabilities needed by framework getters and discovery setup.
 ///
 /// The current CL only populates the cache. Follow-up CLs should expose these
@@ -36,6 +38,19 @@ pub(crate) struct HalCapabilities {
 impl HalCapabilities {
     pub(crate) fn clear(&mut self) {
         *self = Self::default();
+    }
+
+    pub(crate) fn nci_version(&self) -> Option<u8> {
+        self.nci_version
+    }
+
+    pub(crate) fn max_routing_table_size(&self) -> Option<u16> {
+        self.max_routing_table_size
+    }
+
+    pub(crate) fn aid_table_size(&self) -> Option<u16> {
+        self.max_routing_table_size
+            .map(|size| size.saturating_sub(NFA_EE_MAX_PROTO_TECH_EXT_ROUTE_LEN))
     }
 
     pub(crate) fn update_from_core_reset_notification(&mut self, ntf: &nci::CoreResetNotification) {
