@@ -122,6 +122,25 @@ impl NfcStack {
         self.request(|reply| NciCommand::SetNfcSecure { enable, reply })
     }
 
+    /// Enables minimal RF discovery.
+    pub fn enable_discovery(
+        &self,
+        tech_mask: i32,
+        enable_low_power_polling: bool,
+        enable_reader_mode: bool,
+        enable_host_routing: bool,
+        restart: bool,
+    ) -> Result<(), NfcError> {
+        self.request(|reply| NciCommand::EnableDiscovery {
+            tech_mask,
+            enable_low_power_polling,
+            enable_reader_mode,
+            enable_host_routing,
+            restart,
+            reply,
+        })
+    }
+
     fn request<T>(
         &self,
         command: impl FnOnce(oneshot::Sender<Result<T, NfcError>>) -> NciCommand,

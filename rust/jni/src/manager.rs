@@ -15,9 +15,9 @@
 use std::sync::{Arc, RwLock};
 
 use crate::tag::Tag;
+use jni::Env;
 use jni::objects::{JByteArray, JObjectArray, JString};
 use jni::sys::{jint, jlong};
-use jni::Env;
 
 // This global is a hack to deal with poorly written existing JNI signatures.
 // In theory, RoutingOptionManager should be required to either have its own reference to the stack or
@@ -430,19 +430,25 @@ impl ManagerNativeInterface for ManagerAPI {
         Ok(i32::from(version))
     }
     fn do_enable_discovery<'local>(
-        _env: &mut Env<'local>,
-        _this: Manager<'local>,
-        _tech_mask: jint,
-        _enable_low_power_polling: bool,
-        _enable_reader_mode: bool,
-        _enable_host_routing: bool,
+        env: &mut Env<'local>,
+        this: Manager<'local>,
+        tech_mask: jint,
+        enable_low_power_polling: bool,
+        enable_reader_mode: bool,
+        enable_host_routing: bool,
         _tech_a_polling_loop_annotation: JByteArray<'local>,
         _extra_annotation: JByteArray<'local>,
-        _restart: bool,
+        restart: bool,
     ) -> Result<(), Self::Error> {
-        // TODO(b/502469987): Temporary stub.
-        log::warn!("Stub do_enable_discovery is unimplemented");
-        Ok(())
+        this.nfc_stack(env)?
+            .enable_discovery(
+                tech_mask,
+                enable_low_power_polling,
+                enable_reader_mode,
+                enable_host_routing,
+                restart,
+            )
+            .map_err(|e| nfc_error_to_jni("do_enable_discovery", e))
     }
     fn disable_discovery<'local>(
         _env: &mut Env<'local>,
