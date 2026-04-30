@@ -321,6 +321,11 @@ impl NfcActor {
             return Err(NfcError::ProtocolError);
         }
 
+        if let Some(ntf) = Self::try_decode_control_packet::<nci::RfFieldInfoNotification>(&data) {
+            self.handle_rf_field_info_notification(ntf);
+            return Ok(());
+        }
+
         if Self::try_decode_control_packet::<nci::CoreResetResponse>(&data).is_some()
             || Self::try_decode_control_packet::<nci::CoreInitResponse>(&data).is_some()
         {
@@ -330,6 +335,14 @@ impl NfcActor {
 
         log::debug!("Ignoring unhandled NCI data in state {:?}: {:?}", self.state, data);
         Ok(())
+    }
+
+    fn handle_rf_field_info_notification(&self, ntf: nci::RfFieldInfoNotification) {
+        log::debug!(
+            "Received RF_FIELD_INFO_NTF {:?} in state {:?}",
+            ntf.rf_field_status(),
+            self.state
+        );
     }
 
     async fn recv_control_packet<T>(&mut self, timeout_duration: Duration) -> Result<T, NfcError>
