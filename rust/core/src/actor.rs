@@ -14,6 +14,7 @@
 
 //! NFC Actor implementation.
 
+use crate::capabilities::HalCapabilities;
 use crate::error::NfcError;
 use crate::message::NfcEventMsg;
 use crate::packets::nci;
@@ -48,6 +49,7 @@ pub struct NfcActor {
     hw_rx: mpsc::Receiver<NfcEventMsg>,
     callback: Strong<dyn INfcClientCallback>,
     state: NfcState,
+    capabilities: HalCapabilities,
 }
 
 impl NfcActor {
@@ -55,7 +57,14 @@ impl NfcActor {
     pub fn new(hal: Strong<dyn INfcAsync<Tokio>>, fw_rx: mpsc::Receiver<NciCommand>) -> Self {
         let (hw_tx, hw_rx) = mpsc::channel(32);
         let callback = crate::hal::callback::create_callback(hw_tx);
-        Self { fw_rx, hal, hw_rx, callback, state: NfcState::Uninitialized }
+        Self {
+            fw_rx,
+            hal,
+            hw_rx,
+            callback,
+            state: NfcState::Uninitialized,
+            capabilities: HalCapabilities::default(),
+        }
     }
 
     /// Runs the actor loop.
@@ -85,6 +94,7 @@ impl NfcActor {
     async fn handle_actor_error(&mut self, error: NfcError) {
         log::error!("NFC actor error: {:?}", error);
         self.state = NfcState::Error;
+        self.capabilities.clear();
     }
 
     async fn handle_command(&mut self, cmd: NciCommand) {
@@ -121,6 +131,7 @@ impl NfcActor {
 
     async fn do_initialize_sequence(&mut self, hal_opened: &mut bool) -> Result<(), NfcError> {
         self.state = NfcState::OpeningHal;
+        self.capabilities.clear();
 
         log::info!("Calling async HAL open()...");
         self.hal.open(&self.callback).await.map_err(|_| NfcError::InitFailed)?;
@@ -135,13 +146,16 @@ impl NfcActor {
         let rsp = self.recv_control_packet::<nci::CoreResetResponse>(NCI_RESPONSE_TIMEOUT).await?;
         Self::verify_core_reset_response(&rsp)?;
 
-        self.recv_control_packet::<nci::CoreResetNotification>(NCI_RESPONSE_TIMEOUT).await?;
+        let ntf =
+            self.recv_control_packet::<nci::CoreResetNotification>(NCI_RESPONSE_TIMEOUT).await?;
+        self.capabilities.update_from_core_reset_notification(&ntf);
         log::debug!("Received CORE_RESET_NTF");
 
         self.send_core_init_command().await?;
 
         let rsp = self.recv_control_packet::<nci::CoreInitResponse>(NCI_RESPONSE_TIMEOUT).await?;
         Self::verify_core_init_response(&rsp)?;
+        self.capabilities.update_from_core_init_response(&rsp);
 
         self.state = NfcState::PostInitializing;
         log::debug!("Calling HAL coreInitialized()...");
@@ -165,6 +179,7 @@ impl NfcActor {
         if let Err(e) = self.hal.close(NfcCloseType::DISABLE).await {
             log::error!("HAL close during initialization cleanup failed: {:?}", e);
             self.state = NfcState::Error;
+            self.capabilities.clear();
             return Err(original_error);
         }
 
@@ -182,6 +197,7 @@ impl NfcActor {
             }
         }
 
+        self.capabilities.clear();
         Err(original_error)
     }
 
@@ -200,14 +216,33 @@ impl NfcActor {
 
         log::info!("Calling async HAL close()...");
         self.state = NfcState::Closing;
-        self.hal.close(NfcCloseType::DISABLE).await.map_err(|_| NfcError::DeinitFailed)?;
+        if let Err(e) = self.hal.close(NfcCloseType::DISABLE).await {
+            log::error!("HAL close failed: {:?}", e);
+            self.state = NfcState::Error;
+            self.capabilities.clear();
+            return Err(NfcError::DeinitFailed);
+        }
 
         log::info!("Waiting for CLOSE_CPLT...");
-        let status = self.recv_hal_event(NfcEvent::CLOSE_CPLT, HAL_CLOSE_TIMEOUT).await?;
-        Self::ensure_hal_status_ok(status, "CLOSE_CPLT").map_err(|_| NfcError::DeinitFailed)?;
-
-        self.state = NfcState::Uninitialized;
-        Ok(())
+        match self.recv_hal_event(NfcEvent::CLOSE_CPLT, HAL_CLOSE_TIMEOUT).await {
+            Ok(status) if status == NfcStatus::OK => {
+                self.state = NfcState::Uninitialized;
+                self.capabilities.clear();
+                Ok(())
+            }
+            Ok(status) => {
+                log::error!("CLOSE_CPLT returned status {:?}", status);
+                self.state = NfcState::Error;
+                self.capabilities.clear();
+                Err(NfcError::DeinitFailed)
+            }
+            Err(e) => {
+                log::error!("Failed waiting for CLOSE_CPLT: {:?}", e);
+                self.state = NfcState::Error;
+                self.capabilities.clear();
+                Err(e)
+            }
+        }
     }
 
     async fn handle_async_message(&mut self, msg: NfcEventMsg) -> Result<(), NfcError> {
