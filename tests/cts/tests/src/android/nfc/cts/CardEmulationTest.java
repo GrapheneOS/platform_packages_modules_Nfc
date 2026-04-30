@@ -1864,16 +1864,15 @@ public class CardEmulationTest {
             ensurePreferredService(CtsMyHostApduService.class);
             assertTrue(adapter.setObserveModeEnabled(true));
             assertTrue(adapter.isObserveModeEnabled());
-            PollLoopReceiver pollLoopReceiver1 = new PollLoopReceiver(
-                    frames1, WalletRoleTestUtils.getWalletRoleHolderService().getClassName());
+            // One of the three foreground services will receive the first polling frame
+            // resolvePollingLoopFilterConflict is not guaranteed to return the same service
+            // depending on the order of the list.
+            PollLoopReceiver pollLoopReceiver1 = new PollLoopReceiver(frames1, null);
             PollLoopReceiver pollLoopReceiver2 = new PollLoopReceiver(
                     frames2, CtsMyHostApduService.class.getName());
             sWalletRolePollLoopReceiver = pollLoopReceiver1;
-            sCurrentPollLoopReceiver = pollLoopReceiver2;
+            sCurrentPollLoopReceiver = pollLoopReceiver1;
             for (PollingFrame frame : frames1) {
-                adapter.notifyPollingLoop(frame);
-            }
-            for (PollingFrame frame : frames2) {
                 adapter.notifyPollingLoop(frame);
             }
             synchronized (pollLoopReceiver1) {
@@ -1882,6 +1881,20 @@ public class CardEmulationTest {
                 } catch (InterruptedException ie) {
                     assertNull(ie);
                 }
+            }
+            String receivedService1 = pollLoopReceiver1.mReceivedServiceName;
+            List<String> allowedServices1 = List.of(
+                    WalletRoleTestUtils.getWalletRoleHolderService().getClassName(),
+                    CtsMyHostApduService.class.getName(),
+                    WalletRoleTestUtils.getNonPaymentService().getClassName()
+            );
+            assertTrue("Unexpected service received for frames1: " + receivedService1,
+                    allowedServices1.contains(receivedService1));
+
+            sCurrentPollLoopReceiver = pollLoopReceiver2;
+            sWalletRolePollLoopReceiver = null;
+            for (PollingFrame frame : frames2) {
+                adapter.notifyPollingLoop(frame);
             }
             synchronized (pollLoopReceiver2) {
                 try {
