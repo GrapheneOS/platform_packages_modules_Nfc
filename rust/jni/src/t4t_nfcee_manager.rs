@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-use crate::config::CONFIG;
+use crate::manager::with_config;
 use jni::objects::JByteArray;
 use jni::sys::jint;
 use jni::Env;
@@ -93,19 +93,20 @@ impl T4tNfceeManagerNativeInterface for T4tNfceeManagerAPI {
         _env: &mut Env<'local>,
         _this: T4tNfceeManager<'local>,
     ) -> Result<jint, Self::Error> {
-        Ok(CONFIG.get_u32(NAME_DEFAULT_NDEF_NFCEE_ROUTE, 0x10) as jint)
+        Ok(with_config(|c| c.get_u32(NAME_DEFAULT_NDEF_NFCEE_ROUTE, 0x10)).unwrap_or(0x10) as jint)
     }
     fn get_t4t_nfcee_power_state<'local>(
         _env: &mut Env<'local>,
         _this: T4tNfceeManager<'local>,
     ) -> Result<jint, Self::Error> {
-        Ok(CONFIG.get_u32(NAME_DEFAULT_T4TNFCEE_AID_POWER_STATE, 0x01) as jint)
+        Ok(with_config(|c| c.get_u32(NAME_DEFAULT_T4TNFCEE_AID_POWER_STATE, 0x01)).unwrap_or(0x01)
+            as jint)
     }
     fn is_ndef_nfceefeature_enabled<'local>(
         _env: &mut Env<'local>,
         _this: T4tNfceeManager<'local>,
     ) -> Result<bool, Self::Error> {
-        Ok(CONFIG.is_set(NAME_T4T_NFCEE_ENABLE))
+        Ok(with_config(|c| c.is_set(NAME_T4T_NFCEE_ENABLE)).unwrap_or(false))
     }
     fn get_t4t_nfcee_aid<'local>(
         env: &mut Env<'local>,

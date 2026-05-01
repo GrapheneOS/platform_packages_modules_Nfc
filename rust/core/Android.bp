@@ -10,8 +10,8 @@ genrule {
     visibility: ["//visibility:private"],
 }
 
-rust_library {
-    name: "libnfc_nci_rust",
+rust_defaults {
+    name: "nfc_nci_rust_defaults",
     crate_name: "nfc_nci_rust",
     srcs: [
         "src/lib.rs",
@@ -26,6 +26,7 @@ rust_library {
         "libbinder_rs",
         "libbinder_tokio_rs",
         "libthiserror",
+        "librustutils",
     ],
     apex_available: [
         "//apex_available:platform",
@@ -33,4 +34,17 @@ rust_library {
     ],
     min_sdk_version: "36",
     host_supported: true,
+}
+
+rust_library {
+    name: "libnfc_nci_rust",
+    defaults: ["nfc_nci_rust_defaults"],
+}
+
+rust_test {
+    name: "nfc_nci_rust_tests",
+    defaults: ["nfc_nci_rust_defaults"],
+    rustlibs: [
+        "libtempfile",
+    ],
 }

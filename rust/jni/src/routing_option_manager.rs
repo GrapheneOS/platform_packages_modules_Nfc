@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-use crate::config::CONFIG;
+use crate::manager::with_config;
 use jni::objects::JByteArray;
 use jni::sys::jint;
 use jni::Env;
@@ -53,43 +53,45 @@ impl RoutingOptionManagerNativeInterface for RoutingOptionManagerAPI {
         _env: &mut Env<'local>,
         _this: RoutingOptionManager<'local>,
     ) -> Result<jint, Self::Error> {
-        Ok(CONFIG.get_u32(NAME_DEFAULT_ROUTE, 0x00) as jint)
+        Ok(with_config(|c| c.get_u32(NAME_DEFAULT_ROUTE, 0x00)).unwrap_or(0x00) as jint)
     }
 
     fn do_get_default_iso_dep_route_destination<'local>(
         _env: &mut Env<'local>,
         _this: RoutingOptionManager<'local>,
     ) -> Result<jint, Self::Error> {
-        Ok(CONFIG.get_u32(NAME_DEFAULT_ISODEP_ROUTE, 0x00) as jint)
+        Ok(with_config(|c| c.get_u32(NAME_DEFAULT_ISODEP_ROUTE, 0x00)).unwrap_or(0x00) as jint)
     }
 
     fn do_get_default_off_host_route_destination<'local>(
         _env: &mut Env<'local>,
         _this: RoutingOptionManager<'local>,
     ) -> Result<jint, Self::Error> {
-        Ok(CONFIG.get_u32(NAME_DEFAULT_OFFHOST_ROUTE, 0x00) as jint)
+        Ok(with_config(|c| c.get_u32(NAME_DEFAULT_OFFHOST_ROUTE, 0x00)).unwrap_or(0x00) as jint)
     }
 
     fn do_get_default_felica_route_destination<'local>(
         _env: &mut Env<'local>,
         _this: RoutingOptionManager<'local>,
     ) -> Result<jint, Self::Error> {
-        Ok(CONFIG.get_u32(NAME_DEFAULT_NFCF_ROUTE, 0x00) as jint)
+        Ok(with_config(|c| c.get_u32(NAME_DEFAULT_NFCF_ROUTE, 0x00)).unwrap_or(0x00) as jint)
     }
 
     fn do_get_default_sc_route_destination<'local>(
         _env: &mut Env<'local>,
         _this: RoutingOptionManager<'local>,
     ) -> Result<jint, Self::Error> {
-        Ok(CONFIG.get_u32(NAME_DEFAULT_SYS_CODE_ROUTE, 0xC0) as jint)
+        Ok(with_config(|c| c.get_u32(NAME_DEFAULT_SYS_CODE_ROUTE, 0xC0)).unwrap_or(0xC0) as jint)
     }
 
     fn do_get_off_host_uicc_destination<'local>(
         env: &mut Env<'local>,
         _this: RoutingOptionManager<'local>,
     ) -> Result<JByteArray<'local>, Self::Error> {
-        if let Some(bytes) = CONFIG.get_bytes(NAME_OFFHOST_ROUTE_UICC) {
-            env.byte_array_from_slice(bytes)
+        if let Some(bytes) =
+            with_config(|c| c.get_bytes(NAME_OFFHOST_ROUTE_UICC).map(|b| b.to_vec())).flatten()
+        {
+            env.byte_array_from_slice(&bytes)
         } else {
             env.new_byte_array(0)
         }
@@ -99,8 +101,10 @@ impl RoutingOptionManagerNativeInterface for RoutingOptionManagerAPI {
         env: &mut Env<'local>,
         _this: RoutingOptionManager<'local>,
     ) -> Result<JByteArray<'local>, Self::Error> {
-        if let Some(bytes) = CONFIG.get_bytes(NAME_OFFHOST_ROUTE_ESE) {
-            env.byte_array_from_slice(bytes)
+        if let Some(bytes) =
+            with_config(|c| c.get_bytes(NAME_OFFHOST_ROUTE_ESE).map(|b| b.to_vec())).flatten()
+        {
+            env.byte_array_from_slice(&bytes)
         } else {
             env.new_byte_array(0)
         }
@@ -110,13 +114,13 @@ impl RoutingOptionManagerNativeInterface for RoutingOptionManagerAPI {
         _env: &mut Env<'local>,
         _this: RoutingOptionManager<'local>,
     ) -> Result<jint, Self::Error> {
-        Ok(CONFIG.get_u32(NAME_AID_MATCHING_MODE, 0x00) as jint)
+        Ok(with_config(|c| c.get_u32(NAME_AID_MATCHING_MODE, 0x00)).unwrap_or(0x00) as jint)
     }
 
     fn do_get_euicc_mep_mode<'local>(
         _env: &mut Env<'local>,
         _this: RoutingOptionManager<'local>,
     ) -> Result<jint, Self::Error> {
-        Ok(CONFIG.get_u32(NAME_EUICC_MEP_MODE, 0x00) as jint)
+        Ok(with_config(|c| c.get_u32(NAME_EUICC_MEP_MODE, 0x00)).unwrap_or(0x00) as jint)
     }
 }

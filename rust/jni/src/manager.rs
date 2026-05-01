@@ -12,12 +12,27 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-#![allow(clippy::too_many_arguments)]
+use std::sync::{Arc, RwLock};
 
 use crate::tag::Tag;
 use jni::objects::{JByteArray, JObjectArray, JString};
 use jni::sys::{jint, jlong};
 use jni::Env;
+
+// This global is a hack to deal with poorly written existing JNI signatures.
+// In theory, RoutingOptionManager should be required to either have its own reference to the stack or
+// to present a NativeNfcManager to access it, but a shortcut was taken in the C++ stack by using a
+// global variable.
+//
+// Since we don't want to modify the JNI interface during the migration, we provide an accessor for
+// RoutingOptionManager to access the most recently initialized stack. Once the C++ stack is turned
+// down, we should consider removing this by adjusting the Java interface.
+static STACK: RwLock<Option<Arc<nfc_nci_rust::api::NfcStack>>> = RwLock::new(None);
+
+pub fn with_config<R>(f: impl FnOnce(&nfc_nci_rust::config::Config) -> R) -> Option<R> {
+    let stack = STACK.read().unwrap().clone()?;
+    Some(f(stack.config()))
+}
 
 jni::bind_java_type! {
     pub FileDescriptor => java.io.FileDescriptor
@@ -122,25 +137,27 @@ jni::bind_java_type! {
 }
 
 impl<'local> Manager<'local> {
-    /// Retrieves the `NfcStack` reference from the native pointer stored in Java.
-    ///
-    /// # Safety
-    /// This assumes the native pointer stored in the Java object is valid and has not been freed.
+    /// Retrieves the `NfcStack` from the Java pointer.
     fn nfc_stack(
         &self,
         env: &mut Env<'local>,
-    ) -> jni::errors::Result<&nfc_nci_rust::api::NfcStack> {
+    ) -> jni::errors::Result<Arc<nfc_nci_rust::api::NfcStack>> {
+        let _guard = env.lock_obj(&self.0)?;
+
         let ptr = self.native(env)?;
         if ptr == 0 {
             log::error!("NfcStack pointer is null");
             return Err(jni::errors::Error::JniCall(jni::errors::JniError::Unknown));
         }
-        // SAFETY:
-        // 1. The pointer was created via Box::into_raw in initialize_native_structure.
-        // 2. It is valid as long as do_shutdown has not been called to free it.
+
+        // SAFETY: The pointer was created from Arc::into_raw, and initialization and deletion
+        // guard access through the object's monitor, so we shouldn't see anyone drop this value
+        // until after we return and the guard is dropped.
         unsafe {
-            let stack_ptr = ptr as usize as *const nfc_nci_rust::api::NfcStack;
-            Ok(&*stack_ptr)
+            let arc = Arc::from_raw(ptr as usize as *const nfc_nci_rust::api::NfcStack);
+            let clone = arc.clone();
+            let _ = Arc::into_raw(arc);
+            Ok(clone)
         }
     }
 }
@@ -163,7 +180,7 @@ impl ManagerNativeInterface for ManagerAPI {
             return Ok(true);
         }
 
-        let stack = match nfc_nci_rust::api::NfcStack::new() {
+        let stack = match nfc_nci_rust::api::NfcStack::new(None) {
             Ok(s) => s,
             Err(e) => {
                 log::error!("Failed to create NfcStack: {:?}", e);
@@ -171,14 +188,17 @@ impl ManagerNativeInterface for ManagerAPI {
             }
         };
 
-        let ptr = Box::into_raw(Box::new(stack)) as jlong;
+        let arc_stack = Arc::new(stack);
+        *STACK.write().unwrap() = Some(arc_stack.clone());
+        let ptr_long = Arc::into_raw(arc_stack) as usize as jlong;
 
-        if let Err(e) = this.set_native(env, ptr) {
+        if let Err(e) = this.set_native(env, ptr_long) {
+            *STACK.write().unwrap() = None;
             log::error!("Failed to store NfcStack pointer: {:?}", e);
             // Clean up to avoid leak
-            // SAFETY: The pointer was just created from Box::into_raw and not stored anywhere else yet.
+            // SAFETY: The pointer was just created from Arc::into_raw and we are reclaiming it here.
             unsafe {
-                let _ = Box::from_raw(ptr as *mut nfc_nci_rust::api::NfcStack);
+                let _ = Arc::from_raw(ptr_long as usize as *const nfc_nci_rust::api::NfcStack);
             }
             return Ok(false);
         }
@@ -267,11 +287,12 @@ impl ManagerNativeInterface for ManagerAPI {
             // Clear the field in Java
             this.set_native(env, 0)?;
 
-            let ptr = ptr_long as usize as *mut nfc_nci_rust::api::NfcStack;
-            // Reconstruct the Box to drop it and free memory
+            let ptr = ptr_long as usize as *const nfc_nci_rust::api::NfcStack;
+            *STACK.write().unwrap() = None;
+            // Reconstruct the Arc to drop it and free memory
             // SAFETY: The pointer was stored in Java and we are taking ownership back to free it.
             unsafe {
-                drop(Box::from_raw(ptr));
+                drop(Arc::from_raw(ptr));
             }
         }
         Ok(())

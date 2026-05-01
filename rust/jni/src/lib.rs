@@ -26,7 +26,6 @@ use log::error;
 use log::LevelFilter;
 use thiserror::Error;
 
-pub mod config;
 mod manager;
 mod routing_option_manager;
 mod t4t_nfcee_manager;
