@@ -19,8 +19,10 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
-use std::sync::LazyLock;
 use thiserror::Error;
+
+use android_hardware_nfc::aidl::android::hardware::nfc::INfc::INfcAsync;
+use binder_tokio::Tokio;
 
 #[derive(Error, Debug)]
 /// Config parsing errors
@@ -96,13 +98,10 @@ impl FromStr for Value {
 }
 
 /// Parsed NFC Configuration Information
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct Config {
     configs: HashMap<String, Value>,
 }
-
-/// Global lazily-initialized configuration
-pub static CONFIG: LazyLock<Config> = LazyLock::new(Config::load);
 
 const SEARCH_PATHS: &[&str] = &[
     "/product/etc/",
@@ -180,16 +179,117 @@ impl Config {
     }
 
     /// Loads the configuration following the procedure in libnfc-nci
-    pub fn load() -> Self {
+    pub async fn load(hal: &dyn INfcAsync<Tokio>) -> Self {
         #[cfg(target_os = "android")]
         let get_prop =
             |name: &str| rustutils::android::system_properties::read(name).ok().flatten();
         #[cfg(not(target_os = "android"))]
         let get_prop = |_name: &str| None;
 
-        Self::load_with_props(get_prop, SEARCH_PATHS, PATH_NCI_UPDATE_CONF)
+        let mut config = Self::load_with_props(get_prop, SEARCH_PATHS, PATH_NCI_UPDATE_CONF);
+        config.apply_vendor_config(hal).await;
+        config
     }
 
+    async fn apply_vendor_config(&mut self, hal: &dyn INfcAsync<Tokio>) {
+        use android_hardware_nfc::aidl::android::hardware::nfc::PresenceCheckAlgorithm::PresenceCheckAlgorithm;
+
+        if let Ok(vendor_config) = hal.getConfig().await {
+            let nfa_prop_cfg = vec![
+                vendor_config.nfaProprietaryCfg.protocol18092Active as u8,
+                vendor_config.nfaProprietaryCfg.protocolBPrime as u8,
+                vendor_config.nfaProprietaryCfg.protocolDual as u8,
+                vendor_config.nfaProprietaryCfg.protocol15693 as u8,
+                vendor_config.nfaProprietaryCfg.protocolKovio as u8,
+                vendor_config.nfaProprietaryCfg.protocolMifare as u8,
+                vendor_config.nfaProprietaryCfg.discoveryPollKovio as u8,
+                vendor_config.nfaProprietaryCfg.discoveryPollBPrime as u8,
+                vendor_config.nfaProprietaryCfg.discoveryListenBPrime as u8,
+            ];
+            self.insert_bytes("NFA_PROPRIETARY_CFG", nfa_prop_cfg);
+
+            self.insert_unsigned(
+                "NFA_POLL_BAIL_OUT_MODE",
+                if vendor_config.nfaPollBailOutMode { 1 } else { 0 },
+            );
+
+            if !vendor_config.offHostRouteUicc.is_empty() {
+                self.insert_bytes("OFFHOST_ROUTE_UICC", vendor_config.offHostRouteUicc.clone());
+            }
+
+            if !vendor_config.offHostRouteEse.is_empty() {
+                self.insert_bytes("OFFHOST_ROUTE_ESE", vendor_config.offHostRouteEse.clone());
+            }
+
+            self.insert_unsigned(
+                "DEFAULT_OFFHOST_ROUTE",
+                // mimic the C++ treatment of negative values, even though we don't expect them to occur
+                vendor_config.defaultOffHostRoute as u8 as usize,
+            );
+
+            self.insert_unsigned("DEFAULT_ROUTE", vendor_config.defaultRoute as u8 as usize);
+
+            self.insert_unsigned(
+                "DEFAULT_NFCF_ROUTE",
+                vendor_config.defaultOffHostRouteFelica as u8 as usize,
+            );
+
+            self.insert_unsigned(
+                "DEFAULT_ISODEP_ROUTE",
+                vendor_config.defaultIsoDepRoute as u8 as usize,
+            );
+
+            self.insert_unsigned(
+                "DEFAULT_SYS_CODE_ROUTE",
+                vendor_config.defaultSystemCodeRoute as u8 as usize,
+            );
+
+            self.insert_unsigned(
+                "DEFAULT_SYS_CODE_PWR_STATE",
+                vendor_config.defaultSystemCodePowerState as u8 as usize,
+            );
+
+            self.insert_unsigned(
+                "OFF_HOST_SIM_PIPE_ID",
+                vendor_config.offHostSIMPipeId as u8 as usize,
+            );
+
+            self.insert_unsigned(
+                "OFF_HOST_ESE_PIPE_ID",
+                vendor_config.offHostESEPipeId as u8 as usize,
+            );
+
+            self.insert_unsigned(
+                "T4T_NFCEE_ENABLE",
+                if vendor_config.t4tNfceeEnable { 1 } else { 0 },
+            );
+
+            if !vendor_config.offHostSimPipeIds.is_empty() {
+                self.insert_bytes("OFF_HOST_SIM_PIPE_IDS", vendor_config.offHostSimPipeIds.clone());
+            }
+
+            self.insert_unsigned(
+                "ISO_DEP_MAX_TRANSCEIVE",
+                vendor_config.maxIsoDepTransceiveLength as usize,
+            );
+
+            if !vendor_config.hostAllowlist.is_empty() {
+                self.insert_bytes("DEVICE_HOST_ALLOW_LIST", vendor_config.hostAllowlist.clone());
+            }
+
+            if vendor_config.presenceCheckAlgorithm == PresenceCheckAlgorithm::ISO_DEP_NAK {
+                self.insert_unsigned(
+                    "PRESENCE_CHECK_ALGORITHM",
+                    0x00, // NFA_RW_PRES_CHK_ISO_DEP_NAK
+                );
+            } else {
+                self.insert_unsigned(
+                    "PRESENCE_CHECK_ALGORITHM",
+                    vendor_config.presenceCheckAlgorithm.0 as usize,
+                );
+            }
+        }
+    }
     fn load_with_props(
         get_prop: impl Fn(&str) -> Option<String>,
         search_paths: &[&str],
@@ -261,6 +361,21 @@ impl Config {
                 _ => true,
             })
             .unwrap_or(false)
+    }
+
+    /// Insert a string value
+    pub fn insert_string<S: Into<String>>(&mut self, key: S, val: String) {
+        self.configs.insert(key.into(), Value::String(val));
+    }
+
+    /// Insert a bytes value
+    pub fn insert_bytes<S: Into<String>>(&mut self, key: S, val: Vec<u8>) {
+        self.configs.insert(key.into(), Value::Bytes(val));
+    }
+
+    /// Insert an unsigned value
+    pub fn insert_unsigned<S: Into<String>>(&mut self, key: S, val: usize) {
+        self.configs.insert(key.into(), Value::Unsigned(val));
     }
 }
 
@@ -436,17 +551,145 @@ ARRAY_BASIC={fF:Fe}
     #[test]
     fn test_extend() {
         let mut c1 = Config::default();
-        c1.configs.insert("A".to_string(), Value::Unsigned(1));
-        c1.configs.insert("B".to_string(), Value::Unsigned(2));
+        c1.insert_unsigned("A", 1);
+        c1.insert_unsigned("B", 2);
 
         let mut c2 = Config::default();
-        c2.configs.insert("B".to_string(), Value::Unsigned(3));
-        c2.configs.insert("C".to_string(), Value::Unsigned(4));
+        c2.insert_unsigned("B", 3);
+        c2.insert_unsigned("C", 4);
 
         c1.extend(c2);
 
         assert_eq!(c1.get("A"), Some(&Value::Unsigned(1)));
         assert_eq!(c1.get("B"), Some(&Value::Unsigned(3)));
         assert_eq!(c1.get("C"), None);
+    }
+
+    #[test]
+    fn test_insert_helpers() {
+        let mut config = Config::default();
+        config.insert_string("STRING_KEY", "val".to_string());
+        config.insert_bytes("BYTES_KEY", vec![0xaa, 0xbb]);
+        config.insert_unsigned("UNSIGNED_KEY", 42);
+
+        assert_eq!(config.get("STRING_KEY"), Some(&Value::String("val".to_string())));
+        assert_eq!(config.get("BYTES_KEY"), Some(&Value::Bytes(vec![0xaa, 0xbb])));
+        assert_eq!(config.get("UNSIGNED_KEY"), Some(&Value::Unsigned(42)));
+    }
+
+    #[derive(Debug)]
+    struct MockNfc;
+
+    impl android_hardware_nfc::binder::Interface for MockNfc {}
+
+    impl android_hardware_nfc::aidl::android::hardware::nfc::INfc::INfc for MockNfc {
+        fn open(
+            &self,
+            _cb: &android_hardware_nfc::binder::Strong<dyn android_hardware_nfc::aidl::android::hardware::nfc::INfcClientCallback::INfcClientCallback>,
+        ) -> android_hardware_nfc::binder::Result<()> {
+            Ok(())
+        }
+        fn close(
+            &self,
+            _arg_type: android_hardware_nfc::aidl::android::hardware::nfc::NfcCloseType::NfcCloseType,
+        ) -> android_hardware_nfc::binder::Result<()> {
+            Ok(())
+        }
+        fn coreInitialized(&self) -> android_hardware_nfc::binder::Result<()> {
+            Ok(())
+        }
+        fn factoryReset(&self) -> android_hardware_nfc::binder::Result<()> {
+            Ok(())
+        }
+        fn getConfig(
+            &self,
+        ) -> android_hardware_nfc::binder::Result<
+            android_hardware_nfc::aidl::android::hardware::nfc::NfcConfig::NfcConfig,
+        > {
+            Ok(android_hardware_nfc::aidl::android::hardware::nfc::NfcConfig::NfcConfig {
+                nfaProprietaryCfg: android_hardware_nfc::aidl::android::hardware::nfc::ProtocolDiscoveryConfig::ProtocolDiscoveryConfig {
+                    protocol18092Active: 0,
+                    protocolBPrime: 0,
+                    protocolDual: 0,
+                    protocol15693: 0,
+                    protocolKovio: 0,
+                    protocolMifare: 0,
+                    discoveryPollKovio: 0,
+                    discoveryPollBPrime: 0,
+                    discoveryListenBPrime: 0,
+                    protocolChineseId: 0,
+                },
+                nfaPollBailOutMode: true,
+                offHostRouteUicc: vec![0x01, 0x02],
+                offHostRouteEse: vec![0x03, 0x04],
+                defaultOffHostRoute: 2,
+                defaultRoute: 1,
+                defaultOffHostRouteFelica: 3,
+                defaultIsoDepRoute: 4,
+                defaultSystemCodeRoute: 5,
+                defaultSystemCodePowerState: 6,
+                offHostSIMPipeId: 7,
+                offHostESEPipeId: 8,
+                t4tNfceeEnable: true,
+                offHostSimPipeIds: vec![0x05, 0x06],
+                maxIsoDepTransceiveLength: 500,
+                hostAllowlist: vec![0x07, 0x08],
+                presenceCheckAlgorithm: android_hardware_nfc::aidl::android::hardware::nfc::PresenceCheckAlgorithm::PresenceCheckAlgorithm::ISO_DEP_NAK,
+            })
+        }
+        fn powerCycle(&self) -> android_hardware_nfc::binder::Result<()> {
+            Ok(())
+        }
+        fn preDiscover(&self) -> android_hardware_nfc::binder::Result<()> {
+            Ok(())
+        }
+        fn write(&self, _arg_data: &[u8]) -> android_hardware_nfc::binder::Result<i32> {
+            Ok(0)
+        }
+        fn setEnableVerboseLogging(
+            &self,
+            _arg_enable: bool,
+        ) -> android_hardware_nfc::binder::Result<()> {
+            Ok(())
+        }
+        fn isVerboseLoggingEnabled(&self) -> android_hardware_nfc::binder::Result<bool> {
+            Ok(false)
+        }
+        fn controlGranted(
+            &self,
+        ) -> android_hardware_nfc::binder::Result<
+            android_hardware_nfc::aidl::android::hardware::nfc::NfcStatus::NfcStatus,
+        > {
+            Ok(android_hardware_nfc::aidl::android::hardware::nfc::NfcStatus::NfcStatus::OK)
+        }
+    }
+
+    #[tokio::test]
+    async fn test_config_load_with_mock_hal() {
+        use android_hardware_nfc::aidl::android::hardware::nfc::INfc::BnNfc;
+        use android_hardware_nfc::aidl::android::hardware::nfc::INfc::INfcAsync;
+        use android_hardware_nfc::binder::BinderFeatures;
+
+        let mock_sync = MockNfc;
+        let binder_strong = BnNfc::new_binder(mock_sync, BinderFeatures::default());
+        let ibinder = binder_strong.as_binder();
+        let mock_async = <dyn INfcAsync<binder_tokio::Tokio> as android_hardware_nfc::binder::FromIBinder>::try_from(ibinder).expect("Failed to convert");
+        let config = Config::load(&*mock_async).await;
+        assert_eq!(config.get("DEFAULT_OFFHOST_ROUTE"), Some(&Value::Unsigned(2)));
+        assert_eq!(config.get("DEFAULT_ROUTE"), Some(&Value::Unsigned(1)));
+        assert_eq!(config.get("NFA_POLL_BAIL_OUT_MODE"), Some(&Value::Unsigned(1)));
+        assert_eq!(config.get("OFFHOST_ROUTE_UICC"), Some(&Value::Bytes(vec![0x01, 0x02])));
+        assert_eq!(config.get("OFFHOST_ROUTE_ESE"), Some(&Value::Bytes(vec![0x03, 0x04])));
+        assert_eq!(config.get("DEFAULT_NFCF_ROUTE"), Some(&Value::Unsigned(3)));
+        assert_eq!(config.get("DEFAULT_ISODEP_ROUTE"), Some(&Value::Unsigned(4)));
+        assert_eq!(config.get("DEFAULT_SYS_CODE_ROUTE"), Some(&Value::Unsigned(5)));
+        assert_eq!(config.get("DEFAULT_SYS_CODE_PWR_STATE"), Some(&Value::Unsigned(6)));
+        assert_eq!(config.get("OFF_HOST_SIM_PIPE_ID"), Some(&Value::Unsigned(7)));
+        assert_eq!(config.get("OFF_HOST_ESE_PIPE_ID"), Some(&Value::Unsigned(8)));
+        assert_eq!(config.get("T4T_NFCEE_ENABLE"), Some(&Value::Unsigned(1)));
+        assert_eq!(config.get("OFF_HOST_SIM_PIPE_IDS"), Some(&Value::Bytes(vec![0x05, 0x06])));
+        assert_eq!(config.get("ISO_DEP_MAX_TRANSCEIVE"), Some(&Value::Unsigned(500)));
+        assert_eq!(config.get("DEVICE_HOST_ALLOW_LIST"), Some(&Value::Bytes(vec![0x07, 0x08])));
+        assert_eq!(config.get("PRESENCE_CHECK_ALGORITHM"), Some(&Value::Unsigned(0x00)));
     }
 }
