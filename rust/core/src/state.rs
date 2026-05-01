@@ -18,15 +18,26 @@
 ///
 /// TODO(b/502550146): Document state transitions in detail.
 /// Typical transition flow:
-/// * `Uninitialized` -> `Idle` (on successful initialization)
+/// * `Uninitialized` -> `OpeningHal` -> `Resetting` -> `Initializing`
+///   -> `PostInitializing` -> `Idle`
 /// * Any state -> `Uninitialized` (on deinitialization)
 /// * Any state -> `Error` (on unrecoverable error)
 #[derive(Debug, PartialEq, Clone, Copy)]
 pub enum NfcState {
     /// Initial state before HAL initialization.
     Uninitialized,
+    /// HAL open has been requested, waiting for OPEN_CPLT.
+    OpeningHal,
+    /// CORE_RESET is in progress.
+    Resetting,
+    /// CORE_INIT is in progress.
+    Initializing,
+    /// HAL post-initialize work is in progress.
+    PostInitializing,
     /// Idle state, ready for commands.
     Idle,
+    /// HAL close has been requested.
+    Closing,
     /// Error state.
     Error,
 }
