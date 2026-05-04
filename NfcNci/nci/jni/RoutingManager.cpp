@@ -987,10 +987,13 @@ void RoutingManager::updateDefaultProtocolRoute() {
           mSecureNfcEnabled ? 0 : protoMask, mSecureNfcEnabled ? 0 : protoMask);
     }
     if (sIsRecovering) return;
-    if (nfaStat == NFA_STATUS_OK)
-      mRoutingEvent.wait();
-    else
+    if (nfaStat == NFA_STATUS_OK) {
+      if (!mRoutingEvent.wait(mMaxPollingWaitTime)) {
+        LOG(ERROR) << fn << ": timeout waiting for mRoutingEvent";
+      }
+    } else {
       LOG(ERROR) << fn << ": Fail to set default proto routing for T3T";
+    }
   }
 }
 
@@ -1018,7 +1021,9 @@ void RoutingManager::updateDefaultRoute() {
     tNFA_STATUS stat = NFA_EeRemoveSystemCodeRouting(mDefaultSysCode);
     if (sIsRecovering) return;
     if (stat == NFA_STATUS_OK) {
-      mRoutingEvent.wait();
+      if (!mRoutingEvent.wait(mMaxPollingWaitTime)) {
+        LOG(ERROR) << fn << ": timeout waiting for mRoutingEvent";
+      }
     } else {
       LOG(ERROR) << fn << ": Fail to remove system code";
     }
@@ -1036,7 +1041,9 @@ void RoutingManager::updateDefaultRoute() {
     LOG(ERROR) << fn << ": SCBR not supported";
   } else if (nfaStat == NFA_STATUS_OK) {
     mIsScbrSupported = true;
-    mRoutingEvent.wait();
+    if (!mRoutingEvent.wait(mMaxPollingWaitTime)) {
+      LOG(ERROR) << fn << ": timeout waiting for mRoutingEvent";
+    }
   } else {
     LOG(ERROR) << fn << ": Fail to register system code";
     // still support SCBR routing for other NFCEEs
@@ -1478,7 +1485,9 @@ int RoutingManager::registerT3tIdentifier(uint8_t* t3tId, uint8_t t3tIdLen) {
     tNFA_STATUS nfaStat = NFA_CeRegisterFelicaSystemCodeOnDH(
         systemCode, nfcid2, t3tPmm, nfcFCeCallback);
     if (nfaStat == NFA_STATUS_OK) {
-      mRoutingEvent.wait();
+      if (!mRoutingEvent.wait(mMaxPollingWaitTime)) {
+        LOG(ERROR) << fn << ": timeout waiting for mRoutingEvent";
+      }
     } else {
       LOG(ERROR) << fn << ": Fail to register NFC-F system on DH";
       return NFA_HANDLE_INVALID;
@@ -1492,7 +1501,9 @@ int RoutingManager::registerT3tIdentifier(uint8_t* t3tId, uint8_t t3tIdLen) {
     tNFA_STATUS nfaStat = NFA_EeAddSystemCodeRouting(systemCode, NCI_DH_ID,
                                                      SYS_CODE_PWR_STATE_HOST);
     if (nfaStat == NFA_STATUS_OK) {
-      mRoutingEvent.wait();
+      if (!mRoutingEvent.wait(mMaxPollingWaitTime)) {
+        LOG(ERROR) << fn << ": timeout waiting for mRoutingEvent";
+      }
     }
     setEeTechRouteUpdateRequired();
     if ((nfaStat != NFA_STATUS_OK) || (mCbEventData.status != NFA_STATUS_OK)) {
@@ -1527,7 +1538,9 @@ void RoutingManager::deregisterT3tIdentifier(int handle) {
     SyncEventGuard guard(mRoutingEvent);
     tNFA_STATUS nfaStat = NFA_CeDeregisterFelicaSystemCodeOnDH(handle);
     if (nfaStat == NFA_STATUS_OK) {
-      mRoutingEvent.wait();
+      if (!mRoutingEvent.wait(mMaxPollingWaitTime)) {
+        LOG(ERROR) << fn << ": timeout waiting for mRoutingEvent";
+      }
       LOG(DEBUG) << StringPrintf(
           "%s: Succeeded in deregistering NFC-F system on DH", fn);
     } else {
@@ -1545,7 +1558,9 @@ void RoutingManager::deregisterT3tIdentifier(int handle) {
         SyncEventGuard guard(mRoutingEvent);
         tNFA_STATUS nfaStat = NFA_EeRemoveSystemCodeRouting(systemCode);
         if (nfaStat == NFA_STATUS_OK) {
-          mRoutingEvent.wait();
+          if (!mRoutingEvent.wait(mMaxPollingWaitTime)) {
+            LOG(ERROR) << fn << ": timeout waiting for mRoutingEvent";
+          }
           setEeInfoChangedFlag();
           LOG(DEBUG) << StringPrintf(
               "%s: Succeeded in deregistering system Code on DH", fn);
