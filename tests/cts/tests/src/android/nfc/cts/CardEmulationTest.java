@@ -586,6 +586,7 @@ public class CardEmulationTest {
             synchronized (this) {
                 mEvents.add(new EventLogEntry(mContext.getPackageName(), AID_CONFLICT_OCCURRED,
                         aid));
+                countDownSpecificEvent(AID_CONFLICT_OCCURRED);
                 if (mLatch != null) {
                     mLatch.countDown();
                 }
@@ -596,6 +597,7 @@ public class CardEmulationTest {
         public void onAidNotRouted(@NonNull String aid) {
             synchronized (this) {
                 mEvents.add(new EventLogEntry(mContext.getPackageName(), AID_NOT_ROUTED, aid));
+                countDownSpecificEvent(AID_NOT_ROUTED);
                 if (mLatch != null) {
                     mLatch.countDown();
                 }
@@ -606,6 +608,7 @@ public class CardEmulationTest {
         public void onNfcStateChanged(int state) {
             synchronized (this) {
                 mEvents.add(new EventLogEntry(mContext.getPackageName(), NFC_STATE_CHANGED, state));
+                countDownSpecificEvent(NFC_STATE_CHANGED);
                 if (mLatch != null) {
                     mLatch.countDown();
                 }
@@ -618,6 +621,7 @@ public class CardEmulationTest {
                 mEvents.add(
                         new EventLogEntry(
                                 mContext.getPackageName(), REMOTE_FIELD_CHANGED, isDetected));
+                countDownSpecificEvent(REMOTE_FIELD_CHANGED);
                 if (mLatch != null) {
                     mLatch.countDown();
                 }
@@ -630,6 +634,7 @@ public class CardEmulationTest {
                 mEvents.add(
                         new EventLogEntry(
                                 mContext.getPackageName(), INTERNAL_ERROR_REPORTED, errorType));
+                countDownSpecificEvent(INTERNAL_ERROR_REPORTED);
                 if (mLatch != null) {
                     mLatch.countDown();
                 }
@@ -881,7 +886,9 @@ public class CardEmulationTest {
 
             eventPollLoopReceiver.waitForEvents();
             assertFalse(adapter.isEnabled());
-            EventPollLoopReceiver.EventLogEntry event = eventPollLoopReceiver.mEvents.getLast();
+            EventPollLoopReceiver.EventLogEntry event =
+                    eventPollLoopReceiver.mSpecificEvents[EventPollLoopReceiver.NFC_STATE_CHANGED]
+                            .getLast();
             assertEquals(EventPollLoopReceiver.NFC_STATE_CHANGED, event.mEventType);
             assertEquals(NfcAdapter.STATE_OFF, event.mState);
 
@@ -895,7 +902,8 @@ public class CardEmulationTest {
 
             eventPollLoopReceiver.waitForEvents();
             assertTrue(adapter.isEnabled());
-            event = eventPollLoopReceiver.mEvents.getLast();
+            event = eventPollLoopReceiver.mSpecificEvents[EventPollLoopReceiver.NFC_STATE_CHANGED]
+                    .getLast();
             assertEquals(EventPollLoopReceiver.NFC_STATE_CHANGED, event.mEventType);
             assertEquals(NfcAdapter.STATE_ON, event.mState);
         } finally {
