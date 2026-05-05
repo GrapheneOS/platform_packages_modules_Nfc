@@ -536,15 +536,10 @@ public class RegisteredServicesCache {
 
         ArrayList<ApduServiceInfo> validServices = new ArrayList<ApduServiceInfo>();
         ResolveInfoFlags resolveInfoFlags = null;
-        // Change the flags for wear devices to avoid a performance hit because of
-        // this query.
-        if (!isWear()) {
-            resolveInfoFlags = ResolveInfoFlags.of(PackageManager.GET_META_DATA
-                    | PackageManager.MATCH_DIRECT_BOOT_AWARE
-                    | PackageManager.MATCH_DIRECT_BOOT_UNAWARE);
-        } else {
-            resolveInfoFlags = ResolveInfoFlags.of(PackageManager.GET_META_DATA);
-        }
+
+        resolveInfoFlags = ResolveInfoFlags.of(PackageManager.GET_META_DATA
+               | PackageManager.MATCH_DIRECT_BOOT_AWARE
+               | PackageManager.MATCH_DIRECT_BOOT_UNAWARE);
         List<ResolveInfo> resolvedServices = new ArrayList<>(pm.queryIntentServicesAsUser(
                 mHostApduServiceIntent, resolveInfoFlags,
                 UserHandle.of(userId)));
