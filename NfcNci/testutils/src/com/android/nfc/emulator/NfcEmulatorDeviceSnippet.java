@@ -148,7 +148,7 @@ public class NfcEmulatorDeviceSnippet extends NfcSnippet {
                 mContext,
                 AccessServiceTurnObserveModeOnProcessApduEmulatorActivity.class.getName());
 
-        mContext.startActivity(intent);
+        instrumentation.startActivitySync(intent);
         BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
@@ -211,7 +211,7 @@ public class NfcEmulatorDeviceSnippet extends NfcSnippet {
                 mContext, OffHostEmulatorActivity.class.getName());
         intent.putExtra(OffHostEmulatorActivity.EXTRA_ENABLE_OBSERVE_MODE, enableObserveMode);
 
-        mContext.startActivity(intent);
+        instrumentation.startActivitySync(intent);
         BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
@@ -376,7 +376,7 @@ public class NfcEmulatorDeviceSnippet extends NfcSnippet {
                 mContext,
                 PollingAndOffHostEmulatorActivity.class.getName());
         intent.putExtra(PollingLoopEmulatorActivity.NFC_TECH_KEY, NfcAdapter.FLAG_READER_NFC_A);
-        mContext.startActivity(intent);
+        instrumentation.startActivitySync(intent);
         BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
@@ -397,7 +397,7 @@ public class NfcEmulatorDeviceSnippet extends NfcSnippet {
         Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
         Intent intent =
                 buildPollingLoopEmulatorIntent(instrumentation, NfcAdapter.FLAG_READER_NFC_A);
-        mContext.startActivity(intent);
+        instrumentation.startActivitySync(intent);
         BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
@@ -407,7 +407,7 @@ public class NfcEmulatorDeviceSnippet extends NfcSnippet {
         Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
         Intent intent =
                 buildPollingLoopEmulatorIntent(instrumentation, NfcAdapter.FLAG_READER_NFC_B);
-        mContext.startActivity(intent);
+        instrumentation.startActivitySync(intent);
         BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
@@ -419,7 +419,7 @@ public class NfcEmulatorDeviceSnippet extends NfcSnippet {
                 buildPollingLoopEmulatorIntent(
                         instrumentation,
                         NfcAdapter.FLAG_READER_NFC_A | NfcAdapter.FLAG_READER_NFC_B);
-        mContext.startActivity(intent);
+        instrumentation.startActivitySync(intent);
         BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
@@ -433,7 +433,7 @@ public class NfcEmulatorDeviceSnippet extends NfcSnippet {
                         instrumentation,
                         NfcAdapter.FLAG_READER_NFC_A | NfcAdapter.FLAG_READER_NFC_B);
         intent.putExtra(PollingLoopEmulatorActivity.NFC_CUSTOM_FRAME_KEY, customFrame);
-        mContext.startActivity(intent);
+        instrumentation.startActivitySync(intent);
         BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
@@ -457,7 +457,7 @@ public class NfcEmulatorDeviceSnippet extends NfcSnippet {
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         intent.setClassName(mContext, PN532Activity.class.getName());
 
-        mContext.startActivity(intent);
+        instrumentation.startActivitySync(intent);
         BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
