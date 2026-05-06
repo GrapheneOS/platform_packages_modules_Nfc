@@ -118,9 +118,15 @@ public class RegisteredT3tIdentifiersCache {
     }
 
     private int getProfileParentId(int userId) {
-        UserManager um = mContext.createContextAsUser(
-                UserHandle.of(userId), /*flags=*/0)
-                .getSystemService(UserManager.class);
+        Context userContext;
+        try {
+            userContext = mContext.createContextAsUser(
+                    UserHandle.of(userId), /*flags=*/0);
+        } catch (IllegalStateException e) {
+            Log.e(TAG, "getProfileParentId: Could not create user context", e);
+            return userId;
+        }
+        UserManager um = userContext.getSystemService(UserManager.class);
         UserHandle uh = um.getProfileParent(UserHandle.of(userId));
         return uh == null ? userId : uh.getIdentifier();
     }

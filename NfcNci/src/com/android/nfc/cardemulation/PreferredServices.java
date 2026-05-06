@@ -211,8 +211,14 @@ public class PreferredServices implements com.android.nfc.ForegroundUtils.Callba
         boolean paymentPreferForegroundChanged = false;
         // Load current payment default from settings
         UserHandle currentUser = UserHandle.of(ActivityManager.getCurrentUser());
-        UserManager um = mContext.createContextAsUser(currentUser, /*flags=*/0)
-                .getSystemService(UserManager.class);
+        Context userContext;
+        try {
+            userContext = mContext.createContextAsUser(currentUser, /*flags=*/0);
+        } catch (IllegalStateException e) {
+            Log.e(TAG, "loadDefaultsFromSettings: Could not create user context", e);
+            return;
+        }
+        UserManager um = userContext.getSystemService(UserManager.class);
         List<UserHandle> userHandles = um.getEnabledProfiles();
 
         String name = null;
@@ -252,9 +258,15 @@ public class PreferredServices implements com.android.nfc.ForegroundUtils.Callba
         boolean preferForeground = false;
         try {
             // get the setting from the main user instead of from the user profiles.
+            Context currentUserContext;
+            try {
+                currentUserContext = mContext.createContextAsUser(currentUser, 0);
+            } catch (IllegalStateException e) {
+                Log.e(TAG, "loadDefaultsFromSettings: Could not create user context", e);
+                return;
+            }
             preferForeground = mWalletRoleObserver.isWalletRoleFeatureEnabled()
-                    || Settings.Secure.getInt(mContext
-                            .createContextAsUser(currentUser, 0).getContentResolver(),
+                    || Settings.Secure.getInt(currentUserContext.getContentResolver(),
                     Constants.SETTINGS_SECURE_NFC_PAYMENT_FOREGROUND) != 0;
         } catch (SettingNotFoundException e) {
         }
@@ -573,8 +585,14 @@ public class PreferredServices implements com.android.nfc.ForegroundUtils.Callba
         if (uh == null) {
             return null;
         }
-        UserManager um = mContext.createContextAsUser(
-                uh, /*flags=*/0).getSystemService(UserManager.class);
+        Context userContext;
+        try {
+            userContext = mContext.createContextAsUser(uh, /*flags=*/0);
+        } catch (IllegalStateException e) {
+            Log.e(TAG, "getUserName: Could not create user context", e);
+            return null;
+        }
+        UserManager um = userContext.getSystemService(UserManager.class);
         if (um == null) {
             return null;
         }

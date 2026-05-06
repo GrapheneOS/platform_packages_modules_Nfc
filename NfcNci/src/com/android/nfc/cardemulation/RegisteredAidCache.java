@@ -776,9 +776,15 @@ public class RegisteredAidCache {
         // Easiest is to just build the entire tree again
         mAidServices.clear();
         int currentUser = ActivityManager.getCurrentUser();
-        UserManager um = mContext.createContextAsUser(
-                UserHandle.of(currentUser), /*flags=*/0)
-                .getSystemService(UserManager.class);
+        Context userContext;
+        try {
+            userContext = mContext.createContextAsUser(
+                    UserHandle.of(currentUser), /*flags=*/0);
+        } catch (IllegalStateException e) {
+            Log.e(TAG, "generateServiceMapLocked: Could not create user context", e);
+            return;
+        }
+        UserManager um = userContext.getSystemService(UserManager.class);
 
         for (Map.Entry<Integer, List<ApduServiceInfo>> entry :
                 mUserApduServiceInfo.entrySet()) {

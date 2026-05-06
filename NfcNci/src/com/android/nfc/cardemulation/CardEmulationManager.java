@@ -565,8 +565,14 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
     }
 
     void verifyDefaults(int userId, List<ApduServiceInfo> services, boolean validateInstalled) {
-        UserManager um = mContext.createContextAsUser(
-                UserHandle.of(userId), /*flags=*/0).getSystemService(UserManager.class);
+        Context userContext;
+        try {
+            userContext = mContext.createContextAsUser(UserHandle.of(userId), /*flags=*/0);
+        } catch (IllegalStateException e) {
+            Log.e(TAG, "verifyDefaults: Could not create user context", e);
+            return;
+        }
+        UserManager um = userContext.getSystemService(UserManager.class);
         List<UserHandle> luh = um.getEnabledProfiles();
 
         ComponentName defaultPaymentService = null;
@@ -671,8 +677,15 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
             return null;
         }
         // Load current payment default from settings
+        Context userContext;
+        try {
+            userContext = mContext.createContextAsUser(UserHandle.of(userId), 0);
+        } catch (IllegalStateException e) {
+            Log.e(TAG, "getDefaultServiceForCategory: Could not create user context", e);
+            return null;
+        }
         String name = Settings.Secure.getString(
-                mContext.createContextAsUser(UserHandle.of(userId), 0).getContentResolver(),
+                userContext.getContentResolver(),
                 Constants.SETTINGS_SECURE_NFC_PAYMENT_DEFAULT_COMPONENT);
         if (name != null) {
             ComponentName service = ComponentName.unflattenFromString(name);
@@ -701,8 +714,14 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
         // ideally we overlay our local changes over whatever is in
         // Settings.Secure
         if (service == null || mServiceCache.hasService(userId, service)) {
-            Settings.Secure.putString(mContext
-                    .createContextAsUser(UserHandle.of(userId), 0).getContentResolver(),
+            Context userContext;
+            try {
+                userContext = mContext.createContextAsUser(UserHandle.of(userId), 0);
+            } catch (IllegalStateException e) {
+                Log.e(TAG, "setDefaultServiceForCategoryChecked: Could not create user context", e);
+                return false;
+            }
+            Settings.Secure.putString(userContext.getContentResolver(),
                     Constants.SETTINGS_SECURE_NFC_PAYMENT_DEFAULT_COMPONENT,
                     service != null ? service.flattenToString() : null);
         } else {
