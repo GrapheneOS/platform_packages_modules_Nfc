@@ -18,17 +18,24 @@ use crate::error::NfcError;
 use tokio::runtime::Runtime;
 use tokio::sync::{mpsc, oneshot};
 
+use crate::config::Config;
+use android_hardware_nfc::aidl::android::hardware::nfc::INfc::INfcAsync;
+use android_hardware_nfc::binder::Strong;
+use binder_tokio::Tokio;
+
 /// The NFC Stack instance.
 pub struct NfcStack {
     /// The Tokio runtime used for the NFC stack.
     pub runtime: Runtime,
     /// The sender channel for NCI commands.
     pub command_sender: mpsc::Sender<crate::actor::NciCommand>,
+    /// The configuration for the NFC stack.
+    config: Config,
 }
 
 impl NfcStack {
-    /// Creates a new NfcStack instance without initializing it.
-    pub fn new() -> Result<Self, NfcError> {
+    /// Creates a new NfcStack instance, optionally using a provided HAL.
+    pub fn new(hal: Option<Strong<dyn INfcAsync<Tokio>>>) -> Result<Self, NfcError> {
         let rt = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(1)
             .enable_all()
@@ -37,18 +44,22 @@ impl NfcStack {
 
         let (tx, rx) = mpsc::channel(32);
 
-        let nfc_hal = match rt.block_on(async { crate::hal::connect_nfc_hal().await }) {
-            Ok(hal) => hal,
-            Err(e) => {
-                log::error!("Fail to connect to NFC HAL: {:?}", e);
-                return Err(e);
-            }
+        let nfc_hal = match hal {
+            Some(hal) => hal,
+            None => rt.block_on(crate::hal::connect_nfc_hal())?,
         };
+
+        let config = rt.block_on(async { Config::load(&*nfc_hal).await });
 
         let actor = crate::actor::NfcActor::new(nfc_hal, rx);
         rt.spawn(actor.run());
 
-        Ok(NfcStack { runtime: rt, command_sender: tx })
+        Ok(NfcStack { runtime: rt, command_sender: tx, config })
+    }
+
+    /// Provides read-only config access
+    pub fn config(&self) -> &Config {
+        &self.config
     }
 
     /// Initializes the NFC stack.
