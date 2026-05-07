@@ -68,6 +68,7 @@ public class NfcWeblinkNotificationTest {
         displayMetrics.setToDefaults();
         when(mockResources.getDisplayMetrics()).thenReturn(displayMetrics);
         ApplicationInfo mockApplicationInfo = new ApplicationInfo();
+        mockApplicationInfo.packageName = "com.android.nfc";
         PackageManager mockPackageManager = Mockito.mock(PackageManager.class);
         when(mockPackageManager.getApplicationLabel(any())).thenReturn("test_label");
 
