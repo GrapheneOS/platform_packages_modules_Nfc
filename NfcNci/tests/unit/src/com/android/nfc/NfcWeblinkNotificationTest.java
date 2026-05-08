@@ -26,6 +26,7 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Resources;
@@ -33,6 +34,7 @@ import android.os.Process;
 import android.util.DisplayMetrics;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.dx.mockito.inline.extended.ExtendedMockito;
 
@@ -63,26 +65,37 @@ public class NfcWeblinkNotificationTest {
                 .strictness(Strictness.LENIENT)
                 .startMocking();
         mMockNotificationManager = Mockito.mock(NotificationManager.class);
-        Resources mockResources = Mockito.mock(Resources.class);
-        DisplayMetrics displayMetrics = new DisplayMetrics();
-        displayMetrics.setToDefaults();
-        when(mockResources.getDisplayMetrics()).thenReturn(displayMetrics);
-        ApplicationInfo mockApplicationInfo = new ApplicationInfo();
-        mockApplicationInfo.packageName = "com.android.nfc";
-        PackageManager mockPackageManager = Mockito.mock(PackageManager.class);
-        when(mockPackageManager.getApplicationLabel(any())).thenReturn("test_label");
 
-        mMockContext = Mockito.mock(Context.class);
-        when(mMockContext.getSystemService(Context.NOTIFICATION_SERVICE))
-                .thenReturn(mMockNotificationManager);
-        when(mMockContext.getSystemService(NotificationManager.class))
-                .thenReturn(mMockNotificationManager);
-        when(mMockContext.getResources()).thenReturn(mockResources);
-        when(mMockContext.getPackageManager()).thenReturn(mockPackageManager);
-        when(mMockContext.getString(anyInt())).thenReturn("test_string");
-        when(mMockContext.getApplicationInfo()).thenReturn(mockApplicationInfo);
-        when(mMockContext.getPackageName()).thenReturn("com.android.nfc");
-        when(mMockContext.getUser()).thenReturn(Process.myUserHandle());
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        Resources mockResources = Mockito.mock(Resources.class);
+        when(mockResources.getString(anyInt())).thenReturn("test_string");
+        Resources.Theme mockTheme = Mockito.mock(Resources.Theme.class);
+        when(mockResources.newTheme()).thenReturn(mockTheme);
+        DisplayMetrics mockDisplayMetrics = new DisplayMetrics();
+        mockDisplayMetrics.density = 1.0f;
+        when(mockResources.getDisplayMetrics()).thenReturn(mockDisplayMetrics);
+
+        mMockContext = new ContextWrapper(context) {
+            @Override
+            public Object getSystemService(String name) {
+                if (Context.NOTIFICATION_SERVICE.equals(name)) {
+                    return mMockNotificationManager;
+                }
+                return super.getSystemService(name);
+            }
+
+            @Override
+            public Resources getResources() {
+                return mockResources;
+            }
+
+            @Override
+            public ApplicationInfo getApplicationInfo() {
+                ApplicationInfo info = new ApplicationInfo();
+                info.packageName = "com.android.nfc";
+                return info;
+            }
+        };
 
         PendingIntent mockBroadcastPendingIntent = Mockito.mock(PendingIntent.class);
         when(PendingIntent.getBroadcast(any(), anyInt(), any(), anyInt()))
