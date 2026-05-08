@@ -138,8 +138,13 @@ public class RegisteredNfcFServicesCache {
     }
 
     private int getProfileParentId(int userId) {
-        return getProfileParentId(mContext.createContextAsUser(
-                UserHandle.of(userId), /*flags=*/0), userId);
+        try {
+            return getProfileParentId(mContext.createContextAsUser(
+                    UserHandle.of(userId), /*flags=*/0), userId);
+        } catch (IllegalStateException e) {
+            Log.e(TAG, "getProfileParentId: Could not create user context", e);
+            return userId;
+        }
     }
 
     public RegisteredNfcFServicesCache(Context context, Callback callback) {
@@ -776,9 +781,15 @@ public class RegisteredNfcFServicesCache {
     }
 
     private void refreshUserProfilesLocked() {
-        UserManager um = mContext.createContextAsUser(
-                UserHandle.of(ActivityManager.getCurrentUser()), /*flags=*/0)
-                .getSystemService(UserManager.class);
+        Context userContext;
+        try {
+            userContext = mContext.createContextAsUser(
+                    UserHandle.of(ActivityManager.getCurrentUser()), /*flags=*/0);
+        } catch (IllegalStateException e) {
+            Log.e(TAG, "refreshUserProfilesLocked: Could not create user context", e);
+            return;
+        }
+        UserManager um = userContext.getSystemService(UserManager.class);
         mUserHandles = um.getEnabledProfiles();
         List<UserHandle> removeUserHandles = new ArrayList<UserHandle>();
 
@@ -808,8 +819,14 @@ public class RegisteredNfcFServicesCache {
             pFd = ParcelFileDescriptor.dup(fd);
             synchronized (mLock) {
                 for (UserHandle uh : mUserHandles) {
-                    UserManager um = mContext.createContextAsUser(
-                            uh, /*flags=*/0).getSystemService(UserManager.class);
+                    Context userContext;
+                    try {
+                        userContext = mContext.createContextAsUser(uh, /*flags=*/0);
+                    } catch (IllegalStateException e) {
+                        Log.e(TAG, "dump: Could not create user context", e);
+                        continue;
+                    }
+                    UserManager um = userContext.getSystemService(UserManager.class);
                     pw.println("User " + Utils.maskSubstring(um.getUserName(), 3));
                     UserServices userServices = findOrCreateUserLocked(uh.getIdentifier());
                     for (NfcFServiceInfo service : userServices.services.values()) {

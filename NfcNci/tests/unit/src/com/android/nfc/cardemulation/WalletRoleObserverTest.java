@@ -32,17 +32,14 @@ import android.nfc.PackageAndUser;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.permission.flags.Flags;
-import android.util.Pair;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
-
-import com.google.common.collect.ImmutableList;
 
 import com.android.dx.mockito.inline.extended.ExtendedMockito;
 import com.android.nfc.NfcEventLog;
 import com.android.nfc.NfcInjector;
-import com.android.nfc.NfcService;
-import com.android.nfc.NfcStatsLog;
+
+import com.google.common.collect.ImmutableList;
 
 import org.junit.After;
 import org.junit.Before;
@@ -54,7 +51,6 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.mockito.MockitoSession;
 import org.mockito.quality.Strictness;
-
 
 import java.util.List;
 import java.util.concurrent.Executor;
@@ -249,6 +245,30 @@ public class WalletRoleObserverTest {
         assertEquals(WALLET_ROLE_HOLDER, mRoleHolderCaptor.getValue());
         assertEquals(RoleManager.ROLE_WALLET, mRoleNameCaptor.getAllValues().get(0));
         assertEquals(RoleManager.ROLE_WALLET, mRoleNameCaptor.getAllValues().get(1));
+    }
+
+    @Test
+    public void testGetDefaultWalletRoleHolder_createContextAsUserThrows_returnsNull() {
+        int nonExistentUserId = 128;
+        when(mContext.createContextAsUser(eq(UserHandle.of(nonExistentUserId)), anyInt()))
+                .thenThrow(new IllegalStateException("Own package not found"));
+
+        PackageAndUser roleHolder =
+                mWalletRoleObserver.getDefaultWalletRoleHolder(nonExistentUserId);
+
+        assertNull(roleHolder.getPackage());
+        assertEquals(nonExistentUserId, roleHolder.getUserId());
+    }
+
+    @Test
+    public void testRoleHolderChangedListener_createContextAsUserThrows_doesNotCrash() {
+        when(mContext.createContextAsUser(any(), anyInt()))
+                .thenThrow(new IllegalStateException("Own package not found"));
+
+        mWalletRoleObserver.mOnRoleHoldersChangedListener
+                .onRoleHoldersChanged(RoleManager.ROLE_WALLET, USER_HANDLE);
+
+        verifyNoMoreInteractions(mCallback);
     }
 
 }

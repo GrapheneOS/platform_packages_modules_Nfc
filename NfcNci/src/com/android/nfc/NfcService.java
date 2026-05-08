@@ -2692,10 +2692,15 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         }
 
         private String getWalletRoleHolder(UserHandle user) {
-            RoleManager roleManager = mContext.createContextAsUser(user, 0)
-                    .getSystemService(RoleManager.class);
-            List<String> roleHolders = roleManager.getRoleHolders(RoleManager.ROLE_WALLET);
-            return roleHolders.isEmpty() ? null : roleHolders.get(0);
+            try {
+                RoleManager roleManager = mContext.createContextAsUser(user, 0)
+                        .getSystemService(RoleManager.class);
+                List<String> roleHolders = roleManager.getRoleHolders(RoleManager.ROLE_WALLET);
+                return roleHolders.isEmpty() ? null : roleHolders.get(0);
+            } catch (IllegalStateException e) {
+                Log.e(TAG, "getWalletRoleHolder: Could not create user context", e);
+                return null;
+            }
         }
 
         @Override

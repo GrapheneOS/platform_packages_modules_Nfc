@@ -239,8 +239,13 @@ public class RegisteredServicesCache {
     }
 
     private int getProfileParentId(int userId) {
-        return getProfileParentId(mContext.createContextAsUser(
-                UserHandle.of(userId), /*flags=*/0), userId);
+        try {
+            return getProfileParentId(mContext.createContextAsUser(
+                    UserHandle.of(userId), /*flags=*/0), userId);
+        } catch (IllegalStateException e) {
+            Log.e(TAG, "getProfileParentId: Could not create user context", e);
+            return userId;
+        }
     }
 
     public RegisteredServicesCache(Context context, Callback callback) {
@@ -420,9 +425,15 @@ public class RegisteredServicesCache {
     }
 
     private void refreshUserProfilesLocked(boolean invalidateCache) {
-        UserManager um = mContext.createContextAsUser(
-                UserHandle.of(ActivityManager.getCurrentUser()), /*flags=*/0)
-                .getSystemService(UserManager.class);
+        Context userContext;
+        try {
+            userContext = mContext.createContextAsUser(
+                    UserHandle.of(ActivityManager.getCurrentUser()), /*flags=*/0);
+        } catch (IllegalStateException e) {
+            Log.e(TAG, "refreshUserProfilesLocked: Could not create user context", e);
+            return;
+        }
+        UserManager um = userContext.getSystemService(UserManager.class);
         mUserHandles = um.getEnabledProfiles();
         List<UserHandle> removeUserHandles = new ArrayList<UserHandle>();
 
@@ -602,9 +613,14 @@ public class RegisteredServicesCache {
             }
         }
 
-        UserManager um = mContext.createContextAsUser(
-                UserHandle.of(userId), /*flags=*/0)
-                .getSystemService(UserManager.class);
+        Context userContext;
+        try {
+            userContext = mContext.createContextAsUser(UserHandle.of(userId), /*flags=*/0);
+        } catch (IllegalStateException e) {
+            Log.e(TAG, "getInstalledServices: Could not create user context", e);
+            return validServices;
+        }
+        UserManager um = userContext.getSystemService(UserManager.class);
         boolean isManagedProfile = um.isManagedProfile(userId);
         boolean isCloneProfile = um.isCloneProfile();
         boolean isPrivateProfile = um.isPrivateProfile();
@@ -781,9 +797,15 @@ public class RegisteredServicesCache {
                 }
             }
 
-            UserManager um = mContext.createContextAsUser(
-                            UserHandle.of(ActivityManager.getCurrentUser()), /*flags=*/0)
-                    .getSystemService(UserManager.class);
+            Context userContext;
+            try {
+                userContext = mContext.createContextAsUser(
+                        UserHandle.of(ActivityManager.getCurrentUser()), /*flags=*/0);
+            } catch (IllegalStateException e) {
+                Log.e(TAG, "invalidateOther: Could not create user context", e);
+                return;
+            }
+            UserManager um = userContext.getSystemService(UserManager.class);
             boolean isManagedProfile = um.isManagedProfile(userId);
             Log.i(TAG, "invalidateOther: current user: " + ActivityManager.getCurrentUser()
                     + ", is managed profile : " + isManagedProfile);
@@ -1872,8 +1894,14 @@ public class RegisteredServicesCache {
             pFd = ParcelFileDescriptor.dup(fd);
             synchronized (mLock) {
                 for (UserHandle uh : mUserHandles) {
-                    UserManager um = mContext.createContextAsUser(
-                            uh, /*flags=*/0).getSystemService(UserManager.class);
+                    Context userContext;
+                    try {
+                        userContext = mContext.createContextAsUser(uh, /*flags=*/0);
+                    } catch (IllegalStateException e) {
+                        Log.e(TAG, "dump: Could not create user context", e);
+                        continue;
+                    }
+                    UserManager um = userContext.getSystemService(UserManager.class);
                     pw.println("User " + Utils.maskSubstring(um.getUserName(), 3));
                     UserServices userServices = findOrCreateUserLocked(uh.getIdentifier());
                     for (ApduServiceInfo service : userServices.services.values()) {
