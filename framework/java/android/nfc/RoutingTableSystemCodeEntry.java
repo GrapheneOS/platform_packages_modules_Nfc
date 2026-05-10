@@ -24,7 +24,6 @@ import android.nfc.cardemulation.CardEmulation;
  * Represents a system code entry in current routing table, where system codes are two-byte values
  * used in NFC-F technology (a type of NFC communication) to identify specific
  * device configurations.
- * @hide
  */
 @FlaggedApi(Flags.FLAG_NFC_OEM_EXTENSION)
 @SystemApi

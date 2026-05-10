@@ -33,7 +33,6 @@ import java.lang.annotation.RetentionPolicy;
  * The CC file stores metadata about the T4T tag being emulated.
  *
  * Refer to the NFC forum specification "NFCForum-TS-T4T-1.1 section 4.4" for more details.
- * @hide
  */
 @FlaggedApi(Flags.FLAG_NFC_OEM_EXTENSION)
 @SystemApi

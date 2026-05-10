@@ -31,8 +31,6 @@ import java.lang.annotation.RetentionPolicy;
  *
  * <p>This class encapsulates specific settings such as technology mode and frequency
  * used during the NFC discovery process.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q2_UPDATES)

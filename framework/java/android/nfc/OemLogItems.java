@@ -30,7 +30,6 @@ import java.time.Instant;
 
 /**
  * A log class for OEMs to get log information of NFC events.
- * @hide
  */
 @FlaggedApi(Flags.FLAG_NFC_OEM_EXTENSION)
 @SystemApi

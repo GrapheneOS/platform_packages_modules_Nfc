@@ -22,8 +22,6 @@ import android.content.Context;
 
 /**
  * Class for performing registration for Nfc service.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public class NfcFrameworkInitializer {

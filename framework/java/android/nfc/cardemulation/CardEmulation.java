@@ -202,7 +202,6 @@ public final class CardEmulation {
     /**
      * Status code returned when {@link #setServiceEnabledForCategoryOther(ComponentName, boolean)}
      * succeeded.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_NFC_SET_SERVICE_ENABLED_FOR_CATEGORY_OTHER)
@@ -211,7 +210,6 @@ public final class CardEmulation {
     /**
      * Status code returned when {@link #setServiceEnabledForCategoryOther(ComponentName, boolean)}
      * failed due to the unsupported feature.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_NFC_SET_SERVICE_ENABLED_FOR_CATEGORY_OTHER)
@@ -220,7 +218,6 @@ public final class CardEmulation {
     /**
      * Status code returned when {@link #setServiceEnabledForCategoryOther(ComponentName, boolean)}
      * failed due to the invalid service.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_NFC_SET_SERVICE_ENABLED_FOR_CATEGORY_OTHER)
@@ -229,7 +226,6 @@ public final class CardEmulation {
     /**
      * Status code returned when {@link #setServiceEnabledForCategoryOther(ComponentName, boolean)}
      * failed due to the service is already set to the requested status.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_NFC_SET_SERVICE_ENABLED_FOR_CATEGORY_OTHER)
@@ -238,7 +234,6 @@ public final class CardEmulation {
     /**
      * Status code returned when {@link #setServiceEnabledForCategoryOther(ComponentName, boolean)}
      * failed due to unknown error.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_NFC_SET_SERVICE_ENABLED_FOR_CATEGORY_OTHER)
@@ -997,7 +992,6 @@ public final class CardEmulation {
      *
      * @param service The component name of the service to be used.
      * @return true if the default was successfully set.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q2_UPDATES)
@@ -1017,7 +1011,6 @@ public final class CardEmulation {
      * @param userId The user id of the user context.
      * @param service The component name of the service to be used.
      * @return true if the default was successfully set.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q2_UPDATES)
@@ -1041,7 +1034,6 @@ public final class CardEmulation {
      *
      * @param category Category string, one of {@link #CATEGORY_PAYMENT} or {@link #CATEGORY_OTHER}
      * @param userId the user handle of the user whose information is being requested.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_NFC_MAINLINE)
@@ -1128,8 +1120,6 @@ public final class CardEmulation {
      * @param service The ComponentName of the service
      * @param status  true to enable, false to disable
      * @return status code defined in {@link SetServiceEnabledStatusCode}
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_NFC_SET_SERVICE_ENABLED_FOR_CATEGORY_OTHER)
@@ -1209,7 +1199,6 @@ public final class CardEmulation {
      * foreground.
      * <p>
      * This is a high risk API and only included to support mainline effort
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS)
@@ -1247,8 +1236,6 @@ public final class CardEmulation {
      *
      * @param activity The Activity that requested NFC controller routing table to be changed.
      * @throws IllegalArgumentException if the caller is not in the foreground.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS)
@@ -1274,7 +1261,6 @@ public final class CardEmulation {
 
     /**
      * Setting the default subscription ID succeeded.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.nfc.Flags.FLAG_ENABLE_CARD_EMULATION_EUICC)
@@ -1282,7 +1268,6 @@ public final class CardEmulation {
 
     /**
      * Setting the default subscription ID failed because the subscription ID is invalid.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.nfc.Flags.FLAG_ENABLE_CARD_EMULATION_EUICC)
@@ -1291,7 +1276,6 @@ public final class CardEmulation {
     /**
      * Setting the default subscription ID failed because there was an internal error processing
      * the request. For ex: NFC service died in the middle of handling the API.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.nfc.Flags.FLAG_ENABLE_CARD_EMULATION_EUICC)
@@ -1300,7 +1284,6 @@ public final class CardEmulation {
     /**
      * Setting the default subscription ID failed because this feature is not supported on the
      * device.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.nfc.Flags.FLAG_ENABLE_CARD_EMULATION_EUICC)
@@ -1308,7 +1291,6 @@ public final class CardEmulation {
 
     /**
      * Setting the default subscription ID failed because of unknown error.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_CARD_EMULATION_EUICC)
@@ -1338,7 +1320,6 @@ public final class CardEmulation {
      *
      * @throws UnsupportedOperationException If the device does not have
      * {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @SystemApi
     @RequiresFeature(PackageManager.FEATURE_TELEPHONY_SUBSCRIPTION)
@@ -1378,8 +1359,6 @@ public final class CardEmulation {
      *
      * @param context A context
      * @return A ComponentName for the setting value, or null.
-     *
-     * @hide
      */
     @SystemApi
     @UserHandleAware

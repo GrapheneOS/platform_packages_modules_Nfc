@@ -74,8 +74,6 @@ import java.util.function.Supplier;
  * Used for OEM extension APIs.
  * This class holds all the APIs and callbacks defined for OEMs/vendors to extend the NFC stack
  * for their proprietary features.
- *
- * @hide
  */
 @SystemApi
 public final class NfcOemExtension {
@@ -108,7 +106,6 @@ public final class NfcOemExtension {
      * Mode Type for {@link #setControllerAlwaysOnMode(int)}.
      * Enables the controller in default mode when NFC is disabled (existing API behavior).
      * works same as {@link NfcAdapter#setControllerAlwaysOn(boolean)}.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_NFC_OEM_EXTENSION)
@@ -117,7 +114,6 @@ public final class NfcOemExtension {
     /**
      * Mode Type for {@link #setControllerAlwaysOnMode(int)}.
      * Enables the controller in transparent mode when NFC is disabled.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_NFC_OEM_EXTENSION)
@@ -126,7 +122,6 @@ public final class NfcOemExtension {
     /**
      * Mode Type for {@link #setControllerAlwaysOnMode(int)}.
      * Enables the controller and initializes and enables the EE subsystem when NFC is disabled.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_NFC_OEM_EXTENSION)
@@ -136,7 +131,6 @@ public final class NfcOemExtension {
      * Mode Type for {@link #setControllerAlwaysOnMode(int)}.
      * Disable the Controller Always On Mode.
      * works same as {@link NfcAdapter#setControllerAlwaysOn(boolean)}.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_NFC_OEM_EXTENSION)
@@ -567,7 +561,6 @@ public final class NfcOemExtension {
      * <p>Returns {@link T4tNdefNfcee}
      * <p>Does not cause any RF activity and does not block.
      * @return NFC Data Exchange Format (NDEF) NFC Execution Environment (NFCEE) object
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -729,7 +722,6 @@ public final class NfcOemExtension {
      *   FEATURE_NFC_OFF_HOST_CARD_EMULATION_UICC and FEATURE_NFC_OFF_HOST_CARD_EMULATION_ESE
      *   are unavailable </li>
      *   <li> if the feature is unavailable @see NfcAdapter#isNfcControllerAlwaysOnSupported() </li>
-     * @hide
      * @see NfcAdapter#setControllerAlwaysOn(boolean)
      */
     @SystemApi
@@ -863,8 +855,6 @@ public final class NfcOemExtension {
      * Get current Rf discover configurations.
      *
      * @return List of {@link RfDiscoverConfig} representing current RF dicover configuration.
-     *
-     * @hide
      */
     @NonNull
     @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q2_UPDATES)

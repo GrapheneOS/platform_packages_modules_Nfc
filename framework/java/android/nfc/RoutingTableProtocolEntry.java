@@ -25,7 +25,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Represents a protocol entry in current routing table.
- * @hide
  */
 @FlaggedApi(Flags.FLAG_NFC_OEM_EXTENSION)
 @SystemApi

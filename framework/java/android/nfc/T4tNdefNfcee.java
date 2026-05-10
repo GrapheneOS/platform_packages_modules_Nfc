@@ -33,7 +33,6 @@ import java.lang.annotation.RetentionPolicy;
  * This can be used to write NDEF data to emulate a T4T tag in an NFCEE
  * (NFC Execution Environment - eSE, SIM, etc). Refer to the NFC forum specification
  * "NFCForum-TS-NCI-2.3 section 10.4" and "NFCForum-TS-T4T-1.1 section 4.2" for more details.
- * @hide
  */
 @FlaggedApi(Flags.FLAG_NFC_OEM_EXTENSION)
 @SystemApi
@@ -144,7 +143,6 @@ public final class T4tNdefNfcee {
      * @param data   This should be valid Ndef Message format.
      *               Refer to Nfc forum NDEF specification NDEF Message section
      * @return status of the operation.
-     * @hide
      */
     @SystemApi
     @WorkerThread
@@ -168,7 +166,6 @@ public final class T4tNdefNfcee {
      *           Refer to Nfc forum NDEF specification NDEF Message section
      * @throws IllegalStateException if read fails because the fileId is invalid
      *         or if a concurrent operation is in progress.
-     * @hide
      */
     @SystemApi
     @WorkerThread
@@ -218,8 +215,6 @@ public final class T4tNdefNfcee {
      * <p>This API can be called regardless of NDEF file lock state.
      * </p>
      * @return status of the operation
-     *
-     * @hide
      */
     @SystemApi
     @WorkerThread
@@ -233,7 +228,6 @@ public final class T4tNdefNfcee {
      * Returns whether NDEF NFCEE operation is ongoing or not.
      *
      * @return true if NDEF NFCEE operation is ongoing, else false.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS)
@@ -247,7 +241,6 @@ public final class T4tNdefNfcee {
      * supported or not.
      *
      * @return true if NDEF NFCEE emulation feature is supported, else false.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS)
@@ -263,7 +256,6 @@ public final class T4tNdefNfcee {
      *
      * @return Returns CC file content if success or null if failed to read.
      * @throws IllegalStateException if the device is busy.
-     * @hide
      */
     @SystemApi
     @WorkerThread
