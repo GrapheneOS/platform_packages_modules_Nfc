@@ -841,6 +841,10 @@ public final class NfcAdapter {
         if (!sIsInitialized) {
             PackageManager pm;
             pm = context.getPackageManager();
+            if (pm == null) {
+                Log.e(TAG, "could not get PackageManager");
+                throw new UnsupportedOperationException();
+            }
             sHasNfcFeature = pm.hasSystemFeature(PackageManager.FEATURE_NFC);
             sHasCeFeature =
                     pm.hasSystemFeature(PackageManager.FEATURE_NFC_HOST_CARD_EMULATION)
