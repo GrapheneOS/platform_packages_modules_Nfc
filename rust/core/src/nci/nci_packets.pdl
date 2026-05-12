@@ -217,6 +217,15 @@ packet CoreResetNotification : CorePacket (mt = NOTIFICATION, oid = RESET) {
   unparsed_info : 8[],
 }
 
+packet CoreGenericErrorNotification : CorePacket (mt = NOTIFICATION, oid = GENERIC_ERROR) {
+  status : Status,
+}
+
+packet CoreInterfaceErrorNotification : CorePacket (mt = NOTIFICATION, oid = INTERFACE_ERROR) {
+  status : Status,
+  conn_id : 8,
+}
+
 struct FeatureEnable {
   _reserved_ : 16,
 }

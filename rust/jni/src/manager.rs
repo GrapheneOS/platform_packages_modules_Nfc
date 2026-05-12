@@ -454,9 +454,10 @@ impl ManagerNativeInterface for ManagerAPI {
         _env: &mut Env<'local>,
         _this: Manager<'local>,
     ) -> Result<(), Self::Error> {
-        // TODO(b/502469987): Temporary stub.
-        log::warn!("Stub disable_discovery is unimplemented");
-        Ok(())
+        Err(nfc_error_to_jni(
+            "disable_discovery",
+            nfc_nci_rust::error::NfcError::Unsupported("RF discovery disable"),
+        ))
     }
     fn do_reset_timeouts<'local>(
         _env: &mut Env<'local>,
@@ -517,9 +518,10 @@ impl ManagerNativeInterface for ManagerAPI {
         _env: &mut Env<'local>,
         _this: Manager<'local>,
     ) -> Result<(), Self::Error> {
-        // TODO(b/502469987): Temporary stub.
-        log::warn!("Stub do_restart_rf_discovery is unimplemented");
-        Ok(())
+        Err(nfc_error_to_jni(
+            "do_restart_rf_discovery",
+            nfc_nci_rust::error::NfcError::Unsupported("RF discovery restart"),
+        ))
     }
     fn do_set_nfc_secure<'local>(
         env: &mut Env<'local>,

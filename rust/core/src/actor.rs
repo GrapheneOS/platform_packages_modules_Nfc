@@ -431,8 +431,11 @@ impl NfcActor {
                 log::info!("RF discovery already enabled in state {:?}", self.rf_state);
                 return Ok(());
             }
-            log::info!("Restarting RF discovery from state {:?}", self.rf_state);
-            self.rf_state = RfState::Idle;
+            log::warn!(
+                "RF discovery restart requested in state {:?}, but restart requires a real deactivate/disable sequence",
+                self.rf_state
+            );
+            return Err(NfcError::Unsupported("RF discovery restart"));
         }
 
         let configurations = Self::discovery_configurations(tech_mask);
@@ -491,6 +494,18 @@ impl NfcActor {
             return Err(NfcError::ProtocolError);
         }
 
+        if let Some(ntf) =
+            Self::try_decode_control_packet::<nci::CoreGenericErrorNotification>(&data)
+        {
+            return self.handle_core_generic_error_notification(ntf);
+        }
+
+        if let Some(ntf) =
+            Self::try_decode_control_packet::<nci::CoreInterfaceErrorNotification>(&data)
+        {
+            return self.handle_core_interface_error_notification(ntf);
+        }
+
         if let Some(ntf) = Self::try_decode_control_packet::<nci::RfFieldInfoNotification>(&data) {
             self.handle_rf_field_info_notification(ntf);
             return Ok(());
@@ -517,6 +532,33 @@ impl NfcActor {
 
         log::debug!("Ignoring unhandled NCI data in state {:?}: {:?}", self.state, data);
         Ok(())
+    }
+
+    fn handle_core_generic_error_notification(
+        &self,
+        ntf: nci::CoreGenericErrorNotification,
+    ) -> Result<(), NfcError> {
+        log::error!(
+            "Received CORE_GENERIC_ERROR_NTF status={:?} in state {:?} rf_state={:?}",
+            ntf.status(),
+            self.state,
+            self.rf_state
+        );
+        Err(NfcError::NciCoreError(ntf.status()))
+    }
+
+    fn handle_core_interface_error_notification(
+        &self,
+        ntf: nci::CoreInterfaceErrorNotification,
+    ) -> Result<(), NfcError> {
+        log::error!(
+            "Received CORE_INTERFACE_ERROR_NTF status={:?} conn_id=0x{:02x} in state {:?} rf_state={:?}",
+            ntf.status(),
+            ntf.conn_id(),
+            self.state,
+            self.rf_state
+        );
+        Err(NfcError::NciInterfaceError { status: ntf.status(), conn_id: ntf.conn_id() })
     }
 
     fn handle_rf_field_info_notification(&self, ntf: nci::RfFieldInfoNotification) {
