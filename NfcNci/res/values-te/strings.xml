@@ -25,7 +25,7 @@
     <string name="pairing_peripheral" msgid="5319926791325775305">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>ని జత చేస్తోంది"</string>
     <string name="pairing_peripheral_failed" msgid="5905500974914016272">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>ని జత చేయడం సాధ్యపడలేదు"</string>
     <string name="failed_to_enable_bt" msgid="5978409523818027926">"బ్లూటూత్‌ను ప్రారంభించడం సాధ్యపడలేదు"</string>
-    <string name="confirm_pairing" msgid="6587809107551647782">"మీరు ఖచ్చితంగా <xliff:g id="DEVICE_NAME">%1$s</xliff:g> బ్లూటూత్ పరికరాన్ని జత చేయాలనుకుంటున్నారా?"</string>
+    <string name="confirm_pairing" msgid="6587809107551647782">"మీరు ఖచ్చితంగా <xliff:g id="DEVICE_NAME">%1$s</xliff:g> బ్లూటూత్ డివైజ్‌ను జత చేయాలనుకుంటున్నారా?"</string>
     <string name="pair_yes" msgid="3624986519335168604">"అవును"</string>
     <string name="pair_no" msgid="1333098406083837138">"వద్దు"</string>
     <string name="tap_again_to_pay" msgid="4338572813931564301">"<xliff:g id="APP">%1$s</xliff:g>తో పేమెంట్ చేయడానికి మళ్లీ నొక్కండి"</string>
@@ -37,7 +37,7 @@
     <string name="pay_with" msgid="5104112137995621262">"దీనితో పేమెంట్ చేయండి"</string>
     <string name="complete_with" msgid="6624789011610610450">"దీనితో పూర్తి చేయండి"</string>
     <string name="default_pay_app_removed" msgid="4678760785647557185">"నొక్కి చెల్లించడం కోసం మీ ప్రాధాన్య సేవ తీసివేయబడింది. మరోదాన్ని ఎంచుకోవాలా?"</string>
-    <string name="ask_nfc_tap" msgid="7921925213499063051">"పూర్తి చేయడానికి మరో పరికరాన్ని నొక్కండి"</string>
+    <string name="ask_nfc_tap" msgid="7921925213499063051">"పూర్తి చేయడానికి మరో డివైజ్‌ను నొక్కండి"</string>
     <string name="wifi_connect" msgid="2726973850576310336">"కనెక్ట్ చేయండి"</string>
     <string name="status_unable_to_connect" msgid="3282224066213036023">"నెట్‌వర్క్‌కు కనెక్ట్ చేయడం సాధ్యపడలేదు"</string>
     <string name="status_wifi_connected" msgid="8878112079913521399">"కనెక్ట్ చేయబడింది"</string>
