@@ -1650,6 +1650,7 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
 
         @Override
         public void registerNfcEventCallback(INfcEventCallback listener) {
+            NfcPermissions.enforceUserPermissions(mContext);
             if (!android.nfc.Flags.nfcEventListener()) {
                 return;
             }
@@ -1659,6 +1660,7 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
         @Override
         public void unregisterNfcEventCallback(
                 INfcEventCallback listener) {
+            NfcPermissions.enforceUserPermissions(mContext);
             if (!android.nfc.Flags.nfcEventListener()) {
                 return;
             }
