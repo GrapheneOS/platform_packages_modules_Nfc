@@ -593,6 +593,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     private INfcVendorNciCallback mNfcVendorNciCallBack = null;
     private INfcOemExtensionCallback mNfcOemExtensionCallback = null;
     private IReaderCallback mNfcGestureExchangeCallback = null;
+    private boolean mGestureTagConnected = false;
 
     private final DisplayListener mDisplayListener = new DisplayListener() {
         @Override
@@ -5721,6 +5722,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                                             registerTagObject(tag);
                                             registerTag(gestureTag);
                                             mNfcGestureExchangeCallback.onTagDiscovered(gestureTag);
+                                            mGestureTagConnected = true;
                                         } catch (RemoteException e) {
                                             Log.e(TAG, "Failed to trigger gesture callback", e);
                                         }
@@ -5764,6 +5766,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                                         registerTagObject(tag);
                                         registerTag(gestureTag);
                                         mNfcGestureExchangeCallback.onTagDiscovered(gestureTag);
+                                        mGestureTagConnected = true;
                                     } catch (RemoteException e) {
                                         Log.e(TAG, "Failed to trigger gesture callback", e);
                                     }
@@ -6545,7 +6548,10 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     }
 
     private void executeReaderModeOnTagLostCallback() {
-        if (mReaderModeParams != null && mReaderModeParams.callback != null) {
+        boolean hasReaderCallback = mReaderModeParams != null && mReaderModeParams.callback != null;
+        boolean isGestureConnected = mGestureTagConnected;
+
+        if (hasReaderCallback || isGestureConnected) {
             try {
                 Object[] objectValues;
                 synchronized (mObjectMapLock) {
@@ -6555,11 +6561,18 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
 
                 for (Object o : objectValues) {
                     if (o instanceof Tag) {
-                        mReaderModeParams.callback.onTagLost((Tag) o);
+                        if (hasReaderCallback) {
+                            mReaderModeParams.callback.onTagLost((Tag) o);
+                        }
+                        if (isGestureConnected && mNfcGestureExchangeCallback != null) {
+                            mNfcGestureExchangeCallback.onTagLost((Tag) o);
+                        }
                     }
                 }
             } catch (RemoteException e) {
                 Log.e(TAG, e.toString());
+            } finally {
+                mGestureTagConnected = false;
             }
         }
     }

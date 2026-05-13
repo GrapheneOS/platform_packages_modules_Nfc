@@ -434,6 +434,35 @@ public final class NfcServiceTest {
     }
 
     @Test
+    public void testStopPresenceChecking_withGestureMode_callsOnTagLost() throws Exception {
+        // Register gesture callback
+        android.nfc.IReaderCallback gestureCallback = mock(android.nfc.IReaderCallback.class);
+        mNfcService.mNfcAdapter.registerGestureExchangeCallback(gestureCallback);
+
+        // Simulate gesture tag connected
+        java.lang.reflect.Field field = NfcService.class.getDeclaredField("mGestureTagConnected");
+        field.setAccessible(true);
+        field.set(mNfcService, true);
+
+        // Add a mock tag to the tag object map and a mock endpoint to object map
+        Tag mockTag = mock(Tag.class);
+        DeviceHost.TagEndpoint mockTagEndpoint = mock(DeviceHost.TagEndpoint.class);
+        mNfcService.mTagObjectMap.put(1, mockTag);
+        mNfcService.mObjectMap.put(1, mockTagEndpoint);
+
+        // onRfDiscoveryEvent(false) calls StopPresenceChecking
+        mDeviceHostListener.getValue().onRfDiscoveryEvent(false);
+        mLooper.dispatchAll();
+
+        // Verify that onTagLost was called on the gesture callback
+        verify(gestureCallback).onTagLost(mockTag);
+        // Verify that the tag object map is cleared
+        assertTrue(mNfcService.mTagObjectMap.isEmpty());
+        // Verify mGestureTagConnected is reset
+        assertFalse((Boolean) field.get(mNfcService));
+    }
+
+    @Test
     public void testEnable_noHceCapability_doesNotCrash() throws Exception {
         // Set up mocks to simulate a device without HCE capability.
         when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_NFC_HOST_CARD_EMULATION))
