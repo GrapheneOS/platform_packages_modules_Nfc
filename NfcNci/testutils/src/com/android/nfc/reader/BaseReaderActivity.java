@@ -52,9 +52,12 @@ public class BaseReaderActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        getWindow().addFlags(
+                android.view.WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
+                | android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+                | android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setContentView(R.layout.base_reader);
         sInstance = this;
-        sResumedLatch = new java.util.concurrent.CountDownLatch(1);
         mAdapter = NfcAdapter.getDefaultAdapter(this);
     }
 
@@ -70,5 +73,6 @@ public class BaseReaderActivity extends Activity {
         if (sInstance == this) {
             sInstance = null;
         }
+        sResumedLatch = new java.util.concurrent.CountDownLatch(1);
     }
 }

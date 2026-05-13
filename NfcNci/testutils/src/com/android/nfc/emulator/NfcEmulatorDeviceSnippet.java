@@ -50,6 +50,7 @@ public class NfcEmulatorDeviceSnippet extends NfcSnippet {
     static String sRfOnAction = "com.android.nfc_extras.action.RF_FIELD_ON_DETECTED";
 
     private static final long TIMEOUT_MS = 10_000L;
+    private NfcAdapter.ReaderCallback mGestureExchangeCallback;
 
     /**
      * Starts emulator activity for simple multidevice tests
@@ -605,6 +606,41 @@ public class NfcEmulatorDeviceSnippet extends NfcSnippet {
     public void asyncWaitForTestPass(String callbackId, String eventName) {
         registerSnippetBroadcastReceiver(
                 callbackId, eventName, BaseEmulatorActivity.ACTION_TEST_PASSED);
+    }
+
+    /** Registers gesture exchange callback on emulator */
+    @Rpc(description = "Registers Gesture Exchange callback on emulator")
+    public void registerGestureExchangeCallback() {
+        InstrumentationRegistry.getInstrumentation()
+                .getUiAutomation()
+                .adoptShellPermissionIdentity();
+        NfcAdapter adapter = NfcAdapter.getDefaultAdapter(mContext);
+        mGestureExchangeCallback = tag -> {
+            Intent intent = new Intent(BaseEmulatorActivity.ACTION_TEST_PASSED);
+            mContext.sendBroadcast(intent);
+        };
+        adapter.registerGestureExchangeReaderCallback(
+                mContext.getMainExecutor(), mGestureExchangeCallback);
+    }
+
+    /** Unregisters gesture exchange callback on emulator */
+    @Rpc(description = "Unregisters Gesture Exchange callback on emulator")
+    public void unregisterGestureExchangeCallback() {
+        if (mGestureExchangeCallback != null) {
+            NfcAdapter adapter = NfcAdapter.getDefaultAdapter(mContext);
+            adapter.unregisterGestureExchangeReaderCallback(mGestureExchangeCallback);
+            InstrumentationRegistry.getInstrumentation()
+                    .getUiAutomation()
+                    .dropShellPermissionIdentity();
+            mGestureExchangeCallback = null;
+        }
+    }
+
+    /** Registers receiver for GESTURE_NDEF_CONFLICT broadcast */
+    @AsyncRpc(description = "Waits for GESTURE_NDEF_CONFLICT broadcast")
+    public void asyncWaitForGestureNdefConflict(String callbackId, String eventName) {
+        registerSnippetBroadcastReceiver(
+                callbackId, eventName, "android.nfc.action.GESTURE_NDEF_CONFLICT");
     }
 
     /** Registers receiver for Role Held event */

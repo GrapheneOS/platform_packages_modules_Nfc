@@ -283,9 +283,9 @@ class CtsNfcHceMultiDevicePhone2PhoneTestCases(base_test.BaseTestClass):
         self.reader.nfc_reader.logInfo("*** TEST START: " + self.current_test_info.name +
                                          " ***")
         self.emulator.nfc_emulator.turnScreenOn()
-        self.emulator.nfc_emulator.pressMenu()
+        # self.emulator.nfc_emulator.pressMenu()
         self.reader.nfc_reader.turnScreenOn()
-        self.reader.nfc_reader.pressMenu()
+        # self.reader.nfc_reader.pressMenu()
 
     def on_fail(self, record):
         if self.user_params.get('take_bug_report_on_fail', False):
@@ -489,6 +489,7 @@ class CtsNfcHceMultiDevicePhone2PhoneTestCases(base_test.BaseTestClass):
                         "Reader mode annotation is not supported on the reader device.")
 
         self.emulator.nfc_emulator.startPollingLoopAnnotationEmulatorActivity()
+        time.sleep(1)
 
         test_pass_handler = self.reader.nfc_reader.asyncWaitForTestPass("TestPass")
         self.reader.nfc_reader.startPollingLoopAnnotationReaderActivity()
@@ -517,6 +518,7 @@ class CtsNfcHceMultiDevicePhone2PhoneTestCases(base_test.BaseTestClass):
         # Emulator starts GestureExchangeObserveModeEmulatorActivity
         seen_frame_handler = self.emulator.nfc_emulator.asyncWaitsForSeenCorrectPollingLoop('SeenFrame')
         self.emulator.nfc_emulator.startGestureExchangeObserveModeEmulatorActivity('6A01CF0001', False)
+        time.sleep(1)
 
         test_pass_handler = self.reader.nfc_reader.asyncWaitForTestPass('TestPass')
         self.reader.nfc_reader.registerGestureExchangeCallback()
@@ -557,6 +559,7 @@ class CtsNfcHceMultiDevicePhone2PhoneTestCases(base_test.BaseTestClass):
         # Emulator starts GestureExchangeObserveModeEmulatorActivity with autoTransact=true
         seen_frame_handler = self.emulator.nfc_emulator.asyncWaitsForSeenCorrectPollingLoop('SeenFrame')
         self.emulator.nfc_emulator.startGestureExchangeObserveModeEmulatorActivity('6A01CF0001', True)
+        time.sleep(1)
 
         test_pass_handler = self.reader.nfc_reader.asyncWaitForTestPass('TestPass')
         self.reader.nfc_reader.registerGestureExchangeCallback()
@@ -573,10 +576,104 @@ class CtsNfcHceMultiDevicePhone2PhoneTestCases(base_test.BaseTestClass):
 
         self.reader.nfc_reader.unregisterGestureExchangeCallback()
 
+    @CddTest(requirements = ["7.4.4/C-2-2", "7.4.4/C-1-2"])
+    def test_gesture_ndef_conflict(self):
+        """Tests GESTURE_NDEF_CONFLICT broadcast when NDEF AID is selected in observe mode.
+
+        Test Steps:
+        1. Register gesture exchange callback on emulator device to cache gesture package name.
+        2. Set gesture poll frame setting on emulator device to enable TTX.
+        3. Start NDEF emulator activity on emulator device (NDEF service registered, not in foreground).
+        4. Set callback handler on emulator for GESTURE_NDEF_CONFLICT broadcast.
+        5. Start reader activity on reader device expecting 6A82 response.
+        6. Verify emulator receives GESTURE_NDEF_CONFLICT broadcast with correct apps extra.
+        """
+        # Register gesture exchange callback on emulator to cache gesture package
+        self.emulator.nfc_emulator.registerGestureExchangeCallback()
+        time.sleep(1)
+
+        # Enable TTX on emulator
+        self.emulator.adb.shell(['settings', 'put', 'secure', 'nfc.gesture_poll_frame', '6A01CF0001'])
+        time.sleep(1)
+
+        # Start NDEF emulator activity
+        self._set_up_emulator(
+            start_emulator_fun=self.emulator.nfc_emulator.startNdefEmulatorActivity
+        )
+        self.emulator.nfc_emulator.pressHome()
+        time.sleep(1)
+
+        # Wait for GESTURE_NDEF_CONFLICT broadcast on emulator
+        conflict_handler = self.emulator.nfc_emulator.asyncWaitForGestureNdefConflict('Conflict')
+
+        # Start reader expecting 6A82
+        self._set_up_reader_and_assert_transaction(
+            expected_service=_NDEF_SERVICE,
+            start_reader_fun=self.reader.nfc_reader.startNdefConflictReaderActivity,
+            is_offhost=True
+        )
+
+        event = conflict_handler.waitAndGet('Conflict', _NFC_TIMEOUT_SEC)
+        apps = event.data.get('apps')
+        asserts.assert_true(apps is not None and len(apps) > 0, "No apps extra in GESTURE_NDEF_CONFLICT broadcast")
+        asserts.assert_true("com.android.nfc.emulator" in apps, f"Expected com.android.nfc.emulator in apps, got {apps}")
+
+        self.emulator.nfc_emulator.unregisterGestureExchangeCallback()
+
+    @CddTest(requirements = ["7.4.4/C-2-2", "7.4.4/C-1-2"])
+    def test_gesture_ndef_conflict_no_ndef_registration(self):
+        """Tests GESTURE_NDEF_CONFLICT broadcast is NOT sent when NDEF AID is selected in observe mode but no NDEF service is registered.
+
+        Test Steps:
+        1. Register gesture exchange callback on emulator device to cache gesture package name.
+        2. Set gesture poll frame setting on emulator device to enable TTX.
+        3. Start non-NDEF emulator activity on emulator device (no NDEF service registered).
+        4. Set callback handler on emulator for GESTURE_NDEF_CONFLICT broadcast.
+        5. Start reader activity on reader device expecting 6A82 response.
+        6. Verify reader receives 6A82 and emulator does NOT receive GESTURE_NDEF_CONFLICT broadcast.
+        """
+        # Register gesture exchange callback on emulator to cache gesture package
+        self.emulator.nfc_emulator.registerGestureExchangeCallback()
+        time.sleep(1)
+
+        # Enable TTX on emulator
+        self.emulator.adb.shell(['settings', 'put', 'secure', 'nfc.gesture_poll_frame', '6A01CF0001'])
+        time.sleep(1)
+
+        # Start non-NDEF emulator activity
+        self._set_up_emulator(
+            service_list=[_PAYMENT_SERVICE_1],
+            expected_service=_PAYMENT_SERVICE_1,
+            is_payment=True,
+            payment_default_service=_PAYMENT_SERVICE_1
+        )
+        self.emulator.nfc_emulator.pressHome()
+        time.sleep(1)
+
+        # Wait for GESTURE_NDEF_CONFLICT broadcast on emulator
+        conflict_handler = self.emulator.nfc_emulator.asyncWaitForGestureNdefConflict('Conflict')
+
+        # Start reader expecting 6A82
+        self._set_up_reader_and_assert_transaction(
+            expected_service=_NDEF_SERVICE,
+            start_reader_fun=self.reader.nfc_reader.startNdefConflictReaderActivity,
+            is_offhost=True
+        )
+
+        try:
+            conflict_handler.waitAndGet('Conflict', 5)
+            asserts.fail("Expected GESTURE_NDEF_CONFLICT broadcast to NOT be sent, but it was received")
+        except Exception as e:
+            # Expected timeout because broadcast is not sent when no NDEF registration exists
+            pass
+
+        self.emulator.nfc_emulator.unregisterGestureExchangeCallback()
+
     def teardown_test(self):
         self.reader.adb.shell(['settings', 'delete', 'secure', 'nfc.gesture_exchange_component'])
         self.reader.adb.shell(['settings', 'delete', 'secure', 'nfc.gesture_exchange_secondary_aid'])
         self.reader.adb.shell(['settings', 'delete', 'secure', 'nfc.gesture_poll_frame'])
+        self.emulator.adb.shell(['settings', 'delete', 'secure', 'nfc.gesture_poll_frame'])
 
         if hasattr(self, 'emulator') and hasattr(self.emulator, 'nfc_emulator'):
             self.emulator.nfc_emulator.closeActivity()

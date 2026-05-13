@@ -430,10 +430,7 @@ public final class HceUtils {
         try {
             androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
                     .getUiAutomation()
-                    .adoptShellPermissionIdentity(
-                            MANAGE_DEFAULT_APPLICATIONS,
-                            MANAGE_ROLE_HOLDERS,
-                            INTERACT_ACROSS_USERS_FULL);
+                    .adoptShellPermissionIdentity();
             assert roleManager != null;
             // Disable fallback to ensure that the default application does not
             // automatically become the wallet role holder.
@@ -450,10 +447,6 @@ public final class HceUtils {
             countDownLatch.await(3000, TimeUnit.MILLISECONDS);
         } catch (InterruptedException e) {
             throw new RuntimeException(e);
-        } finally {
-            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
-                    .getUiAutomation()
-                    .dropShellPermissionIdentity();
         }
         return result.get();
     }
@@ -461,16 +454,10 @@ public final class HceUtils {
     /** Disables secure NFC so that NFC works with screen off */
     public static boolean disableSecureNfc(NfcAdapter adapter) {
         boolean res = false;
-        try {
-            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
-                    .getUiAutomation()
-                    .adoptShellPermissionIdentity(WRITE_SECURE_SETTINGS);
-            res = adapter.enableSecureNfc(false);
-        } finally {
-            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
-                    .getUiAutomation()
-                    .dropShellPermissionIdentity();
-        }
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+                .getUiAutomation()
+                .adoptShellPermissionIdentity();
+        res = adapter.enableSecureNfc(false);
         return res;
     }
 }
