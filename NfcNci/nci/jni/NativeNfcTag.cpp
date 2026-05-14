@@ -661,7 +661,7 @@ static int reSelect(tNFA_INTF_TYPE rfInterface, bool fSwitchIfNeeded) {
                              __func__, rfInterface, sCurrentRfInterface);
   sRfInterfaceMutex.lock();
 
-  if (fSwitchIfNeeded && (rfInterface == sCurrentRfInterface)) {
+  if (!fSwitchIfNeeded && (rfInterface == sCurrentRfInterface)) {
     // already in the requested interface
     sRfInterfaceMutex.unlock();
     return 0;  // success

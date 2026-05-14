@@ -54,6 +54,7 @@ import android.os.SystemClock;
 import android.os.Trace;
 import android.os.UserHandle;
 import android.os.WorkSource;
+import android.provider.Settings;
 import android.sysprop.NfcProperties;
 import android.util.ArraySet;
 import android.util.Log;
@@ -80,6 +81,7 @@ import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
@@ -116,6 +118,7 @@ public class HostEmulationManager {
     static final String ANDROID_HCE_AID = "A000000476416E64726F6964484345";
     static final String NDEF_V1_AID = "D2760000850100";
     static final String NDEF_V2_AID = "D2760000850101";
+    static final int OBSERVE_MODE_MONITOR_TIMEOUT_MS = 1000;
     static final byte[] ANDROID_HCE_RESPONSE = {0x14, (byte)0x81, 0x00, 0x00, (byte)0x90, 0x00};
 
     static final byte[] AID_NOT_FOUND = {0x6A, (byte)0x82};
@@ -137,6 +140,7 @@ public class HostEmulationManager {
     static final String EVENT_POLLING_FRAMES = "hce_polling_frames";
     static final String TRIGGER_NAME_SLOW_TAP = "android.nfc.slow-tap";
     public static final String GESTURE_POLL_FRAME_SETTINGS_KEY = "nfc.gesture_poll_frame";
+    public static final String TTX_CONFLICT_HANDLING_SETTINGS_KEY = "nfc.ttx_conflict_handling";
 
     final Context mContext;
     final RegisteredAidCache mAidCache;
@@ -231,6 +235,18 @@ public class HostEmulationManager {
     byte[] mSelectApdu;
     Handler mHandler;
 
+    boolean mObserveModeEnabledByNDEF = false;
+    private Boolean mIsObserveModeSupported = null;
+
+    // Runnable to disable observe mode if no activity detected within timeout.
+    Runnable mDisableObserveModeAfterNoActivityRunnable = new Runnable() {
+        @Override
+        public void run() {
+            Log.d(TAG, "No activity detected within 1s, disabling observe mode.");
+            NfcService.getInstance().setObserveMode(false);
+            mObserveModeEnabledByNDEF = false;
+        }
+    };
 
     enum PollingLoopState {
         EVALUATING_POLLING_LOOP,
@@ -607,6 +623,38 @@ public class HostEmulationManager {
                 || screenState == ScreenStateHelper.SCREEN_STATE_ON_LOCKED;
     }
 
+    private boolean isScreenOnAndUnlocked() {
+        boolean checkDisplayState = mDeviceConfig.getCheckDisplayStateForScreenState();
+        int screenState = mScreenStateHelper.checkScreenState(checkDisplayState);
+        return screenState == ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED;
+    }
+
+    private boolean isNdefAppInForeground() {
+        AidResolveInfo resolveInfo1 = mAidCache.resolveAid(NDEF_V1_AID);
+        AidResolveInfo resolveInfo2 = mAidCache.resolveAid(NDEF_V2_AID);
+        ActivityManager am = mContext.getSystemService(ActivityManager.class);
+        if (am == null) return false;
+        ForegroundUtils foregroundUtils = ForegroundUtils.getInstance(am);
+        if (foregroundUtils == null) return false;
+
+        if (resolveInfo1 != null && resolveInfo1.services != null) {
+            for (ApduServiceInfo service : resolveInfo1.services) {
+                if (foregroundUtils.isInForeground(service.getUid())) {
+                    return true;
+                }
+            }
+        }
+        if (resolveInfo2 != null && resolveInfo2.services != null) {
+            for (ApduServiceInfo service : resolveInfo2.services) {
+                if (foregroundUtils.isInForeground(service.getUid())) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+
     void onNfcFHostEmulationActivated() {
         synchronized (mLock) {
             clearAutoDisableObserveModeRunnableLocked();
@@ -634,6 +682,10 @@ public class HostEmulationManager {
     public void onPollingLoopDetected(List<PollingFrame> pollingFrames) {
         if (DBG) Log.d(TAG, "onPollingLoopDetected: " + pollingFrames);
         synchronized (mLock) {
+            if (mObserveModeEnabledByNDEF) {
+                Log.d(TAG, "onPollingLoopDetected: drop polling frames during NDEF workaround");
+                return;
+            }
             rescheduleInactivityChecks();
             // We need to have this check here in addition to the one in onFieldChangeDetected,
             // because we can receive an OFF frame after the field change is detected.
@@ -946,9 +998,31 @@ public class HostEmulationManager {
         }
     }
 
+    /**
+     * Called when a tag is discovered while in reader mode.
+     */
+    public void onTagDiscovered() {
+        Log.d(TAG, "onTagDiscovered: Cancelling observe mode monitor.");
+        mHandler.removeCallbacks(mDisableObserveModeAfterNoActivityRunnable);
+    }
+
+    /**
+     * Called when a tag is disconnected.
+     */
+    public void onTagDisconnected() {
+        synchronized (mLock) {
+            if (mObserveModeEnabledByNDEF) {
+                Log.d(TAG, "Tag disconnected, disabling observe mode enabled by NDEF flow.");
+                NfcService.getInstance().setObserveMode(false);
+                mObserveModeEnabledByNDEF = false;
+            }
+        }
+    }
+
     public void onHostEmulationData(byte[] data) {
         Log.d(TAG, "onHostEmulationData");
         mHandler.removeCallbacks(mEnableObserveModeAfterTransactionRunnable);
+        mHandler.removeCallbacks(mDisableObserveModeAfterNoActivityRunnable);
         rescheduleInactivityChecks();
         String selectAid = findSelectAid(data);
         ComponentName resolvedService = null;
@@ -963,6 +1037,65 @@ public class HostEmulationManager {
                 return;
             }
             if (selectAid != null) {
+                boolean isNdefSelection = (selectAid.equals(NDEF_V1_AID)
+                        || selectAid.equals(NDEF_V2_AID));
+                if (isNdefSelection && isScreenOnAndUnlocked()
+                        && isTtxEnabled() && isTtxConflictHandlingEnabled()
+                        && !isNdefAppInForeground()) {
+                    if (!isNdefRegistrationExist()) {
+                        // Scenario 1: No NDEF registration, TTX enabled
+                        Log.i(TAG, "Scenario 1: Rejecting NDEF AID selection because NDEF "
+                                + "registration does not exist and TTX is enabled");
+                        NfcService.getInstance().sendData(AID_NOT_FOUND);
+                        if (isObserveModeSupportedCached()) {
+                            mObserveModeEnabledByNDEF = true;
+                        }
+                        return;
+                    } else {
+                        // Scenario 3: NDEF registration exists, TTX enabled
+                        Log.i(TAG, "Scenario 3: Rejecting NDEF AID selection because TTX "
+                                + "is enabled, finding app name and sending notification");
+                        AidResolveInfo resolveV1 = mAidCache.resolveAid(NDEF_V1_AID);
+                        AidResolveInfo resolveV2 = mAidCache.resolveAid(NDEF_V2_AID);
+                        Set<String> appSet = new HashSet<>();
+                        if (resolveV1 != null && resolveV1.services != null) {
+                            for (ApduServiceInfo service : resolveV1.services) {
+                                ComponentName component = service.getComponent();
+                                if (component != null) {
+                                    appSet.add(component.getPackageName());
+                                }
+                            }
+                        }
+                        if (resolveV2 != null && resolveV2.services != null) {
+                            for (ApduServiceInfo service : resolveV2.services) {
+                                ComponentName component = service.getComponent();
+                                if (component != null) {
+                                    appSet.add(component.getPackageName());
+                                }
+                            }
+                        }
+
+                        NfcService.getInstance().sendData(AID_NOT_FOUND);
+                        if (isObserveModeSupportedCached()) {
+                            mObserveModeEnabledByNDEF = true;
+                        }
+
+                        String gesturePackage =
+                                NfcService.getInstance().getGestureLayerPackageName();
+                        if (gesturePackage != null) {
+                            Intent intent = new Intent("android.nfc.action.GESTURE_NDEF_CONFLICT");
+                            intent.setPackage(gesturePackage);
+                            intent.putStringArrayListExtra("apps", new ArrayList<>(appSet));
+                            mContext.sendBroadcast(intent);
+                            Log.i(TAG, "Sent GESTURE_NDEF_CONFLICT broadcast to " + gesturePackage);
+                        } else {
+                            Log.e(TAG,
+                                    "Gesture layer package name not cached, cannot send broadcast");
+                        }
+                        return;
+                    }
+                }
+
                 if (selectAid.equals(ANDROID_HCE_AID)) {
                     NfcService.getInstance().sendData(ANDROID_HCE_RESPONSE);
                     return;
@@ -1159,6 +1292,16 @@ public class HostEmulationManager {
             returnToIdleState();
 
             clearAutoDisableObserveModeRunnableLocked();
+
+            if (mObserveModeEnabledByNDEF) {
+                Log.d(TAG, "Enabling observe mode after HCE deactivation.");
+                // Post to prevent NfcService thread from deadlocking
+                mHandler.post(() -> {
+                    NfcService.getInstance().setObserveMode(true);
+                });
+                mHandler.postDelayed(mDisableObserveModeAfterNoActivityRunnable,
+                        OBSERVE_MODE_MONITOR_TIMEOUT_MS);
+            }
 
             if (mEnableObserveModeAfterTransaction) {
                 Log.d(TAG, "onHostEmulationDeactivated: re-enable observe mode.");
@@ -2059,5 +2202,32 @@ public class HostEmulationManager {
         synchronized (mLock) {
             returnToIdleStateLocked();
         }
+    }
+
+    private boolean isNdefRegistrationExist() {
+        AidResolveInfo resolveInfo1 = mAidCache.resolveAid(NDEF_V1_AID);
+        AidResolveInfo resolveInfo2 = mAidCache.resolveAid(NDEF_V2_AID);
+        return (resolveInfo1 != null && resolveInfo1.services != null
+                && !resolveInfo1.services.isEmpty())
+                || (resolveInfo2 != null && resolveInfo2.services != null
+                && !resolveInfo2.services.isEmpty());
+    }
+
+    private boolean isObserveModeSupportedCached() {
+        if (mIsObserveModeSupported == null) {
+            NfcAdapter adapter = NfcAdapter.getDefaultAdapter(mContext);
+            mIsObserveModeSupported = (adapter != null && adapter.isObserveModeSupported());
+        }
+        return mIsObserveModeSupported;
+    }
+
+    private boolean isTtxEnabled() {
+        return Settings.Secure.getString(
+                mContext.getContentResolver(), GESTURE_POLL_FRAME_SETTINGS_KEY) != null;
+    }
+
+    private boolean isTtxConflictHandlingEnabled() {
+        return Settings.Secure.getInt(
+                mContext.getContentResolver(), TTX_CONFLICT_HANDLING_SETTINGS_KEY, 1) == 1;
     }
 }

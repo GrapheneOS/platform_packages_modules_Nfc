@@ -313,6 +313,14 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
         mHostEmulationManager.onObserveModeStateChange(enable);
     }
 
+    public void onTagDiscovered() {
+        mHostEmulationManager.onTagDiscovered();
+    }
+
+    public void onTagDisconnected() {
+        mHostEmulationManager.onTagDisconnected();
+    }
+
     public void onFieldChangeDetected(boolean fieldOn) {
         mHostEmulationManager.onFieldChangeDetected(fieldOn);
     }
