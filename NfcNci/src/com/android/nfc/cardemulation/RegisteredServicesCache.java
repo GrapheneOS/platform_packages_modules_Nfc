@@ -271,9 +271,7 @@ public class RegisteredServicesCache {
         mServiceParser = serviceParser;
         mRoutingOptionManager = routingOptionManager;
 
-        synchronized (mLock) {
-            refreshUserProfilesLocked(false);
-        }
+        refreshUserProfiles(false);
 
         final BroadcastReceiver receiver = new BroadcastReceiver() {
             @Override
@@ -364,39 +362,33 @@ public class RegisteredServicesCache {
     }
 
     void initialize() {
+        List<UserHandle> userHandlesCopy;
         synchronized (mLock) {
             readDynamicSettingsLocked();
             readOthersLocked();
-            if (NfcInjector.getInstance().isBootCompleted()) {
-                for (UserHandle uh : mUserHandles) {
-                    invalidateCache(uh.getIdentifier(), false);
-                }
+            userHandlesCopy = new ArrayList<>(mUserHandles);
+        }
+        if (NfcInjector.getInstance().isBootCompleted()) {
+            for (UserHandle uh : userHandlesCopy) {
+                invalidateCache(uh.getIdentifier(), false);
             }
         }
     }
 
     public void onBootCompleted() {
-        synchronized (mLock) {
-            refreshUserProfilesLocked(true);
-        }
+        refreshUserProfiles(true);
     }
 
     public void onUserSwitched() {
-        synchronized (mLock) {
-            refreshUserProfilesLocked(true);
-        }
+        refreshUserProfiles(true);
     }
 
     public void onManagedProfileChanged() {
-        synchronized (mLock) {
-            refreshUserProfilesLocked(true);
-        }
+        refreshUserProfiles(true);
     }
 
     public void onLocaleChanged() {
-        synchronized (mLock) {
-            refreshUserProfilesLocked(true);
-        }
+        refreshUserProfiles(true);
     }
 
     void migrateFromCe(Context ceContext) {
@@ -420,31 +412,35 @@ public class RegisteredServicesCache {
     public void migrateSettingsFilesFromCe(Context ceContext) {
         synchronized (mLock) {
             migrateFromCe(ceContext);
-            initialize();
         }
+        initialize();
     }
 
-    private void refreshUserProfilesLocked(boolean invalidateCache) {
-        Context userContext;
-        try {
-            userContext = mContext.createContextAsUser(
-                    UserHandle.of(ActivityManager.getCurrentUser()), /*flags=*/0);
-        } catch (IllegalStateException e) {
-            Log.e(TAG, "refreshUserProfilesLocked: Could not create user context", e);
-            return;
-        }
-        UserManager um = userContext.getSystemService(UserManager.class);
-        mUserHandles = um.getEnabledProfiles();
-        List<UserHandle> removeUserHandles = new ArrayList<UserHandle>();
-
-        for (UserHandle uh : mUserHandles) {
-            if (um.isQuietModeEnabled(uh)) {
-                removeUserHandles.add(uh);
+    private void refreshUserProfiles(boolean invalidateCache) {
+        List<UserHandle> userHandlesCopy;
+        synchronized (mLock) {
+            Context userContext;
+            try {
+                userContext = mContext.createContextAsUser(
+                        UserHandle.of(ActivityManager.getCurrentUser()), /*flags=*/0);
+            } catch (IllegalStateException e) {
+                Log.e(TAG, "refreshUserProfiles: Could not create user context", e);
+                return;
             }
-        }
-        mUserHandles.removeAll(removeUserHandles);
-        if (invalidateCache) {
+            UserManager um = userContext.getSystemService(UserManager.class);
+            mUserHandles = um.getEnabledProfiles();
+            List<UserHandle> removeUserHandles = new ArrayList<UserHandle>();
+
             for (UserHandle uh : mUserHandles) {
+                if (um.isQuietModeEnabled(uh)) {
+                    removeUserHandles.add(uh);
+                }
+            }
+            mUserHandles.removeAll(removeUserHandles);
+            userHandlesCopy = new ArrayList<>(mUserHandles);
+        }
+        if (invalidateCache) {
+            for (UserHandle uh : userHandlesCopy) {
                 invalidateCache(uh.getIdentifier(), false);
             }
         }
