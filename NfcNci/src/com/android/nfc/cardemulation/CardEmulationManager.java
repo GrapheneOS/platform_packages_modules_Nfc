@@ -2105,9 +2105,15 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
 
             if (status == AidRoutingManager.CONFIGURE_ROUTING_SUCCESS
                     && mRoutingChangeFuture != null) {
-                if (mRoutingChangeFuture.get() == NfcOemExtension.STATUS_OK) {
-                    return AidRoutingManager.CONFIGURE_ROUTING_SUCCESS;
-                } else {
+                try {
+                    if (mRoutingChangeFuture.get(WAIT_FOR_ROUTING_CHANGE_TIMEOUT_MS,
+                            TimeUnit.MILLISECONDS) == NfcOemExtension.STATUS_OK) {
+                        return AidRoutingManager.CONFIGURE_ROUTING_SUCCESS;
+                    } else {
+                        return AidRoutingManager.CONFIGURE_ROUTING_FAILURE_UNKNOWN;
+                    }
+                } catch (Exception e) {
+                    Log.e(TAG, "mRoutingChangeFuture.get failed: " , e);
                     return AidRoutingManager.CONFIGURE_ROUTING_FAILURE_UNKNOWN;
                 }
             }
@@ -2121,6 +2127,9 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
                     .get(WAIT_FOR_ROUTING_CHANGE_TIMEOUT_MS, TimeUnit.MILLISECONDS);
         } catch (Exception e) {
             Log.e(TAG, "callRoutingOverridedOrRecovered failed: " , e);
+            if (mRoutingChangeFuture != null) {
+                mRoutingChangeFuture.completeExceptionally(e);
+            }
             return AidRoutingManager.CONFIGURE_ROUTING_FAILURE_UNKNOWN;
         } finally {
             mRoutingChangeFuture = null;
