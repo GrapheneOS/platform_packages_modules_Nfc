@@ -3139,7 +3139,7 @@ void nfa_ee_lmrt_to_nfcc(__attribute__((unused)) tNFA_EE_MSG* p_data) {
   if (nfa_ee_cb.cur_ee > 0 && nfa_ee_cb.cur_ee <= NFA_EE_NUM_ECBS) {
     p_cb = &nfa_ee_cb.ecb[nfa_ee_cb.cur_ee - 1];
   }
-  if (p_cb == nullptr) {
+  if (nfa_ee_cb.cur_ee > 0 && p_cb == nullptr) {
     LOG(ERROR) << StringPrintf("%s: p_cb is null", __func__);
     return;
   }
