@@ -63,6 +63,21 @@ public class NfcReaderDeviceSnippet extends NfcSnippet {
         BaseReaderActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
+    /** Opens simple reader activity for NDEF conflict test */
+    @Rpc(description = "Open simple reader activity for NDEF conflict test")
+    public void startNdefConflictReaderActivity() throws InterruptedException {
+        Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+        Intent intent =
+                buildReaderIntentWithApduSequence(
+                        instrumentation,
+                        new CommandApdu[] {
+                            HceUtils.COMMAND_APDUS_BY_SERVICE.get(NdefService.class.getName())[0]
+                        },
+                        new String[] {"6A82"});
+        mContext.startActivity(intent);
+        BaseReaderActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
+    }
+
     /** Open simple reader activity for polling loop annotation test */
     @Rpc(description = "Open simple reader activity for polling loop annotation test")
     public void startPollingLoopAnnotationReaderActivity() throws InterruptedException {
