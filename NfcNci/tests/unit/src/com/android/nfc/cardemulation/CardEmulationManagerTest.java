@@ -103,6 +103,8 @@ import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
 import java.util.regex.Pattern;
 
 public class CardEmulationManagerTest {
@@ -3304,5 +3306,75 @@ public class CardEmulationManagerTest {
         assertTrue(result);
         verify(mRegisteredServicesCache).registerPollingLoopFilterForService(
                 eq(USER_ID), anyInt(), eq(WALLET_PAYMENT_SERVICE), eq(ignoreFrame), eq(true));
+    }
+
+    @Test
+    public void testOverrideRoutingTable_routingChangeCompletedWithNonOkStatus() {
+        when(mForegroundUtils.registerUidToBackgroundCallback(any(), anyInt())).thenReturn(true);
+        mCardEmulationManager.onRoutingChangeStarted();
+        mCardEmulationManager.onRoutingChangeCompleted(NfcOemExtension.STATUS_UNKNOWN_ERROR);
+
+        IllegalArgumentException exception =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> mCardEmulationManager
+                                .getNfcCardEmulationInterface()
+                                .overrideRoutingTable(
+                                        USER_ID, "DH", "DH", WALLET_HOLDER_PACKAGE_NAME));
+        assertThat(exception).hasMessageThat().isEqualTo("CONFIGURE_ROUTING_FAILURE_UNKNOWN");
+    }
+
+    @Test
+    public void testOverrideRoutingTable_routingChangeTimeout() {
+        when(mForegroundUtils.registerUidToBackgroundCallback(any(), anyInt())).thenReturn(true);
+        mCardEmulationManager.onRoutingChangeStarted();
+
+        IllegalArgumentException exception =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> mCardEmulationManager
+                                .getNfcCardEmulationInterface()
+                                .overrideRoutingTable(
+                                        USER_ID, "DH", "DH", WALLET_HOLDER_PACKAGE_NAME));
+        assertThat(exception).hasMessageThat().isEqualTo("CONFIGURE_ROUTING_FAILURE_UNKNOWN");
+    }
+
+    @Test
+    public void testOverrideRoutingTable_routingChangeFutureException() throws Exception {
+        when(mForegroundUtils.registerUidToBackgroundCallback(any(), anyInt())).thenReturn(true);
+        mCardEmulationManager.onRoutingChangeStarted();
+        Field futureField = CardEmulationManager.class.getDeclaredField("mRoutingChangeFuture");
+        futureField.setAccessible(true);
+        CompletableFuture<Integer> future =
+                (CompletableFuture<Integer>) futureField.get(mCardEmulationManager);
+        future.completeExceptionally(new RuntimeException("Test Exception"));
+
+        IllegalArgumentException exception =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> mCardEmulationManager
+                                .getNfcCardEmulationInterface()
+                                .overrideRoutingTable(
+                                        USER_ID, "DH", "DH", WALLET_HOLDER_PACKAGE_NAME));
+        assertThat(exception).hasMessageThat().isEqualTo("CONFIGURE_ROUTING_FAILURE_UNKNOWN");
+    }
+
+    @Test
+    public void testOverrideRoutingTable_commitRoutingExecutorException() throws Exception {
+        when(mForegroundUtils.registerUidToBackgroundCallback(any(), anyInt())).thenReturn(true);
+        mCardEmulationManager.onRoutingChangeStarted();
+        Field executorField = CardEmulationManager.class.getDeclaredField("mCommitRoutingExecutor");
+        executorField.setAccessible(true);
+        ExecutorService executor = (ExecutorService) executorField.get(mCardEmulationManager);
+        executor.shutdownNow();
+
+        IllegalArgumentException exception =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> mCardEmulationManager
+                                .getNfcCardEmulationInterface()
+                                .overrideRoutingTable(
+                                        USER_ID, "DH", "DH", WALLET_HOLDER_PACKAGE_NAME));
+        assertThat(exception).hasMessageThat().isEqualTo("CONFIGURE_ROUTING_FAILURE_UNKNOWN");
     }
 }
