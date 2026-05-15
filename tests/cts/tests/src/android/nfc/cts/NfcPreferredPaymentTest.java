@@ -16,8 +16,8 @@
 
 package android.nfc.cts;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.junit.Assume.assumeTrue;
 
@@ -91,12 +91,14 @@ public class NfcPreferredPaymentTest {
                 mDescription, () -> {
                     try {
                         List<String> aids = mCardEmulation.getAidsForPreferredPaymentService();
-                        for (String aid :aids) {
-                            Log.i(mTag, "AidsForPreferredPaymentService: " + aid);
+                        if (aids != null) {
+                            for (String aid :aids) {
+                                Log.i(mTag, "AidsForPreferredPaymentService: " + aid);
+                            }
                         }
 
-                        assertTrue("Retrieve incorrect preferred payment aid list",
-                                mAids.equals(aids));
+                        assertEquals("Retrieve incorrect preferred payment aid list",
+                                mAids, aids);
                     } catch (Exception e) {
                         fail("Unexpected Exception " + e);
                     }
@@ -116,8 +118,8 @@ public class NfcPreferredPaymentTest {
                                 "RouteDestinationForPreferredPaymentService: "
                                         + routeDestination);
 
-                        assertTrue("Retrieve incorrect preferred payment route destination",
-                                routeDestination.equals(mRouteDestination));
+                        assertEquals("Retrieve incorrect preferred payment route destination",
+                                mRouteDestination, routeDestination);
                     } catch (Exception e) {
                         fail("Unexpected Exception " + e);
                     }
@@ -137,8 +139,9 @@ public class NfcPreferredPaymentTest {
                                 "DescriptionForPreferredPaymentService: "
                                         + description.toString());
 
-                        assertTrue("Retrieve incorrect preferred payment description",
-                                description.toString().equals(mDescription.toString()));
+                        assertEquals("Retrieve incorrect preferred payment description",
+                                mDescription.toString(),
+                                description == null ? null : description.toString());
                     } catch (Exception e) {
                         fail("Unexpected Exception " + e);
                     }
@@ -157,8 +160,8 @@ public class NfcPreferredPaymentTest {
                                 CardEmulation.CATEGORY_PAYMENT);
                         Log.i(mTag, "getSelectionModeForCategory for Payment: " + mode);
 
-                        assertTrue("Retrieve incorrect SelectionMode for Payment",
-                                CardEmulation.SELECTION_MODE_PREFER_DEFAULT == mode);
+                        assertEquals("Retrieve incorrect SelectionMode for Payment",
+                                CardEmulation.SELECTION_MODE_PREFER_DEFAULT, mode);
                     } catch (Exception e) {
                         fail("Unexpected Exception " + e);
                     }
@@ -178,8 +181,8 @@ public class NfcPreferredPaymentTest {
                                 CardEmulation.CATEGORY_OTHER);
                         Log.i(mTag, "getSelectionModeForCategory for Other: " + mode);
 
-                        assertTrue("Retrieve incorrect SelectionMode for Other",
-                                CardEmulation.SELECTION_MODE_ASK_IF_CONFLICT == mode);
+                        assertEquals("Retrieve incorrect SelectionMode for Other",
+                                CardEmulation.SELECTION_MODE_ASK_IF_CONFLICT, mode);
                     } catch (Exception e) {
                         fail("Unexpected Exception " + e);
                     }
@@ -194,12 +197,14 @@ public class NfcPreferredPaymentTest {
                 () -> {
                     try {
                         List<String> aids = mCardEmulation.getAidsForPreferredPaymentService();
-                        for (String aid :aids) {
-                            Log.i(mTag, "AidsForPreferredPaymentService: " + aid);
+                        if (aids != null) {
+                            for (String aid :aids) {
+                                Log.i(mTag, "AidsForPreferredPaymentService: " + aid);
+                            }
                         }
 
-                        assertTrue("Retrieve incorrect preferred payment aid list",
-                                WalletRoleTestUtils.WALLET_HOLDER_AIDS.equals(aids));
+                        assertEquals("Retrieve incorrect preferred payment aid list",
+                                WalletRoleTestUtils.WALLET_HOLDER_AIDS, aids);
                     } catch (Exception e) {
                         fail("Unexpected Exception " + e);
                     }
@@ -219,8 +224,8 @@ public class NfcPreferredPaymentTest {
                         Log.i(mTag, "RouteDestinationForPreferredPaymentService: "
                                 + routeDestination);
 
-                        assertTrue("Retrieve incorrect preferred payment route destination",
-                                routeDestination.equals(mRouteDestination));
+                        assertEquals("Retrieve incorrect preferred payment route destination",
+                                mRouteDestination, routeDestination);
                     } catch (Exception e) {
                         fail("Unexpected Exception " + e);
                     }
@@ -239,8 +244,9 @@ public class NfcPreferredPaymentTest {
                         Log.i(mTag, "DescriptionForPreferredPaymentService: "
                                 + description.toString());
 
-                        assertTrue("Retrieve incorrect preferred payment description",
-                                description.toString().equals(mDescription.toString()));
+                        assertEquals("Retrieve incorrect preferred payment description",
+                                mDescription.toString(),
+                                description == null ? null : description.toString());
                     } catch (Exception e) {
                         fail("Unexpected Exception " + e);
                     }
@@ -259,8 +265,8 @@ public class NfcPreferredPaymentTest {
                                 .getSelectionModeForCategory(CardEmulation.CATEGORY_PAYMENT);
                         Log.i(mTag, "getSelectionModeForCategory for Payment: " + mode);
 
-                        assertTrue("Retrieve incorrect SelectionMode for Payment",
-                                CardEmulation.SELECTION_MODE_PREFER_DEFAULT == mode);
+                        assertEquals("Retrieve incorrect SelectionMode for Payment",
+                                CardEmulation.SELECTION_MODE_PREFER_DEFAULT, mode);
                     } catch (Exception e) {
                         fail("Unexpected Exception " + e);
                     }
@@ -279,8 +285,8 @@ public class NfcPreferredPaymentTest {
                                 .getSelectionModeForCategory(CardEmulation.CATEGORY_OTHER);
                         Log.i(mTag, "getSelectionModeForCategory for Other: " + mode);
 
-                        assertTrue("Retrieve incorrect SelectionMode for Other",
-                                CardEmulation.SELECTION_MODE_ASK_IF_CONFLICT == mode);
+                        assertEquals("Retrieve incorrect SelectionMode for Other",
+                                CardEmulation.SELECTION_MODE_ASK_IF_CONFLICT, mode);
                     } catch (Exception e) {
                         fail("Unexpected Exception " + e);
                     }
