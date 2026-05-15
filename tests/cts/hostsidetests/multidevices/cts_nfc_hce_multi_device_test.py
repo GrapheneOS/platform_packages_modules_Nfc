@@ -1044,9 +1044,9 @@ class CtsNfcHceMultiDeviceTestCases(base_test.BaseTestClass):
         self._set_up_emulator(
             start_emulator_fun=self.emulator.nfc_emulator.startScreenOnOnlyOffHostEmulatorActivity
         )
-        self.emulator.nfc_emulator.turnScreenOff()
         screen_off_handler = self.emulator.nfc_emulator.asyncWaitForScreenOff(
             'ScreenOff')
+        self.emulator.nfc_emulator.turnScreenOff()
         screen_off_handler.waitAndGet('ScreenOff', _NFC_TIMEOUT_SEC)
 
         self._set_up_reader_and_assert_transaction(
@@ -1057,6 +1057,7 @@ class CtsNfcHceMultiDeviceTestCases(base_test.BaseTestClass):
         #Tests APDU exchange with screen on.
         screen_on_handler = self.emulator.nfc_emulator.asyncWaitForScreenOn(
             'ScreenOn')
+        self.emulator.nfc_emulator.turnScreenOn()
         self.emulator.nfc_emulator.pressMenu()
         screen_on_handler.waitAndGet('ScreenOn', _NFC_TIMEOUT_SEC)
 
