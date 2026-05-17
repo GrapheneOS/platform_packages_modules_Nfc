@@ -115,7 +115,6 @@ import android.os.SystemClock;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.os.test.TestLooper;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -3111,5 +3110,108 @@ public final class NfcServiceTest {
         when(mDeviceHost.getT4tNfceeAid()).thenReturn(null);
         aid = mNfcService.getT4tNfceeAid();
         assertThat(aid).isNull();
+    }
+
+    @Test
+    public void testUpdateProvisioningMode_True() {
+        clearInvocations(mNfcDispatcher, mScreenStateHelper, mDeviceHost);
+        mNfcService.mInProvisionMode = false;
+
+        when(mScreenStateHelper.checkScreenStateProvisionMode())
+                .thenReturn(ScreenStateHelper.SCREEN_STATE_ON_LOCKED);
+
+        mNfcService.updateProvisioningMode(true);
+        mLooper.dispatchAll();
+
+        assertTrue(mNfcService.mInProvisionMode);
+        verify(mNfcDispatcher).setProvisioningMode(true);
+        verify(mScreenStateHelper).checkScreenStateProvisionMode();
+        verify(mDeviceHost).doSetScreenState(
+                eq(ScreenStateHelper.SCREEN_STATE_ON_LOCKED),
+                anyBoolean()
+        );
+    }
+
+    @Test
+    public void testUpdateProvisioningMode_False() {
+        clearInvocations(mNfcDispatcher, mScreenStateHelper, mDeviceHost);
+        mNfcService.mInProvisionMode = true;
+
+        when(mScreenStateHelper.checkScreenState(anyBoolean()))
+                .thenReturn(ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED);
+
+        mNfcService.updateProvisioningMode(false);
+        mLooper.dispatchAll();
+
+        assertFalse(mNfcService.mInProvisionMode);
+        verify(mNfcDispatcher).setProvisioningMode(false);
+        verify(mScreenStateHelper).checkScreenState(anyBoolean());
+        verify(mDeviceHost).doSetScreenState(
+                eq(ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED
+                        | ScreenStateHelper.SCREEN_POLLING_TAG_MASK),
+                anyBoolean()
+        );
+    }
+
+    @Test
+    public void testUpdateProvisioningMode_NoChange() {
+        clearInvocations(mNfcDispatcher, mScreenStateHelper);
+        mNfcService.mInProvisionMode = false;
+
+        mNfcService.updateProvisioningMode(false);
+
+        verify(mNfcDispatcher, never()).setProvisioningMode(anyBoolean());
+    }
+
+    @Test
+    public void testDeviceProvisionedContentObserverRegistration() {
+        NfcInjector mockNfcInjector = mock(NfcInjector.class);
+        when(mockNfcInjector.getMainLooper()).thenReturn(mLooper.getLooper());
+        when(mockNfcInjector.getNfcEventLog()).thenReturn(mNfcEventLog);
+        when(mockNfcInjector.makeDeviceHost(any())).thenReturn(mDeviceHost);
+        when(mockNfcInjector.getScreenStateHelper()).thenReturn(mScreenStateHelper);
+        when(mockNfcInjector.getNfcDiagnostics()).thenReturn(mNfcDiagnostics);
+        when(mockNfcInjector.getDeviceConfigFacade()).thenReturn(mDeviceConfigFacade);
+        when(mockNfcInjector.getNfcManagerRegisterer()).thenReturn(mNfcManagerRegisterer);
+        when(mockNfcInjector.getBackupManager()).thenReturn(mBackupManager);
+        when(mockNfcInjector.getNfcDispatcher()).thenReturn(mNfcDispatcher);
+        when(mockNfcInjector.getNfcUnlockManager()).thenReturn(mNfcUnlockManager);
+        when(mockNfcInjector.isSatelliteModeSensitive()).thenReturn(true);
+        when(mockNfcInjector.getCardEmulationManager()).thenReturn(mCardEmulationManager);
+        when(mockNfcInjector.getNfcCharging(mDeviceHost)).thenReturn(mNfcCharging);
+        when(mockNfcInjector.getNfcBroadcastLooper()).thenReturn(mLooper.getLooper());
+        when(mockNfcInjector.isNfcProvisioningEnabled()).thenReturn(true);
+        when(mockNfcInjector.isInProvisionMode()).thenReturn(false);
+
+        ArgumentCaptor<ContentObserver> observerCaptor =
+                ArgumentCaptor.forClass(ContentObserver.class);
+
+        NfcService testNfcService = new NfcService(mApplication, mockNfcInjector);
+        mLooper.dispatchAll();
+
+        verify(mContentResolver).registerContentObserver(
+                eq(android.provider.Settings.Global.getUriFor(
+                        android.provider.Settings.Global.DEVICE_PROVISIONED)),
+                eq(false),
+                observerCaptor.capture()
+        );
+
+        ContentObserver observer = observerCaptor.getValue();
+        assertThat(observer).isNotNull();
+
+        clearInvocations(mNfcDispatcher, mScreenStateHelper, mDeviceHost);
+        when(mockNfcInjector.isInProvisionMode()).thenReturn(true);
+        when(mScreenStateHelper.checkScreenStateProvisionMode())
+                .thenReturn(ScreenStateHelper.SCREEN_STATE_ON_LOCKED);
+
+        observer.onChange(false);
+        mLooper.dispatchAll();
+
+        assertTrue(testNfcService.mInProvisionMode);
+        verify(mNfcDispatcher).setProvisioningMode(true);
+        verify(mDeviceHost).doSetScreenState(
+                eq(ScreenStateHelper.SCREEN_STATE_ON_LOCKED),
+                anyBoolean()
+        );
     }
 }

@@ -222,8 +222,11 @@ class NfcDispatcher {
         }
     }
 
-    public synchronized void disableProvisioningMode() {
-       mProvisioningOnly = false;
+    /**
+     * Sets whether the dispatcher is in provisioning-only mode.
+     */
+    public synchronized void setProvisioningMode(boolean provisioningOnly) {
+        mProvisioningOnly = provisioningOnly;
     }
 
     private static Intent createNfcResolverIntent(
