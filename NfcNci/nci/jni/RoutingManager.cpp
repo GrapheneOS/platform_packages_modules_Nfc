@@ -117,6 +117,9 @@ RoutingManager::RoutingManager()
   mDefaultSysCodePowerstate =
       NfcConfig::getUnsigned(NAME_DEFAULT_SYS_CODE_PWR_STATE, 0x19);
 
+  mMaxPollingWaitTime =
+      NfcConfig::getUnsigned(NAME_MAX_POLLING_WAIT_TIME, 5000);
+
   mDefaultSysCode = DEFAULT_SYS_CODE;
   if (NfcConfig::hasKey(NAME_DEFAULT_SYS_CODE)) {
     std::vector<uint8_t> pSysCode = NfcConfig::getBytes(NAME_DEFAULT_SYS_CODE);
@@ -495,7 +498,10 @@ void RoutingManager::onNfccShutdown() {
         SyncEventGuard guard(mEeSetModeEvent);
         if ((nfaStat = NFA_EeModeSet(eeInfo[xx].ee_handle,
                                      NFA_EE_MD_DEACTIVATE)) == NFA_STATUS_OK) {
-          mEeSetModeEvent.wait();  // wait for NFA_EE_MODE_SET_EVT
+          if (!mEeSetModeEvent.wait(
+                  mMaxPollingWaitTime)) {  // wait for NFA_EE_MODE_SET_EVT
+            LOG(ERROR) << fn << ": timeout waiting for NFA_EE_MODE_SET_EVT";
+          }
         } else {
           LOG(ERROR) << fn << ": Failed to set EE inactive";
         }

@@ -124,6 +124,7 @@ cc_test {
         "libbinder_ndk",
         "libstatssocket",
         "libz",
+        "libpower",
     ],
 
     static_libs: [
