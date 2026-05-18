@@ -84,6 +84,7 @@ public class ObserveModeTests {
   @Test(timeout = 20000)
   public void testObserveModeStress() throws InterruptedException {
     final NfcAdapter adapter = initNfcAdapterWithObserveModeOrSkipTest();
+    adapter.pausePolling(STRESS_TEST_DURATION * 2);
     CardEmulation cardEmulation = CardEmulation.getInstance(adapter);
     try {
       Activity activity = createAndResumeActivity();
@@ -129,6 +130,7 @@ public class ObserveModeTests {
     } finally {
       cardEmulation.setShouldDefaultToObserveModeForService(
           new ComponentName(mContext, CustomHostApduService.class), false);
+      adapter.resumePolling();
     }
   }
 
