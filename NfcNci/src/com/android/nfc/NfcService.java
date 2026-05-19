@@ -1320,11 +1320,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         mAlarmManager = mContext.getSystemService(AlarmManager.class);
 
         mCheckDisplayStateForScreenState = mDeviceConfigFacade.getCheckDisplayStateForScreenState();
-        if (mInProvisionMode) {
-            mScreenState = mScreenStateHelper.checkScreenStateProvisionMode();
-        } else {
-            mScreenState = mScreenStateHelper.checkScreenState(mCheckDisplayStateForScreenState);
-        }
+        mScreenState = computeScreenState(mInProvisionMode);
         if (mCheckDisplayStateForScreenState) {
             DisplayManager displayManager = mContext.getSystemService(DisplayManager.class);
             displayManager.registerDisplayListener(mDisplayListener, mHandler);
@@ -1470,6 +1466,20 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                                             "NfcService(constructor): Satellite mode change "
                                                     + "detected, skip NFC init is not completed");
                                 }
+                            }
+                        }
+                    });
+        }
+
+        if (mNfcInjector.isNfcProvisioningEnabled()) {
+            mContext.getContentResolver().registerContentObserver(
+                    Settings.Global.getUriFor(Settings.Global.DEVICE_PROVISIONED),
+                    false,
+                    new ContentObserver(mHandler) {
+                        @Override
+                        public void onChange(boolean selfChange) {
+                            synchronized (NfcService.this) {
+                                updateProvisioningMode(mNfcInjector.isInProvisionMode());
                             }
                         }
                     });
@@ -5062,7 +5072,6 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                 Log.d(TAG, "applyRouting: skip due to oem callback");
                 return;
             }
-            refreshTagDispatcherInProvisionMode();
             boolean privilegedCaller = NfcInjector.isPrivileged(Binder.getCallingUid())
                     || NfcPermissions.checkAdminPermissions(mContext);
             if (mPollingPaused && !privilegedCaller) {
@@ -5156,6 +5165,32 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         return paramsBuilder.build();
     }
 
+    /**
+     * Updates the provisioning mode state dynamically.
+     */
+    @VisibleForTesting
+    public void updateProvisioningMode(boolean inProvisionMode) {
+        if (mInProvisionMode == inProvisionMode) {
+            return;
+        }
+        mInProvisionMode = inProvisionMode;
+        Log.d(TAG, "DEVICE_PROVISIONED state changed. mInProvisionMode="
+                + mInProvisionMode);
+        mNfcDispatcher.setProvisioningMode(mInProvisionMode);
+        int newScreenState = computeScreenState(mInProvisionMode);
+        mScreenState = newScreenState;
+        applyRouting(false);
+        sendMessage(MSG_APPLY_SCREEN_STATE, newScreenState);
+    }
+
+    private int computeScreenState(boolean inProvisionMode) {
+        if (inProvisionMode) {
+            return mScreenStateHelper.checkScreenStateProvisionMode();
+        } else {
+            return mScreenStateHelper.checkScreenState(mCheckDisplayStateForScreenState);
+        }
+    }
+
     private boolean isTagPresent() {
         for (Object object : mObjectMap.values()) {
             if (object instanceof TagEndpoint) {
@@ -5163,15 +5198,6 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
             }
         }
         return false;
-    }
-
-    private void refreshTagDispatcherInProvisionMode() {
-        if (mInProvisionMode) {
-            mInProvisionMode = mNfcInjector.isInProvisionMode();
-            if (!mInProvisionMode) {
-                mNfcDispatcher.disableProvisioningMode();
-            }
-        }
     }
 
     private boolean isPresenceCheckStopped() {
@@ -6487,7 +6513,6 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                         return;
                     }
                 }
-                refreshTagDispatcherInProvisionMode();
                 int dispatchResult = mNfcDispatcher.dispatchTag(tag);
                 if (dispatchResult == NfcDispatcher.DISPATCH_FAIL
                         && !isEndPointRemovalDetectionSupported()) {

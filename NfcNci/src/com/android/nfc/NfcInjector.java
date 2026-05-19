@@ -265,6 +265,18 @@ public class NfcInjector {
         }
     }
 
+    /**
+     * Returns whether NFC provisioning is enabled.
+     */
+    public boolean isNfcProvisioningEnabled() {
+        try {
+            return mContext.getResources().getBoolean(
+                    R.bool.enable_nfc_provisioning);
+        } catch (Resources.NotFoundException e) {
+            return false;
+        }
+    }
+
     public ISecureElementService connectToSeService() throws RemoteException {
         SeServiceManager manager = SeFrameworkInitializer.getSeServiceManager();
         if (manager == null) {

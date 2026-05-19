@@ -669,9 +669,23 @@ public final class NfcDispatcherTest {
         IntentFilter[] intentFilters = {};
         String[][] techLists = {{"Ndef"}};
         mNfcDispatcher.setForegroundDispatch(pendingIntent, intentFilters, techLists);
-        mNfcDispatcher.disableProvisioningMode();
+        mNfcDispatcher.setProvisioningMode(false);
         when(mAtomicBoolean.get()).thenReturn(true);
 
+        mNfcDispatcher.dumpDebug(proto);
+        verify(proto).write(NfcDispatcherProto.PROVISIONING_ONLY, false);
+    }
+
+    @Test
+    public void testSetProvisioningMode() {
+        ProtoOutputStream proto = mock(ProtoOutputStream.class);
+        mNfcDispatcher.setProvisioningMode(true);
+        mNfcDispatcher.dumpDebug(proto);
+        verify(proto).write(NfcDispatcherProto.PROVISIONING_ONLY, true);
+
+        org.mockito.Mockito.clearInvocations(proto);
+
+        mNfcDispatcher.setProvisioningMode(false);
         mNfcDispatcher.dumpDebug(proto);
         verify(proto).write(NfcDispatcherProto.PROVISIONING_ONLY, false);
     }
