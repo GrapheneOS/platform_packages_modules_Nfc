@@ -157,7 +157,7 @@ public class AppChooserActivity extends AppCompatActivity
             String formatString = getString(com.android.nfc.R.string.transaction_failure);
             mTextView.setText(String.format(formatString, applicationLabel));
         } else {
-            mListAdapter = new ListAdapter(this, options);
+            mListAdapter = new ListAdapter(this, pm, isPayment, options);
             if (failedComponent != null) {
                 String formatString = getString(com.android.nfc.R.string.could_not_use_app);
                 mTextView.setText(String.format(formatString, applicationLabel));
@@ -203,7 +203,7 @@ public class AppChooserActivity extends AppCompatActivity
         finish();
     }
 
-    final class DisplayAppInfo {
+    static final class DisplayAppInfo {
         ApduServiceInfo serviceInfo;
         CharSequence displayLabel;
         Drawable displayIcon;
@@ -218,12 +218,13 @@ public class AppChooserActivity extends AppCompatActivity
         }
     }
 
-    final class ListAdapter extends BaseAdapter {
+    static final class ListAdapter extends BaseAdapter {
         private final LayoutInflater mInflater;
         private final boolean mIsPayment;
         private List<DisplayAppInfo> mList;
 
-        public ListAdapter(Context context, ArrayList<ApduServiceInfo> services) {
+        ListAdapter(Context context, PackageManager pm, boolean isPayment,
+                ArrayList<ApduServiceInfo> services) {
             LayoutInflater inflater = null;
             try {
                 inflater = context.getSystemService(LayoutInflater.class);
@@ -232,9 +233,8 @@ public class AppChooserActivity extends AppCompatActivity
             }
             mInflater = inflater;
             // For each component, get the corresponding app name and icon
-            PackageManager pm = getPackageManager();
             mList = new ArrayList<DisplayAppInfo>();
-            mIsPayment = CardEmulation.CATEGORY_PAYMENT.equals(mCategory);
+            mIsPayment = isPayment;
             for (ApduServiceInfo service : services) {
                 CharSequence label = service.getDescription();
                 if (label == null) label = service.loadLabel(pm);
