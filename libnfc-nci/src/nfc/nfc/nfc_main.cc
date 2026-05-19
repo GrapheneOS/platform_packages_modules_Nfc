@@ -57,6 +57,7 @@ using android::base::StringPrintf;
 using android::hardware::nfc::V1_1::NfcEvent;
 
 extern void delete_stack_non_volatile_store(bool forceDelete);
+uint16_t nfc_cmd_compl_timeout = NFC_CMD_CMPL_TIMEOUT;
 
 /****************************************************************************
 ** Declarations
@@ -793,7 +794,7 @@ void NFC_Init(tHAL_NFC_ENTRY* p_hal_entry_tbl) {
   nfc_cb.p_hal = p_hal_entry_tbl;
   nfc_cb.nfc_state = NFC_STATE_NONE;
   nfc_cb.nci_cmd_window = NCI_MAX_CMD_WINDOW;
-  nfc_cb.nci_wait_rsp_tout = NFC_CMD_CMPL_TIMEOUT;
+  nfc_cb.nci_wait_rsp_tout = nfc_cmd_compl_timeout;
   nfc_cb.p_disc_maps = nfc_interface_mapping;
   nfc_cb.num_disc_maps = NFC_NUM_INTERFACE_MAP;
   nfc_cb.nci_ctrl_size = NCI_CTRL_INIT_SIZE;

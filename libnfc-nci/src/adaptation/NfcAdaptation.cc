@@ -101,6 +101,7 @@ static bool sVndExtnsPresent = false;
 
 bool nfc_nci_reset_keep_cfg_enabled = false;
 uint8_t nfc_nci_reset_type = 0x00;
+extern uint16_t nfc_cmd_compl_timeout;
 std::string nfc_storage_path;
 uint8_t appl_dta_mode_flag = 0x00;
 bool isDownloadFirmwareCompleted = false;
@@ -198,6 +199,24 @@ void initializeNfcMuteTechRouteOptionFlag() {
       NfcConfig::getUnsigned(NAME_MUTE_TECH_ROUTE_OPTION, 0);
   LOG(VERBOSE) << StringPrintf("%s: mute_tech_route_option=%u", __func__,
                                mute_tech_route_option);
+}
+
+// initialize NciWdgTout Flag
+// NCI_WDG_TOUT
+// NCI Command Timeout (Watchdog) in ms
+// Default is 2000ms if not set
+void initializeNciWdgToutFlag() {
+  if (NfcConfig::hasKey(NAME_NCI_WDG_TOUT)) {
+    unsigned int timeout_ms = NfcConfig::getUnsigned(NAME_NCI_WDG_TOUT);
+    if (timeout_ms > 0) {
+      nfc_cmd_compl_timeout = timeout_ms / 1000;
+      if (nfc_cmd_compl_timeout == 0) {
+        nfc_cmd_compl_timeout = 1;
+      }
+    }
+  }
+  LOG(VERBOSE) << StringPrintf("%s: nfc_cmd_compl_timeout=%u s", __func__,
+                               nfc_cmd_compl_timeout);
 }
 
 // Abort nfc service when AIDL process died.
@@ -623,6 +642,7 @@ void NfcAdaptation::Initialize() {
   initializeGlobalDebugEnabledFlag();
   initializeNciResetTypeFlag();
   initializeNfcMuteTechRouteOptionFlag();
+  initializeNciWdgToutFlag();
 
   LOG(VERBOSE) << StringPrintf("%s: enter", func);
 
