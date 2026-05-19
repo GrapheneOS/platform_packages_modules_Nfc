@@ -17,10 +17,10 @@
 package com.android.nfc.cardemulation;
 
 import static com.google.common.truth.Truth.assertThat;
+
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
@@ -31,21 +31,21 @@ import android.content.pm.PackageManager;
 import android.nfc.cardemulation.ApduServiceInfo;
 import android.view.LayoutInflater;
 import android.view.View;
+
 import androidx.test.platform.app.InstrumentationRegistry;
-import androidx.test.rule.ActivityTestRule;
 import androidx.test.runner.AndroidJUnit4;
 
+import com.android.nfc.cardemulation.AppChooserActivity.ListAdapter;
+import com.android.nfc.cardemulation.AppChooserActivity.ViewHolder;
 import com.android.nfc.tests.unit.R;
 
-import java.util.ArrayList;
-
 import org.junit.Before;
-import org.junit.Rule;
 import org.junit.Test;
-import org.mockito.Mock;
-import org.mockito.Mockito;
-import org.mockito.MockitoAnnotations;
 import org.junit.runner.RunWith;
+import org.mockito.Mock;
+import org.mockito.MockitoAnnotations;
+
+import java.util.ArrayList;
 
 @RunWith(AndroidJUnit4.class)
 public class ListAdapterTest {
@@ -58,10 +58,6 @@ public class ListAdapterTest {
   @Mock
   private LayoutInflater mockInflater;
 
-  @Rule
-  public final ActivityTestRule<AppChooserActivity> rule
-      = new ActivityTestRule<>(AppChooserActivity.class);
-
   @Before
   public void setUp() {
     MockitoAnnotations.initMocks(this);
@@ -70,7 +66,7 @@ public class ListAdapterTest {
     // Set up mocks for onView()
     viewInput
         = spy(LayoutInflater.from(context).inflate(R.layout.activity_layout_test, null, false));
-    AppChooserActivity.ViewHolder viewHolder = new AppChooserActivity.ViewHolder(viewInput);
+    ViewHolder viewHolder = new ViewHolder(viewInput);
     viewHolder.text = viewInput.findViewById(R.id.applabel);
     viewHolder.icon = viewInput.findViewById(R.id.appicon);
     viewHolder.banner = viewInput.findViewById(R.id.banner);
@@ -93,9 +89,10 @@ public class ListAdapterTest {
 
   @Test
   public void testListAdapterConstructor() throws Throwable {
-    rule.runOnUiThread(() -> {
-      AppChooserActivity.ListAdapter adapter
-          = rule.getActivity().new ListAdapter(mockContext, getMockServiceList());
+    InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+      ListAdapter adapter =
+          new ListAdapter(mockContext, context.getPackageManager(), false,
+              getMockServiceList());
 
       assertThat(adapter.getCount()).isEqualTo(1);
       assertThat(adapter.getItem(0)).isNotNull();
@@ -104,13 +101,15 @@ public class ListAdapterTest {
 
   @Test
   public void testListAdapterGetViewWithNullConvertView() throws Throwable {
-    rule.runOnUiThread(() -> {
-      AppChooserActivity.ListAdapter adapter
-          = rule.getActivity().new ListAdapter(mockContext, getMockServiceList());
+    InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+      ListAdapter adapter =
+          new ListAdapter(mockContext, context.getPackageManager(), false,
+              getMockServiceList());
       View viewResult = adapter.getView(0, null, null);
 
       assertThat(viewResult).isEqualTo(viewInput);
-      AppChooserActivity.ViewHolder viewHolderResult = (AppChooserActivity.ViewHolder) viewResult.getTag();
+      ViewHolder viewHolderResult =
+          (ViewHolder) viewResult.getTag();
       assertThat(viewHolderResult).isNotNull();
       assertThat(viewHolderResult.icon).isNotNull();
       assertThat(viewHolderResult.text).isNotNull();
@@ -119,14 +118,15 @@ public class ListAdapterTest {
 
   @Test
   public void testListAdapterGetViewWithNonNullConvertView() throws Throwable {
-    rule.runOnUiThread(() -> {
-      AppChooserActivity.ListAdapter adapter
-          = rule.getActivity().new ListAdapter(mockContext, getMockServiceList());
+    InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+      ListAdapter adapter =
+          new ListAdapter(mockContext, context.getPackageManager(), false,
+              getMockServiceList());
       View viewResult = adapter.getView(0, viewInput, null);
 
       assertThat(viewResult).isEqualTo(viewInput);
-      AppChooserActivity.ViewHolder viewHolderResult
-          = (AppChooserActivity.ViewHolder) viewResult.getTag();
+      ViewHolder viewHolderResult =
+          (ViewHolder) viewResult.getTag();
       assertThat(viewHolderResult).isNotNull();
       assertThat(viewHolderResult.icon).isNotNull();
       assertThat(viewHolderResult.text).isNotNull();
