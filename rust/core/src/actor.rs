@@ -18,7 +18,8 @@ use crate::capabilities::HalCapabilities;
 use crate::error::NfcError;
 use crate::message::NfcEventMsg;
 use crate::packets::nci;
-use crate::state::NfcState;
+use crate::policy::FrameworkPolicy;
+use crate::state::{NfcState, RfState};
 use android_hardware_nfc::aidl::android::hardware::nfc::{
     INfc::INfcAsync, INfcClientCallback::INfcClientCallback, NfcCloseType::NfcCloseType,
     NfcEvent::NfcEvent, NfcStatus::NfcStatus,
@@ -33,6 +34,11 @@ const HAL_OPEN_TIMEOUT: Duration = Duration::from_secs(5);
 const NCI_RESPONSE_TIMEOUT: Duration = Duration::from_secs(2);
 const HAL_POST_INIT_TIMEOUT: Duration = Duration::from_secs(5);
 const HAL_CLOSE_TIMEOUT: Duration = Duration::from_secs(2);
+const NFC_POLL_DEFAULT: i32 = -1;
+const NFC_POLL_A: i32 = 0x01;
+const NFC_POLL_B: i32 = 0x02;
+const NFC_POLL_F: i32 = 0x04;
+const NFC_POLL_V: i32 = 0x08;
 
 /// Commands that can be sent to the NFC Actor.
 pub enum NciCommand {
@@ -46,6 +52,48 @@ pub enum NciCommand {
     GetMaxRoutingTableSize(oneshot::Sender<Result<u16, NfcError>>),
     /// Get the maximum AID routing table size available after reserved routing entries.
     GetAidTableSize(oneshot::Sender<Result<u16, NfcError>>),
+    /// Cache the current Java framework screen-state policy.
+    SetScreenState {
+        /// Framework screen-state bit mask.
+        screen_state_mask: i32,
+        /// Whether polling should remain enabled regardless of screen state.
+        always_poll: bool,
+        /// Reply channel used to complete the framework request.
+        reply: oneshot::Sender<Result<(), NfcError>>,
+    },
+    /// Cache the current Java framework discovery technology policy.
+    SetDiscoveryTech {
+        /// Poll technology bit mask selected by the framework.
+        poll_tech: i32,
+        /// Listen technology bit mask selected by the framework.
+        listen_tech: i32,
+        /// Reply channel used to complete the framework request.
+        reply: oneshot::Sender<Result<(), NfcError>>,
+    },
+    /// Reset the cached Java framework discovery technology policy.
+    ResetDiscoveryTech(oneshot::Sender<Result<(), NfcError>>),
+    /// Cache whether NFC secure mode is enabled in framework policy.
+    SetNfcSecure {
+        /// Whether NFC secure mode is enabled.
+        enable: bool,
+        /// Reply channel used to return whether the policy was accepted.
+        reply: oneshot::Sender<Result<bool, NfcError>>,
+    },
+    /// Enable minimal RF discovery using the current framework policy inputs.
+    EnableDiscovery {
+        /// Framework polling technology bit mask.
+        tech_mask: i32,
+        /// Whether low-power polling is enabled by framework policy.
+        enable_low_power_polling: bool,
+        /// Whether reader mode is enabled by framework policy.
+        enable_reader_mode: bool,
+        /// Whether host routing is enabled by framework policy.
+        enable_host_routing: bool,
+        /// Whether this request is restarting existing discovery.
+        restart: bool,
+        /// Reply channel used to complete the framework request.
+        reply: oneshot::Sender<Result<(), NfcError>>,
+    },
 }
 
 /// The core async actor responsible for handling NCI state and commands.
@@ -55,7 +103,9 @@ pub struct NfcActor {
     hw_rx: mpsc::Receiver<NfcEventMsg>,
     callback: Strong<dyn INfcClientCallback>,
     state: NfcState,
+    rf_state: RfState,
     capabilities: HalCapabilities,
+    policy: FrameworkPolicy,
 }
 
 impl NfcActor {
@@ -69,7 +119,9 @@ impl NfcActor {
             hw_rx,
             callback,
             state: NfcState::Uninitialized,
+            rf_state: RfState::Idle,
             capabilities: HalCapabilities::default(),
+            policy: FrameworkPolicy::default(),
         }
     }
 
@@ -100,6 +152,7 @@ impl NfcActor {
     async fn handle_actor_error(&mut self, error: NfcError) {
         log::error!("NFC actor error: {:?}", error);
         self.state = NfcState::Error;
+        self.rf_state = RfState::Idle;
         self.capabilities.clear();
     }
 
@@ -116,15 +169,53 @@ impl NfcActor {
             NciCommand::GetAidTableSize(reply) => {
                 let _ = reply.send(self.get_aid_table_size());
             }
+            NciCommand::SetScreenState { screen_state_mask, always_poll, reply } => {
+                self.policy.set_screen_state(screen_state_mask, always_poll);
+                self.log_policy("set screen state");
+                let _ = reply.send(Ok(()));
+            }
+            NciCommand::SetDiscoveryTech { poll_tech, listen_tech, reply } => {
+                self.policy.set_discovery_tech(poll_tech, listen_tech);
+                self.log_policy("set discovery tech");
+                let _ = reply.send(Ok(()));
+            }
+            NciCommand::ResetDiscoveryTech(reply) => {
+                self.policy.reset_discovery_tech();
+                self.log_policy("reset discovery tech");
+                let _ = reply.send(Ok(()));
+            }
+            NciCommand::SetNfcSecure { enable, reply } => {
+                self.policy.set_nfc_secure(enable);
+                self.log_policy("set NFC secure");
+                let _ = reply.send(Ok(true));
+            }
+            NciCommand::EnableDiscovery {
+                tech_mask,
+                enable_low_power_polling,
+                enable_reader_mode,
+                enable_host_routing,
+                restart,
+                reply,
+            } => {
+                self.handle_enable_discovery(
+                    tech_mask,
+                    enable_low_power_polling,
+                    enable_reader_mode,
+                    enable_host_routing,
+                    restart,
+                    reply,
+                )
+                .await;
+            }
         }
     }
 
+    fn log_policy(&self, reason: &str) {
+        log::info!("Framework NFC policy updated after {}: {}", reason, self.policy.describe());
+    }
+
     fn ensure_initialized(&self) -> Result<(), NfcError> {
-        if self.state == NfcState::Idle {
-            Ok(())
-        } else {
-            Err(NfcError::NotInitialized)
-        }
+        if self.state == NfcState::Idle { Ok(()) } else { Err(NfcError::NotInitialized) }
     }
 
     fn get_nci_version(&self) -> Result<u8, NfcError> {
@@ -171,6 +262,7 @@ impl NfcActor {
 
     async fn do_initialize_sequence(&mut self, hal_opened: &mut bool) -> Result<(), NfcError> {
         self.state = NfcState::OpeningHal;
+        self.rf_state = RfState::Idle;
         self.capabilities.clear();
 
         log::info!("Calling async HAL open()...");
@@ -219,6 +311,7 @@ impl NfcActor {
         if let Err(e) = self.hal.close(NfcCloseType::DISABLE).await {
             log::error!("HAL close during initialization cleanup failed: {:?}", e);
             self.state = NfcState::Error;
+            self.rf_state = RfState::Idle;
             self.capabilities.clear();
             return Err(original_error);
         }
@@ -237,6 +330,7 @@ impl NfcActor {
             }
         }
 
+        self.rf_state = RfState::Idle;
         self.capabilities.clear();
         Err(original_error)
     }
@@ -259,6 +353,7 @@ impl NfcActor {
         if let Err(e) = self.hal.close(NfcCloseType::DISABLE).await {
             log::error!("HAL close failed: {:?}", e);
             self.state = NfcState::Error;
+            self.rf_state = RfState::Idle;
             self.capabilities.clear();
             return Err(NfcError::DeinitFailed);
         }
@@ -267,22 +362,97 @@ impl NfcActor {
         match self.recv_hal_event(NfcEvent::CLOSE_CPLT, HAL_CLOSE_TIMEOUT).await {
             Ok(status) if status == NfcStatus::OK => {
                 self.state = NfcState::Uninitialized;
+                self.rf_state = RfState::Idle;
                 self.capabilities.clear();
                 Ok(())
             }
             Ok(status) => {
                 log::error!("CLOSE_CPLT returned status {:?}", status);
                 self.state = NfcState::Error;
+                self.rf_state = RfState::Idle;
                 self.capabilities.clear();
                 Err(NfcError::DeinitFailed)
             }
             Err(e) => {
                 log::error!("Failed waiting for CLOSE_CPLT: {:?}", e);
                 self.state = NfcState::Error;
+                self.rf_state = RfState::Idle;
                 self.capabilities.clear();
                 Err(e)
             }
         }
+    }
+
+    async fn handle_enable_discovery(
+        &mut self,
+        tech_mask: i32,
+        enable_low_power_polling: bool,
+        enable_reader_mode: bool,
+        enable_host_routing: bool,
+        restart: bool,
+        reply: oneshot::Sender<Result<(), NfcError>>,
+    ) {
+        let result = self
+            .do_enable_discovery(
+                tech_mask,
+                enable_low_power_polling,
+                enable_reader_mode,
+                enable_host_routing,
+                restart,
+            )
+            .await;
+        if let Err(e) = &result {
+            log::error!("Enable discovery failed: {:?}", e);
+        }
+        let _ = reply.send(result);
+    }
+
+    async fn do_enable_discovery(
+        &mut self,
+        tech_mask: i32,
+        enable_low_power_polling: bool,
+        enable_reader_mode: bool,
+        enable_host_routing: bool,
+        restart: bool,
+    ) -> Result<(), NfcError> {
+        self.ensure_initialized()?;
+        log::info!(
+            "Enabling RF discovery: tech_mask=0x{:x} low_power={} reader_mode={} host_routing={} restart={} policy={}",
+            tech_mask,
+            enable_low_power_polling,
+            enable_reader_mode,
+            enable_host_routing,
+            restart,
+            self.policy.describe()
+        );
+
+        if self.rf_state != RfState::Idle {
+            if !restart {
+                log::info!("RF discovery already enabled in state {:?}", self.rf_state);
+                return Ok(());
+            }
+            log::info!("Restarting RF discovery from state {:?}", self.rf_state);
+            self.rf_state = RfState::Idle;
+        }
+
+        let configurations = Self::discovery_configurations(tech_mask);
+        if configurations.is_empty() {
+            log::warn!("No polling technologies requested; leaving RF discovery disabled");
+            return Ok(());
+        }
+
+        self.send_rf_discover_map_command().await?;
+        let rsp =
+            self.recv_control_packet::<nci::RfDiscoverMapResponse>(NCI_RESPONSE_TIMEOUT).await?;
+        Self::verify_rf_discover_map_response(&rsp)?;
+
+        self.send_rf_discover_command(configurations).await?;
+        let rsp = self.recv_control_packet::<nci::RfDiscoverResponse>(NCI_RESPONSE_TIMEOUT).await?;
+        Self::verify_rf_discover_response(&rsp)?;
+
+        self.rf_state = RfState::Discovery;
+        log::info!("RF discovery enabled");
+        Ok(())
     }
 
     async fn handle_async_message(&mut self, msg: NfcEventMsg) -> Result<(), NfcError> {
@@ -326,6 +496,18 @@ impl NfcActor {
             return Ok(());
         }
 
+        if let Some(ntf) = Self::try_decode_control_packet::<nci::RfDiscoverNotification>(&data) {
+            self.handle_rf_discover_notification(ntf);
+            return Ok(());
+        }
+
+        if let Some(ntf) =
+            Self::try_decode_control_packet::<nci::RfIntfActivatedNotification>(&data)
+        {
+            self.handle_rf_intf_activated_notification(ntf);
+            return Ok(());
+        }
+
         if Self::try_decode_control_packet::<nci::CoreResetResponse>(&data).is_some()
             || Self::try_decode_control_packet::<nci::CoreInitResponse>(&data).is_some()
         {
@@ -342,6 +524,28 @@ impl NfcActor {
             "Received RF_FIELD_INFO_NTF {:?} in state {:?}",
             ntf.rf_field_status(),
             self.state
+        );
+    }
+
+    fn handle_rf_discover_notification(&mut self, ntf: nci::RfDiscoverNotification) {
+        log::info!(
+            "Received RF_DISCOVER_NTF id={:?} protocol={:?} tech_mode={:?} notification_type={:?} rf_state={:?}",
+            ntf.rf_discovery_id(),
+            ntf.rf_protocol(),
+            ntf.rf_technology_and_mode(),
+            ntf.notification_type(),
+            self.rf_state
+        );
+    }
+
+    fn handle_rf_intf_activated_notification(&mut self, ntf: nci::RfIntfActivatedNotification) {
+        self.rf_state = RfState::PollActive;
+        log::info!(
+            "Received RF_INTF_ACTIVATED_NTF id={:?} interface={:?} protocol={:?} tech_mode={:?}",
+            ntf.rf_discovery_id(),
+            ntf.rf_interface(),
+            ntf.rf_protocol(),
+            ntf.activation_rf_technology_and_mode()
         );
     }
 
@@ -410,6 +614,101 @@ impl NfcActor {
         Ok(packet)
     }
 
+    fn discovery_configurations(tech_mask: i32) -> Vec<nci::DiscoverConfiguration> {
+        let tech_mask = if tech_mask == NFC_POLL_DEFAULT {
+            NFC_POLL_A | NFC_POLL_B | NFC_POLL_F | NFC_POLL_V
+        } else {
+            tech_mask
+        };
+
+        let mut configurations = Vec::new();
+        if tech_mask & NFC_POLL_A != 0 {
+            configurations.push(nci::DiscoverConfiguration {
+                technology_and_mode: nci::RfTechnologyAndMode::NfcAPassivePollMode,
+                discovery_frequency: 1,
+            });
+        }
+        if tech_mask & NFC_POLL_B != 0 {
+            configurations.push(nci::DiscoverConfiguration {
+                technology_and_mode: nci::RfTechnologyAndMode::NfcBPassivePollMode,
+                discovery_frequency: 1,
+            });
+        }
+        if tech_mask & NFC_POLL_F != 0 {
+            configurations.push(nci::DiscoverConfiguration {
+                technology_and_mode: nci::RfTechnologyAndMode::NfcFPassivePollMode,
+                discovery_frequency: 1,
+            });
+        }
+        if tech_mask & NFC_POLL_V != 0 {
+            configurations.push(nci::DiscoverConfiguration {
+                technology_and_mode: nci::RfTechnologyAndMode::NfcVPassivePollMode,
+                discovery_frequency: 1,
+            });
+        }
+        configurations
+    }
+
+    fn mapping_configurations() -> Vec<nci::MappingConfiguration> {
+        fn poll_and_listen_mode() -> nci::MappingConfigurationMode {
+            nci::MappingConfigurationMode {
+                listen_mode: nci::FeatureFlag::Enabled,
+                poll_mode: nci::FeatureFlag::Enabled,
+            }
+        }
+
+        vec![
+            nci::MappingConfiguration {
+                rf_protocol: nci::RfProtocolType::IsoDep,
+                mode: poll_and_listen_mode(),
+                rf_interface: nci::RfInterfaceType::IsoDep,
+            },
+            nci::MappingConfiguration {
+                rf_protocol: nci::RfProtocolType::NfcDep,
+                mode: poll_and_listen_mode(),
+                rf_interface: nci::RfInterfaceType::NfcDep,
+            },
+        ]
+    }
+
+    fn rf_discover_map_payload_length(mapping_count: usize) -> Result<u8, NfcError> {
+        u8::try_from(1 + mapping_count * 3).map_err(|_| NfcError::CommandFailed)
+    }
+
+    fn rf_discover_payload_length(configuration_count: usize) -> Result<u8, NfcError> {
+        u8::try_from(1 + configuration_count * 2).map_err(|_| NfcError::CommandFailed)
+    }
+
+    async fn send_rf_discover_map_command(&mut self) -> Result<(), NfcError> {
+        let mapping_configurations = Self::mapping_configurations();
+        let cmd = nci::RfDiscoverMapCommand {
+            len: Self::rf_discover_map_payload_length(mapping_configurations.len())?,
+            mapping_configurations,
+        };
+        let rf_packet: nci::RfPacket = cmd.try_into()?;
+        let bytes = rf_packet.encode_to_bytes()?;
+
+        log::debug!("Sending RF_DISCOVER_MAP_CMD...");
+        self.hal.write(&bytes).await.map_err(|_| NfcError::CommandFailed)?;
+        Ok(())
+    }
+
+    async fn send_rf_discover_command(
+        &mut self,
+        configurations: Vec<nci::DiscoverConfiguration>,
+    ) -> Result<(), NfcError> {
+        let cmd = nci::RfDiscoverCommand {
+            len: Self::rf_discover_payload_length(configurations.len())?,
+            configurations,
+        };
+        let rf_packet: nci::RfPacket = cmd.try_into()?;
+        let bytes = rf_packet.encode_to_bytes()?;
+
+        log::debug!("Sending RF_DISCOVER_CMD...");
+        self.hal.write(&bytes).await.map_err(|_| NfcError::CommandFailed)?;
+        Ok(())
+    }
+
     async fn send_core_reset_command(&mut self) -> Result<(), NfcError> {
         self.state = NfcState::Resetting;
 
@@ -460,6 +759,24 @@ impl NfcActor {
             return Err(NfcError::InitFailed);
         }
         log::debug!("Received CORE_INIT_RSP");
+        Ok(())
+    }
+
+    fn verify_rf_discover_map_response(rsp: &nci::RfDiscoverMapResponse) -> Result<(), NfcError> {
+        if rsp.status() != nci::Status::Ok {
+            log::error!("RF_DISCOVER_MAP_RSP returned status {:?}", rsp.status());
+            return Err(NfcError::CommandFailed);
+        }
+        log::debug!("Received RF_DISCOVER_MAP_RSP");
+        Ok(())
+    }
+
+    fn verify_rf_discover_response(rsp: &nci::RfDiscoverResponse) -> Result<(), NfcError> {
+        if rsp.status() != nci::Status::Ok {
+            log::error!("RF_DISCOVER_RSP returned status {:?}", rsp.status());
+            return Err(NfcError::CommandFailed);
+        }
+        log::debug!("Received RF_DISCOVER_RSP");
         Ok(())
     }
 }

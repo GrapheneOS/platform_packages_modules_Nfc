@@ -98,6 +98,49 @@ impl NfcStack {
         DEFAULT_ISO_DEP_MAX_TRANSCEIVE_LENGTH
     }
 
+    /// Stores the framework screen-state policy for future discovery/routing updates.
+    pub fn set_screen_state(
+        &self,
+        screen_state_mask: i32,
+        always_poll: bool,
+    ) -> Result<(), NfcError> {
+        self.request(|reply| NciCommand::SetScreenState { screen_state_mask, always_poll, reply })
+    }
+
+    /// Stores the framework discovery-technology policy for future discovery setup.
+    pub fn set_discovery_tech(&self, poll_tech: i32, listen_tech: i32) -> Result<(), NfcError> {
+        self.request(|reply| NciCommand::SetDiscoveryTech { poll_tech, listen_tech, reply })
+    }
+
+    /// Clears the cached framework discovery-technology policy.
+    pub fn reset_discovery_tech(&self) -> Result<(), NfcError> {
+        self.request(NciCommand::ResetDiscoveryTech)
+    }
+
+    /// Stores whether NFC secure mode is enabled in framework policy.
+    pub fn set_nfc_secure(&self, enable: bool) -> Result<bool, NfcError> {
+        self.request(|reply| NciCommand::SetNfcSecure { enable, reply })
+    }
+
+    /// Enables minimal RF discovery.
+    pub fn enable_discovery(
+        &self,
+        tech_mask: i32,
+        enable_low_power_polling: bool,
+        enable_reader_mode: bool,
+        enable_host_routing: bool,
+        restart: bool,
+    ) -> Result<(), NfcError> {
+        self.request(|reply| NciCommand::EnableDiscovery {
+            tech_mask,
+            enable_low_power_polling,
+            enable_reader_mode,
+            enable_host_routing,
+            restart,
+            reply,
+        })
+    }
+
     fn request<T>(
         &self,
         command: impl FnOnce(oneshot::Sender<Result<T, NfcError>>) -> NciCommand,

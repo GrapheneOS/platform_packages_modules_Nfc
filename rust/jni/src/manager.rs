@@ -15,9 +15,9 @@
 use std::sync::{Arc, RwLock};
 
 use crate::tag::Tag;
+use jni::Env;
 use jni::objects::{JByteArray, JObjectArray, JString};
 use jni::sys::{jint, jlong};
-use jni::Env;
 
 // This global is a hack to deal with poorly written existing JNI signatures.
 // In theory, RoutingOptionManager should be required to either have its own reference to the stack or
@@ -410,14 +410,14 @@ impl ManagerNativeInterface for ManagerAPI {
         Ok(0)
     }
     fn do_set_screen_state<'local>(
-        _env: &mut Env<'local>,
-        _this: Manager<'local>,
-        _screen_state_mask: jint,
-        _always_poll: bool,
+        env: &mut Env<'local>,
+        this: Manager<'local>,
+        screen_state_mask: jint,
+        always_poll: bool,
     ) -> Result<(), Self::Error> {
-        // TODO(b/502469987): Temporary stub.
-        log::warn!("Stub do_set_screen_state is unimplemented");
-        Ok(())
+        this.nfc_stack(env)?
+            .set_screen_state(screen_state_mask, always_poll)
+            .map_err(|e| nfc_error_to_jni("do_set_screen_state", e))
     }
     fn get_nci_version<'local>(
         env: &mut Env<'local>,
@@ -430,19 +430,25 @@ impl ManagerNativeInterface for ManagerAPI {
         Ok(i32::from(version))
     }
     fn do_enable_discovery<'local>(
-        _env: &mut Env<'local>,
-        _this: Manager<'local>,
-        _tech_mask: jint,
-        _enable_low_power_polling: bool,
-        _enable_reader_mode: bool,
-        _enable_host_routing: bool,
+        env: &mut Env<'local>,
+        this: Manager<'local>,
+        tech_mask: jint,
+        enable_low_power_polling: bool,
+        enable_reader_mode: bool,
+        enable_host_routing: bool,
         _tech_a_polling_loop_annotation: JByteArray<'local>,
         _extra_annotation: JByteArray<'local>,
-        _restart: bool,
+        restart: bool,
     ) -> Result<(), Self::Error> {
-        // TODO(b/502469987): Temporary stub.
-        log::warn!("Stub do_enable_discovery is unimplemented");
-        Ok(())
+        this.nfc_stack(env)?
+            .enable_discovery(
+                tech_mask,
+                enable_low_power_polling,
+                enable_reader_mode,
+                enable_host_routing,
+                restart,
+            )
+            .map_err(|e| nfc_error_to_jni("do_enable_discovery", e))
     }
     fn disable_discovery<'local>(
         _env: &mut Env<'local>,
@@ -516,13 +522,13 @@ impl ManagerNativeInterface for ManagerAPI {
         Ok(())
     }
     fn do_set_nfc_secure<'local>(
-        _env: &mut Env<'local>,
-        _this: Manager<'local>,
-        _enable: bool,
+        env: &mut Env<'local>,
+        this: Manager<'local>,
+        enable: bool,
     ) -> Result<bool, Self::Error> {
-        // TODO(b/502469987): Temporary stub.
-        log::warn!("Stub do_set_nfc_secure is unimplemented");
-        Ok(true)
+        this.nfc_stack(env)?
+            .set_nfc_secure(enable)
+            .map_err(|e| nfc_error_to_jni("do_set_nfc_secure", e))
     }
     fn do_start_stop_polling<'local>(
         _env: &mut Env<'local>,
@@ -598,22 +604,22 @@ impl ManagerNativeInterface for ManagerAPI {
         Ok(false)
     }
     fn set_discovery_tech<'local>(
-        _env: &mut Env<'local>,
-        _this: Manager<'local>,
-        _poll_tech: jint,
-        _listen_tech: jint,
+        env: &mut Env<'local>,
+        this: Manager<'local>,
+        poll_tech: jint,
+        listen_tech: jint,
     ) -> Result<(), Self::Error> {
-        // TODO(b/502469987): Temporary stub.
-        log::warn!("Stub set_discovery_tech is unimplemented");
-        Ok(())
+        this.nfc_stack(env)?
+            .set_discovery_tech(poll_tech, listen_tech)
+            .map_err(|e| nfc_error_to_jni("set_discovery_tech", e))
     }
     fn reset_discovery_tech<'local>(
-        _env: &mut Env<'local>,
-        _this: Manager<'local>,
+        env: &mut Env<'local>,
+        this: Manager<'local>,
     ) -> Result<(), Self::Error> {
-        // TODO(b/502469987): Temporary stub.
-        log::warn!("Stub reset_discovery_tech is unimplemented");
-        Ok(())
+        this.nfc_stack(env)?
+            .reset_discovery_tech()
+            .map_err(|e| nfc_error_to_jni("reset_discovery_tech", e))
     }
     fn clear_routing_entry<'local>(
         _env: &mut Env<'local>,

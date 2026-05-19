@@ -47,6 +47,9 @@ pub enum NfcError {
     /// Deinitialization failed
     #[error("Deinitialization failed")]
     DeinitFailed,
+    /// NCI command failed.
+    #[error("NCI command failed")]
+    CommandFailed,
     /// PDL Encode error
     #[error("PDL encode error: {0}")]
     Encode(#[from] pdl_runtime::EncodeError),

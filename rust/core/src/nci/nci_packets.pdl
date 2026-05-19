@@ -403,6 +403,7 @@ enum RfProtocolType : 8 {
   NFC_DEP = 0x05,
   T5T = 0x06,
   NDEF = 0x07,
+  PROPRIETARY = 0x80 .. 0xfe,
 }
 
 enum NfceeProtocolType : 8 {
@@ -481,7 +482,7 @@ packet CoreSetPowerSubStateResponse : CorePacket (mt = RESPONSE, oid = SET_POWER
 packet RfPacket : ControlPacket (gid = RF_MANAGEMENT) {
   oid : RfOpcodeId,
   _reserved_ : 2,
-  _reserved_ : 8,
+  len : 8,
   _payload_,
 }
 

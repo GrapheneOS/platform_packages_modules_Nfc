@@ -41,3 +41,15 @@ pub enum NfcState {
     /// Error state.
     Error,
 }
+
+/// Minimal RF discovery state tracked by the Rust actor.
+#[derive(Debug, Default, PartialEq, Clone, Copy)]
+pub enum RfState {
+    /// RF discovery is not running.
+    #[default]
+    Idle,
+    /// RF discovery is running and waiting for discovered targets.
+    Discovery,
+    /// A remote RF interface has activated.
+    PollActive,
+}
