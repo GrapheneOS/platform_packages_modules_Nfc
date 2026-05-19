@@ -70,6 +70,7 @@ static const uint8_t SYS_CODE_PWR_STATE_HOST = 0x01;
 static const uint16_t DEFAULT_SYS_CODE = 0xFEFE;
 
 static const uint8_t AID_ROUTE_QUAL_PREFIX = 0x10;
+static const long EVENT_TIMEOUT_MS = 1000;
 
 static bool gFirstRun = true;
 static Mutex sEeInfoMutex;
@@ -375,7 +376,9 @@ bool RoutingManager::addAidRouting(const uint8_t* aid, uint8_t aidLen,
   if (!sIsRecovering && nfaStat == NFA_STATUS_OK) {
     LOG(DEBUG) << StringPrintf("%s: wait for mAidAddRemoveEvent completion",
                                fn);
-    mAidAddRemoveEvent.wait();
+    if (!mAidAddRemoveEvent.wait(EVENT_TIMEOUT_MS)) {
+      LOG(ERROR) << fn << ": timeout waiting for mAidAddRemoveEvent";
+    }
   }
   if (mAidRoutingConfigured) {
     return true;
@@ -413,7 +416,9 @@ bool RoutingManager::removeAidRouting(const uint8_t* aid, uint8_t aidLen) {
     if (nfaStat == NFA_STATUS_OK) {
       LOG(DEBUG) << StringPrintf("%s: wait for mAidAddRemoveEvent completion",
                                 fn);
-      mAidAddRemoveEvent.wait();
+      if (!mAidAddRemoveEvent.wait(EVENT_TIMEOUT_MS)) {
+        LOG(ERROR) << fn << ": timeout waiting for mAidAddRemoveEvent";
+      }
     }
   }
   if (mAidRoutingConfigured) {
@@ -452,7 +457,10 @@ tNFA_STATUS RoutingManager::commitRouting() {
       nfaStat = NFA_EeUpdateNow();
       if (!sIsRecovering) {
         if (nfaStat == NFA_STATUS_OK) {
-          mEeUpdateEvent.wait();  // wait for NFA_EE_UPDATED_EVT
+          if (!mEeUpdateEvent.wait(EVENT_TIMEOUT_MS)) {
+            LOG(ERROR) << fn << ": timeout waiting for NFA_EE_UPDATED_EVT";
+            nfaStat = NFA_STATUS_FAILED;
+          }
         }
       }
     }
