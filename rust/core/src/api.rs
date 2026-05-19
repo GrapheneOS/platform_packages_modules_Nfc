@@ -14,6 +14,7 @@
 
 //! NFC Core API.
 
+use crate::actor::NciCommand;
 use crate::error::NfcError;
 use tokio::runtime::Runtime;
 use tokio::sync::{mpsc, oneshot};
@@ -23,12 +24,12 @@ use android_hardware_nfc::aidl::android::hardware::nfc::INfc::INfcAsync;
 use android_hardware_nfc::binder::Strong;
 use binder_tokio::Tokio;
 
+const DEFAULT_ISO_DEP_MAX_TRANSCEIVE_LENGTH: u16 = 261;
+
 /// The NFC Stack instance.
 pub struct NfcStack {
-    /// The Tokio runtime used for the NFC stack.
-    pub runtime: Runtime,
-    /// The sender channel for NCI commands.
-    pub command_sender: mpsc::Sender<crate::actor::NciCommand>,
+    runtime: Runtime,
+    command_sender: mpsc::Sender<NciCommand>,
     /// The configuration for the NFC stack.
     config: Config,
 }
@@ -64,41 +65,49 @@ impl NfcStack {
 
     /// Initializes the NFC stack.
     pub fn initialize(&self) -> Result<(), NfcError> {
-        let (init_reply_tx, init_reply_rx) = oneshot::channel();
-        if self
-            .command_sender
-            .blocking_send(crate::actor::NciCommand::Initialize(init_reply_tx))
-            .is_err()
-        {
-            log::error!("Rust api: Failed to send Initialize command to actor");
-            return Err(NfcError::InitFailed);
-        }
-
         log::info!("Rust api: NfcStack::initialize waiting for boot completion");
-        let success = self.runtime.block_on(async { matches!(init_reply_rx.await, Ok(Ok(()))) });
-
-        if success {
-            Ok(())
-        } else {
-            Err(NfcError::InitFailed)
-        }
+        self.request(NciCommand::Initialize)
     }
 
     /// Deinitializes the NFC stack.
     pub fn deinitialize(&self) -> bool {
         log::info!("Rust api: deinitialize called");
-        let (deinit_reply_tx, deinit_reply_rx) = oneshot::channel();
-        if self
-            .command_sender
-            .blocking_send(crate::actor::NciCommand::Deinitialize(deinit_reply_tx))
-            .is_err()
-        {
-            log::error!("Rust api: Failed to send Deinitialize command to actor");
-            return false;
-        }
+        self.request(NciCommand::Deinitialize).is_ok()
+    }
 
-        let _ = self.runtime.block_on(deinit_reply_rx);
-        true
+    /// Gets the active NCI protocol version reported by the NFCC.
+    pub fn get_nci_version(&self) -> Result<u8, NfcError> {
+        self.request(NciCommand::GetNciVersion)
+    }
+
+    /// Gets the maximum listen-mode routing table size reported by the NFCC.
+    pub fn get_max_routing_table_size(&self) -> Result<u16, NfcError> {
+        self.request(NciCommand::GetMaxRoutingTableSize)
+    }
+
+    /// Gets the maximum AID routing table size after reserved routing entries.
+    pub fn get_aid_table_size(&self) -> Result<u16, NfcError> {
+        self.request(NciCommand::GetAidTableSize)
+    }
+
+    /// Gets the ISO-DEP transceive length.
+    ///
+    /// This matches the current C++ default. A follow-up config CL should replace
+    /// this with parsed `ISO_DEP_MAX_TRANSCEIVE` vendor config when available.
+    pub fn get_iso_dep_max_transceive_length(&self) -> u16 {
+        DEFAULT_ISO_DEP_MAX_TRANSCEIVE_LENGTH
+    }
+
+    fn request<T>(
+        &self,
+        command: impl FnOnce(oneshot::Sender<Result<T, NfcError>>) -> NciCommand,
+    ) -> Result<T, NfcError> {
+        let (reply_tx, reply_rx) = oneshot::channel();
+        self.command_sender
+            .blocking_send(command(reply_tx))
+            .map_err(|_| NfcError::ChannelClosed)?;
+
+        self.runtime.block_on(reply_rx).map_err(|_| NfcError::ChannelClosed)?
     }
 }
 

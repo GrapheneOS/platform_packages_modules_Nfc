@@ -40,6 +40,12 @@ pub enum NciCommand {
     Initialize(oneshot::Sender<Result<(), NfcError>>),
     /// Deinitialize the NFC NCI stack and HAL.
     Deinitialize(oneshot::Sender<Result<(), NfcError>>),
+    /// Get the active NCI protocol version reported by the NFCC.
+    GetNciVersion(oneshot::Sender<Result<u8, NfcError>>),
+    /// Get the maximum listen-mode routing table size reported by the NFCC.
+    GetMaxRoutingTableSize(oneshot::Sender<Result<u16, NfcError>>),
+    /// Get the maximum AID routing table size available after reserved routing entries.
+    GetAidTableSize(oneshot::Sender<Result<u16, NfcError>>),
 }
 
 /// The core async actor responsible for handling NCI state and commands.
@@ -101,7 +107,39 @@ impl NfcActor {
         match cmd {
             NciCommand::Initialize(reply) => self.handle_initialize(reply).await,
             NciCommand::Deinitialize(reply) => self.handle_deinitialize(reply).await,
+            NciCommand::GetNciVersion(reply) => {
+                let _ = reply.send(self.get_nci_version());
+            }
+            NciCommand::GetMaxRoutingTableSize(reply) => {
+                let _ = reply.send(self.get_max_routing_table_size());
+            }
+            NciCommand::GetAidTableSize(reply) => {
+                let _ = reply.send(self.get_aid_table_size());
+            }
         }
+    }
+
+    fn ensure_initialized(&self) -> Result<(), NfcError> {
+        if self.state == NfcState::Idle {
+            Ok(())
+        } else {
+            Err(NfcError::NotInitialized)
+        }
+    }
+
+    fn get_nci_version(&self) -> Result<u8, NfcError> {
+        self.ensure_initialized()?;
+        self.capabilities.nci_version().ok_or(NfcError::NotInitialized)
+    }
+
+    fn get_max_routing_table_size(&self) -> Result<u16, NfcError> {
+        self.ensure_initialized()?;
+        self.capabilities.max_routing_table_size().ok_or(NfcError::NotInitialized)
+    }
+
+    fn get_aid_table_size(&self) -> Result<u16, NfcError> {
+        self.ensure_initialized()?;
+        self.capabilities.aid_table_size().ok_or(NfcError::NotInitialized)
     }
 
     async fn handle_initialize(&mut self, reply: oneshot::Sender<Result<(), NfcError>>) {
@@ -113,8 +151,10 @@ impl NfcActor {
     }
 
     async fn do_initialize(&mut self) -> Result<(), NfcError> {
-        if self.state != NfcState::Uninitialized {
-            return Err(NfcError::AlreadyInitialized);
+        match self.state {
+            NfcState::Uninitialized => {}
+            NfcState::Error => return Err(NfcError::InitFailed),
+            _ => return Err(NfcError::AlreadyInitialized),
         }
 
         let mut hal_opened = false;

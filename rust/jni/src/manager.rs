@@ -34,6 +34,11 @@ pub fn with_config<R>(f: impl FnOnce(&nfc_nci_rust::config::Config) -> R) -> Opt
     Some(f(stack.config()))
 }
 
+fn nfc_error_to_jni(context: &str, error: nfc_nci_rust::error::NfcError) -> jni::errors::Error {
+    log::error!("{} failed: {:?}", context, error);
+    jni::errors::Error::JniCall(jni::errors::JniError::Unknown)
+}
+
 jni::bind_java_type! {
     pub FileDescriptor => java.io.FileDescriptor
 }
@@ -225,12 +230,10 @@ impl ManagerNativeInterface for ManagerAPI {
         Ok(true)
     }
     fn get_iso_dep_max_transceive_length<'local>(
-        _env: &mut Env<'local>,
-        _this: Manager<'local>,
+        env: &mut Env<'local>,
+        this: Manager<'local>,
     ) -> Result<jint, Self::Error> {
-        // TODO(b/502469987): Temporary stub.
-        log::warn!("Stub get_iso_dep_max_transceive_length is unimplemented");
-        Ok(0)
+        Ok(i32::from(this.nfc_stack(env)?.get_iso_dep_max_transceive_length()))
     }
     fn do_set_partial_init_mode<'local>(
         _env: &mut Env<'local>,
@@ -417,12 +420,14 @@ impl ManagerNativeInterface for ManagerAPI {
         Ok(())
     }
     fn get_nci_version<'local>(
-        _env: &mut Env<'local>,
-        _this: Manager<'local>,
+        env: &mut Env<'local>,
+        this: Manager<'local>,
     ) -> Result<jint, Self::Error> {
-        // TODO(b/502469987): Temporary stub.
-        log::warn!("Stub get_nci_version is unimplemented");
-        Ok(0)
+        let version = this
+            .nfc_stack(env)?
+            .get_nci_version()
+            .map_err(|e| nfc_error_to_jni("get_nci_version", e))?;
+        Ok(i32::from(version))
     }
     fn do_enable_discovery<'local>(
         _env: &mut Env<'local>,
@@ -484,12 +489,14 @@ impl ManagerNativeInterface for ManagerAPI {
         Ok(0)
     }
     fn get_aid_table_size<'local>(
-        _env: &mut Env<'local>,
-        _this: Manager<'local>,
+        env: &mut Env<'local>,
+        this: Manager<'local>,
     ) -> Result<jint, Self::Error> {
-        // TODO(b/502469987): Temporary stub.
-        log::warn!("Stub get_aid_table_size is unimplemented");
-        Ok(0)
+        let size = this
+            .nfc_stack(env)?
+            .get_aid_table_size()
+            .map_err(|e| nfc_error_to_jni("get_aid_table_size", e))?;
+        Ok(i32::from(size))
     }
     fn do_dump<'local>(
         _env: &mut Env<'local>,
@@ -544,12 +551,14 @@ impl ManagerNativeInterface for ManagerAPI {
         env.new_byte_array(0)
     }
     fn get_max_routing_table_size<'local>(
-        _env: &mut Env<'local>,
-        _this: Manager<'local>,
+        env: &mut Env<'local>,
+        this: Manager<'local>,
     ) -> Result<jint, Self::Error> {
-        // TODO(b/502469987): Temporary stub.
-        log::warn!("Stub get_max_routing_table_size is unimplemented");
-        Ok(0)
+        let size = this
+            .nfc_stack(env)?
+            .get_max_routing_table_size()
+            .map_err(|e| nfc_error_to_jni("get_max_routing_table_size", e))?;
+        Ok(i32::from(size))
     }
     fn is_multi_tag<'local>(
         _env: &mut Env<'local>,
