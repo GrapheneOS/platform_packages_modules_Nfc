@@ -1998,11 +1998,20 @@ static void nfcManager_enableDiscovery(
       } else if (!is_reader_mode_request && sReaderModeEnabled) {
         struct nfc_jni_native_data* nat = getNative(e, o);
         sReaderModeEnabled = false;
-        SyncEventGuard guard(sNfaEnableDisablePollingEvent);
-        tNFA_STATUS status = NFA_EnableListening();
+        tNFA_STATUS status = NFA_STATUS_FAILED;
+        {
+          SyncEventGuard guard(sNfaEnableDisablePollingEvent);
+          status = NFA_EnableListening();
 
-        if (status == NFA_STATUS_OK) {
-          sNfaEnableDisablePollingEvent.wait();
+          if (status == NFA_STATUS_OK) {
+            if (!sNfaEnableDisablePollingEvent.wait(sMaxPollingWaitTime)) {
+              LOG(ERROR) << StringPrintf("%s: timeout", __func__);
+              status = NFA_STATUS_TIMEOUT;
+            }
+          }
+        }
+        if (status == NFA_STATUS_TIMEOUT) {
+          nfaDeviceManagementCallback(NFA_DM_NFCC_TIMEOUT_EVT, nullptr);
         }
 
         // configure NFCC_CONFIG_CONTROL- NFCC allowed to manage RF configuration.
@@ -2024,11 +2033,20 @@ static void nfcManager_enableDiscovery(
           "%s: if reader mode disable, enable listen again", __func__);
       struct nfc_jni_native_data* nat = getNative(e, o);
       sReaderModeEnabled = false;
-      SyncEventGuard guard(sNfaEnableDisablePollingEvent);
-      tNFA_STATUS status = NFA_EnableListening();
+      tNFA_STATUS status = NFA_STATUS_FAILED;
+      {
+        SyncEventGuard guard(sNfaEnableDisablePollingEvent);
+        status = NFA_EnableListening();
 
-      if (status == NFA_STATUS_OK) {
-        sNfaEnableDisablePollingEvent.wait();
+        if (status == NFA_STATUS_OK) {
+          if (!sNfaEnableDisablePollingEvent.wait(sMaxPollingWaitTime)) {
+            LOG(ERROR) << StringPrintf("%s: timeout", __func__);
+            status = NFA_STATUS_TIMEOUT;
+          }
+        }
+      }
+      if (status == NFA_STATUS_TIMEOUT) {
+        nfaDeviceManagementCallback(NFA_DM_NFCC_TIMEOUT_EVT, nullptr);
       }
 
       // configure NFCC_CONFIG_CONTROL- NFCC allowed to manage RF configuration.
@@ -2836,18 +2854,26 @@ static void nfcManager_resetDiscoveryTech(JNIEnv* e, jobject o) {
   RoutingManager::getInstance().setEeTechRouteUpdateRequired();
 
   nativeNfcTag_acquireRfInterfaceMutexLock();
-  SyncEventGuard guard(sNfaEnableDisablePollingEvent);
+  {
+    SyncEventGuard guard(sNfaEnableDisablePollingEvent);
 
-  nfaStat = NFA_ChangeDiscoveryTech(0xFF, 0xFF, true, true, false);
+    nfaStat = NFA_ChangeDiscoveryTech(0xFF, 0xFF, true, true, false);
 
-  if (nfaStat == NFA_STATUS_OK) {
-    // wait for NFA_LISTEN_DISABLED_EVT
-    sNfaEnableDisablePollingEvent.wait();
-  } else {
-    LOG(ERROR) << StringPrintf("%s: fail disable polling; error=0x%X", __func__,
-                               nfaStat);
+    if (nfaStat == NFA_STATUS_OK) {
+      // wait for NFA_LISTEN_DISABLED_EVT
+      if (!sNfaEnableDisablePollingEvent.wait(sMaxPollingWaitTime)) {
+        LOG(ERROR) << StringPrintf("%s: timeout", __func__);
+        nfaStat = NFA_STATUS_TIMEOUT;
+      }
+    } else {
+      LOG(ERROR) << StringPrintf("%s: fail disable polling; error=0x%X",
+                                 __func__, nfaStat);
+    }
   }
   nativeNfcTag_releaseRfInterfaceMutexLock();
+  if (nfaStat == NFA_STATUS_TIMEOUT) {
+    nfaDeviceManagementCallback(NFA_DM_NFCC_TIMEOUT_EVT, nullptr);
+  }
 }
 
 static void ncfManager_nativeEnableVendorNciNotifications(JNIEnv* env,
@@ -3317,18 +3343,26 @@ static tNFA_STATUS startPolling_rfDiscoveryDisabled(
         NfcConfig::getUnsigned(NAME_POLLING_TECH_MASK, DEFAULT_TECH_MASK);
 
   nativeNfcTag_acquireRfInterfaceMutexLock();
-  SyncEventGuard guard(sNfaEnableDisablePollingEvent);
-  LOG(DEBUG) << StringPrintf("%s: enable polling", __func__);
-  stat = NFA_EnablePolling(tech_mask);
-  if (stat == NFA_STATUS_OK) {
-    LOG(DEBUG) << StringPrintf("%s: wait for enable event", __func__);
-    sPollingEnabled = true;
-    sNfaEnableDisablePollingEvent.wait();  // wait for NFA_POLL_ENABLED_EVT
-  } else {
-    LOG(ERROR) << StringPrintf("%s: fail enable polling; error=0x%X", __func__,
-                               stat);
+  {
+    SyncEventGuard guard(sNfaEnableDisablePollingEvent);
+    LOG(DEBUG) << StringPrintf("%s: enable polling", __func__);
+    stat = NFA_EnablePolling(tech_mask);
+    if (stat == NFA_STATUS_OK) {
+      LOG(DEBUG) << StringPrintf("%s: wait for enable event", __func__);
+      sPollingEnabled = true;
+      if (!sNfaEnableDisablePollingEvent.wait(sMaxPollingWaitTime)) {
+        LOG(ERROR) << StringPrintf("%s: timeout", __func__);
+        stat = NFA_STATUS_TIMEOUT;
+      }
+    } else {
+      LOG(ERROR) << StringPrintf("%s: fail enable polling; error=0x%X",
+                                 __func__, stat);
+    }
   }
   nativeNfcTag_releaseRfInterfaceMutexLock();
+  if (stat == NFA_STATUS_TIMEOUT) {
+    nfaDeviceManagementCallback(NFA_DM_NFCC_TIMEOUT_EVT, nullptr);
+  }
 
   return stat;
 }
@@ -3337,19 +3371,27 @@ static tNFA_STATUS stopPolling_rfDiscoveryDisabled() {
   tNFA_STATUS stat = NFA_STATUS_FAILED;
 
   nativeNfcTag_acquireRfInterfaceMutexLock();
-  SyncEventGuard guard(sNfaEnableDisablePollingEvent);
-  LOG(DEBUG) << StringPrintf("%s: disable polling", __func__);
-  stat = NFA_DisablePolling();
-  if (!sIsRecovering) {
-    if (stat == NFA_STATUS_OK) {
-      sPollingEnabled = false;
-      sNfaEnableDisablePollingEvent.wait();  // wait for NFA_POLL_DISABLED_EVT
-    } else {
-      LOG(ERROR) << StringPrintf("%s: fail disable polling; error=0x%X",
-                                 __func__, stat);
+  {
+    SyncEventGuard guard(sNfaEnableDisablePollingEvent);
+    LOG(DEBUG) << StringPrintf("%s: disable polling", __func__);
+    stat = NFA_DisablePolling();
+    if (!sIsRecovering) {
+      if (stat == NFA_STATUS_OK) {
+        sPollingEnabled = false;
+        if (!sNfaEnableDisablePollingEvent.wait(sMaxPollingWaitTime)) {
+          LOG(ERROR) << StringPrintf("%s: timeout", __func__);
+          stat = NFA_STATUS_TIMEOUT;
+        }
+      } else {
+        LOG(ERROR) << StringPrintf("%s: fail disable polling; error=0x%X",
+                                   __func__, stat);
+      }
     }
   }
   nativeNfcTag_releaseRfInterfaceMutexLock();
+  if (stat == NFA_STATUS_TIMEOUT) {
+    nfaDeviceManagementCallback(NFA_DM_NFCC_TIMEOUT_EVT, nullptr);
+  }
 
   return stat;
 }
