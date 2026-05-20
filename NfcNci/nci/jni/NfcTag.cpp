@@ -699,6 +699,11 @@ void NfcTag::fillNativeNfcTagMembers3(JNIEnv* e, jclass tag_cls, jobject tag,
     /* Add previously activated tag's tech poll bytes also in the
     list for multiprotocol tag*/
     jobject techPollBytesObject;
+    if (mTechListTail > mNumTechList) {
+      LOG(ERROR) << StringPrintf("%s: tech list tail OOB; tail=%d; len=%d", fn,
+                                 mTechListTail, mNumTechList);
+      mTechListTail = mNumTechList;
+    }
     for (int j = 0; j < mTechListTail; j++) {
       techPollBytesObject = e->GetObjectArrayElement(sTechPollBytes, j);
       e->SetObjectArrayElement(techPollBytes.get(), j, techPollBytesObject);
