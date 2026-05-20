@@ -372,10 +372,15 @@ public class NfcInjector {
      * @see #onUserSwitched()
      */
     public boolean isDeviceLocked() {
-        return (isInProvisionMode()
-            || android.app.Flags.deviceUnlockListener())
-                            ? mKeyguardManager.isDeviceLocked()
-                            : mKeyguardManager.isKeyguardLocked();
+        if (isInProvisionMode()) {
+            return mKeyguardManager.isDeviceLocked();
+        }
+        if (android.app.Flags.deviceUnlockListener()) {
+            return mKeyguardManager.isDeviceLocked()
+                    || (mKeyguardManager.isKeyguardLocked()
+                            && !mKeyguardManager.isKeyguardSecure());
+        }
+        return mKeyguardManager.isKeyguardLocked();
     }
 
     /**
