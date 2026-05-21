@@ -24,7 +24,6 @@
  ******************************************************************************/
 #include <android-base/logging.h>
 #include <android-base/stringprintf.h>
-#include <com_android_nfc_nci_flags.h>
 #include <log/log.h>
 #include <string.h>
 
@@ -37,7 +36,6 @@
 #include "rw_int.h"
 
 using android::base::StringPrintf;
-using com::android::nfc::nci::flags::t5t_no_getsysinfo;
 
 extern unsigned char appl_dta_mode_flag;
 extern unsigned int t5t_mute_legacy;
@@ -3233,9 +3231,8 @@ void rw_i93_process_timeout(TIMER_LIST_ENT* p_tle) {
       rw_cb.tcb.i93.retry_count = 0;
     }
 
-    if (t5t_no_getsysinfo() &&
-        ((rw_cb.tcb.i93.sent_cmd == I93_CMD_GET_SYS_INFO) ||
-         (rw_cb.tcb.i93.sent_cmd == I93_CMD_EXT_GET_SYS_INFO))) {
+    if ((rw_cb.tcb.i93.sent_cmd == I93_CMD_GET_SYS_INFO) ||
+        (rw_cb.tcb.i93.sent_cmd == I93_CMD_EXT_GET_SYS_INFO)) {
       /* read CC in the first block */
       rw_cb.tcb.i93.intl_flags = 0;
       rw_i93_send_cmd_read_single_block(0x0000, false);
@@ -4336,7 +4333,6 @@ tNFC_STATUS RW_I93PresenceCheck(void) {
 bool RW_I93CheckLegacyProduct(uint8_t ic_manuf, uint8_t pdt_code) {
   if (t5t_mute_legacy) return false;
   if (appl_dta_mode_flag) return false;
-  if (!t5t_no_getsysinfo()) return true;
   LOG(VERBOSE) << StringPrintf("%s: IC manufacturer=0x%x, Product code=0x%x",
                                __func__, ic_manuf, pdt_code);
 
