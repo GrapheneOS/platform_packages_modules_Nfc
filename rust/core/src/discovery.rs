@@ -22,71 +22,6 @@ use crate::error::StackError;
 use crate::packets::nci;
 use std::fmt;
 
-const NFC_POLL_DEFAULT: i32 = -1;
-const NFC_POLL_A: i32 = 0x01;
-const NFC_POLL_B: i32 = 0x02;
-const NFC_POLL_F: i32 = 0x04;
-const NFC_POLL_V: i32 = 0x08;
-
-/// Converts the framework polling technology mask into RF_DISCOVER_CMD entries.
-pub(crate) fn poll_discovery_configurations(tech_mask: i32) -> Vec<nci::DiscoverConfiguration> {
-    let tech_mask = if tech_mask == NFC_POLL_DEFAULT {
-        NFC_POLL_A | NFC_POLL_B | NFC_POLL_F | NFC_POLL_V
-    } else {
-        tech_mask
-    };
-
-    let mut configurations = Vec::new();
-    if tech_mask & NFC_POLL_A != 0 {
-        configurations.push(nci::DiscoverConfiguration {
-            technology_and_mode: nci::RfTechnologyAndMode::NfcAPassivePollMode,
-            discovery_frequency: 1,
-        });
-    }
-    if tech_mask & NFC_POLL_B != 0 {
-        configurations.push(nci::DiscoverConfiguration {
-            technology_and_mode: nci::RfTechnologyAndMode::NfcBPassivePollMode,
-            discovery_frequency: 1,
-        });
-    }
-    if tech_mask & NFC_POLL_F != 0 {
-        configurations.push(nci::DiscoverConfiguration {
-            technology_and_mode: nci::RfTechnologyAndMode::NfcFPassivePollMode,
-            discovery_frequency: 1,
-        });
-    }
-    if tech_mask & NFC_POLL_V != 0 {
-        configurations.push(nci::DiscoverConfiguration {
-            technology_and_mode: nci::RfTechnologyAndMode::NfcVPassivePollMode,
-            discovery_frequency: 1,
-        });
-    }
-    configurations
-}
-
-/// Default RF_DISCOVER_MAP_CMD entries used before full routing is implemented.
-pub(crate) fn default_mapping_configurations() -> Vec<nci::MappingConfiguration> {
-    fn poll_and_listen_mode() -> nci::MappingConfigurationMode {
-        nci::MappingConfigurationMode {
-            listen_mode: nci::FeatureFlag::Enabled,
-            poll_mode: nci::FeatureFlag::Enabled,
-        }
-    }
-
-    vec![
-        nci::MappingConfiguration {
-            rf_protocol: nci::RfProtocolType::IsoDep,
-            mode: poll_and_listen_mode(),
-            rf_interface: nci::RfInterfaceType::IsoDep,
-        },
-        nci::MappingConfiguration {
-            rf_protocol: nci::RfProtocolType::NfcDep,
-            mode: poll_and_listen_mode(),
-            rf_interface: nci::RfInterfaceType::NfcDep,
-        },
-    ]
-}
-
 /// NCI section 5.2 RF discovery state tracked by `DiscoveryManager`.
 ///
 /// The variants intentionally mirror the RFST_* names from the specification,
@@ -261,14 +196,6 @@ pub(crate) struct DiscoveryManager {
 impl DiscoveryManager {
     pub(crate) fn new() -> Self {
         Self::default()
-    }
-
-    pub(crate) fn state(&self) -> RfState {
-        self.state
-    }
-
-    pub(crate) fn reset(&mut self) {
-        self.state = RfState::RfstIdle;
     }
 
     pub(crate) fn begin_enable(&self, restart: bool) -> Result<EnableDiscoveryAction, StackError> {
@@ -584,7 +511,7 @@ mod tests {
 
         assert_eq!(outcome.previous_state, RfState::RfstIdle);
         assert_eq!(outcome.next_state, RfState::RfstDiscovery);
-        assert_eq!(discovery.state(), RfState::RfstDiscovery);
+        assert_eq!(discovery.state, RfState::RfstDiscovery);
         assert!(outcome.event.is_none());
     }
 
@@ -594,17 +521,7 @@ mod tests {
         discovery.complete_enable().unwrap();
 
         assert!(matches!(discovery.complete_enable(), Err(StackError::ProtocolError)));
-        assert_eq!(discovery.state(), RfState::RfstDiscovery);
-    }
-
-    #[test]
-    fn reset_returns_discovery_to_idle() {
-        let mut discovery = DiscoveryManager::new();
-        discovery.complete_enable().unwrap();
-
-        discovery.reset();
-
-        assert_eq!(discovery.state(), RfState::RfstIdle);
+        assert_eq!(discovery.state, RfState::RfstDiscovery);
     }
 
     #[test]
@@ -679,7 +596,7 @@ mod tests {
             ))),
             Err(StackError::ProtocolError)
         ));
-        assert_eq!(discovery.state(), RfState::RfstIdle);
+        assert_eq!(discovery.state, RfState::RfstIdle);
     }
 
     #[test]
@@ -740,7 +657,7 @@ mod tests {
             .unwrap();
 
         assert!(matches!(outcome.event.as_ref(), Some(DiscoveryEvent::GenericError { .. })));
-        assert_eq!(discovery.state(), RfState::RfstDiscovery);
+        assert_eq!(discovery.state, RfState::RfstDiscovery);
     }
 
     #[test]

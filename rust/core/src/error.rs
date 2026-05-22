@@ -22,9 +22,6 @@ use thiserror::Error;
 #[derive(Debug, Error)]
 #[non_exhaustive]
 pub enum NfcError {
-    /// Channel closed.
-    #[error("Channel closed")]
-    ChannelClosed,
     /// Operation timed out.
     #[error("Operation timed out: {0}")]
     Timeout(#[from] tokio::time::error::Elapsed),
@@ -105,7 +102,9 @@ pub(crate) enum StackError {
     /// PDL Decode error
     #[error("PDL decode error: {0}")]
     Decode(#[from] pdl_runtime::DecodeError),
-
+    /// HAL did not accept the whole write() request
+    #[error("Partial HAL write")]
+    PartialWrite,
     /// HAL delivered error response
     #[error("HAL error response: {0:?}")]
     HalError(#[from] binder::Status),

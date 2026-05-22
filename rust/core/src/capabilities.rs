@@ -19,51 +19,44 @@ use crate::packets::nci;
 const NFA_EE_MAX_PROTO_TECH_EXT_ROUTE_LEN: u16 = 60;
 
 /// NFCC capabilities needed by framework getters and discovery setup.
-#[allow(dead_code)]
 #[derive(Debug, Default)]
 pub(crate) struct HalCapabilities {
-    // TODO: expose these values through actor commands and JNI getters.
-    nci_version: Option<u8>,
-    max_logical_connections: Option<u8>,
-    max_routing_table_size: Option<u16>,
-    max_control_packet_payload_size: Option<u8>,
-    max_data_packet_payload_size: Option<u8>,
-    number_of_credits: Option<u8>,
-    max_nfcv_rf_frame_size: Option<u16>,
-    supported_rf_interface_count: Option<usize>,
+    nci_version: u8,
+    max_logical_connections: u8,
+    max_routing_table_size: u16,
+    max_control_packet_payload_size: u8,
+    max_data_packet_payload_size: u8,
+    number_of_credits: u8,
+    max_nfcv_rf_frame_size: u16,
+    supported_rf_interface_count: usize,
 }
 
 impl HalCapabilities {
-    pub fn clear(&mut self) {
-        *self = Self::default();
-    }
-
-    pub fn nci_version(&self) -> Option<u8> {
+    pub(crate) fn nci_version(&self) -> u8 {
         self.nci_version
     }
 
-    pub fn max_routing_table_size(&self) -> Option<u16> {
+    pub(crate) fn max_routing_table_size(&self) -> u16 {
         self.max_routing_table_size
     }
 
-    pub fn aid_table_size(&self) -> Option<u16> {
-        self.max_routing_table_size
-            .map(|size| size.saturating_sub(NFA_EE_MAX_PROTO_TECH_EXT_ROUTE_LEN))
+    pub(crate) fn aid_table_size(&self) -> u16 {
+        self.max_routing_table_size.saturating_sub(NFA_EE_MAX_PROTO_TECH_EXT_ROUTE_LEN)
     }
 
-    pub fn update_from_core_reset_notification(&mut self, ntf: &nci::CoreResetNotification) {
-        self.nci_version = Some(ntf.nci_version());
+    pub(crate) fn update_from_core_reset_notification(&mut self, ntf: &nci::CoreResetNotification) {
+        self.nci_version = ntf.nci_version();
         log::debug!("Cached NFCC NCI version: 0x{:02x}", ntf.nci_version());
     }
 
-    pub fn update_from_core_init_response(&mut self, rsp: &nci::CoreInitResponse) {
-        self.max_logical_connections = Some(rsp.max_logical_connections());
-        self.max_routing_table_size = Some(rsp.max_routing_table_size());
-        self.max_control_packet_payload_size = Some(rsp.max_control_packet_payload_size());
-        self.max_data_packet_payload_size = Some(rsp.max_data_packet_payload_size());
-        self.number_of_credits = Some(rsp.number_of_credits());
-        self.max_nfcv_rf_frame_size = Some(rsp.max_nfcv_rf_frame_size());
-        self.supported_rf_interface_count = Some(rsp.supported_rf_interfaces().len());
+    pub(crate) fn update_from_core_init_response(&mut self, rsp: &nci::CoreInitResponse) {
+        self.max_logical_connections = rsp.max_logical_connections();
+        self.max_routing_table_size = rsp.max_routing_table_size();
+        self.max_control_packet_payload_size = rsp.max_control_packet_payload_size();
+        self.max_data_packet_payload_size = rsp.max_data_packet_payload_size();
+        self.number_of_credits = rsp.number_of_credits();
+        self.max_nfcv_rf_frame_size = rsp.max_nfcv_rf_frame_size();
+        self.supported_rf_interface_count = rsp.supported_rf_interfaces().len();
 
         log::debug!(
             "Cached NFCC capabilities: routing_table={} control_payload={} data_payload={} rf_interfaces={}",

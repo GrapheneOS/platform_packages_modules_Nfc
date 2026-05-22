@@ -154,7 +154,7 @@ packet PacketHeader {
 // including the payload length.
 packet ControlPacket {
   gid : GroupId,
-  _reserved_ : 1,
+  pbf : PacketBoundaryFlag,
   mt : MessageType,
   _payload_,
 }
@@ -167,14 +167,19 @@ packet DataPacket {
   mt : MessageType,
   cr : 2,
   _reserved_ : 6,
-  _reserved_ : 8,
+  _size_(_payload_) : 8,
   _payload_,
 }
 
 packet CorePacket : ControlPacket (gid = CORE) {
   oid : CoreOpcodeId,
   _reserved_ : 2,
-  len : 8,
+  _size_(_payload_): 8,
+  _payload_,
+}
+
+packet CoreResponsePacket : CorePacket (mt = RESPONSE) {
+  status: Status,
   _payload_,
 }
 
@@ -183,12 +188,11 @@ enum ResetType : 8 {
   RESET_CONFIG = 1,
 }
 
-packet CoreResetCommand : CorePacket (mt = COMMAND, oid = RESET) {
+packet CoreResetCommand : CorePacket (mt = COMMAND, oid = RESET, pbf = COMPLETE_OR_FINAL) {
   reset_type : ResetType
 }
 
-packet CoreResetResponse : CorePacket (mt = RESPONSE, oid = RESET) {
-  status : Status
+packet CoreResetResponse : CoreResponsePacket (oid = RESET) {
 }
 
 enum ResetTrigger : 8 {
@@ -230,7 +234,7 @@ struct FeatureEnable {
   _reserved_ : 16,
 }
 
-packet CoreInitCommand : CorePacket (mt = COMMAND, oid = INIT) {
+packet CoreInitCommand : CorePacket (mt = COMMAND, oid = INIT, pbf = COMPLETE_OR_FINAL) {
   feature_enable : FeatureEnable,
 }
 
@@ -287,8 +291,7 @@ struct RfInterface {
   extensions : RfInterfaceExtensionType[],
 }
 
-packet CoreInitResponse : CorePacket (mt = RESPONSE, oid = INIT) {
-  status : Status,
+packet CoreInitResponse : CoreResponsePacket (oid = INIT) {
   nfcc_features : NfccFeatures,
   max_logical_connections : 8,
   max_routing_table_size : 16,
@@ -385,8 +388,7 @@ packet CoreSetConfigCommand : CorePacket (mt = COMMAND, oid = SET_CONFIG) {
   parameters : ConfigParameter[],
 }
 
-packet CoreSetConfigResponse : CorePacket (mt = RESPONSE, oid = SET_CONFIG) {
-  status : Status,
+packet CoreSetConfigResponse : CoreResponsePacket (oid = SET_CONFIG) {
   _count_(parameters) : 8,
   parameters : ConfigParameterId[],
 }
@@ -396,8 +398,7 @@ packet CoreGetConfigCommand : CorePacket (mt = COMMAND, oid = GET_CONFIG) {
   parameters : ConfigParameterId[],
 }
 
-packet CoreGetConfigResponse : CorePacket (mt = RESPONSE, oid = GET_CONFIG) {
-  status : Status,
+packet CoreGetConfigResponse : CoreResponsePacket (oid = GET_CONFIG) {
   _count_(parameters) : 8,
   parameters : ConfigParameter[],
 }
@@ -445,8 +446,7 @@ packet CoreConnCreateCommand : CorePacket (mt = COMMAND, oid = CONN_CREATE) {
   parameters : DestinationSpecificParameter[],
 }
 
-packet CoreConnCreateResponse : CorePacket (mt = RESPONSE, oid = CONN_CREATE) {
-  status : Status,
+packet CoreConnCreateResponse : CoreResponsePacket (oid = CONN_CREATE) {
   max_data_packet_payload_size : 8,
   initial_number_of_credits : 8,
   conn_id : ConnId,
@@ -458,8 +458,7 @@ packet CoreConnCloseCommand : CorePacket (mt = COMMAND, oid = CONN_CLOSE) {
   _reserved_ : 4,
 }
 
-packet CoreConnCloseResponse : CorePacket (mt = RESPONSE, oid = CONN_CLOSE) {
-  status : Status,
+packet CoreConnCloseResponse : CoreResponsePacket (oid = CONN_CLOSE) {
 }
 
 struct ConnectionCredits {
@@ -484,14 +483,18 @@ packet CoreSetPowerSubStateCommand : CorePacket (mt = COMMAND, oid = SET_POWER_S
   power_state : PowerState,
 }
 
-packet CoreSetPowerSubStateResponse : CorePacket (mt = RESPONSE, oid = SET_POWER_SUB_STATE) {
-  status : Status,
+packet CoreSetPowerSubStateResponse : CoreResponsePacket (oid = SET_POWER_SUB_STATE) {
 }
 
 packet RfPacket : ControlPacket (gid = RF_MANAGEMENT) {
   oid : RfOpcodeId,
   _reserved_ : 2,
-  len : 8,
+  _size_(_payload_): 8,
+  _payload_,
+}
+
+packet RfResponsePacket : RfPacket (mt = RESPONSE) {
+  status : Status,
   _payload_,
 }
 
@@ -512,8 +515,7 @@ packet RfDiscoverMapCommand : RfPacket (mt = COMMAND, oid = DISCOVER_MAP) {
   mapping_configurations : MappingConfiguration[],
 }
 
-packet RfDiscoverMapResponse : RfPacket (mt = RESPONSE, oid = DISCOVER_MAP) {
-  status : Status,
+packet RfDiscoverMapResponse : RfResponsePacket (oid = DISCOVER_MAP) {
 }
 
 enum ListenModeRoutingEntryType : 4 {
@@ -540,15 +542,13 @@ packet RfSetListenModeRoutingCommand : RfPacket (mt = COMMAND, oid = SET_LISTEN_
   routing_entries : ListenModeRoutingEntry[],
 }
 
-packet RfSetListenModeRoutingResponse : RfPacket (mt = RESPONSE, oid = SET_LISTEN_MODE_ROUTING) {
-  status : Status,
+packet RfSetListenModeRoutingResponse : RfResponsePacket (oid = SET_LISTEN_MODE_ROUTING) {
 }
 
 packet RfGetListenModeRoutingCommand : RfPacket (mt = COMMAND, oid = GET_LISTEN_MODE_ROUTING) {
 }
 
-packet RfGetListenModeRoutingResponse : RfPacket (mt = RESPONSE, oid = GET_LISTEN_MODE_ROUTING) {
-  status : Status,
+packet RfGetListenModeRoutingResponse : RfResponsePacket (oid = GET_LISTEN_MODE_ROUTING) {
   more_to_follow : 8,
   _count_(routing_entries) : 8,
   routing_entries : ListenModeRoutingEntry[],
@@ -578,8 +578,7 @@ packet RfDiscoverCommand : RfPacket (mt = COMMAND, oid = DISCOVER) {
   configurations : DiscoverConfiguration[],
 }
 
-packet RfDiscoverResponse : RfPacket (mt = RESPONSE, oid = DISCOVER) {
-  status : Status,
+packet RfDiscoverResponse : RfResponsePacket (oid = DISCOVER) {
 }
 
 enum DiscoverNotificationType : 8 {
@@ -650,8 +649,7 @@ packet RfDiscoverSelectCommand : RfPacket (mt = COMMAND, oid = DISCOVER_SELECT) 
 }
 
 /// [NCI] Table 77: Control Messages to select a Discovered Target
-packet RfDiscoverSelectResponse : RfPacket (mt = RESPONSE, oid = DISCOVER_SELECT) {
-  status : Status,
+packet RfDiscoverSelectResponse : RfResponsePacket (oid = DISCOVER_SELECT) {
 }
 
 enum BitRate : 8 {
@@ -733,12 +731,11 @@ enum DeactivationReason : 8 {
   DH_REQUEST_FAILED = 0x04,
 }
 
-packet RfDeactivateCommand : RfPacket (mt = COMMAND, oid = DEACTIVATE) {
+packet RfDeactivateCommand : RfPacket (mt = COMMAND, oid = DEACTIVATE, pbf = COMPLETE_OR_FINAL) {
   deactivation_type : DeactivationType,
 }
 
-packet RfDeactivateResponse : RfPacket (mt = RESPONSE, oid = DEACTIVATE) {
-  status : Status,
+packet RfDeactivateResponse : RfResponsePacket (oid = DEACTIVATE) {
 }
 
 packet RfDeactivateNotification : RfPacket (mt = NOTIFICATION, oid = DEACTIVATE) {
@@ -779,15 +776,19 @@ packet RfNfceeDiscoveryReqNotification : RfPacket (mt = NOTIFICATION, oid = NFCE
 packet NfceePacket : ControlPacket (gid = NFCEE_MANAGEMENT) {
   oid : NfceeOpcodeId,
   _reserved_ : 2,
-  _reserved_ : 8,
+  _size_(_payload_) : 8,
+  _payload_,
+}
+
+packet NfceeResponsePacket : NfceePacket (mt = RESPONSE) {
+  status: Status,
   _payload_,
 }
 
 packet NfceeDiscoverCommand : NfceePacket (mt = COMMAND, oid = DISCOVER) {
 }
 
-packet NfceeDiscoverResponse : NfceePacket (mt = RESPONSE, oid = DISCOVER) {
-  status : Status,
+packet NfceeDiscoverResponse : NfceeResponsePacket (oid = DISCOVER) {
   number_of_nfcees : 8,
 }
 
@@ -837,8 +838,7 @@ packet NfceeModeSetCommand : NfceePacket (mt = COMMAND, oid = MODE_SET) {
   nfcee_mode : NfceeMode,
 }
 
-packet NfceeModeSetResponse : NfceePacket (mt = RESPONSE, oid = MODE_SET) {
-  status : Status,
+packet NfceeModeSetResponse : NfceeResponsePacket (oid = MODE_SET) {
 }
 
 packet NfceeModeSetNotification : NfceePacket (mt = NOTIFICATION, oid = MODE_SET) {
@@ -848,12 +848,17 @@ packet NfceeModeSetNotification : NfceePacket (mt = NOTIFICATION, oid = MODE_SET
 packet ProprietaryPacket : ControlPacket (gid = PROPRIETARY) {
   oid : ProprietaryOpcodeId,
   _reserved_ : 2,
-  _reserved_ : 8,
+  _size_(_payload_) : 8,
   _payload_,
 }
 
 packet AndroidPacket : ProprietaryPacket (oid = ANDROID) {
   android_sub_oid: AndroidSubOpcodeId,
+  _payload_,
+}
+
+packet AndroidResponsePacket : AndroidPacket (mt = RESPONSE) {
+  status: Status,
   _payload_,
 }
 
@@ -874,8 +879,7 @@ struct CapTlv {
   v: 8[],
 }
 
-packet AndroidGetCapsResponse : AndroidPacket (mt = RESPONSE, android_sub_oid = GET_CAPS) {
-  status: Status,
+packet AndroidGetCapsResponse : AndroidResponsePacket (android_sub_oid = GET_CAPS) {
   android_version: 16,
   _count_(tlvs): 8,
   tlvs: CapTlv[],
@@ -899,15 +903,13 @@ packet AndroidPassiveObserveModeCommand : AndroidPacket(mt = COMMAND, android_su
   passive_observe_mode: PassiveObserveMode,
 }
 
-packet AndroidPassiveObserveModeResponse : AndroidPacket(mt = RESPONSE, android_sub_oid = PASSIVE_OBSERVE_MODE) {
-  status: Status,
+packet AndroidPassiveObserveModeResponse : AndroidResponsePacket(android_sub_oid = PASSIVE_OBSERVE_MODE) {
 }
 
 packet AndroidQueryPassiveObserveModeCommand : AndroidPacket(mt = COMMAND, android_sub_oid = QUERY_PASSIVE_OBSERVE_MODE) {
 }
 
-packet AndroidQueryPassiveObserveModeResponse : AndroidPacket(mt = RESPONSE, android_sub_oid = QUERY_PASSIVE_OBSERVE_MODE) {
-  status: Status,
+packet AndroidQueryPassiveObserveModeResponse : AndroidResponsePacket(android_sub_oid = QUERY_PASSIVE_OBSERVE_MODE) {
   passive_observe_mode: 8,
 }
 
@@ -915,8 +917,7 @@ packet AndroidSetPassiveObserverTechCommand : AndroidPacket(mt = COMMAND, androi
   tech_mask: 8
 }
 
-packet AndroidSetPassiveObserverTechResponse : AndroidPacket(mt = RESPONSE, android_sub_oid = SET_PASSIVE_OBSERVER_TECH) {
-  status: Status,
+packet AndroidSetPassiveObserverTechResponse : AndroidResponsePacket(android_sub_oid = SET_PASSIVE_OBSERVER_TECH) {
 }
 
 enum PollingFrameType : 8 {
@@ -971,8 +972,7 @@ packet AndroidSetPassiveObserverExitFrameCommand : AndroidPacket(mt = COMMAND, a
   exit_frames: ExitFrameEntry[]
 }
 
-packet AndroidSetPassiveObserverExitFrameResponse : AndroidPacket(mt = RESPONSE, android_sub_oid = SET_PASSIVE_OBSERVER_EXIT_FRAME) {
-  status: Status,
+packet AndroidSetPassiveObserverExitFrameResponse : AndroidResponsePacket(android_sub_oid = SET_PASSIVE_OBSERVER_EXIT_FRAME) {
 }
 
 packet PassiveObserverSuspendedNotification : AndroidPacket(mt = NOTIFICATION, android_sub_oid = ANDROID_PASSIVE_OBSERVER_SUSPENDED) {

@@ -52,24 +52,17 @@ impl FrameworkPolicy {
     }
 
     pub(crate) fn describe(&self) -> String {
-        let screen_state = self
-            .screen_state
-            .as_ref()
-            .map(|policy| {
-                format!(
-                    "screen_state_mask={} always_poll={}",
-                    policy.screen_state_mask, policy.always_poll
-                )
-            })
-            .unwrap_or_else(|| "unset".to_string());
+        let screen_state = match &self.screen_state {
+            Some(p) => {
+                format!("screen_state_mask={} always_poll={}", p.screen_state_mask, p.always_poll)
+            }
+            None => "unset".to_string(),
+        };
 
-        let discovery_tech = self
-            .discovery_tech
-            .as_ref()
-            .map(|policy| {
-                format!("poll_tech={} listen_tech={}", policy.poll_tech, policy.listen_tech)
-            })
-            .unwrap_or_else(|| "unset".to_string());
+        let discovery_tech = match &self.discovery_tech {
+            Some(p) => format!("poll_tech={} listen_tech={}", p.poll_tech, p.listen_tech),
+            None => "unset".to_string(),
+        };
 
         format!(
             "screen_state=({}), discovery_tech=({}), nfc_secure={}",

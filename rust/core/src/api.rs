@@ -14,7 +14,7 @@
 
 //! NFC Core API.
 
-use crate::actor::NciCommand;
+use crate::actor::Command;
 use crate::error::NfcError;
 use tokio::runtime::Runtime;
 use tokio::sync::{mpsc, oneshot};
@@ -29,7 +29,7 @@ const DEFAULT_ISO_DEP_MAX_TRANSCEIVE_LENGTH: u16 = 261;
 /// The NFC Stack instance.
 pub struct NfcStack {
     runtime: Runtime,
-    command_sender: mpsc::Sender<NciCommand>,
+    command_sender: mpsc::Sender<Command>,
     /// The configuration for the NFC stack.
     config: Config,
 }
@@ -66,28 +66,28 @@ impl NfcStack {
     /// Initializes the NFC stack.
     pub fn initialize(&self) -> Result<(), NfcError> {
         log::info!("Rust api: NfcStack::initialize waiting for boot completion");
-        self.request(NciCommand::Initialize)
+        self.request(Command::Initialize)
     }
 
     /// Deinitializes the NFC stack.
     pub fn deinitialize(&self) -> bool {
         log::info!("Rust api: deinitialize called");
-        self.request(NciCommand::Deinitialize).is_ok()
+        self.request(Command::Deinitialize).is_ok()
     }
 
     /// Gets the active NCI protocol version reported by the NFCC.
     pub fn get_nci_version(&self) -> Result<u8, NfcError> {
-        self.request(NciCommand::GetNciVersion)
+        self.request(Command::GetNciVersion)
     }
 
     /// Gets the maximum listen-mode routing table size reported by the NFCC.
     pub fn get_max_routing_table_size(&self) -> Result<u16, NfcError> {
-        self.request(NciCommand::GetMaxRoutingTableSize)
+        self.request(Command::GetMaxRoutingTableSize)
     }
 
     /// Gets the maximum AID routing table size after reserved routing entries.
     pub fn get_aid_table_size(&self) -> Result<u16, NfcError> {
-        self.request(NciCommand::GetAidTableSize)
+        self.request(Command::GetAidTableSize)
     }
 
     /// Gets the ISO-DEP transceive length.
@@ -104,22 +104,22 @@ impl NfcStack {
         screen_state_mask: i32,
         always_poll: bool,
     ) -> Result<(), NfcError> {
-        self.request(|reply| NciCommand::SetScreenState { screen_state_mask, always_poll, reply })
+        self.request(|reply| Command::SetScreenState { screen_state_mask, always_poll, reply })
     }
 
     /// Stores the framework discovery-technology policy for future discovery setup.
     pub fn set_discovery_tech(&self, poll_tech: i32, listen_tech: i32) -> Result<(), NfcError> {
-        self.request(|reply| NciCommand::SetDiscoveryTech { poll_tech, listen_tech, reply })
+        self.request(|reply| Command::SetDiscoveryTech { poll_tech, listen_tech, reply })
     }
 
     /// Clears the cached framework discovery-technology policy.
     pub fn reset_discovery_tech(&self) -> Result<(), NfcError> {
-        self.request(NciCommand::ResetDiscoveryTech)
+        self.request(Command::ResetDiscoveryTech)
     }
 
     /// Stores whether NFC secure mode is enabled in framework policy.
     pub fn set_nfc_secure(&self, enable: bool) -> Result<bool, NfcError> {
-        self.request(|reply| NciCommand::SetNfcSecure { enable, reply })
+        self.request(|reply| Command::SetNfcSecure { enable, reply })
     }
 
     /// Enables minimal RF discovery.
@@ -131,7 +131,7 @@ impl NfcStack {
         enable_host_routing: bool,
         restart: bool,
     ) -> Result<(), NfcError> {
-        self.request(|reply| NciCommand::EnableDiscovery {
+        self.request(|reply| Command::EnableDiscovery {
             tech_mask,
             enable_low_power_polling,
             enable_reader_mode,
@@ -143,14 +143,12 @@ impl NfcStack {
 
     fn request<T>(
         &self,
-        command: impl FnOnce(oneshot::Sender<Result<T, NfcError>>) -> NciCommand,
+        command: impl FnOnce(oneshot::Sender<Result<T, NfcError>>) -> Command,
     ) -> Result<T, NfcError> {
         let (reply_tx, reply_rx) = oneshot::channel();
-        self.command_sender
-            .blocking_send(command(reply_tx))
-            .map_err(|_| NfcError::ChannelClosed)?;
+        self.command_sender.blocking_send(command(reply_tx)).map_err(|_| NfcError::StackGone)?;
 
-        self.runtime.block_on(reply_rx).map_err(|_| NfcError::ChannelClosed)?
+        self.runtime.block_on(reply_rx).map_err(|_| NfcError::StackGone)?
     }
 }
 

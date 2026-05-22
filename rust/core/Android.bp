@@ -26,6 +26,7 @@ rust_defaults {
         "libbinder_rs",
         "libbinder_tokio_rs",
         "libthiserror",
+        "libbitflags",
         "librustutils",
     ],
     apex_available: [
