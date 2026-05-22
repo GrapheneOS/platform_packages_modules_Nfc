@@ -120,3 +120,184 @@ impl Actor {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::actor::Command;
+    use crate::packets::nci;
+    use crate::test_utils::{MockEvent, initialize_actor, setup_actor, to_bytes};
+    use android_hardware_nfc::aidl::android::hardware::nfc::{
+        NfcEvent::NfcEvent, NfcStatus::NfcStatus,
+    };
+    use pdl_runtime::Packet;
+    use std::time::Duration;
+    use tokio::sync::oneshot;
+
+    #[tokio::test]
+    async fn test_initialize_success() {
+        let (actor, mock, fw_tx) = setup_actor().await;
+        let actor_task = tokio::spawn(actor.run());
+
+        let (reply_tx, reply_rx) = oneshot::channel();
+        fw_tx.send(Command::Initialize(reply_tx)).await.unwrap();
+
+        let (event_tx, mut event_rx) = tokio::sync::mpsc::unbounded_channel();
+        mock.state.lock().unwrap().event_tx = Some(event_tx);
+
+        // 1. Wait for HAL open() call and get callback
+        let callback = match tokio::time::timeout(Duration::from_secs(1), event_rx.recv()).await {
+            Ok(Some(MockEvent::Open(cb))) => cb,
+            _ => panic!("Expected Open event"),
+        };
+
+        // 2. Simulate NfcEvent::OPEN_CPLT
+        callback.sendEvent(NfcEvent::OPEN_CPLT, NfcStatus::OK).unwrap();
+
+        // 3. Wait for CORE_RESET_CMD
+        let reset_cmd_bytes =
+            match tokio::time::timeout(Duration::from_secs(1), event_rx.recv()).await {
+                Ok(Some(MockEvent::Write(bytes))) => bytes,
+                _ => panic!("Expected Write (CORE_RESET_CMD) event"),
+            };
+        let _reset_cmd = nci::CoreResetCommand::decode(&reset_cmd_bytes).unwrap();
+
+        // 4. Simulate CORE_RESET_RSP
+        let reset_rsp = nci::CoreResetResponse {
+            status: nci::Status::Ok,
+            pbf: nci::PacketBoundaryFlag::CompleteOrFinal,
+        };
+        callback.sendData(&to_bytes(reset_rsp)).unwrap();
+
+        // 5. Simulate CORE_RESET_NTF
+        let reset_ntf = nci::CoreResetNotification {
+            trigger: 0,
+            config_status: 0,
+            nci_version: 0x20,
+            unparsed_info: vec![],
+            pbf: nci::PacketBoundaryFlag::CompleteOrFinal,
+        };
+        callback.sendData(&to_bytes(reset_ntf)).unwrap();
+
+        // 6. Wait for CORE_INIT_CMD
+        let init_cmd_bytes =
+            match tokio::time::timeout(Duration::from_secs(1), event_rx.recv()).await {
+                Ok(Some(MockEvent::Write(bytes))) => bytes,
+                _ => panic!("Expected Write (CORE_INIT_CMD) event"),
+            };
+        let _init_cmd = nci::CoreInitCommand::decode(&init_cmd_bytes).unwrap();
+
+        // 7. Simulate CORE_INIT_RSP
+        let init_rsp = nci::CoreInitResponse {
+            max_logical_connections: 4,
+            max_routing_table_size: 512,
+            max_control_packet_payload_size: 255,
+            max_data_packet_payload_size: 255,
+            number_of_credits: 1,
+            max_nfcv_rf_frame_size: 253,
+            supported_rf_interfaces: vec![nci::RfInterface {
+                interface: nci::RfInterfaceType::Frame,
+                extensions: vec![],
+            }],
+            status: nci::Status::Ok,
+            pbf: nci::PacketBoundaryFlag::CompleteOrFinal,
+            ..Default::default()
+        };
+        callback.sendData(&to_bytes(init_rsp)).unwrap();
+
+        // 8. Wait for coreInitialized() call
+        match tokio::time::timeout(Duration::from_secs(1), event_rx.recv()).await {
+            Ok(Some(MockEvent::CoreInitialized)) => {}
+            _ => panic!("Expected CoreInitialized event"),
+        }
+
+        // 9. Simulate NfcEvent::POST_INIT_CPLT
+        callback.sendEvent(NfcEvent::POST_INIT_CPLT, NfcStatus::OK).unwrap();
+
+        // 10. Verify Initialize reply is Ok(())
+        let result = tokio::time::timeout(Duration::from_secs(1), reply_rx)
+            .await
+            .expect("Timeout waiting for reply")
+            .unwrap();
+        assert!(result.is_ok());
+
+        // Cleanup
+        drop(fw_tx);
+        let _ = actor_task.await;
+    }
+
+    #[tokio::test]
+    async fn test_deinitialize_success() {
+        let (actor, mock, fw_tx) = setup_actor().await;
+        let actor_task = tokio::spawn(actor.run());
+        let callback = initialize_actor(&fw_tx, &mock).await;
+
+        // Set up new channel for the rest of the test
+        let (event_tx, mut event_rx) = tokio::sync::mpsc::unbounded_channel();
+        mock.state.lock().unwrap().event_tx = Some(event_tx);
+
+        let (reply_tx, reply_rx) = oneshot::channel();
+        fw_tx.send(Command::Deinitialize(reply_tx)).await.unwrap();
+
+        // Wait for Close event
+        match tokio::time::timeout(Duration::from_secs(1), event_rx.recv()).await {
+            Ok(Some(MockEvent::Close)) => {}
+            _ => panic!("Expected Close event"),
+        }
+
+        // Simulate NfcEvent::CLOSE_CPLT
+        callback.sendEvent(NfcEvent::CLOSE_CPLT, NfcStatus::OK).unwrap();
+
+        // Verify reply is Ok(())
+        let result = tokio::time::timeout(Duration::from_secs(1), reply_rx)
+            .await
+            .expect("Timeout waiting for reply")
+            .unwrap();
+        assert!(result.is_ok());
+
+        // Cleanup
+        drop(fw_tx);
+        let _ = actor_task.await;
+    }
+
+    #[tokio::test]
+    async fn test_initialize_hal_open_fail() {
+        let (actor, mock, fw_tx) = setup_actor().await;
+        mock.state.lock().unwrap().open_fail = true;
+
+        let actor_task = tokio::spawn(actor.run());
+
+        let (reply_tx, reply_rx) = oneshot::channel();
+        fw_tx.send(Command::Initialize(reply_tx)).await.unwrap();
+
+        // Verify reply is Err(InitFailed)
+        let result = tokio::time::timeout(Duration::from_secs(1), reply_rx)
+            .await
+            .expect("Timeout waiting for reply")
+            .unwrap();
+        assert!(matches!(result, Err(NfcError::InitFailed)));
+
+        // Cleanup
+        drop(fw_tx);
+        let _ = actor_task.await;
+    }
+
+    #[tokio::test]
+    async fn test_generic_error_notification_terminates_actor() {
+        let (actor, mock, fw_tx) = setup_actor().await;
+        let actor_task = tokio::spawn(actor.run());
+        let callback = initialize_actor(&fw_tx, &mock).await;
+
+        // Send CORE_GENERIC_ERROR_NTF
+        let ntf = nci::CoreGenericErrorNotification {
+            status: nci::Status::Failed,
+            pbf: nci::PacketBoundaryFlag::CompleteOrFinal,
+        };
+        callback.sendData(&to_bytes(ntf)).unwrap();
+
+        // Verify actor task terminates
+        let result = tokio::time::timeout(Duration::from_secs(1), actor_task).await;
+        assert!(result.is_ok(), "Actor task did not terminate");
+        assert!(result.unwrap().is_ok());
+    }
+}

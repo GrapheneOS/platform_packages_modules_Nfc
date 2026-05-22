@@ -70,3 +70,61 @@ impl FrameworkPolicy {
         )
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_default_policy() {
+        let policy = FrameworkPolicy::default();
+        assert!(policy.screen_state.is_none());
+        assert!(policy.discovery_tech.is_none());
+        assert!(!policy.nfc_secure);
+        assert_eq!(
+            policy.describe(),
+            "screen_state=(unset), discovery_tech=(unset), nfc_secure=false"
+        );
+    }
+
+    #[test]
+    fn test_set_screen_state() {
+        let mut policy = FrameworkPolicy::default();
+        policy.set_screen_state(3, /* always_poll= */ true);
+        assert!(policy.screen_state.is_some());
+        assert_eq!(
+            policy.describe(),
+            "screen_state=(screen_state_mask=3 always_poll=true), discovery_tech=(unset), nfc_secure=false"
+        );
+    }
+
+    #[test]
+    fn test_set_discovery_tech() {
+        let mut policy = FrameworkPolicy::default();
+        policy.set_discovery_tech(/* poll_tech= */ 1, /* listen_tech= */ 2);
+        assert!(policy.discovery_tech.is_some());
+        assert_eq!(
+            policy.describe(),
+            "screen_state=(unset), discovery_tech=(poll_tech=1 listen_tech=2), nfc_secure=false"
+        );
+    }
+
+    #[test]
+    fn test_reset_discovery_tech() {
+        let mut policy = FrameworkPolicy::default();
+        policy.set_discovery_tech(1, 2);
+        policy.reset_discovery_tech();
+        assert!(policy.discovery_tech.is_none());
+    }
+
+    #[test]
+    fn test_set_nfc_secure() {
+        let mut policy = FrameworkPolicy::default();
+        policy.set_nfc_secure(true);
+        assert!(policy.nfc_secure);
+        assert_eq!(
+            policy.describe(),
+            "screen_state=(unset), discovery_tech=(unset), nfc_secure=true"
+        );
+    }
+}

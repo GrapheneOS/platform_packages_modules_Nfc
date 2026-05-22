@@ -387,3 +387,155 @@ impl Actor {
         self.active.as_mut().expect("We are in an active context")
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::actor::Command;
+    use crate::packets::nci;
+    use crate::test_utils::{MockEvent, initialize_actor, setup_actor, to_bytes};
+    use pdl_runtime::Packet;
+    use std::time::Duration;
+    use tokio::sync::oneshot;
+
+    #[tokio::test]
+    async fn test_enable_discovery_success() {
+        let (actor, mock, fw_tx) = setup_actor().await;
+        let actor_task = tokio::spawn(actor.run());
+        let callback = initialize_actor(&fw_tx, &mock).await;
+
+        let (reply_tx, reply_rx) = oneshot::channel();
+        fw_tx
+            .send(Command::EnableDiscovery {
+                tech_mask: 1, // NFC_POLL_A
+                enable_low_power_polling: true,
+                enable_reader_mode: false,
+                enable_host_routing: true,
+                restart: false,
+                reply: reply_tx,
+            })
+            .await
+            .unwrap();
+
+        // Set up new channel for the rest of the test
+        let (event_tx, mut event_rx) = tokio::sync::mpsc::unbounded_channel();
+        mock.state.lock().unwrap().event_tx = Some(event_tx);
+
+        // 1. Wait for RfDiscoverMapCommand
+        let map_cmd_bytes =
+            match tokio::time::timeout(Duration::from_secs(1), event_rx.recv()).await {
+                Ok(Some(MockEvent::Write(bytes))) => bytes,
+                _ => panic!("Expected Write (RfDiscoverMapCommand) event"),
+            };
+        let _map_cmd = nci::RfDiscoverMapCommand::decode(&map_cmd_bytes).unwrap();
+
+        // 2. Simulate RfDiscoverMapResponse (Ok)
+        let map_rsp = nci::RfDiscoverMapResponse {
+            status: nci::Status::Ok,
+            pbf: nci::PacketBoundaryFlag::CompleteOrFinal,
+        };
+        callback.sendData(&to_bytes(map_rsp)).unwrap();
+
+        // 3. Wait for RfDiscoverCommand
+        let discover_cmd_bytes =
+            match tokio::time::timeout(Duration::from_secs(1), event_rx.recv()).await {
+                Ok(Some(MockEvent::Write(bytes))) => bytes,
+                _ => panic!("Expected Write (RfDiscoverCommand) event"),
+            };
+        let _discover_cmd = nci::RfDiscoverCommand::decode(&discover_cmd_bytes).unwrap();
+
+        // 4. Simulate RfDiscoverResponse (Ok)
+        let discover_rsp = nci::RfDiscoverResponse {
+            status: nci::Status::Ok,
+            pbf: nci::PacketBoundaryFlag::CompleteOrFinal,
+        };
+        callback.sendData(&to_bytes(discover_rsp)).unwrap();
+
+        // 5. Verify reply is Ok(())
+        let result = tokio::time::timeout(Duration::from_secs(1), reply_rx)
+            .await
+            .expect("Timeout waiting for reply")
+            .unwrap();
+        assert!(result.is_ok());
+
+        // Cleanup
+        drop(fw_tx);
+        let _ = actor_task.await;
+    }
+
+    #[tokio::test]
+    async fn test_enable_discovery_no_tech() {
+        let (actor, mock, fw_tx) = setup_actor().await;
+        let actor_task = tokio::spawn(actor.run());
+        let _callback = initialize_actor(&fw_tx, &mock).await;
+
+        let (reply_tx, reply_rx) = oneshot::channel();
+        fw_tx
+            .send(Command::EnableDiscovery {
+                tech_mask: 0, // No technologies
+                enable_low_power_polling: true,
+                enable_reader_mode: false,
+                enable_host_routing: true,
+                restart: false,
+                reply: reply_tx,
+            })
+            .await
+            .unwrap();
+
+        // Verify reply is Ok(()) immediately (no writes to HAL)
+        let result = tokio::time::timeout(Duration::from_secs(1), reply_rx)
+            .await
+            .expect("Timeout waiting for reply")
+            .unwrap();
+        assert!(result.is_ok());
+
+        // Verify no writes were made to HAL
+        assert!(mock.state.lock().unwrap().writes.is_empty());
+
+        // Cleanup
+        drop(fw_tx);
+        let _ = actor_task.await;
+    }
+
+    #[tokio::test]
+    async fn test_enable_discovery_timeout() {
+        let (actor, mock, fw_tx) = setup_actor().await;
+        let actor_task = tokio::spawn(actor.run());
+        let _callback = initialize_actor(&fw_tx, &mock).await;
+
+        let (reply_tx, reply_rx) = oneshot::channel();
+        fw_tx
+            .send(Command::EnableDiscovery {
+                tech_mask: 1, // NFC_POLL_A
+                enable_low_power_polling: true,
+                enable_reader_mode: false,
+                enable_host_routing: true,
+                restart: false,
+                reply: reply_tx,
+            })
+            .await
+            .unwrap();
+
+        // Set up new channel for the rest of the test
+        let (event_tx, mut event_rx) = tokio::sync::mpsc::unbounded_channel();
+        mock.state.lock().unwrap().event_tx = Some(event_tx);
+
+        // 1. Wait for RfDiscoverMapCommand
+        let _map_cmd_bytes =
+            match tokio::time::timeout(Duration::from_secs(1), event_rx.recv()).await {
+                Ok(Some(MockEvent::Write(bytes))) => bytes,
+                _ => panic!("Expected Write (RfDiscoverMapCommand) event"),
+            };
+
+        // We do NOT send response, wait for timeout.
+        let result = tokio::time::timeout(Duration::from_secs(4), reply_rx)
+            .await
+            .expect("Timeout waiting for reply")
+            .unwrap();
+
+        assert!(matches!(result, Err(crate::error::NfcError::Timeout(_))));
+
+        // Cleanup
+        drop(fw_tx);
+        let _ = actor_task.await;
+    }
+}

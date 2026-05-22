@@ -67,3 +67,71 @@ impl HalCapabilities {
         );
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::packets::nci;
+
+    #[test]
+    fn test_default_capabilities() {
+        let caps = HalCapabilities::default();
+        assert_eq!(caps.nci_version(), 0);
+        assert_eq!(caps.max_routing_table_size(), 0);
+        assert_eq!(caps.aid_table_size(), 0);
+    }
+
+    #[test]
+    fn test_update_from_core_reset_notification() {
+        let mut caps = HalCapabilities::default();
+        let ntf = nci::CoreResetNotification {
+            trigger: 0,
+            config_status: 0,
+            nci_version: 0x20, // NCI 2.0
+            unparsed_info: vec![],
+            pbf: nci::PacketBoundaryFlag::CompleteOrFinal,
+        };
+        caps.update_from_core_reset_notification(&ntf);
+        assert_eq!(caps.nci_version(), 0x20);
+    }
+
+    #[test]
+    fn test_update_from_core_init_response() {
+        let mut caps = HalCapabilities::default();
+        let rsp = nci::CoreInitResponse {
+            max_logical_connections: 4,
+            max_routing_table_size: 512,
+            max_control_packet_payload_size: 255,
+            max_data_packet_payload_size: 255,
+            number_of_credits: 1,
+            max_nfcv_rf_frame_size: 253,
+            supported_rf_interfaces: vec![
+                nci::RfInterface { interface: nci::RfInterfaceType::Frame, extensions: vec![] },
+                nci::RfInterface { interface: nci::RfInterfaceType::IsoDep, extensions: vec![] },
+            ],
+            status: nci::Status::Ok,
+            pbf: nci::PacketBoundaryFlag::CompleteOrFinal,
+            ..Default::default()
+        };
+
+        caps.update_from_core_init_response(&rsp);
+        assert_eq!(caps.max_logical_connections, 4);
+        assert_eq!(caps.max_routing_table_size(), 512);
+        assert_eq!(caps.max_control_packet_payload_size, 255);
+        assert_eq!(caps.max_data_packet_payload_size, 255);
+        assert_eq!(caps.number_of_credits, 1);
+        assert_eq!(caps.max_nfcv_rf_frame_size, 253);
+        assert_eq!(caps.supported_rf_interface_count, 2);
+    }
+
+    #[test]
+    fn test_aid_table_size() {
+        let caps = HalCapabilities { max_routing_table_size: 100, ..Default::default() };
+        // 100 - 60 = 40
+        assert_eq!(caps.aid_table_size(), 40);
+
+        // Saturation check: 50 - 60 = 0 (saturated)
+        let caps_saturated = HalCapabilities { max_routing_table_size: 50, ..Default::default() };
+        assert_eq!(caps_saturated.aid_table_size(), 0);
+    }
+}

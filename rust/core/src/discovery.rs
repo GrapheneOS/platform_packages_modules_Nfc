@@ -666,4 +666,34 @@ mod tests {
 
         assert!(discovery.handle_core_generic_error(nci::Status::Failed).unwrap().is_none());
     }
+
+    #[test]
+    fn handle_activation_notification_updates_state_and_returns_info() {
+        let mut discovery = DiscoveryManager::new();
+        discovery.complete_enable().unwrap();
+        assert_eq!(discovery.state, RfState::RfstDiscovery);
+
+        let ntf = nci::RfIntfActivatedNotification {
+            rf_discovery_id: nci::RfDiscoveryId::try_from(2).unwrap(),
+            rf_interface: nci::RfInterfaceType::IsoDep,
+            rf_protocol: nci::RfProtocolType::IsoDep,
+            activation_rf_technology_and_mode: nci::RfTechnologyAndMode::NfcAPassivePollMode,
+            max_data_packet_payload_size: 255,
+            initial_number_of_credits: 1,
+            ..Default::default()
+        };
+
+        let outcome = discovery.handle_activation_notification(ntf).unwrap();
+
+        assert_eq!(discovery.state, RfState::RfstPollActive);
+        let info = match outcome.event.unwrap() {
+            DiscoveryEvent::Activated(info) => info,
+            _ => panic!("Expected Activated event"),
+        };
+        assert_eq!(info.rf_discovery_id, nci::RfDiscoveryId::try_from(2).unwrap());
+        assert_eq!(info.rf_interface, nci::RfInterfaceType::IsoDep);
+        assert_eq!(info.rf_protocol, nci::RfProtocolType::IsoDep);
+        assert_eq!(info.max_data_packet_payload_size, 255);
+        assert_eq!(info.initial_number_of_credits, 1);
+    }
 }
