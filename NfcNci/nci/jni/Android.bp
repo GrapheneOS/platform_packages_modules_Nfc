@@ -49,7 +49,6 @@ cc_defaults {
         "libbase",
         // Treble configuration
         "libhidlbase",
-        "libutils",
         "libbinder_ndk",
         "libstatssocket",
         "libz",
@@ -120,7 +119,6 @@ cc_test {
         "libbase",
         // Treble configuration
         "libhidlbase",
-        "libutils",
         "libbinder_ndk",
         "libstatssocket",
         "libz",
@@ -137,7 +135,6 @@ cc_test {
         // Add for AIDL
         "android.hardware.nfc-V2-ndk",
         "libnfcutils",
-        "libnfc-nci",
         "libnfc-nci_flags",
         "libstatslog_nfc",
         "android_nfc_flags_aconfig_c_lib",
