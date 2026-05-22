@@ -20,7 +20,7 @@ use crate::discovery::{
     DiscoveryEvent, DiscoveryManager, DiscoveryOutcome, EnableDiscoveryAction,
     default_mapping_configurations, poll_discovery_configurations,
 };
-use crate::error::NfcError;
+use crate::error::{NfcError, StackError};
 use crate::message::NfcEventMsg;
 use crate::packets::nci;
 use crate::policy::FrameworkPolicy;
@@ -133,25 +133,24 @@ impl Actor {
         loop {
             match self.inner().await {
                 Ok(()) => {}
-                Err(NfcError::ChannelClosed) => break,
+                Err(StackError::ChannelClosed) => break,
                 Err(e) => self.handle_actor_error(e).await,
             }
         }
         log::info!("Event loop stopped");
     }
 
-    async fn inner(&mut self) -> Result<(), NfcError> {
+    async fn inner(&mut self) -> Result<(), StackError> {
         tokio::select! {
             Some(cmd) = self.fw_rx.recv() => {
-                self.handle_command(cmd).await;
-                Ok(())
+                self.handle_command(cmd).await
             }
             Some(msg) = self.hw_rx.recv() => self.handle_async_message(msg).await,
-            else => Err(NfcError::ChannelClosed),
+            else => Err(StackError::ChannelClosed),
         }
     }
 
-    async fn handle_actor_error(&mut self, error: NfcError) {
+    async fn handle_actor_error(&mut self, error: StackError) {
         log::error!("NFC actor error: {:?}", error);
         self.enter_error_state();
     }
@@ -163,38 +162,45 @@ impl Actor {
         self.capabilities.clear();
     }
 
-    async fn handle_command(&mut self, cmd: NciCommand) {
+    async fn handle_command(&mut self, cmd: NciCommand) -> Result<(), StackError> {
         match cmd {
             NciCommand::Initialize(reply) => self.handle_initialize(reply).await,
             NciCommand::Deinitialize(reply) => self.handle_deinitialize(reply).await,
             NciCommand::GetNciVersion(reply) => {
                 let _ = reply.send(self.get_nci_version());
+                Ok(())
             }
             NciCommand::GetMaxRoutingTableSize(reply) => {
                 let _ = reply.send(self.get_max_routing_table_size());
+                Ok(())
             }
             NciCommand::GetAidTableSize(reply) => {
                 let _ = reply.send(self.get_aid_table_size());
+                Ok(())
             }
             NciCommand::SetScreenState { screen_state_mask, always_poll, reply } => {
                 self.policy.set_screen_state(screen_state_mask, always_poll);
                 self.log_policy("set screen state");
                 let _ = reply.send(Ok(()));
+                Ok(())
             }
             NciCommand::SetDiscoveryTech { poll_tech, listen_tech, reply } => {
                 self.policy.set_discovery_tech(poll_tech, listen_tech);
                 self.log_policy("set discovery tech");
                 let _ = reply.send(Ok(()));
+                Ok(())
             }
             NciCommand::ResetDiscoveryTech(reply) => {
                 self.policy.reset_discovery_tech();
                 self.log_policy("reset discovery tech");
                 let _ = reply.send(Ok(()));
+                Ok(())
             }
             NciCommand::SetNfcSecure { enable, reply } => {
                 self.policy.set_nfc_secure(enable);
                 self.log_policy("set NFC secure");
                 let _ = reply.send(Ok(true));
+                Ok(())
             }
             NciCommand::EnableDiscovery {
                 tech_mask,
@@ -212,7 +218,7 @@ impl Actor {
                     restart,
                     reply,
                 )
-                .await;
+                .await
             }
         }
     }
@@ -240,26 +246,37 @@ impl Actor {
         self.capabilities.aid_table_size().ok_or(NfcError::NotInitialized)
     }
 
-    async fn handle_initialize(&mut self, reply: oneshot::Sender<Result<(), NfcError>>) {
-        let result = self.do_initialize().await;
-        if let Err(e) = &result {
-            log::error!("Initialization failed: {:?}", e);
+    async fn handle_initialize(
+        &mut self,
+        reply: oneshot::Sender<Result<(), NfcError>>,
+    ) -> Result<(), StackError> {
+        if self.state != NfcState::Uninitialized {
+            let err = if self.state == NfcState::Error {
+                NfcError::InitFailed
+            } else {
+                NfcError::AlreadyInitialized
+            };
+            let _ = reply.send(Err(err));
+            return Ok(());
         }
-        let _ = reply.send(result);
+        let result = self.do_initialize().await;
+        let reply_val = match &result {
+            Ok(()) => Ok(()),
+            Err(_) => Err(NfcError::InitFailed),
+        };
+        let _ = reply.send(reply_val);
+        result
     }
 
-    async fn do_initialize(&mut self) -> Result<(), NfcError> {
-        match self.state {
-            NfcState::Uninitialized => {}
-            NfcState::Error => return Err(NfcError::InitFailed),
-            _ => return Err(NfcError::AlreadyInitialized),
-        }
-
+    async fn do_initialize(&mut self) -> Result<(), StackError> {
         let mut hal_opened = false;
         let result = self.do_initialize_sequence(&mut hal_opened).await;
         match result {
             Ok(()) => Ok(()),
-            Err(e) if hal_opened => self.cleanup_failed_initialize(e).await,
+            Err(e) if hal_opened => {
+                log::error!("Encountered {e:?} while initializing, attempting to recover");
+                self.cleanup_failed_initialize(e).await
+            }
             Err(e) => {
                 self.state = NfcState::Uninitialized;
                 Err(e)
@@ -267,14 +284,14 @@ impl Actor {
         }
     }
 
-    async fn do_initialize_sequence(&mut self, hal_opened: &mut bool) -> Result<(), NfcError> {
+    async fn do_initialize_sequence(&mut self, hal_opened: &mut bool) -> Result<(), StackError> {
         self.state = NfcState::OpeningHal;
         self.discovery.reset();
         self.connections.reset();
         self.capabilities.clear();
 
         log::info!("Calling async HAL open()...");
-        self.hal.open(&self.callback).await.map_err(|_| NfcError::InitFailed)?;
+        self.hal.open(&self.callback).await.map_err(|_| StackError::HalDesync)?;
         *hal_opened = true;
 
         log::info!("Waiting for OPEN_CPLT...");
@@ -299,7 +316,7 @@ impl Actor {
 
         self.state = NfcState::PostInitializing;
         log::debug!("Calling HAL coreInitialized()...");
-        self.hal.coreInitialized().await.map_err(|_| NfcError::InitFailed)?;
+        self.hal.coreInitialized().await.map_err(|_| StackError::HalDesync)?;
 
         let status = self.recv_hal_event(NfcEvent::POST_INIT_CPLT, HAL_POST_INIT_TIMEOUT).await?;
         Self::ensure_hal_status_ok(status, "POST_INIT_CPLT")?;
@@ -311,8 +328,8 @@ impl Actor {
 
     async fn cleanup_failed_initialize(
         &mut self,
-        original_error: NfcError,
-    ) -> Result<(), NfcError> {
+        original_error: StackError,
+    ) -> Result<(), StackError> {
         log::info!("Closing HAL after initialization failure...");
         self.state = NfcState::Closing;
 
@@ -322,7 +339,7 @@ impl Actor {
             self.discovery.reset();
             self.connections.reset();
             self.capabilities.clear();
-            return Err(original_error);
+            return Err(StackError::HalError(e));
         }
 
         match self.recv_hal_event(NfcEvent::CLOSE_CPLT, HAL_CLOSE_TIMEOUT).await {
@@ -345,19 +362,32 @@ impl Actor {
         Err(original_error)
     }
 
-    async fn handle_deinitialize(&mut self, reply: oneshot::Sender<Result<(), NfcError>>) {
-        let result = self.do_deinitialize().await;
-        if let Err(e) = &result {
-            log::error!("Deinitialization failed: {:?}", e);
+    async fn handle_deinitialize(
+        &mut self,
+        reply: oneshot::Sender<Result<(), NfcError>>,
+    ) -> Result<(), StackError> {
+        if self.state == NfcState::Uninitialized {
+            let _ = reply.send(Err(NfcError::DeinitFailed));
+            return Ok(());
         }
-        let _ = reply.send(result);
+        let result = self.do_deinitialize().await;
+        match result {
+            Ok(()) => {
+                let _ = reply.send(Ok(()));
+                Ok(())
+            }
+            Err(StackError::Timeout(elapsed)) => {
+                let _ = reply.send(Err(NfcError::Timeout(elapsed)));
+                Ok(())
+            }
+            Err(e) => {
+                let _ = reply.send(Err(NfcError::DeinitFailed));
+                Err(e)
+            }
+        }
     }
 
-    async fn do_deinitialize(&mut self) -> Result<(), NfcError> {
-        if self.state == NfcState::Uninitialized {
-            return Err(NfcError::DeinitFailed);
-        }
-
+    async fn do_deinitialize(&mut self) -> Result<(), StackError> {
         log::info!("Calling async HAL close()...");
         self.state = NfcState::Closing;
         if let Err(e) = self.hal.close(NfcCloseType::DISABLE).await {
@@ -366,7 +396,7 @@ impl Actor {
             self.discovery.reset();
             self.connections.reset();
             self.capabilities.clear();
-            return Err(NfcError::DeinitFailed);
+            return Err(StackError::HalError(e));
         }
 
         log::info!("Waiting for CLOSE_CPLT...");
@@ -384,7 +414,7 @@ impl Actor {
                 self.discovery.reset();
                 self.connections.reset();
                 self.capabilities.clear();
-                Err(NfcError::DeinitFailed)
+                Err(StackError::Hal(status))
             }
             Err(e) => {
                 log::error!("Failed waiting for CLOSE_CPLT: {:?}", e);
@@ -405,8 +435,28 @@ impl Actor {
         enable_host_routing: bool,
         restart: bool,
         reply: oneshot::Sender<Result<(), NfcError>>,
-    ) {
-        let result = self
+    ) -> Result<(), StackError> {
+        if let Err(e) = self.ensure_initialized() {
+            let _ = reply.send(Err(e));
+            return Ok(());
+        }
+        match self.discovery.begin_enable(restart) {
+            Ok(EnableDiscoveryAction::Start) => {}
+            Ok(EnableDiscoveryAction::AlreadyEnabled) => {
+                let _ = reply.send(Ok(()));
+                return Ok(());
+            }
+            Err(err) => {
+                log::error!("Enable discovery failed: {:?}", err);
+                let nfc_err = match err {
+                    StackError::Unsupported(s) => NfcError::Unsupported(s),
+                    _ => NfcError::Internal,
+                };
+                let _ = reply.send(Err(nfc_err));
+                return Ok(());
+            }
+        }
+        match self
             .do_enable_discovery(
                 tech_mask,
                 enable_low_power_polling,
@@ -414,11 +464,23 @@ impl Actor {
                 enable_host_routing,
                 restart,
             )
-            .await;
-        if let Err(e) = &result {
-            log::error!("Enable discovery failed: {:?}", e);
+            .await
+        {
+            Ok(()) => {
+                let _ = reply.send(Ok(()));
+                Ok(())
+            }
+            Err(StackError::Timeout(elapsed)) => {
+                log::error!("Enable discovery timed out: {:?}", elapsed);
+                let _ = reply.send(Err(NfcError::Timeout(elapsed)));
+                Ok(())
+            }
+            Err(e) => {
+                log::error!("Enable discovery failed with stack error: {:?}", e);
+                let _ = reply.send(Err(NfcError::Internal));
+                Err(e)
+            }
         }
-        let _ = reply.send(result);
     }
 
     async fn do_enable_discovery(
@@ -428,9 +490,7 @@ impl Actor {
         enable_reader_mode: bool,
         enable_host_routing: bool,
         restart: bool,
-    ) -> Result<(), NfcError> {
-        self.ensure_initialized()?;
-
+    ) -> Result<(), StackError> {
         log::info!(
             "Enabling RF discovery: tech_mask=0x{:x} low_power={} reader_mode={} host_routing={} restart={} policy={}",
             tech_mask,
@@ -441,9 +501,9 @@ impl Actor {
             self.policy.describe()
         );
 
-        match self.discovery.begin_enable(restart)? {
-            EnableDiscoveryAction::Start => {}
-            EnableDiscoveryAction::AlreadyEnabled => return Ok(()),
+        if restart {
+            log::info!("Restarting RF discovery from state {:?}", self.discovery.state());
+            self.discovery.reset();
         }
 
         let configurations = poll_discovery_configurations(tech_mask);
@@ -467,7 +527,7 @@ impl Actor {
         Ok(())
     }
 
-    async fn handle_async_message(&mut self, msg: NfcEventMsg) -> Result<(), NfcError> {
+    async fn handle_async_message(&mut self, msg: NfcEventMsg) -> Result<(), StackError> {
         log::debug!("Received async HAL message: {:?}", msg);
         match msg {
             NfcEventMsg::Event(event, status) => self.handle_async_hal_event(event, status).await,
@@ -480,17 +540,17 @@ impl Actor {
         &mut self,
         event: NfcEvent,
         status: NfcStatus,
-    ) -> Result<(), NfcError> {
+    ) -> Result<(), StackError> {
         match event {
             NfcEvent::ERROR => {
                 log::error!("HAL reported error status {:?}", status);
                 self.enter_error_state();
-                Err(NfcError::Hal(status))
+                Err(StackError::Hal(status))
             }
             NfcEvent::OPEN_CPLT | NfcEvent::CLOSE_CPLT | NfcEvent::POST_INIT_CPLT => {
                 log::warn!("Unexpected HAL lifecycle event {:?} in state {:?}", event, self.state);
                 self.enter_error_state();
-                Err(NfcError::ProtocolError)
+                Err(StackError::ProtocolError)
             }
             _ => {
                 log::debug!("Ignoring unhandled HAL event {:?} in state {:?}", event, self.state);
@@ -499,7 +559,10 @@ impl Actor {
         }
     }
 
-    async fn handle_async_data_packet(&mut self, packet: nci::DataPacket) -> Result<(), NfcError> {
+    async fn handle_async_data_packet(
+        &mut self,
+        packet: nci::DataPacket,
+    ) -> Result<(), StackError> {
         let events = self.connections.handle_data(&packet);
         self.handle_connection_events(events)?;
         Ok(())
@@ -508,11 +571,11 @@ impl Actor {
     async fn handle_async_control_packet(
         &mut self,
         packet: nci::ControlPacket,
-    ) -> Result<(), NfcError> {
+    ) -> Result<(), StackError> {
         if nci::CoreResetNotification::try_from(&packet).is_ok() {
             log::error!("Received unexpected CORE_RESET_NTF in state {:?}", self.state);
             self.enter_error_state();
-            return Err(NfcError::ProtocolError);
+            return Err(StackError::ProtocolError);
         }
 
         if let Ok(ntf) = nci::CoreGenericErrorNotification::try_from(&packet) {
@@ -573,12 +636,11 @@ impl Actor {
     fn handle_core_generic_error_notification(
         &mut self,
         ntf: nci::CoreGenericErrorNotification,
-    ) -> Result<(), NfcError> {
+    ) -> Result<(), StackError> {
         if let Some(outcome) = self.discovery.handle_core_generic_error(ntf.status())? {
             self.handle_discovery_outcome(outcome)?;
             return Ok(());
         }
-
         log::error!(
             "Received CORE_GENERIC_ERROR_NTF status={:?} in state {:?} rf_state={:?}",
             ntf.status(),
@@ -586,13 +648,13 @@ impl Actor {
             self.discovery.state()
         );
         self.enter_error_state();
-        Err(NfcError::NciCoreError(ntf.status()))
+        Err(StackError::NciCoreError(ntf.status()))
     }
 
     fn handle_core_interface_error_notification(
         &mut self,
         ntf: nci::CoreInterfaceErrorNotification,
-    ) -> Result<(), NfcError> {
+    ) -> Result<(), StackError> {
         let conn_id = ntf.conn_id();
         log::error!(
             "Received CORE_INTERFACE_ERROR_NTF status={:?} conn_id=0x{:02x} in state {:?} rf_state={:?}",
@@ -604,13 +666,13 @@ impl Actor {
         let connection_events = self.connections.handle_interface_error(ntf.status(), conn_id);
         self.handle_connection_events(connection_events)?;
         self.enter_error_state();
-        Err(NfcError::NciInterfaceError { status: ntf.status(), conn_id })
+        Err(StackError::NciInterfaceError { status: ntf.status(), conn_id })
     }
 
     fn handle_rf_field_info_notification(
         &mut self,
         ntf: nci::RfFieldInfoNotification,
-    ) -> Result<(), NfcError> {
+    ) -> Result<(), StackError> {
         let outcome = self.discovery.handle_field_info_notification(ntf)?;
         self.handle_discovery_outcome(outcome)
     }
@@ -618,7 +680,7 @@ impl Actor {
     fn handle_rf_discover_notification(
         &mut self,
         ntf: nci::RfDiscoverNotification,
-    ) -> Result<(), NfcError> {
+    ) -> Result<(), StackError> {
         let outcome = self.discovery.handle_discover_notification(ntf)?;
         self.handle_discovery_outcome(outcome)
     }
@@ -626,7 +688,7 @@ impl Actor {
     async fn handle_rf_intf_activated_notification(
         &mut self,
         ntf: nci::RfIntfActivatedNotification,
-    ) -> Result<(), NfcError> {
+    ) -> Result<(), StackError> {
         let outcome = self.discovery.handle_activation_notification(ntf)?;
         if let Some(DiscoveryEvent::Activated(activation)) = outcome.event.as_ref() {
             self.connections.configure_static_rf(
@@ -647,13 +709,13 @@ impl Actor {
     fn handle_rf_deactivate_notification(
         &mut self,
         ntf: nci::RfDeactivateNotification,
-    ) -> Result<(), NfcError> {
+    ) -> Result<(), StackError> {
         let outcome = self.discovery.handle_deactivate_notification(ntf)?;
         self.connections.reset_static_rf();
         self.handle_discovery_outcome(outcome)
     }
 
-    fn handle_discovery_outcome(&self, outcome: DiscoveryOutcome) -> Result<(), NfcError> {
+    fn handle_discovery_outcome(&self, outcome: DiscoveryOutcome) -> Result<(), StackError> {
         if outcome.previous_state != outcome.next_state {
             log::debug!(
                 "Handled RF discovery transition {} -> {}",
@@ -667,7 +729,7 @@ impl Actor {
         Ok(())
     }
 
-    fn handle_discovery_event(&self, event: DiscoveryEvent) -> Result<(), NfcError> {
+    fn handle_discovery_event(&self, event: DiscoveryEvent) -> Result<(), StackError> {
         match event {
             DiscoveryEvent::FieldChanged { status } => {
                 log::debug!("RF discovery field changed: status={:?}", status);
@@ -705,14 +767,14 @@ impl Actor {
         Ok(())
     }
 
-    fn handle_connection_events(&self, events: Vec<ConnectionEvent>) -> Result<(), NfcError> {
+    fn handle_connection_events(&self, events: Vec<ConnectionEvent>) -> Result<(), StackError> {
         for event in events {
             self.handle_connection_event(event)?;
         }
         Ok(())
     }
 
-    fn handle_connection_event(&self, event: ConnectionEvent) -> Result<(), NfcError> {
+    fn handle_connection_event(&self, event: ConnectionEvent) -> Result<(), StackError> {
         match event {
             ConnectionEvent::StaticRfData { payload } => {
                 log::debug!("Static RF DATA available: payload_len={}", payload.len());
@@ -756,19 +818,19 @@ impl Actor {
         Ok(())
     }
 
-    async fn recv_control_packet<T>(&mut self, timeout_duration: Duration) -> Result<T, NfcError>
+    async fn recv_control_packet<T>(&mut self, timeout_duration: Duration) -> Result<T, StackError>
     where
         for<'a> T: TryFrom<&'a nci::ControlPacket>,
     {
         tokio::time::timeout(timeout_duration, self.recv_control_packet_inner::<T>()).await?
     }
 
-    async fn recv_control_packet_inner<T>(&mut self) -> Result<T, NfcError>
+    async fn recv_control_packet_inner<T>(&mut self) -> Result<T, StackError>
     where
         for<'a> T: TryFrom<&'a nci::ControlPacket>,
     {
         loop {
-            match self.hw_rx.recv().await.ok_or(NfcError::ChannelClosed)? {
+            match self.hw_rx.recv().await.ok_or(StackError::ChannelClosed)? {
                 NfcEventMsg::ControlPacket(packet) => {
                     if let Ok(specialized) = T::try_from(&packet) {
                         return Ok(specialized);
@@ -789,16 +851,16 @@ impl Actor {
         &mut self,
         expected_event: NfcEvent,
         timeout_duration: Duration,
-    ) -> Result<NfcStatus, NfcError> {
+    ) -> Result<NfcStatus, StackError> {
         tokio::time::timeout(timeout_duration, self.recv_hal_event_inner(expected_event)).await?
     }
 
     async fn recv_hal_event_inner(
         &mut self,
         expected_event: NfcEvent,
-    ) -> Result<NfcStatus, NfcError> {
+    ) -> Result<NfcStatus, StackError> {
         loop {
-            match self.hw_rx.recv().await.ok_or(NfcError::ChannelClosed)? {
+            match self.hw_rx.recv().await.ok_or(StackError::ChannelClosed)? {
                 NfcEventMsg::Event(event, status) => {
                     if event == expected_event {
                         return Ok(status);
@@ -815,18 +877,18 @@ impl Actor {
         }
     }
 
-    fn rf_discover_map_payload_length(mapping_count: usize) -> Result<u8, NfcError> {
-        u8::try_from(1 + mapping_count * 3).map_err(|_| NfcError::CommandFailed)
+    fn rf_discover_map_payload_length(mapping_count: usize) -> Result<u8, StackError> {
+        u8::try_from(1 + mapping_count * 3).map_err(|_| StackError::ProtocolError)
     }
 
-    fn rf_discover_payload_length(configuration_count: usize) -> Result<u8, NfcError> {
-        u8::try_from(1 + configuration_count * 2).map_err(|_| NfcError::CommandFailed)
+    fn rf_discover_payload_length(configuration_count: usize) -> Result<u8, StackError> {
+        u8::try_from(1 + configuration_count * 2).map_err(|_| StackError::ProtocolError)
     }
 
     async fn send_rf_discover_map_command(
         &mut self,
         mapping_configurations: Vec<nci::MappingConfiguration>,
-    ) -> Result<(), NfcError> {
+    ) -> Result<(), StackError> {
         let cmd = nci::RfDiscoverMapCommand {
             len: Self::rf_discover_map_payload_length(mapping_configurations.len())?,
             mapping_configurations,
@@ -835,14 +897,14 @@ impl Actor {
         let bytes = rf_packet.encode_to_bytes()?;
 
         log::debug!("Sending RF_DISCOVER_MAP_CMD...");
-        self.hal.write(&bytes).await.map_err(|_| NfcError::CommandFailed)?;
+        self.hal.write(&bytes).await.map_err(StackError::HalError)?;
         Ok(())
     }
 
     async fn send_rf_discover_command(
         &mut self,
         configurations: Vec<nci::DiscoverConfiguration>,
-    ) -> Result<(), NfcError> {
+    ) -> Result<(), StackError> {
         let cmd = nci::RfDiscoverCommand {
             len: Self::rf_discover_payload_length(configurations.len())?,
             configurations,
@@ -851,24 +913,24 @@ impl Actor {
         let bytes = rf_packet.encode_to_bytes()?;
 
         log::debug!("Sending RF_DISCOVER_CMD...");
-        self.hal.write(&bytes).await.map_err(|_| NfcError::CommandFailed)?;
+        self.hal.write(&bytes).await.map_err(StackError::HalError)?;
         Ok(())
     }
 
     async fn send_rf_deactivate_command(
         &mut self,
         deactivation_type: nci::DeactivationType,
-    ) -> Result<(), NfcError> {
+    ) -> Result<(), StackError> {
         log::debug!("Sending RF_DEACTIVATE_CMD type={:?}...", deactivation_type);
         let cmd = nci::RfDeactivateCommand { len: 1, deactivation_type };
         let rf_packet: nci::RfPacket = cmd.try_into()?;
         let bytes = rf_packet.encode_to_bytes()?;
 
-        self.hal.write(&bytes).await.map_err(|_| NfcError::CommandFailed)?;
+        self.hal.write(&bytes).await.map_err(StackError::HalError)?;
         Ok(())
     }
 
-    async fn send_core_reset_command(&mut self) -> Result<(), NfcError> {
+    async fn send_core_reset_command(&mut self) -> Result<(), StackError> {
         self.state = NfcState::Resetting;
 
         let reset_cmd = nci::CoreResetCommand { len: 1, reset_type: nci::ResetType::ResetConfig };
@@ -876,11 +938,11 @@ impl Actor {
         let bytes = core_packet.encode_to_bytes()?;
 
         log::debug!("Sending CORE_RESET_CMD...");
-        self.hal.write(&bytes).await.map_err(|_| NfcError::InitFailed)?;
+        self.hal.write(&bytes).await.map_err(StackError::HalError)?;
         Ok(())
     }
 
-    async fn send_core_init_command(&mut self) -> Result<(), NfcError> {
+    async fn send_core_init_command(&mut self) -> Result<(), StackError> {
         self.state = NfcState::Initializing;
 
         // Current CL targets the NCI 2.x initialization sequence. NCI 1.x uses
@@ -891,58 +953,58 @@ impl Actor {
         let bytes = core_packet.encode_to_bytes()?;
 
         log::debug!("Sending CORE_INIT_CMD...");
-        self.hal.write(&bytes).await.map_err(|_| NfcError::InitFailed)?;
+        self.hal.write(&bytes).await.map_err(StackError::HalError)?;
         Ok(())
     }
 
-    fn ensure_hal_status_ok(status: NfcStatus, name: &str) -> Result<(), NfcError> {
+    fn ensure_hal_status_ok(status: NfcStatus, name: &str) -> Result<(), StackError> {
         if status != NfcStatus::OK {
             log::error!("{} returned status {:?}", name, status);
-            return Err(NfcError::InitFailed);
+            return Err(StackError::Hal(status));
         }
         Ok(())
     }
 
-    fn verify_core_reset_response(rsp: &nci::CoreResetResponse) -> Result<(), NfcError> {
+    fn verify_core_reset_response(rsp: &nci::CoreResetResponse) -> Result<(), StackError> {
         if rsp.status() != nci::Status::Ok {
             log::error!("CORE_RESET_RSP returned status {:?}", rsp.status());
-            return Err(NfcError::InitFailed);
+            return Err(StackError::NciResponseError(rsp.status()));
         }
         log::debug!("Received CORE_RESET_RSP");
         Ok(())
     }
 
-    fn verify_core_init_response(rsp: &nci::CoreInitResponse) -> Result<(), NfcError> {
+    fn verify_core_init_response(rsp: &nci::CoreInitResponse) -> Result<(), StackError> {
         if rsp.status() != nci::Status::Ok {
             log::error!("CORE_INIT_RSP returned status {:?}", rsp.status());
-            return Err(NfcError::InitFailed);
+            return Err(StackError::NciResponseError(rsp.status()));
         }
         log::debug!("Received CORE_INIT_RSP");
         Ok(())
     }
 
-    fn verify_rf_discover_map_response(rsp: &nci::RfDiscoverMapResponse) -> Result<(), NfcError> {
+    fn verify_rf_discover_map_response(rsp: &nci::RfDiscoverMapResponse) -> Result<(), StackError> {
         if rsp.status() != nci::Status::Ok {
             log::error!("RF_DISCOVER_MAP_RSP returned status {:?}", rsp.status());
-            return Err(NfcError::CommandFailed);
+            return Err(StackError::NciResponseError(rsp.status()));
         }
         log::debug!("Received RF_DISCOVER_MAP_RSP");
         Ok(())
     }
 
-    fn verify_rf_discover_response(rsp: &nci::RfDiscoverResponse) -> Result<(), NfcError> {
+    fn verify_rf_discover_response(rsp: &nci::RfDiscoverResponse) -> Result<(), StackError> {
         if rsp.status() != nci::Status::Ok {
             log::error!("RF_DISCOVER_RSP returned status {:?}", rsp.status());
-            return Err(NfcError::CommandFailed);
+            return Err(StackError::NciResponseError(rsp.status()));
         }
         log::debug!("Received RF_DISCOVER_RSP");
         Ok(())
     }
 
-    fn verify_rf_deactivate_response(rsp: &nci::RfDeactivateResponse) -> Result<(), NfcError> {
+    fn verify_rf_deactivate_response(rsp: &nci::RfDeactivateResponse) -> Result<(), StackError> {
         if rsp.status() != nci::Status::Ok {
             log::error!("RF_DEACTIVATE_RSP returned status {:?}", rsp.status());
-            return Err(NfcError::CommandFailed);
+            return Err(StackError::NciResponseError(rsp.status()));
         }
         log::debug!("Received RF_DEACTIVATE_RSP");
         Ok(())

@@ -18,7 +18,7 @@
 //! and calls into this module for state transitions and discovery-owned command
 //! contents.
 
-use crate::error::NfcError;
+use crate::error::StackError;
 use crate::packets::nci;
 use std::fmt;
 
@@ -271,7 +271,7 @@ impl DiscoveryManager {
         self.state = RfState::RfstIdle;
     }
 
-    pub(crate) fn begin_enable(&self, restart: bool) -> Result<EnableDiscoveryAction, NfcError> {
+    pub(crate) fn begin_enable(&self, restart: bool) -> Result<EnableDiscoveryAction, StackError> {
         if self.state == RfState::RfstIdle {
             return Ok(EnableDiscoveryAction::Start);
         }
@@ -285,37 +285,26 @@ impl DiscoveryManager {
             "RF discovery restart requested in state {}, but restart requires a real deactivate/disable sequence",
             self.state
         );
-        Err(NfcError::Unsupported("RF discovery restart"))
+        Err(StackError::Unsupported("RF discovery restart"))
     }
 
-    pub(crate) fn complete_enable(&mut self) -> Result<DiscoveryOutcome, NfcError> {
+    pub(crate) fn complete_enable(&mut self) -> Result<DiscoveryOutcome, StackError> {
         self.handle(DiscoveryInput::EnableCompleted)
     }
 
     pub(crate) fn handle_field_info_notification(
         &mut self,
         ntf: nci::RfFieldInfoNotification,
-    ) -> Result<DiscoveryOutcome, NfcError> {
-        log::debug!(
-            "Received RF_FIELD_INFO_NTF {:?} in RF state {}",
-            ntf.rf_field_status(),
-            self.state
-        );
+    ) -> Result<DiscoveryOutcome, StackError> {
+        log::debug!("Received {ntf:?} in RF state {:?}", self.state);
         self.handle(DiscoveryInput::FieldInfo { status: ntf.rf_field_status() })
     }
 
     pub(crate) fn handle_discover_notification(
         &mut self,
         ntf: nci::RfDiscoverNotification,
-    ) -> Result<DiscoveryOutcome, NfcError> {
-        log::info!(
-            "Received RF_DISCOVER_NTF id={:?} protocol={:?} tech_mode={:?} notification_type={:?} rf_state={}",
-            ntf.rf_discovery_id(),
-            ntf.rf_protocol(),
-            ntf.rf_technology_and_mode(),
-            ntf.notification_type(),
-            self.state
-        );
+    ) -> Result<DiscoveryOutcome, StackError> {
+        log::info!("Received {ntf:?} in RF state {:?}", self.state);
         self.handle(DiscoveryInput::TargetDiscovered {
             rf_discovery_id: ntf.rf_discovery_id(),
             rf_protocol: ntf.rf_protocol(),
@@ -328,7 +317,7 @@ impl DiscoveryManager {
     pub(crate) fn handle_activation_notification(
         &mut self,
         ntf: nci::RfIntfActivatedNotification,
-    ) -> Result<DiscoveryOutcome, NfcError> {
+    ) -> Result<DiscoveryOutcome, StackError> {
         let activation = ActivationInfo {
             rf_discovery_id: ntf.rf_discovery_id(),
             rf_interface: ntf.rf_interface(),
@@ -356,7 +345,7 @@ impl DiscoveryManager {
     pub(crate) fn handle_deactivate_notification(
         &mut self,
         ntf: nci::RfDeactivateNotification,
-    ) -> Result<DiscoveryOutcome, NfcError> {
+    ) -> Result<DiscoveryOutcome, StackError> {
         log::info!(
             "Received RF_DEACTIVATE_NTF type={:?} reason={:?}; rf_state={}",
             ntf.deactivation_type(),
@@ -372,7 +361,7 @@ impl DiscoveryManager {
     pub(crate) fn handle_core_generic_error(
         &mut self,
         status: nci::Status,
-    ) -> Result<Option<DiscoveryOutcome>, NfcError> {
+    ) -> Result<Option<DiscoveryOutcome>, StackError> {
         let outcome = self.handle(DiscoveryInput::CoreGenericError { status })?;
         if outcome.event.is_some() {
             return Ok(Some(outcome));
@@ -380,7 +369,7 @@ impl DiscoveryManager {
         Ok(None)
     }
 
-    fn handle(&mut self, input: DiscoveryInput) -> Result<DiscoveryOutcome, NfcError> {
+    fn handle(&mut self, input: DiscoveryInput) -> Result<DiscoveryOutcome, StackError> {
         let previous_state = self.state;
         let input_name = input.name();
         let (next_state, event) = Self::transition(previous_state, input)?;
@@ -400,7 +389,7 @@ impl DiscoveryManager {
     fn transition(
         state: RfState,
         input: DiscoveryInput,
-    ) -> Result<(RfState, Option<DiscoveryEvent>), NfcError> {
+    ) -> Result<(RfState, Option<DiscoveryEvent>), StackError> {
         match input {
             DiscoveryInput::EnableCompleted => {
                 if state != RfState::RfstIdle {
@@ -503,9 +492,9 @@ impl DiscoveryManager {
         }
     }
 
-    fn invalid_transition<T>(state: RfState, input_name: &'static str) -> Result<T, NfcError> {
+    fn invalid_transition<T>(state: RfState, input_name: &'static str) -> Result<T, StackError> {
         log::error!("Invalid RF discovery state transition: state={} input={}", state, input_name);
-        Err(NfcError::ProtocolError)
+        Err(StackError::ProtocolError)
     }
 }
 
@@ -577,7 +566,7 @@ mod tests {
 
         assert!(matches!(
             discovery.begin_enable(true),
-            Err(NfcError::Unsupported("RF discovery restart"))
+            Err(StackError::Unsupported("RF discovery restart"))
         ));
     }
 
@@ -604,7 +593,7 @@ mod tests {
         let mut discovery = DiscoveryManager::new();
         discovery.complete_enable().unwrap();
 
-        assert!(matches!(discovery.complete_enable(), Err(NfcError::ProtocolError)));
+        assert!(matches!(discovery.complete_enable(), Err(StackError::ProtocolError)));
         assert_eq!(discovery.state(), RfState::RfstDiscovery);
     }
 
@@ -688,7 +677,7 @@ mod tests {
                 nci::RfInterfaceType::IsoDep,
                 nci::RfTechnologyAndMode::NfcAPassivePollMode,
             ))),
-            Err(NfcError::ProtocolError)
+            Err(StackError::ProtocolError)
         ));
         assert_eq!(discovery.state(), RfState::RfstIdle);
     }

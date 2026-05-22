@@ -14,7 +14,7 @@
 
 //! Shared NCI DATA connection ownership.
 
-use crate::error::NfcError;
+use crate::error::StackError;
 use crate::packets::nci::{
     ConnId, CoreConnCreditsNotification, DataPacket, PacketBoundaryFlag, Status,
 };
@@ -114,20 +114,20 @@ impl ConnectionManager {
     pub(crate) fn prepare_static_rf_data_packets(
         &mut self,
         payload: Bytes,
-    ) -> Result<Vec<DataPacket>, NfcError> {
+    ) -> Result<Vec<DataPacket>, StackError> {
         if !self.static_rf.active {
-            return Err(NfcError::NoActiveRfConnection);
+            return Err(StackError::NoActiveRfConnection);
         }
 
         let max_payload_size = usize::from(self.static_rf.max_payload_size);
         if max_payload_size == 0 {
-            return Err(NfcError::ProtocolError);
+            return Err(StackError::ProtocolError);
         }
 
         let packet_count =
             if payload.is_empty() { 1 } else { payload.len().div_ceil(max_payload_size) };
         if packet_count > usize::from(self.static_rf.credits) {
-            return Err(NfcError::InsufficientCredits {
+            return Err(StackError::InsufficientCredits {
                 required: packet_count,
                 available: self.static_rf.credits,
             });
@@ -448,7 +448,10 @@ mod tests {
         let result =
             manager.prepare_static_rf_data_packets(Bytes::from_static(&[0xaa, 0xbb, 0xcc]));
 
-        assert!(matches!(result, Err(NfcError::InsufficientCredits { required: 2, available: 1 })));
+        assert!(matches!(
+            result,
+            Err(StackError::InsufficientCredits { required: 2, available: 1 })
+        ));
         assert_eq!(manager.static_rf.credits, 1);
     }
 }

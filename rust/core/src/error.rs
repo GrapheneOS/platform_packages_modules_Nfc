@@ -20,16 +20,14 @@ use thiserror::Error;
 
 /// Error types for the NCI stack.
 #[derive(Debug, Error)]
+#[non_exhaustive]
 pub enum NfcError {
-    /// Error from the HAL.
-    #[error("HAL error: {0:?}")]
-    Hal(NfcStatus),
-    /// Operation timed out.
-    #[error("Operation timed out: {0}")]
-    Timeout(#[from] tokio::time::error::Elapsed),
     /// Channel closed.
     #[error("Channel closed")]
     ChannelClosed,
+    /// Operation timed out.
+    #[error("Operation timed out: {0}")]
+    Timeout(#[from] tokio::time::error::Elapsed),
     /// Service not found.
     #[error("Service not found: {0}")]
     ServiceNotFound(String),
@@ -39,9 +37,6 @@ pub enum NfcError {
     /// Stack is not initialized.
     #[error("Stack is not initialized")]
     NotInitialized,
-    /// Protocol error (e.g. unexpected message type).
-    #[error("Protocol error")]
-    ProtocolError,
     /// Initialization failed
     #[error("Initialization failed")]
     InitFailed,
@@ -65,6 +60,31 @@ pub enum NfcError {
         /// Number of DATA packet credits currently available.
         available: u8,
     },
+    /// Runtime creation failed
+    #[error("Runtime error: {0}")]
+    RuntimeError(#[from] std::io::Error),
+    /// Stack has hit an internal issue and cannot complete the request
+    #[error("Internal error")]
+    Internal,
+    /// The stack has crashed
+    #[error("Stack died")]
+    StackGone,
+}
+
+#[derive(Debug, Error)]
+pub(crate) enum StackError {
+    /// The HAL will not follow init/deinit/reset
+    #[error("HAL state desynced")]
+    HalDesync,
+    /// Channel closed.
+    #[error("Channel closed")]
+    ChannelClosed,
+    /// Error from the HAL.
+    #[error("HAL error: {0:?}")]
+    Hal(NfcStatus),
+    /// Operation timed out.
+    #[error("Operation timed out: {0}")]
+    Timeout(#[from] tokio::time::error::Elapsed),
     /// CORE_GENERIC_ERROR_NTF reported by the NFCC.
     #[error("NCI core error: {0:?}")]
     NciCoreError(nci::Status),
@@ -76,13 +96,34 @@ pub enum NfcError {
         /// NCI connection ID associated with the interface error.
         conn_id: u8,
     },
+    /// Protocol error (e.g. unexpected message type).
+    #[error("Protocol error")]
+    ProtocolError,
     /// PDL Encode error
     #[error("PDL encode error: {0}")]
     Encode(#[from] pdl_runtime::EncodeError),
     /// PDL Decode error
     #[error("PDL decode error: {0}")]
     Decode(#[from] pdl_runtime::DecodeError),
-    /// Runtime creation failed
-    #[error("Runtime error: {0}")]
-    RuntimeError(#[from] std::io::Error),
+
+    /// HAL delivered error response
+    #[error("HAL error response: {0:?}")]
+    HalError(#[from] binder::Status),
+    /// Error received in NCI response message
+    #[error("Error received in NCI response message: {0:?}")]
+    NciResponseError(nci::Status),
+    /// Unsupported operation in the current staged Rust implementation.
+    #[error("Unsupported operation: {0}")]
+    Unsupported(&'static str),
+    /// No active static RF connection is available for DATA exchange.
+    #[error("No active RF connection")]
+    NoActiveRfConnection,
+    /// Not enough credits are available to send the requested DATA payload.
+    #[error("Insufficient NCI DATA credits: required={required}, available={available}")]
+    InsufficientCredits {
+        /// Number of DATA packet credits required.
+        required: usize,
+        /// Number of DATA packet credits currently available.
+        available: u8,
+    },
 }
