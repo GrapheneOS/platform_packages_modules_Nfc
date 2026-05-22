@@ -15,10 +15,10 @@
 //! NFC Actor implementation.
 
 use crate::capabilities::HalCapabilities;
-use crate::connection::{ConnectionEvent, ConnectionManager, ConnectionOutcome};
+use crate::connection::{ConnectionEvent, ConnectionManager};
 use crate::discovery::{
-    default_mapping_configurations, poll_discovery_configurations, DiscoveryEvent,
-    DiscoveryManager, DiscoveryOutcome, EnableDiscoveryAction,
+    DiscoveryEvent, DiscoveryManager, DiscoveryOutcome, EnableDiscoveryAction,
+    default_mapping_configurations, poll_discovery_configurations,
 };
 use crate::error::NfcError;
 use crate::message::NfcEventMsg;
@@ -41,7 +41,7 @@ const HAL_POST_INIT_TIMEOUT: Duration = Duration::from_secs(5);
 const HAL_CLOSE_TIMEOUT: Duration = Duration::from_secs(2);
 
 /// Commands that can be sent to the NFC Actor.
-pub enum NciCommand {
+pub(crate) enum NciCommand {
     /// Initialize the NFC NCI stack and HAL.
     Initialize(oneshot::Sender<Result<(), NfcError>>),
     /// Deinitialize the NFC NCI stack and HAL.
@@ -97,7 +97,7 @@ pub enum NciCommand {
 }
 
 /// The core async actor responsible for handling NCI state and commands.
-pub struct NfcActor {
+pub(crate) struct Actor {
     fw_rx: mpsc::Receiver<NciCommand>,
     hal: Strong<dyn INfcAsync<Tokio>>,
     hw_rx: mpsc::Receiver<NfcEventMsg>,
@@ -109,8 +109,8 @@ pub struct NfcActor {
     policy: FrameworkPolicy,
 }
 
-impl NfcActor {
-    /// Creates a new NfcActor.
+impl Actor {
+    /// Creates a new Actor.
     pub fn new(hal: Strong<dyn INfcAsync<Tokio>>, fw_rx: mpsc::Receiver<NciCommand>) -> Self {
         let (hw_tx, hw_rx) = mpsc::channel(32);
         let callback = crate::hal::callback::create_callback(hw_tx);
@@ -222,11 +222,7 @@ impl NfcActor {
     }
 
     fn ensure_initialized(&self) -> Result<(), NfcError> {
-        if self.state == NfcState::Idle {
-            Ok(())
-        } else {
-            Err(NfcError::NotInitialized)
-        }
+        if self.state == NfcState::Idle { Ok(()) } else { Err(NfcError::NotInitialized) }
     }
 
     fn get_nci_version(&self) -> Result<u8, NfcError> {
@@ -309,7 +305,7 @@ impl NfcActor {
         Self::ensure_hal_status_ok(status, "POST_INIT_CPLT")?;
 
         self.state = NfcState::Idle;
-        log::info!("NfcActor boot sequence complete");
+        log::info!("Actor boot sequence complete");
         Ok(())
     }
 
@@ -503,11 +499,14 @@ impl NfcActor {
     }
 
     async fn handle_async_nci_data(&mut self, data: bytes::Bytes) -> Result<(), NfcError> {
-        if let ConnectionOutcome::Handled(connection_events) =
-            self.connections.handle_raw_data_packet(data.clone())?
-        {
-            self.handle_connection_events(connection_events)?;
-            return Ok(());
+        if !data.is_empty() {
+            let (header, _) = nci::PacketHeader::decode(&data)?;
+            if header.mt == nci::MessageType::Data {
+                let (packet, _) = nci::DataPacket::decode(&data)?;
+                let events = self.connections.handle_data(&packet);
+                self.handle_connection_events(events)?;
+                return Ok(());
+            }
         }
 
         if Self::try_decode_control_packet::<nci::CoreResetNotification>(&data).is_some() {
@@ -528,10 +527,11 @@ impl NfcActor {
             return self.handle_core_interface_error_notification(ntf);
         }
 
-        if let ConnectionOutcome::Handled(connection_events) =
-            self.connections.handle_core_conn_credits_notification(&data)?
+        if let Some(ntf) =
+            Self::try_decode_control_packet::<nci::CoreConnCreditsNotification>(&data)
         {
-            self.handle_connection_events(connection_events)?;
+            let events = self.connections.handle_core_conn_credits_notification(&ntf);
+            self.handle_connection_events(events)?;
             return Ok(());
         }
 
@@ -569,7 +569,12 @@ impl NfcActor {
             return Ok(());
         }
 
-        log::debug!("Ignoring unhandled NCI data in state {:?}: {:?}", self.state, data);
+        log::debug!(
+            "Ignoring unhandled NCI data in state {:?} rf_state {:?}: {:?}",
+            self.state,
+            self.discovery.state(),
+            data
+        );
         Ok(())
     }
 

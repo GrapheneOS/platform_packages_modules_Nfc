@@ -163,7 +163,7 @@ packet ControlPacket {
 // including the payload length.
 packet DataPacket {
   conn_id : ConnId,
-  _reserved_ : 1,
+  pbf : PacketBoundaryFlag,
   mt : MessageType,
   cr : 2,
   _reserved_ : 6,

@@ -52,7 +52,7 @@ impl NfcStack {
 
         let config = rt.block_on(async { Config::load(&*nfc_hal).await });
 
-        let actor = crate::actor::NfcActor::new(nfc_hal, rx);
+        let actor = crate::actor::Actor::new(nfc_hal, rx);
         rt.spawn(actor.run());
 
         Ok(NfcStack { runtime: rt, command_sender: tx, config })

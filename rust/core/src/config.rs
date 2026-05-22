@@ -349,7 +349,7 @@ impl Config {
     }
 
     /// Returns true if the key exists
-    pub fn has_key(&self, key: &str) -> bool {
+    pub fn contains_key(&self, key: &str) -> bool {
         self.configs.contains_key(key)
     }
 
@@ -381,7 +381,7 @@ impl Config {
 
 #[cfg(test)]
 mod test {
-    use super::{find_config_path, search_config_path, Config, Error, Value};
+    use super::{Config, Error, Value, find_config_path, search_config_path};
     use std::fs;
     use std::io::BufReader;
     use tempfile::tempdir;

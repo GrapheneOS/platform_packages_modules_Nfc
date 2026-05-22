@@ -15,20 +15,10 @@
 //! Shared NCI DATA connection ownership.
 
 use crate::error::NfcError;
-use crate::packets::nci;
+use crate::packets::nci::{
+    ConnId, CoreConnCreditsNotification, DataPacket, PacketBoundaryFlag, Status,
+};
 use bytes::Bytes;
-
-const NCI_HEADER_LEN: usize = 3;
-const NCI_MT_DATA: u8 = 0x00;
-const NCI_MT_NOTIFICATION: u8 = 0x03;
-const NCI_GID_CORE: u8 = 0x00;
-const NCI_OID_CONN_CREDITS: u8 = 0x06;
-const NCI_STATIC_RF_CONN_ID: u8 = 0x00;
-const NCI_CONN_ID_MASK: u8 = 0x0f;
-const NCI_GID_MASK: u8 = 0x0f;
-const NCI_OID_MASK: u8 = 0x3f;
-const NCI_PBF_INCOMPLETE_MASK: u8 = 0x10;
-const NCI_DATA_CREDITS_MASK: u8 = 0x03;
 
 /// Actor-owned NCI DATA connection manager.
 #[derive(Debug, Default)]
@@ -65,7 +55,7 @@ pub(crate) enum ConnectionEvent {
         /// NCI connection ID.
         conn_id: u8,
         /// Error status reported by CORE_INTERFACE_ERROR_NTF.
-        status: nci::Status,
+        status: Status,
     },
     /// DATA arrived for a connection the scaffold does not own yet.
     UnsupportedDynamicData {
@@ -81,15 +71,6 @@ pub(crate) enum ConnectionEvent {
     },
 }
 
-/// Whether a packet belonged to connection handling.
-#[derive(Debug)]
-pub(crate) enum ConnectionOutcome {
-    /// The packet is not owned by the connection manager.
-    NotHandled,
-    /// The packet was consumed by connection handling.
-    Handled(Vec<ConnectionEvent>),
-}
-
 #[derive(Debug, Default)]
 struct ConnectionState {
     active: bool,
@@ -101,10 +82,6 @@ struct ConnectionState {
 impl ConnectionManager {
     pub(crate) fn new() -> Self {
         Self::default()
-    }
-
-    pub(crate) fn reset(&mut self) {
-        *self = Self::default();
     }
 
     pub(crate) fn configure_static_rf(&mut self, max_payload_size: u8, initial_credits: u8) {
@@ -125,16 +102,19 @@ impl ConnectionManager {
         self.static_rf = ConnectionState::default();
     }
 
+    pub(crate) fn reset(&mut self) {
+        *self = Self::default();
+    }
+
     /// Builds outbound static RF DATA packets and consumes one credit per packet.
-    ///
-    /// This is a staged primitive for the upcoming tag/transceive path. The
-    /// actor does not expose outbound RF DATA yet because it still needs
-    /// credit-wait behavior.
+    // This is a staged primitive for the upcoming tag/transceive path. The
+    // actor does not expose outbound RF DATA yet because it still needs
+    // credit-wait behavior.
     #[allow(dead_code)]
     pub(crate) fn prepare_static_rf_data_packets(
         &mut self,
         payload: Bytes,
-    ) -> Result<Vec<Bytes>, NfcError> {
+    ) -> Result<Vec<DataPacket>, NfcError> {
         if !self.static_rf.active {
             return Err(NfcError::NoActiveRfConnection);
         }
@@ -156,144 +136,122 @@ impl ConnectionManager {
         self.static_rf.credits -= packet_count as u8;
         let mut packets = Vec::with_capacity(packet_count);
         if payload.is_empty() {
-            packets.push(Bytes::from_static(&[NCI_STATIC_RF_CONN_ID, 0x00, 0x00]));
+            packets.push(DataPacket {
+                conn_id: ConnId::StaticRf,
+                pbf: PacketBoundaryFlag::CompleteOrFinal,
+                payload: Vec::new(),
+                ..Default::default()
+            });
             return Ok(packets);
         }
 
         for (index, fragment) in payload.chunks(max_payload_size).enumerate() {
             let incomplete = index + 1 < packet_count;
-            let pbf = if incomplete { NCI_PBF_INCOMPLETE_MASK } else { 0x00 };
-            let mut packet = Vec::with_capacity(NCI_HEADER_LEN + fragment.len());
-            packet.push(NCI_STATIC_RF_CONN_ID | pbf);
-            packet.push(0x00);
-            packet.push(fragment.len() as u8);
-            packet.extend_from_slice(fragment);
-            packets.push(Bytes::from(packet));
+            let pbf = if incomplete {
+                PacketBoundaryFlag::Incomplete
+            } else {
+                PacketBoundaryFlag::CompleteOrFinal
+            };
+            packets.push(DataPacket {
+                conn_id: ConnId::StaticRf,
+                pbf,
+                payload: fragment.to_vec(),
+                ..Default::default()
+            });
         }
 
         Ok(packets)
     }
 
-    /// Handles an NCI DATA packet, or returns `NotHandled` if this is not DATA.
-    pub(crate) fn handle_raw_data_packet(
-        &mut self,
-        data: Bytes,
-    ) -> Result<ConnectionOutcome, NfcError> {
-        if data.first().map(|byte| message_type(*byte)) != Some(NCI_MT_DATA) {
-            return Ok(ConnectionOutcome::NotHandled);
+    /// Handles an NCI DATA packet.
+    pub(crate) fn handle_data(&mut self, packet: &DataPacket) -> Vec<ConnectionEvent> {
+        let mut events = Vec::new();
+
+        if packet.cr() != 0 {
+            events.push(self.add_credits(packet.conn_id(), packet.cr()));
         }
 
-        let Some(header) = parse_data_header(&data)? else {
-            return Ok(ConnectionOutcome::Handled(Vec::new()));
-        };
-
-        let payload = data.slice(NCI_HEADER_LEN..NCI_HEADER_LEN + header.payload_len);
-        if header.conn_id != NCI_STATIC_RF_CONN_ID {
-            let mut events = Vec::new();
-            if header.credits != 0 {
-                events.push(self.add_credits(header.conn_id, header.credits));
-            }
+        if packet.conn_id() != ConnId::StaticRf {
             log::debug!(
-                "Received DATA packet for unsupported dynamic conn_id=0x{:02x}, payload_len={}",
-                header.conn_id,
-                payload.len()
+                "Received DATA packet for unsupported dynamic conn_id={:?}, payload_len={}",
+                packet.conn_id(),
+                packet.payload.len()
             );
             events.push(ConnectionEvent::UnsupportedDynamicData {
-                conn_id: header.conn_id,
-                payload_len: payload.len(),
+                conn_id: u8::from(packet.conn_id()),
+                payload_len: packet.payload.len(),
             });
-            return Ok(ConnectionOutcome::Handled(events));
+            return events;
         }
 
         if !self.static_rf.active {
             log::warn!("Received static RF DATA while no RF endpoint is active");
-            return Ok(ConnectionOutcome::Handled(vec![ConnectionEvent::UnexpectedStaticRfData {
-                payload_len: payload.len(),
-            }]));
+            events.push(ConnectionEvent::UnexpectedStaticRfData {
+                payload_len: packet.payload.len(),
+            });
+            return events;
         }
 
-        let mut events = Vec::new();
-        if header.credits != 0 {
-            events.push(self.add_credits(header.conn_id, header.credits));
-        }
-
-        if payload.len() > usize::from(self.static_rf.max_payload_size) {
+        if packet.payload.len() > usize::from(self.static_rf.max_payload_size) {
             log::warn!(
                 "Static RF DATA payload_len={} exceeds cached max_payload_size={}",
-                payload.len(),
+                packet.payload.len(),
                 self.static_rf.max_payload_size
             );
         }
 
-        if header.incomplete {
-            self.static_rf.inbound_fragments.extend_from_slice(&payload);
+        if packet.pbf == PacketBoundaryFlag::Incomplete {
+            self.static_rf.inbound_fragments.extend_from_slice(&packet.payload);
             log::debug!(
                 "Buffered static RF DATA fragment: fragment_len={} buffered_len={}",
-                payload.len(),
+                packet.payload.len(),
                 self.static_rf.inbound_fragments.len()
             );
             events.push(ConnectionEvent::StaticRfFragmentBuffered {
-                fragment_len: payload.len(),
+                fragment_len: packet.payload.len(),
                 buffered_len: self.static_rf.inbound_fragments.len(),
             });
-            return Ok(ConnectionOutcome::Handled(events));
+            return events;
         }
 
         if self.static_rf.inbound_fragments.is_empty() {
-            log::debug!("Received complete static RF DATA payload_len={}", payload.len());
-            events.push(ConnectionEvent::StaticRfData { payload });
-            return Ok(ConnectionOutcome::Handled(events));
+            log::debug!("Received complete static RF DATA payload_len={}", packet.payload.len());
+            events.push(ConnectionEvent::StaticRfData {
+                payload: Bytes::copy_from_slice(&packet.payload),
+            });
+            return events;
         }
 
-        self.static_rf.inbound_fragments.extend_from_slice(&payload);
+        self.static_rf.inbound_fragments.extend_from_slice(&packet.payload);
         let complete_payload = Bytes::copy_from_slice(&self.static_rf.inbound_fragments);
         let complete_len = self.static_rf.inbound_fragments.len();
         self.static_rf.inbound_fragments.clear();
         log::debug!("Reassembled static RF DATA payload_len={}", complete_len);
         events.push(ConnectionEvent::StaticRfData { payload: complete_payload });
-        Ok(ConnectionOutcome::Handled(events))
+        events
     }
 
-    /// Handles CORE_CONN_CREDITS_NTF, or returns `NotHandled` for other packets.
+    /// Handles CORE_CONN_CREDITS_NTF.
     pub(crate) fn handle_core_conn_credits_notification(
         &mut self,
-        data: &[u8],
-    ) -> Result<ConnectionOutcome, NfcError> {
-        if !is_core_conn_credits_notification(data) {
-            return Ok(ConnectionOutcome::NotHandled);
-        }
-
-        let Some(payload) = packet_payload(data)? else {
-            return Ok(ConnectionOutcome::Handled(Vec::new()));
-        };
-        let Some((&entry_count, entries)) = payload.split_first() else {
-            return Err(NfcError::ProtocolError);
-        };
-
-        let expected_len = usize::from(entry_count) * 2;
-        if entries.len() < expected_len {
-            return Err(NfcError::ProtocolError);
-        }
-
+        ntf: &CoreConnCreditsNotification,
+    ) -> Vec<ConnectionEvent> {
         let mut events = Vec::new();
-        for entry in entries[..expected_len].chunks_exact(2) {
-            let conn_id = entry[0] & NCI_CONN_ID_MASK;
-            let credits = entry[1];
-            events.push(self.add_credits(conn_id, credits));
+        for entry in &ntf.connections {
+            events.push(self.add_credits(entry.conn_id, entry.credits));
         }
-
-        Ok(ConnectionOutcome::Handled(events))
+        events
     }
 
-    fn add_credits(&mut self, conn_id: u8, credits: u8) -> ConnectionEvent {
-        if conn_id != NCI_STATIC_RF_CONN_ID {
+    fn add_credits(&mut self, conn_id: ConnId, credits: u8) -> ConnectionEvent {
+        if conn_id != ConnId::StaticRf {
             log::debug!(
-                "Received credits for unsupported dynamic conn_id=0x{:02x}: credits={}",
+                "Received credits for unsupported dynamic conn_id={:?}: credits={}",
                 conn_id,
                 credits
             );
             return ConnectionEvent::CreditsUpdated {
-                conn_id,
+                conn_id: u8::from(conn_id),
                 added_credits: credits,
                 total_credits: None,
             };
@@ -302,7 +260,7 @@ impl ConnectionManager {
         self.static_rf.credits = self.static_rf.credits.saturating_add(credits);
         log::debug!("Static RF credits updated: credits={}", self.static_rf.credits);
         ConnectionEvent::CreditsUpdated {
-            conn_id,
+            conn_id: u8::from(conn_id),
             added_credits: credits,
             total_credits: Some(self.static_rf.credits),
         }
@@ -310,7 +268,7 @@ impl ConnectionManager {
 
     pub(crate) fn handle_interface_error(
         &mut self,
-        status: nci::Status,
+        status: Status,
         conn_id: u8,
     ) -> Vec<ConnectionEvent> {
         log::warn!(
@@ -318,105 +276,31 @@ impl ConnectionManager {
             status,
             conn_id
         );
-        if conn_id == NCI_STATIC_RF_CONN_ID {
+        if conn_id == u8::from(ConnId::StaticRf) {
             self.static_rf.inbound_fragments.clear();
         }
         vec![ConnectionEvent::InterfaceError { conn_id, status }]
     }
 }
 
-#[derive(Debug)]
-struct ParsedPacketHeader {
-    payload_len: usize,
-}
-
-#[derive(Debug)]
-struct ParsedDataHeader {
-    conn_id: u8,
-    payload_len: usize,
-    incomplete: bool,
-    credits: u8,
-}
-
-fn parse_packet_header(data: &[u8]) -> Result<Option<ParsedPacketHeader>, NfcError> {
-    if data.is_empty() {
-        return Ok(None);
-    }
-    if data.len() < NCI_HEADER_LEN {
-        return Err(NfcError::ProtocolError);
-    }
-
-    let payload_len = usize::from(data[2]);
-    if data.len() < NCI_HEADER_LEN + payload_len {
-        return Err(NfcError::ProtocolError);
-    }
-
-    Ok(Some(ParsedPacketHeader { payload_len }))
-}
-
-fn packet_payload(data: &[u8]) -> Result<Option<&[u8]>, NfcError> {
-    let Some(header) = parse_packet_header(data)? else {
-        return Ok(None);
-    };
-    Ok(Some(&data[NCI_HEADER_LEN..NCI_HEADER_LEN + header.payload_len]))
-}
-
-fn parse_data_header(data: &[u8]) -> Result<Option<ParsedDataHeader>, NfcError> {
-    let Some(header) = parse_packet_header(data)? else {
-        return Ok(None);
-    };
-
-    Ok(Some(ParsedDataHeader {
-        conn_id: data[0] & NCI_CONN_ID_MASK,
-        payload_len: header.payload_len,
-        incomplete: data[0] & NCI_PBF_INCOMPLETE_MASK != 0,
-        credits: data[1] & NCI_DATA_CREDITS_MASK,
-    }))
-}
-
-fn is_core_conn_credits_notification(data: &[u8]) -> bool {
-    if data.len() < NCI_HEADER_LEN {
-        return false;
-    }
-    message_type(data[0]) == NCI_MT_NOTIFICATION
-        && (data[0] & NCI_GID_MASK) == NCI_GID_CORE
-        && (data[1] & NCI_OID_MASK) == NCI_OID_CONN_CREDITS
-}
-
-fn message_type(header_byte: u8) -> u8 {
-    (header_byte >> 5) & 0x07
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::packets::nci::ConnectionCredits;
 
-    fn unwrap_events(outcome: ConnectionOutcome) -> Vec<ConnectionEvent> {
-        match outcome {
-            ConnectionOutcome::Handled(events) => events,
-            ConnectionOutcome::NotHandled => panic!("expected connection packet to be handled"),
-        }
-    }
-
-    #[test]
-    fn non_data_packet_is_not_consumed_by_connection_manager() {
+    fn setup_manager() -> ConnectionManager {
         let mut manager = ConnectionManager::new();
-        let packet = Bytes::from_static(&[0x60, 0x00, 0x00]);
-
-        assert!(matches!(
-            manager.handle_raw_data_packet(packet).unwrap(),
-            ConnectionOutcome::NotHandled
-        ));
+        manager.configure_static_rf(8, 1);
+        manager
     }
 
     #[test]
     fn complete_static_rf_data_is_consumed() {
-        let mut manager = ConnectionManager::new();
-        manager.configure_static_rf(8, 1);
+        let mut manager = setup_manager();
 
-        let packet = Bytes::from_static(&[0x00, 0x00, 0x02, 0xaa, 0xbb]);
+        let packet = DataPacket { payload: vec![0xaa, 0xbb], ..Default::default() };
 
-        let events = unwrap_events(manager.handle_raw_data_packet(packet).unwrap());
+        let events = manager.handle_data(&packet);
         assert!(matches!(events.as_slice(), [ConnectionEvent::StaticRfData { .. }]));
         assert!(manager.static_rf.inbound_fragments.is_empty());
     }
@@ -424,9 +308,9 @@ mod tests {
     #[test]
     fn static_rf_data_without_active_endpoint_is_reported() {
         let mut manager = ConnectionManager::new();
-        let packet = Bytes::from_static(&[0x00, 0x00, 0x02, 0xaa, 0xbb]);
+        let packet = DataPacket { payload: vec![0xaa, 0xbb], ..Default::default() };
 
-        let events = unwrap_events(manager.handle_raw_data_packet(packet).unwrap());
+        let events = manager.handle_data(&packet);
 
         assert!(matches!(
             events.as_slice(),
@@ -436,31 +320,36 @@ mod tests {
 
     #[test]
     fn fragmented_static_rf_data_is_reassembled() {
-        let mut manager = ConnectionManager::new();
-        manager.configure_static_rf(8, 1);
+        let mut manager = setup_manager();
 
-        let first = Bytes::from_static(&[0x10, 0x00, 0x02, 0xaa, 0xbb]);
-        let second = Bytes::from_static(&[0x00, 0x00, 0x01, 0xcc]);
+        let first = DataPacket {
+            pbf: PacketBoundaryFlag::Incomplete,
+            payload: vec![0xaa, 0xbb],
+            ..Default::default()
+        };
+        let second = DataPacket { payload: vec![0xcc], ..Default::default() };
 
-        let events = unwrap_events(manager.handle_raw_data_packet(first).unwrap());
+        let events = manager.handle_data(&first);
         assert!(matches!(
             events.as_slice(),
             [ConnectionEvent::StaticRfFragmentBuffered { fragment_len: 2, buffered_len: 2 }]
         ));
         assert_eq!(manager.static_rf.inbound_fragments, vec![0xaa, 0xbb]);
-        let events = unwrap_events(manager.handle_raw_data_packet(second).unwrap());
+        let events = manager.handle_data(&second);
         assert!(matches!(events.as_slice(), [ConnectionEvent::StaticRfData { .. }]));
         assert!(manager.static_rf.inbound_fragments.is_empty());
     }
 
     #[test]
     fn core_conn_credits_update_static_rf_credits() {
-        let mut manager = ConnectionManager::new();
-        manager.configure_static_rf(8, 1);
+        let mut manager = setup_manager();
 
-        let ntf = [0x60, 0x06, 0x03, 0x01, 0x00, 0x02];
+        let ntf = CoreConnCreditsNotification {
+            connections: vec![ConnectionCredits { credits: 2, ..Default::default() }],
+            ..Default::default()
+        };
 
-        let events = unwrap_events(manager.handle_core_conn_credits_notification(&ntf).unwrap());
+        let events = manager.handle_core_conn_credits_notification(&ntf);
         assert!(matches!(
             events.as_slice(),
             [ConnectionEvent::CreditsUpdated {
@@ -473,66 +362,29 @@ mod tests {
     }
 
     #[test]
-    fn empty_core_conn_credits_notification_is_consumed_without_events() {
-        let mut manager = ConnectionManager::new();
-        let ntf = [0x60, 0x06, 0x01, 0x00];
+    fn handle_data_ignored_for_non_static_rf_conn_id() {
+        let mut manager = setup_manager();
 
-        let events = unwrap_events(manager.handle_core_conn_credits_notification(&ntf).unwrap());
+        let packet = DataPacket {
+            conn_id: ConnId::try_from(2).unwrap(),
+            payload: vec![0xaa, 0xbb],
+            ..Default::default()
+        };
 
-        assert!(events.is_empty());
-    }
-
-    #[test]
-    fn non_core_conn_credits_notification_is_not_consumed_by_connection_manager() {
-        let mut manager = ConnectionManager::new();
-        let ntf = [0x61, 0x07, 0x01, 0x00];
-
-        assert!(matches!(
-            manager.handle_core_conn_credits_notification(&ntf).unwrap(),
-            ConnectionOutcome::NotHandled
-        ));
-    }
-
-    #[test]
-    fn core_conn_credits_can_seed_zero_initial_static_rf_credits() {
-        let mut manager = ConnectionManager::new();
-        manager.configure_static_rf(8, 0);
-
-        let ntf = [0x60, 0x06, 0x03, 0x01, 0x00, 0x01];
-
-        let events = unwrap_events(manager.handle_core_conn_credits_notification(&ntf).unwrap());
+        let events = manager.handle_data(&packet);
         assert!(matches!(
             events.as_slice(),
-            [ConnectionEvent::CreditsUpdated {
-                conn_id: 0,
-                added_credits: 1,
-                total_credits: Some(1)
-            }]
-        ));
-        assert_eq!(manager.static_rf.credits, 1);
-    }
-
-    #[test]
-    fn dynamic_data_is_reported_as_unsupported() {
-        let mut manager = ConnectionManager::new();
-        let packet = Bytes::from_static(&[0x01, 0x00, 0x02, 0xaa, 0xbb]);
-
-        let events = unwrap_events(manager.handle_raw_data_packet(packet).unwrap());
-
-        assert!(matches!(
-            events.as_slice(),
-            [ConnectionEvent::UnsupportedDynamicData { conn_id: 1, payload_len: 2 }]
+            [ConnectionEvent::UnsupportedDynamicData { conn_id: 2, payload_len: 2 }]
         ));
     }
 
     #[test]
     fn data_packet_credits_are_accounted() {
-        let mut manager = ConnectionManager::new();
-        manager.configure_static_rf(8, 1);
+        let mut manager = setup_manager();
         manager.static_rf.credits = 0;
-        let packet = Bytes::from_static(&[0x00, 0x02, 0x01, 0xaa]);
+        let packet = DataPacket { cr: 2, payload: vec![0xaa], ..Default::default() };
 
-        let events = unwrap_events(manager.handle_raw_data_packet(packet).unwrap());
+        let events = manager.handle_data(&packet);
 
         assert!(matches!(
             events.as_slice(),
@@ -550,11 +402,10 @@ mod tests {
 
     #[test]
     fn interface_error_clears_static_rf_reassembly() {
-        let mut manager = ConnectionManager::new();
-        manager.configure_static_rf(8, 1);
+        let mut manager = setup_manager();
         manager.static_rf.inbound_fragments.extend_from_slice(&[0xaa, 0xbb]);
 
-        let events = manager.handle_interface_error(nci::Status::RfProtocolException, 0);
+        let events = manager.handle_interface_error(Status::RfProtocolException, 0);
 
         assert!(matches!(events.as_slice(), [ConnectionEvent::InterfaceError { conn_id: 0, .. }]));
         assert!(manager.static_rf.inbound_fragments.is_empty());
@@ -572,8 +423,18 @@ mod tests {
         assert_eq!(
             packets,
             vec![
-                Bytes::from_static(&[0x10, 0x00, 0x02, 0xaa, 0xbb]),
-                Bytes::from_static(&[0x00, 0x00, 0x01, 0xcc])
+                DataPacket {
+                    conn_id: ConnId::StaticRf,
+                    pbf: PacketBoundaryFlag::Incomplete,
+                    payload: vec![0xaa, 0xbb],
+                    ..Default::default()
+                },
+                DataPacket {
+                    conn_id: ConnId::StaticRf,
+                    pbf: PacketBoundaryFlag::CompleteOrFinal,
+                    payload: vec![0xcc],
+                    ..Default::default()
+                }
             ]
         );
         assert_eq!(manager.static_rf.credits, 1);
