@@ -471,7 +471,8 @@ impl Actor {
         log::debug!("Received async HAL message: {:?}", msg);
         match msg {
             NfcEventMsg::Event(event, status) => self.handle_async_hal_event(event, status).await,
-            NfcEventMsg::Data(data) => self.handle_async_nci_data(data).await,
+            NfcEventMsg::DataPacket(packet) => self.handle_async_data_packet(packet).await,
+            NfcEventMsg::ControlPacket(packet) => self.handle_async_control_packet(packet).await,
         }
     }
 
@@ -498,82 +499,73 @@ impl Actor {
         }
     }
 
-    async fn handle_async_nci_data(&mut self, data: bytes::Bytes) -> Result<(), NfcError> {
-        if !data.is_empty() {
-            let (header, _) = nci::PacketHeader::decode(&data)?;
-            if header.mt == nci::MessageType::Data {
-                let (packet, _) = nci::DataPacket::decode(&data)?;
-                let events = self.connections.handle_data(&packet);
-                self.handle_connection_events(events)?;
-                return Ok(());
-            }
-        }
+    async fn handle_async_data_packet(&mut self, packet: nci::DataPacket) -> Result<(), NfcError> {
+        let events = self.connections.handle_data(&packet);
+        self.handle_connection_events(events)?;
+        Ok(())
+    }
 
-        if Self::try_decode_control_packet::<nci::CoreResetNotification>(&data).is_some() {
+    async fn handle_async_control_packet(
+        &mut self,
+        packet: nci::ControlPacket,
+    ) -> Result<(), NfcError> {
+        if nci::CoreResetNotification::try_from(&packet).is_ok() {
             log::error!("Received unexpected CORE_RESET_NTF in state {:?}", self.state);
             self.enter_error_state();
             return Err(NfcError::ProtocolError);
         }
 
-        if let Some(ntf) =
-            Self::try_decode_control_packet::<nci::CoreGenericErrorNotification>(&data)
-        {
+        if let Ok(ntf) = nci::CoreGenericErrorNotification::try_from(&packet) {
             return self.handle_core_generic_error_notification(ntf);
         }
 
-        if let Some(ntf) =
-            Self::try_decode_control_packet::<nci::CoreInterfaceErrorNotification>(&data)
-        {
+        if let Ok(ntf) = nci::CoreInterfaceErrorNotification::try_from(&packet) {
             return self.handle_core_interface_error_notification(ntf);
         }
 
-        if let Some(ntf) =
-            Self::try_decode_control_packet::<nci::CoreConnCreditsNotification>(&data)
-        {
+        if let Ok(ntf) = nci::CoreConnCreditsNotification::try_from(&packet) {
             let events = self.connections.handle_core_conn_credits_notification(&ntf);
             self.handle_connection_events(events)?;
             return Ok(());
         }
 
-        if let Some(ntf) = Self::try_decode_control_packet::<nci::RfFieldInfoNotification>(&data) {
+        if let Ok(ntf) = nci::RfFieldInfoNotification::try_from(&packet) {
             self.handle_rf_field_info_notification(ntf)?;
             return Ok(());
         }
 
-        if let Some(ntf) = Self::try_decode_control_packet::<nci::RfDiscoverNotification>(&data) {
+        if let Ok(ntf) = nci::RfDiscoverNotification::try_from(&packet) {
             self.handle_rf_discover_notification(ntf)?;
             return Ok(());
         }
 
-        if let Some(ntf) =
-            Self::try_decode_control_packet::<nci::RfIntfActivatedNotification>(&data)
-        {
-            self.handle_rf_intf_activated_notification(ntf)?;
+        if let Ok(ntf) = nci::RfIntfActivatedNotification::try_from(&packet) {
+            self.handle_rf_intf_activated_notification(ntf).await?;
             return Ok(());
         }
 
-        if let Some(rsp) = Self::try_decode_control_packet::<nci::RfDeactivateResponse>(&data) {
+        if let Ok(rsp) = nci::RfDeactivateResponse::try_from(&packet) {
             Self::verify_rf_deactivate_response(&rsp)?;
             return Ok(());
         }
 
-        if let Some(ntf) = Self::try_decode_control_packet::<nci::RfDeactivateNotification>(&data) {
+        if let Ok(ntf) = nci::RfDeactivateNotification::try_from(&packet) {
             self.handle_rf_deactivate_notification(ntf)?;
             return Ok(());
         }
 
-        if Self::try_decode_control_packet::<nci::CoreResetResponse>(&data).is_some()
-            || Self::try_decode_control_packet::<nci::CoreInitResponse>(&data).is_some()
+        if nci::CoreResetResponse::try_from(&packet).is_ok()
+            || nci::CoreInitResponse::try_from(&packet).is_ok()
         {
             log::warn!("Ignoring unexpected NCI response in state {:?}", self.state);
             return Ok(());
         }
 
         log::debug!(
-            "Ignoring unhandled NCI data in state {:?} rf_state {:?}: {:?}",
+            "Ignoring unhandled NCI control packet in state {:?} rf_state {:?}: {:?}",
             self.state,
             self.discovery.state(),
-            data
+            packet
         );
         Ok(())
     }
@@ -631,7 +623,7 @@ impl Actor {
         self.handle_discovery_outcome(outcome)
     }
 
-    fn handle_rf_intf_activated_notification(
+    async fn handle_rf_intf_activated_notification(
         &mut self,
         ntf: nci::RfIntfActivatedNotification,
     ) -> Result<(), NfcError> {
@@ -642,7 +634,14 @@ impl Actor {
                 activation.initial_number_of_credits,
             );
         }
-        self.handle_discovery_outcome(outcome)
+        self.handle_discovery_outcome(outcome)?;
+
+        // Temporary M2 scaffolding: until tag dispatch/transceive/deactivation
+        // is implemented, release the activated endpoint so polling can continue.
+        if let Err(e) = self.send_rf_deactivate_command(nci::DeactivationType::Discovery).await {
+            log::warn!("Failed to request RF discovery after activation: {:?}", e);
+        }
+        Ok(())
     }
 
     fn handle_rf_deactivate_notification(
@@ -759,22 +758,25 @@ impl Actor {
 
     async fn recv_control_packet<T>(&mut self, timeout_duration: Duration) -> Result<T, NfcError>
     where
-        T: TryFrom<nci::ControlPacket>,
+        for<'a> T: TryFrom<&'a nci::ControlPacket>,
     {
         tokio::time::timeout(timeout_duration, self.recv_control_packet_inner::<T>()).await?
     }
 
     async fn recv_control_packet_inner<T>(&mut self) -> Result<T, NfcError>
     where
-        T: TryFrom<nci::ControlPacket>,
+        for<'a> T: TryFrom<&'a nci::ControlPacket>,
     {
         loop {
             match self.hw_rx.recv().await.ok_or(NfcError::ChannelClosed)? {
-                NfcEventMsg::Data(data) => {
-                    if let Some(packet) = Self::try_decode_control_packet::<T>(&data) {
-                        return Ok(packet);
+                NfcEventMsg::ControlPacket(packet) => {
+                    if let Ok(specialized) = T::try_from(&packet) {
+                        return Ok(specialized);
                     }
-                    self.handle_async_nci_data(data).await?;
+                    self.handle_async_control_packet(packet).await?;
+                }
+                NfcEventMsg::DataPacket(packet) => {
+                    self.handle_async_data_packet(packet).await?;
                 }
                 NfcEventMsg::Event(event, status) => {
                     self.handle_async_hal_event(event, status).await?;
@@ -803,23 +805,14 @@ impl Actor {
                     }
                     self.handle_async_hal_event(event, status).await?;
                 }
-                NfcEventMsg::Data(data) => {
-                    self.handle_async_nci_data(data).await?;
+                NfcEventMsg::DataPacket(packet) => {
+                    self.handle_async_data_packet(packet).await?;
+                }
+                NfcEventMsg::ControlPacket(packet) => {
+                    self.handle_async_control_packet(packet).await?;
                 }
             }
         }
-    }
-
-    fn try_decode_control_packet<T>(data: &[u8]) -> Option<T>
-    where
-        T: TryFrom<nci::ControlPacket>,
-    {
-        Self::decode_control_packet(data).ok().and_then(|packet| packet.try_into().ok())
-    }
-
-    fn decode_control_packet(data: &[u8]) -> Result<nci::ControlPacket, NfcError> {
-        let (packet, _) = nci::ControlPacket::decode(data)?;
-        Ok(packet)
     }
 
     fn rf_discover_map_payload_length(mapping_count: usize) -> Result<u8, NfcError> {
@@ -858,6 +851,19 @@ impl Actor {
         let bytes = rf_packet.encode_to_bytes()?;
 
         log::debug!("Sending RF_DISCOVER_CMD...");
+        self.hal.write(&bytes).await.map_err(|_| NfcError::CommandFailed)?;
+        Ok(())
+    }
+
+    async fn send_rf_deactivate_command(
+        &mut self,
+        deactivation_type: nci::DeactivationType,
+    ) -> Result<(), NfcError> {
+        log::debug!("Sending RF_DEACTIVATE_CMD type={:?}...", deactivation_type);
+        let cmd = nci::RfDeactivateCommand { len: 1, deactivation_type };
+        let rf_packet: nci::RfPacket = cmd.try_into()?;
+        let bytes = rf_packet.encode_to_bytes()?;
+
         self.hal.write(&bytes).await.map_err(|_| NfcError::CommandFailed)?;
         Ok(())
     }

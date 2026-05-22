@@ -15,12 +15,14 @@
 //! JNI-compatible callbacks for the NFC HAL.
 
 use crate::message::NfcEventMsg;
+use crate::packets::nci;
 use android_hardware_nfc::aidl::android::hardware::nfc::{
     INfcClientCallback::{BnNfcClientCallback, INfcClientCallback},
     NfcEvent::NfcEvent,
     NfcStatus::NfcStatus,
 };
 use android_hardware_nfc::binder::{BinderFeatures, Interface, Result as BinderResult, Strong};
+use pdl_runtime::Packet;
 use tokio::sync::mpsc;
 
 /// Implementation of the INfcClientCallback interface.
@@ -30,15 +32,33 @@ pub struct NfcCallbackImpl {
 
 impl Interface for NfcCallbackImpl {}
 
+fn decode_nfc_data(data: &[u8]) -> Result<NfcEventMsg, pdl_runtime::DecodeError> {
+    let (header, _) = nci::PacketHeader::decode(data)?;
+    if header.mt == nci::MessageType::Data {
+        let (packet, _) = nci::DataPacket::decode(data)?;
+        Ok(NfcEventMsg::DataPacket(packet))
+    } else {
+        let (packet, _) = nci::ControlPacket::decode(data)?;
+        Ok(NfcEventMsg::ControlPacket(packet))
+    }
+}
+
 impl INfcClientCallback for NfcCallbackImpl {
     fn sendData(&self, data: &[u8]) -> BinderResult<()> {
-        self.tx.try_send(NfcEventMsg::Data(bytes::Bytes::copy_from_slice(data))).map_err(|e| {
-            log::error!("NfcCallback: Failed to send data (queue full?): {:?}", e);
-            android_hardware_nfc::binder::Status::new_exception(
-                android_hardware_nfc::binder::ExceptionCode::ILLEGAL_STATE,
-                Some(c"Queue full"),
-            )
-        })?;
+        match decode_nfc_data(data) {
+            Ok(msg) => {
+                self.tx.try_send(msg).map_err(|e| {
+                    log::error!("NfcCallback: Failed to send data (queue full?): {:?}", e);
+                    android_hardware_nfc::binder::Status::new_exception(
+                        android_hardware_nfc::binder::ExceptionCode::ILLEGAL_STATE,
+                        Some(c"Queue full"),
+                    )
+                })?;
+            }
+            Err(e) => {
+                log::error!("Failed to decode data from HAL: {:?}", e);
+            }
+        }
         Ok(())
     }
 

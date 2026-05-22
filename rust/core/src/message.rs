@@ -14,16 +14,18 @@
 
 //! NFC Message definitions.
 
+use crate::packets::nci;
 use android_hardware_nfc::aidl::android::hardware::nfc::{
     NfcEvent::NfcEvent, NfcStatus::NfcStatus,
 };
-use bytes::Bytes;
 
 /// Messages representing events from the HAL.
 #[derive(Debug, Clone)]
 pub enum NfcEventMsg {
     /// Received a Data Packet.
-    Data(Bytes),
+    DataPacket(nci::DataPacket),
     /// Received a HAL Event.
     Event(NfcEvent, NfcStatus),
+    /// Received a Control Packet.
+    ControlPacket(nci::ControlPacket),
 }
