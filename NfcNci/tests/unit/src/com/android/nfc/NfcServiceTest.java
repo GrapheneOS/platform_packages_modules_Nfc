@@ -422,9 +422,7 @@ public final class NfcServiceTest {
         mNfcService.mTagObjectMap.put(1, mockTag);
         mNfcService.mObjectMap.put(1, mockTagEndpoint);
 
-        // onRfDiscoveryEvent(false) calls StopPresenceChecking
-        mDeviceHostListener.getValue().onRfDiscoveryEvent(false);
-        mLooper.dispatchAll();
+        mNfcService.StopPresenceChecking(false);
 
         // Verify that onTagLost was called on the reader mode callback
         verify(readerParams.callback).onTagLost(mockTag);
@@ -449,9 +447,7 @@ public final class NfcServiceTest {
         mNfcService.mTagObjectMap.put(1, mockTag);
         mNfcService.mObjectMap.put(1, mockTagEndpoint);
 
-        // onRfDiscoveryEvent(false) calls StopPresenceChecking
-        mDeviceHostListener.getValue().onRfDiscoveryEvent(false);
-        mLooper.dispatchAll();
+        mNfcService.StopPresenceChecking(false);
 
         // Verify that onTagLost was called on the gesture callback
         verify(gestureCallback).onTagLost(mockTag);
@@ -2915,7 +2911,7 @@ public final class NfcServiceTest {
         mLooper.dispatchAll();
 
         // Assert
-        verify(mockTagEndpoint).stopPresenceChecking(false);
+        verify(mockTagEndpoint, never()).stopPresenceChecking(anyBoolean());
     }
 
     @Test
@@ -2942,7 +2938,7 @@ public final class NfcServiceTest {
         mLooper.dispatchAll();
 
         // Assert
-        verify(mockTagEndpoint).stopPresenceChecking(false);
+        verify(mockTagEndpoint, never()).stopPresenceChecking(anyBoolean());
     }
 
     @Test

@@ -982,11 +982,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         } catch (RemoteException e) {
             Log.e(TAG, "onRfDiscoveryEvent: e=", e);
         }
-        mHandler.post(() -> {
-            if (!isDiscoveryStarted) {
-                StopPresenceChecking(false);
-            }
-        });
+
     }
 
     @Override
@@ -1083,11 +1079,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     public void onTagRfDiscovered(boolean discovered) {
         Log.d(TAG, "onTagRfDiscovered: " + discovered);
         executeOemOnTagConnectedCallback(discovered);
-        mHandler.post(() -> {
-            if (!discovered) {
-                StopPresenceChecking(false);
-            }
-        });
+
     }
 
     final class ReaderModeParams {
@@ -5230,7 +5222,8 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         }
     }
 
-    private void StopPresenceChecking(boolean isShutdown) {
+    @VisibleForTesting
+    void StopPresenceChecking(boolean isShutdown) {
         Object[] objectValues = mObjectMap.values().toArray();
         if (!ArrayUtils.isEmpty(objectValues)) {
             // If there are some tags connected, we need to execute the callback to indicate
@@ -5647,7 +5640,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                     if (mCardEmulationManager != null) {
                         mCardEmulationManager.onTagDiscovered();
                     }
-
+                    StopPresenceChecking(true);
                     clearAppInactivityDetectionContext();
 
                     TagEndpoint tag = (TagEndpoint) msg.obj;
