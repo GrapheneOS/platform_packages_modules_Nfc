@@ -6093,9 +6093,9 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
 
                 case MSG_PREFERRED_SIM_CHANGED:
                     if (!isNfcEnabled()) break;
+                    if (!mPrefs.getBoolean(PREF_MIGRATE_TO_DE_COMPLETE, false)) break;
                     Log.d(TAG, "handleMessage: MSG_PREFERRED_SIM_CHANGED");
-                    new EnableDisableTask().execute(TASK_DISABLE);
-                    new EnableDisableTask().execute(TASK_ENABLE);
+                    restartStack();
                     break;
                 case MSG_RESTART_DISCOVERY:
                     Log.d(TAG, "handleMessage: MSG_RESTART_DISCOVERY");
