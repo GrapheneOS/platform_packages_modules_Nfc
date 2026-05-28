@@ -15,6 +15,7 @@
 //! NFC Actor implementation.
 
 use crate::capabilities::HalCapabilities;
+use crate::connection::{ConnectionEvent, ConnectionManager, ConnectionOutcome};
 use crate::discovery::{
     default_mapping_configurations, poll_discovery_configurations, DiscoveryEvent,
     DiscoveryManager, DiscoveryOutcome, EnableDiscoveryAction,
@@ -103,6 +104,7 @@ pub struct NfcActor {
     callback: Strong<dyn INfcClientCallback>,
     state: NfcState,
     discovery: DiscoveryManager,
+    connections: ConnectionManager,
     capabilities: HalCapabilities,
     policy: FrameworkPolicy,
 }
@@ -119,6 +121,7 @@ impl NfcActor {
             callback,
             state: NfcState::Uninitialized,
             discovery: DiscoveryManager::new(),
+            connections: ConnectionManager::new(),
             capabilities: HalCapabilities::default(),
             policy: FrameworkPolicy::default(),
         }
@@ -156,6 +159,7 @@ impl NfcActor {
     fn enter_error_state(&mut self) {
         self.state = NfcState::Error;
         self.discovery.reset();
+        self.connections.reset();
         self.capabilities.clear();
     }
 
@@ -270,6 +274,7 @@ impl NfcActor {
     async fn do_initialize_sequence(&mut self, hal_opened: &mut bool) -> Result<(), NfcError> {
         self.state = NfcState::OpeningHal;
         self.discovery.reset();
+        self.connections.reset();
         self.capabilities.clear();
 
         log::info!("Calling async HAL open()...");
@@ -319,6 +324,7 @@ impl NfcActor {
             log::error!("HAL close during initialization cleanup failed: {:?}", e);
             self.state = NfcState::Error;
             self.discovery.reset();
+            self.connections.reset();
             self.capabilities.clear();
             return Err(original_error);
         }
@@ -338,6 +344,7 @@ impl NfcActor {
         }
 
         self.discovery.reset();
+        self.connections.reset();
         self.capabilities.clear();
         Err(original_error)
     }
@@ -361,6 +368,7 @@ impl NfcActor {
             log::error!("HAL close failed: {:?}", e);
             self.state = NfcState::Error;
             self.discovery.reset();
+            self.connections.reset();
             self.capabilities.clear();
             return Err(NfcError::DeinitFailed);
         }
@@ -370,6 +378,7 @@ impl NfcActor {
             Ok(status) if status == NfcStatus::OK => {
                 self.state = NfcState::Uninitialized;
                 self.discovery.reset();
+                self.connections.reset();
                 self.capabilities.clear();
                 Ok(())
             }
@@ -377,6 +386,7 @@ impl NfcActor {
                 log::error!("CLOSE_CPLT returned status {:?}", status);
                 self.state = NfcState::Error;
                 self.discovery.reset();
+                self.connections.reset();
                 self.capabilities.clear();
                 Err(NfcError::DeinitFailed)
             }
@@ -384,6 +394,7 @@ impl NfcActor {
                 log::error!("Failed waiting for CLOSE_CPLT: {:?}", e);
                 self.state = NfcState::Error;
                 self.discovery.reset();
+                self.connections.reset();
                 self.capabilities.clear();
                 Err(e)
             }
@@ -492,6 +503,13 @@ impl NfcActor {
     }
 
     async fn handle_async_nci_data(&mut self, data: bytes::Bytes) -> Result<(), NfcError> {
+        if let ConnectionOutcome::Handled(connection_events) =
+            self.connections.handle_raw_data_packet(data.clone())?
+        {
+            self.handle_connection_events(connection_events)?;
+            return Ok(());
+        }
+
         if Self::try_decode_control_packet::<nci::CoreResetNotification>(&data).is_some() {
             log::error!("Received unexpected CORE_RESET_NTF in state {:?}", self.state);
             self.enter_error_state();
@@ -508,6 +526,13 @@ impl NfcActor {
             Self::try_decode_control_packet::<nci::CoreInterfaceErrorNotification>(&data)
         {
             return self.handle_core_interface_error_notification(ntf);
+        }
+
+        if let ConnectionOutcome::Handled(connection_events) =
+            self.connections.handle_core_conn_credits_notification(&data)?
+        {
+            self.handle_connection_events(connection_events)?;
+            return Ok(());
         }
 
         if let Some(ntf) = Self::try_decode_control_packet::<nci::RfFieldInfoNotification>(&data) {
@@ -579,6 +604,8 @@ impl NfcActor {
             self.state,
             self.discovery.state()
         );
+        let connection_events = self.connections.handle_interface_error(ntf.status(), conn_id);
+        self.handle_connection_events(connection_events)?;
         self.enter_error_state();
         Err(NfcError::NciInterfaceError { status: ntf.status(), conn_id })
     }
@@ -604,6 +631,12 @@ impl NfcActor {
         ntf: nci::RfIntfActivatedNotification,
     ) -> Result<(), NfcError> {
         let outcome = self.discovery.handle_activation_notification(ntf)?;
+        if let Some(DiscoveryEvent::Activated(activation)) = outcome.event.as_ref() {
+            self.connections.configure_static_rf(
+                activation.max_data_packet_payload_size,
+                activation.initial_number_of_credits,
+            );
+        }
         self.handle_discovery_outcome(outcome)
     }
 
@@ -612,6 +645,7 @@ impl NfcActor {
         ntf: nci::RfDeactivateNotification,
     ) -> Result<(), NfcError> {
         let outcome = self.discovery.handle_deactivate_notification(ntf)?;
+        self.connections.reset_static_rf();
         self.handle_discovery_outcome(outcome)
     }
 
@@ -662,6 +696,57 @@ impl NfcActor {
             }
             DiscoveryEvent::GenericError { status } => {
                 log::debug!("RF discovery generic error: status={:?}", status);
+            }
+        }
+        Ok(())
+    }
+
+    fn handle_connection_events(&self, events: Vec<ConnectionEvent>) -> Result<(), NfcError> {
+        for event in events {
+            self.handle_connection_event(event)?;
+        }
+        Ok(())
+    }
+
+    fn handle_connection_event(&self, event: ConnectionEvent) -> Result<(), NfcError> {
+        match event {
+            ConnectionEvent::StaticRfData { payload } => {
+                log::debug!("Static RF DATA available: payload_len={}", payload.len());
+            }
+            ConnectionEvent::StaticRfFragmentBuffered { fragment_len, buffered_len } => {
+                log::debug!(
+                    "Buffered static RF DATA fragment: fragment_len={} buffered_len={}",
+                    fragment_len,
+                    buffered_len
+                );
+            }
+            ConnectionEvent::CreditsUpdated { conn_id, added_credits, total_credits } => {
+                log::debug!(
+                    "Connection credits updated: conn_id=0x{:02x} added={} total={:?}",
+                    conn_id,
+                    added_credits,
+                    total_credits
+                );
+            }
+            ConnectionEvent::UnsupportedDynamicData { conn_id, payload_len } => {
+                log::debug!(
+                    "Ignoring DATA for unsupported dynamic conn_id=0x{:02x}, payload_len={}",
+                    conn_id,
+                    payload_len
+                );
+            }
+            ConnectionEvent::UnexpectedStaticRfData { payload_len } => {
+                log::warn!(
+                    "Ignoring static RF DATA while no RF endpoint is active: payload_len={}",
+                    payload_len
+                );
+            }
+            ConnectionEvent::InterfaceError { conn_id, status } => {
+                log::warn!(
+                    "Connection interface error: conn_id=0x{:02x} status={:?}",
+                    conn_id,
+                    status
+                );
             }
         }
         Ok(())

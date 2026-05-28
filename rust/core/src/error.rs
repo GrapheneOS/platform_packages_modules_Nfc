@@ -36,7 +36,7 @@ pub enum NfcError {
     /// Stack already initialized.
     #[error("Stack already initialized")]
     AlreadyInitialized,
-    /// Stack is not initialized
+    /// Stack is not initialized.
     #[error("Stack is not initialized")]
     NotInitialized,
     /// Protocol error (e.g. unexpected message type).
@@ -54,6 +54,17 @@ pub enum NfcError {
     /// Unsupported operation in the current staged Rust implementation.
     #[error("Unsupported operation: {0}")]
     Unsupported(&'static str),
+    /// No active static RF connection is available for DATA exchange.
+    #[error("No active RF connection")]
+    NoActiveRfConnection,
+    /// Not enough credits are available to send the requested DATA payload.
+    #[error("Insufficient NCI DATA credits: required={required}, available={available}")]
+    InsufficientCredits {
+        /// Number of DATA packet credits required.
+        required: usize,
+        /// Number of DATA packet credits currently available.
+        available: u8,
+    },
     /// CORE_GENERIC_ERROR_NTF reported by the NFCC.
     #[error("NCI core error: {0:?}")]
     NciCoreError(nci::Status),

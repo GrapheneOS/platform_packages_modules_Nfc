@@ -24,6 +24,7 @@ pub mod packets;
 pub mod state;
 
 pub(crate) mod capabilities;
+pub(crate) mod connection;
 pub(crate) mod discovery;
 pub(crate) mod hal;
 pub(crate) mod policy;
