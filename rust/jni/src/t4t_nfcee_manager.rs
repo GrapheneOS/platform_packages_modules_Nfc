@@ -13,9 +13,9 @@
 // limitations under the License.
 
 use crate::manager::with_config;
+use jni::Env;
 use jni::objects::JByteArray;
 use jni::sys::jint;
-use jni::Env;
 
 const NAME_DEFAULT_NDEF_NFCEE_ROUTE: &str = "DEFAULT_NDEF_NFCEE_ROUTE";
 const NAME_DEFAULT_T4TNFCEE_AID_POWER_STATE: &str = "DEFAULT_T4TNFCEE_AID_POWER_STATE";

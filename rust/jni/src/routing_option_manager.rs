@@ -13,9 +13,9 @@
 // limitations under the License.
 
 use crate::manager::with_config;
+use jni::Env;
 use jni::objects::JByteArray;
 use jni::sys::jint;
-use jni::Env;
 
 const NAME_DEFAULT_ROUTE: &str = "DEFAULT_ROUTE";
 const NAME_DEFAULT_ISODEP_ROUTE: &str = "DEFAULT_ISODEP_ROUTE";

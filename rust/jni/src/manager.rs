@@ -12,12 +12,18 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+use std::borrow::Cow;
 use std::sync::{Arc, RwLock};
 
 use crate::tag::Tag;
 use jni::Env;
-use jni::objects::{JByteArray, JObjectArray, JString};
+use jni::JavaVM;
+
+use jni::objects::{Global, IntoAuto, JByteArray, JIntArray, JObject, JObjectArray, JString};
 use jni::sys::{jint, jlong};
+use nfc_nci_rust::api::NfcStack;
+use nfc_nci_rust::config::Config;
+use nfc_nci_rust::framework::{Callbacks, NfcTechnology, Tag as FwTag, TechExtras};
 
 // This global is a hack to deal with poorly written existing JNI signatures.
 // In theory, RoutingOptionManager should be required to either have its own reference to the stack or
@@ -27,9 +33,9 @@ use jni::sys::{jint, jlong};
 // Since we don't want to modify the JNI interface during the migration, we provide an accessor for
 // RoutingOptionManager to access the most recently initialized stack. Once the C++ stack is turned
 // down, we should consider removing this by adjusting the Java interface.
-static STACK: RwLock<Option<Arc<nfc_nci_rust::api::NfcStack>>> = RwLock::new(None);
+static STACK: RwLock<Option<Arc<NfcStack>>> = RwLock::new(None);
 
-pub fn with_config<R>(f: impl FnOnce(&nfc_nci_rust::config::Config) -> R) -> Option<R> {
+pub fn with_config<R>(f: impl FnOnce(&Config) -> R) -> Option<R> {
     let stack = STACK.read().unwrap().clone()?;
     Some(f(stack.config()))
 }
@@ -71,6 +77,12 @@ jni::bind_java_type! {
 
     methods {
         fn notify_ndef_message_listeners(Tag),
+        fn notify_host_emu_activated(jint),
+        fn notify_host_emu_data(jint, byte[]),
+        fn notify_host_emu_deactivated(jint),
+        fn notify_rf_field_activated(),
+        fn notify_rf_field_deactivated(),
+        fn notify_tag_discovered(bool),
     },
 
     fields {
@@ -143,10 +155,7 @@ jni::bind_java_type! {
 
 impl<'local> Manager<'local> {
     /// Retrieves the `NfcStack` from the Java pointer.
-    fn nfc_stack(
-        &self,
-        env: &mut Env<'local>,
-    ) -> jni::errors::Result<Arc<nfc_nci_rust::api::NfcStack>> {
+    fn nfc_stack(&self, env: &mut Env<'local>) -> jni::errors::Result<Arc<NfcStack>> {
         let _guard = env.lock_obj(&self.0)?;
 
         let ptr = self.native(env)?;
@@ -159,11 +168,187 @@ impl<'local> Manager<'local> {
         // guard access through the object's monitor, so we shouldn't see anyone drop this value
         // until after we return and the guard is dropped.
         unsafe {
-            let arc = Arc::from_raw(ptr as usize as *const nfc_nci_rust::api::NfcStack);
+            let arc = Arc::from_raw(ptr as usize as *const NfcStack);
             let clone = arc.clone();
             let _ = Arc::into_raw(arc);
             Ok(clone)
         }
+    }
+}
+
+struct JniCallbacks {
+    jvm: JavaVM,
+    manager_global: Global<JObject<'static>>,
+}
+
+impl JniCallbacks {
+    fn with_manager<F>(&self, method_name: &str, f: F)
+    where
+        F: FnOnce(&mut Env<'_>, &Manager<'_>) -> jni::errors::Result<()>,
+    {
+        let res = self.jvm.attach_current_thread(|env| {
+            env.with_local_frame(16, |env| {
+                let manager = Manager(env.new_local_ref(self.manager_global.as_obj())?);
+                f(env, &manager)
+            })
+        });
+        if let Err(e) = res {
+            log::error!("Failed to call Java {}: {:?}", method_name, e);
+        }
+    }
+}
+
+/// Extracts the technology-specific poll bytes from TechExtras.
+/// These bytes are packaged to match the expected format for Java Tag's `mTechPollBytes`.
+///
+/// * NFC-A: SENS_RES (ATQA) (2 bytes).
+/// * NFC-B: Application Data (4 bytes) + Protocol Info (3 bytes) from SENSB_RES.
+/// * NFC-F: PMm (8 bytes) + System Code (2 bytes, if present) from SENSF_RES.
+/// * NFC-V: Response Flags (1 byte) + DSFID (1 byte).
+/// * MIFARE Classic: SENS_RES (ATQA) (2 bytes).
+fn extract_poll_bytes(extras: &TechExtras) -> Cow<'_, [u8]> {
+    match extras {
+        TechExtras::NfcA { sak: _, atqa } => Cow::Borrowed(atqa),
+        TechExtras::NfcB { app_data, prot_info } => {
+            let mut bytes = app_data.to_vec();
+            bytes.extend_from_slice(prot_info);
+            Cow::Owned(bytes)
+        }
+        TechExtras::NfcF { pmm, sc } => {
+            let mut bytes = pmm.to_vec();
+            if let Some(sc_bytes) = sc {
+                bytes.extend_from_slice(sc_bytes);
+            }
+            Cow::Owned(bytes)
+        }
+        TechExtras::NfcV { resp_flags, dsfid } => Cow::Owned(vec![*resp_flags, *dsfid]),
+        TechExtras::MifareClassic { sak: _, atqa } => Cow::Borrowed(atqa),
+        _ => Cow::Borrowed(&[]),
+    }
+}
+
+/// Extracts the technology-specific activation bytes from TechExtras.
+/// These bytes are packaged to match the expected format for Java Tag's `mTechActBytes`.
+///
+/// * NFC-A: SAK (1 byte).
+/// * ISO-DEP: Historical Bytes (Type A) or High Layer Response (Type B).
+/// * MIFARE Classic: SAK (1 byte).
+fn extract_act_bytes(extras: &TechExtras) -> Cow<'_, [u8]> {
+    match extras {
+        TechExtras::NfcA { sak, atqa: _ } => Cow::Owned(vec![*sak as u8]),
+        TechExtras::IsoDep { historical_bytes, hi_layer_response } => {
+            if let Some(hb) = historical_bytes {
+                Cow::Borrowed(&hb[..])
+            } else if let Some(hlr) = hi_layer_response {
+                Cow::Borrowed(&hlr[..])
+            } else {
+                Cow::Borrowed(&[])
+            }
+        }
+        TechExtras::MifareClassic { sak, atqa: _ } => Cow::Owned(vec![*sak as u8]),
+        _ => Cow::Borrowed(&[]),
+    }
+}
+
+/// Maps NfcTechnology to Java framework technology masks (defined in TagTechnology or NfcAdapter).
+///
+/// * NFC-A: 0x01
+/// * NFC-B: 0x02
+/// * NFC-F: 0x04
+/// * NFC-V: 0x08
+fn map_nfc_tech_to_mask(tech: NfcTechnology) -> i32 {
+    match tech {
+        NfcTechnology::A => 0x01,
+        NfcTechnology::B => 0x02,
+        NfcTechnology::F => 0x04,
+        NfcTechnology::V => 0x08,
+        _ => 0x01,
+    }
+}
+
+impl Callbacks for JniCallbacks {
+    fn notify_ndef_message_listeners(&self, tag: &FwTag) {
+        log::trace!("JniCallbacks: notify_ndef_message_listeners");
+        self.with_manager("notifyNdefMessageListeners", |env, manager| {
+            let jni_tag = Tag::new(env)?;
+
+            let tech_list: Vec<i32> = tag.targets.iter().map(|t| t.technology as i32).collect();
+            let tech_list_arr = to_jint_array(env, &tech_list)?;
+            jni_tag.set_tech_list(env, &tech_list_arr)?;
+
+            let tech_handles: Vec<i32> = tag.targets.iter().map(|t| t.handle as i32).collect();
+            let tech_handles_arr = to_jint_array(env, &tech_handles)?;
+            jni_tag.set_tech_handles(env, &tech_handles_arr)?;
+
+            let tech_protocols: Vec<i32> =
+                tag.targets.iter().map(|t| u8::from(t.protocol) as i32).collect();
+            let tech_protocols_arr = to_jint_array(env, &tech_protocols)?;
+            jni_tag.set_tech_lib_nfc_types(env, &tech_protocols_arr)?;
+
+            let uid_arr = env.new_byte_array(tag.uid.len())?;
+            uid_arr.set_region(env, 0, as_i8_slice(&tag.uid))?;
+            jni_tag.set_uid(env, &uid_arr)?;
+
+            jni_tag.set_connected_handle(env, tag.handle as i32)?;
+            jni_tag.set_connected_tech_index(env, 0)?;
+
+            let poll_bytes = tag.targets.iter().map(|t| extract_poll_bytes(&t.extras));
+            let poll_bytes_arr = to_jbyte_matrix(env, tag.targets.len(), poll_bytes)?;
+            jni_tag.set_tech_poll_bytes(env, &poll_bytes_arr)?;
+
+            let act_bytes = tag.targets.iter().map(|t| extract_act_bytes(&t.extras));
+            let act_bytes_arr = to_jbyte_matrix(env, tag.targets.len(), act_bytes)?;
+            jni_tag.set_tech_act_bytes(env, &act_bytes_arr)?;
+
+            manager.notify_ndef_message_listeners(env, &jni_tag)
+        });
+    }
+
+    fn notify_host_emu_activated(&self, technology: NfcTechnology) {
+        log::trace!("JniCallbacks: notify_host_emu_activated");
+        let tech_mask = map_nfc_tech_to_mask(technology);
+        self.with_manager("notifyHostEmuActivated", |env, manager| {
+            manager.notify_host_emu_activated(env, tech_mask)
+        });
+    }
+
+    fn notify_host_emu_data(&self, technology: NfcTechnology, data: &[u8]) {
+        log::trace!("JniCallbacks: notify_host_emu_data");
+        let tech_mask = map_nfc_tech_to_mask(technology);
+        self.with_manager("notifyHostEmuData", |env, manager| {
+            let data_arr = env.new_byte_array(data.len())?;
+            data_arr.set_region(env, 0, as_i8_slice(data))?;
+            manager.notify_host_emu_data(env, tech_mask, &data_arr)
+        });
+    }
+
+    fn notify_host_emu_deactivated(&self, technology: NfcTechnology) {
+        log::trace!("JniCallbacks: notify_host_emu_deactivated");
+        let tech_mask = map_nfc_tech_to_mask(technology);
+        self.with_manager("notifyHostEmuDeactivated", |env, manager| {
+            manager.notify_host_emu_deactivated(env, tech_mask)
+        });
+    }
+
+    fn notify_rf_field_activated(&self) {
+        log::trace!("JniCallbacks: notify_rf_field_activated");
+        self.with_manager("notifyRfFieldActivated", |env, manager| {
+            manager.notify_rf_field_activated(env)
+        });
+    }
+
+    fn notify_rf_field_deactivated(&self) {
+        log::trace!("JniCallbacks: notify_rf_field_deactivated");
+        self.with_manager("notifyRfFieldDeactivated", |env, manager| {
+            manager.notify_rf_field_deactivated(env)
+        });
+    }
+
+    fn notify_tag_discovered(&self, discovered: bool) {
+        log::trace!("JniCallbacks: notify_tag_discovered");
+        self.with_manager("notifyTagDiscovered", |env, manager| {
+            manager.notify_tag_discovered(env, discovered)
+        });
     }
 }
 
@@ -185,7 +370,11 @@ impl ManagerNativeInterface for ManagerAPI {
             return Ok(true);
         }
 
-        let stack = match nfc_nci_rust::api::NfcStack::new(None, None) {
+        let jvm = env.get_java_vm()?;
+        let manager_global = env.new_global_ref(&this.0)?;
+        let callbacks = Box::new(JniCallbacks { jvm, manager_global });
+
+        let stack = match NfcStack::new(None, callbacks) {
             Ok(s) => s,
             Err(e) => {
                 log::error!("Failed to create NfcStack: {:?}", e);
@@ -203,7 +392,7 @@ impl ManagerNativeInterface for ManagerAPI {
             // Clean up to avoid leak
             // SAFETY: The pointer was just created from Arc::into_raw and we are reclaiming it here.
             unsafe {
-                let _ = Arc::from_raw(ptr_long as usize as *const nfc_nci_rust::api::NfcStack);
+                let _ = Arc::from_raw(ptr_long as usize as *const NfcStack);
             }
             return Ok(false);
         }
@@ -290,7 +479,7 @@ impl ManagerNativeInterface for ManagerAPI {
             // Clear the field in Java
             this.set_native(env, 0)?;
 
-            let ptr = ptr_long as usize as *const nfc_nci_rust::api::NfcStack;
+            let ptr = ptr_long as usize as *const NfcStack;
             *STACK.write().unwrap() = None;
             // Reconstruct the Arc to drop it and free memory
             // SAFETY: The pointer was stored in Java and we are taking ownership back to free it.
@@ -714,4 +903,37 @@ impl ManagerNativeInterface for ManagerAPI {
         log::warn!("Stub is_removal_detection_in_poll_mode_supported is unimplemented");
         Ok(false)
     }
+}
+
+fn to_jint_array<'local>(
+    env: &mut Env<'local>,
+    values: &[i32],
+) -> jni::errors::Result<JIntArray<'local>> {
+    let arr = env.new_int_array(values.len())?;
+    arr.set_region(env, 0, values)?;
+    Ok(arr)
+}
+
+fn to_jbyte_matrix<'local, I, T>(
+    env: &mut Env<'local>,
+    len: usize,
+    byte_vectors: I,
+) -> jni::errors::Result<JObjectArray<'local, JByteArray<'local>>>
+where
+    I: IntoIterator<Item = T>,
+    T: AsRef<[u8]>,
+{
+    let arr = JObjectArray::<JByteArray>::new(env, len, &JByteArray::null())?;
+    for (i, bytes) in byte_vectors.into_iter().enumerate() {
+        let bytes_ref = bytes.as_ref();
+        let jbytes = env.new_byte_array(bytes_ref.len())?.auto();
+        jbytes.set_region(env, 0, as_i8_slice(bytes_ref))?;
+        arr.set_element(env, i, &jbytes)?;
+    }
+    Ok(arr)
+}
+
+/// Casts a `&[u8]` slice to a `&[i8]` slice without copying.
+fn as_i8_slice(bytes: &[u8]) -> &[i8] {
+    zerocopy::transmute_ref!(bytes)
 }

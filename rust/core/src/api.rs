@@ -36,10 +36,10 @@ pub struct NfcStack {
 }
 
 impl NfcStack {
-    /// Creates a new NfcStack instance, optionally using a provided HAL and callbacks.
+    /// Creates a new NfcStack instance, optionally using a provided HAL, with the given callbacks.
     pub fn new(
         hal: Option<Strong<dyn INfcAsync<Tokio>>>,
-        callbacks: Option<Box<dyn Callbacks + Send + Sync>>,
+        callbacks: Box<dyn Callbacks + Send + Sync>,
     ) -> Result<Self, NfcError> {
         let rt = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(1)
@@ -60,25 +60,16 @@ impl NfcStack {
         let actor = crate::actor::Actor::new(nfc_hal, rx, event_tx);
         rt.spawn(actor.run());
 
-        if let Some(callbacks) = callbacks {
-            let mut notifier = Notifier::new(callbacks, event_rx);
-            if let Some(cfg) = config.get_bytes("NFA_PROPRIETARY_CFG") {
-                notifier.set_proprietary_cfg(cfg.to_vec());
-            }
-            // The framework notifier runs synchronous JNI callbacks which may block.
-            // Since the tokio runtime is configured with a single worker thread,
-            // we run the notifier loop on a blocking thread to avoid starving the executor.
-            rt.spawn_blocking(move || {
-                notifier.run();
-            });
-        } else {
-            rt.spawn(async move {
-                let mut rx = event_rx;
-                while let Some(event) = rx.recv().await {
-                    log::debug!("Drained event: {:?}", event);
-                }
-            });
+        let mut notifier = Notifier::new(callbacks, event_rx);
+        if let Some(cfg) = config.get_bytes("NFA_PROPRIETARY_CFG") {
+            notifier.set_proprietary_cfg(cfg.to_vec());
         }
+        // The framework notifier runs synchronous JNI callbacks which may block.
+        // Since the tokio runtime is configured with a single worker thread,
+        // we run the notifier loop on a blocking thread to avoid starving the executor.
+        rt.spawn_blocking(move || {
+            notifier.run();
+        });
 
         Ok(NfcStack { runtime: rt, command_sender: tx, config })
     }
@@ -324,7 +315,7 @@ mod tests {
 
         let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
 
-        let stack = NfcStack::new(Some(mock_async), None).unwrap();
+        let stack = NfcStack::new(Some(mock_async), Box::new(MockCallbacks::new())).unwrap();
 
         // 1. Get NCI version before init should fail
         assert!(matches!(stack.get_nci_version(), Err(NfcError::NotInitialized)));
@@ -418,7 +409,7 @@ mod tests {
                 tx.send(()).unwrap();
             });
 
-        let stack = NfcStack::new(Some(mock_async), Some(Box::new(callbacks))).unwrap();
+        let stack = NfcStack::new(Some(mock_async), Box::new(callbacks)).unwrap();
         let stack_shared = Arc::new(stack);
 
         // 1. Initialize Stack

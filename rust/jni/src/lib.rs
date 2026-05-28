@@ -16,14 +16,15 @@
 //! used by the C/C++ stack.
 
 #![allow(clippy::too_many_arguments)]
+#![deny(deprecated)]
 
 #[cfg(not(test))]
 use android_logger::Config;
-use jni::sys::jint;
 use jni::JNIVersion;
-use log::error;
+use jni::sys::jint;
 #[cfg(not(test))]
 use log::LevelFilter;
+use log::error;
 use thiserror::Error;
 
 mod manager;

@@ -12,15 +12,54 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+use jni::Env;
 use jni::objects::{JByteArray, JIntArray};
 use jni::sys::jint;
-use jni::Env;
 
 jni::bind_java_type! {
     pub Tag => com.android.nfc.dhimpl.NativeNfcTag,
 
     native_methods_export = false,
     native_methods_error_policy = jni::errors::LogErrorAndDefault,
+
+    fields {
+        tech_list {
+            name = mTechList,
+            sig = int[],
+        },
+        tech_handles {
+            name = mTechHandles,
+            sig = int[],
+        },
+        tech_lib_nfc_types {
+            name = mTechLibNfcTypes,
+            sig = int[],
+        },
+        uid {
+            name = mUid,
+            sig = byte[],
+        },
+        connected_handle {
+            name = mConnectedHandle,
+            sig = jint,
+        },
+        connected_tech_index {
+            name = mConnectedTechIndex,
+            sig = jint,
+        },
+        tech_poll_bytes {
+            name = mTechPollBytes,
+            sig = byte[][],
+        },
+        tech_act_bytes {
+            name = mTechActBytes,
+            sig = byte[][],
+        },
+    },
+
+    constructors {
+        fn new(),
+    },
 
     native_methods {
         fn do_connect(jint, bool) -> jint,

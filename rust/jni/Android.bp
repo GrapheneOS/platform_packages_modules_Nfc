@@ -29,6 +29,8 @@ rust_defaults {
         "libthiserror",
         "liblog_rust",
         "librustutils",
+        "libbytes",
+        "libzerocopy",
     ],
 }
 
