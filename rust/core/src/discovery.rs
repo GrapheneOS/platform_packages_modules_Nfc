@@ -28,7 +28,7 @@ use std::fmt;
 /// using Rust-style CamelCase spelling to keep the state machine recognizable.
 /// Future discovery work should extend this manager instead of scattering RF
 /// state transitions through `actor.rs`.
-#[derive(Debug, Default, PartialEq, Clone, Copy)]
+#[derive(Debug, Default, PartialEq, Clone, Copy, Eq)]
 pub(crate) enum RfState {
     /// RFST_IDLE: RF discovery is not running.
     #[default]
@@ -76,7 +76,7 @@ pub(crate) enum EnableDiscoveryAction {
 }
 
 /// Stable activation summary for future tag/HCE callback bridging.
-#[derive(Debug)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 #[allow(dead_code)]
 pub(crate) struct ActivationInfo {
     pub rf_discovery_id: nci::RfDiscoveryId,
@@ -93,7 +93,7 @@ pub(crate) struct ActivationInfo {
 }
 
 /// Bottom-up events emitted by RF discovery state handling.
-#[derive(Debug)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum DiscoveryEvent {
     /// External RF field changed.
     FieldChanged {
@@ -181,6 +181,7 @@ impl DiscoveryInput {
 }
 
 /// Result of one checked RF discovery state transition.
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct DiscoveryOutcome {
     pub previous_state: RfState,
     pub next_state: RfState,

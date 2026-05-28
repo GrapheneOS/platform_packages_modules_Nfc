@@ -27,7 +27,7 @@ pub(crate) struct ConnectionManager {
 }
 
 /// Bottom-up events emitted by NCI DATA connection handling.
-#[derive(Debug)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum ConnectionEvent {
     /// A complete static RF DATA payload was received.
     StaticRfData {
@@ -71,7 +71,7 @@ pub(crate) enum ConnectionEvent {
     },
 }
 
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
 struct ConnectionState {
     active: bool,
     credits: u8,
