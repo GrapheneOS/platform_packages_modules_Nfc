@@ -79,17 +79,17 @@ pub(crate) enum EnableDiscoveryAction {
 #[derive(Debug)]
 #[allow(dead_code)]
 pub(crate) struct ActivationInfo {
-    pub(crate) rf_discovery_id: nci::RfDiscoveryId,
-    pub(crate) rf_interface: nci::RfInterfaceType,
-    pub(crate) rf_protocol: nci::RfProtocolType,
-    pub(crate) activation_rf_technology_and_mode: nci::RfTechnologyAndMode,
-    pub(crate) rf_technology_specific_parameters: Vec<u8>,
-    pub(crate) max_data_packet_payload_size: u8,
-    pub(crate) initial_number_of_credits: u8,
-    pub(crate) data_exchange_rf_technology_and_mode: nci::RfTechnologyAndMode,
-    pub(crate) data_exchange_transmit_bit_rate: nci::BitRate,
-    pub(crate) data_exchange_receive_bit_rate: nci::BitRate,
-    pub(crate) activation_parameters: Vec<u8>,
+    pub rf_discovery_id: nci::RfDiscoveryId,
+    pub rf_interface: nci::RfInterfaceType,
+    pub rf_protocol: nci::RfProtocolType,
+    pub activation_rf_technology_and_mode: nci::RfTechnologyAndMode,
+    pub rf_technology_specific_parameters: Vec<u8>,
+    pub max_data_packet_payload_size: u8,
+    pub initial_number_of_credits: u8,
+    pub data_exchange_rf_technology_and_mode: nci::RfTechnologyAndMode,
+    pub data_exchange_transmit_bit_rate: nci::BitRate,
+    pub data_exchange_receive_bit_rate: nci::BitRate,
+    pub activation_parameters: Vec<u8>,
 }
 
 /// Bottom-up events emitted by RF discovery state handling.
@@ -182,9 +182,9 @@ impl DiscoveryInput {
 
 /// Result of one checked RF discovery state transition.
 pub(crate) struct DiscoveryOutcome {
-    pub(crate) previous_state: RfState,
-    pub(crate) next_state: RfState,
-    pub(crate) event: Option<DiscoveryEvent>,
+    pub previous_state: RfState,
+    pub next_state: RfState,
+    pub event: Option<DiscoveryEvent>,
 }
 
 /// Actor-owned RF discovery state machine facade.
@@ -194,11 +194,11 @@ pub(crate) struct DiscoveryManager {
 }
 
 impl DiscoveryManager {
-    pub(crate) fn new() -> Self {
+    pub fn new() -> Self {
         Self::default()
     }
 
-    pub(crate) fn begin_enable(&self, restart: bool) -> Result<EnableDiscoveryAction, StackError> {
+    pub fn begin_enable(&self, restart: bool) -> Result<EnableDiscoveryAction, StackError> {
         if self.state == RfState::RfstIdle {
             return Ok(EnableDiscoveryAction::Start);
         }
@@ -215,11 +215,11 @@ impl DiscoveryManager {
         Err(StackError::Unsupported("RF discovery restart"))
     }
 
-    pub(crate) fn complete_enable(&mut self) -> Result<DiscoveryOutcome, StackError> {
+    pub fn complete_enable(&mut self) -> Result<DiscoveryOutcome, StackError> {
         self.handle(DiscoveryInput::EnableCompleted)
     }
 
-    pub(crate) fn handle_field_info_notification(
+    pub fn handle_field_info_notification(
         &mut self,
         ntf: nci::RfFieldInfoNotification,
     ) -> Result<DiscoveryOutcome, StackError> {
@@ -227,7 +227,7 @@ impl DiscoveryManager {
         self.handle(DiscoveryInput::FieldInfo { status: ntf.rf_field_status() })
     }
 
-    pub(crate) fn handle_discover_notification(
+    pub fn handle_discover_notification(
         &mut self,
         ntf: nci::RfDiscoverNotification,
     ) -> Result<DiscoveryOutcome, StackError> {
@@ -241,7 +241,7 @@ impl DiscoveryManager {
         })
     }
 
-    pub(crate) fn handle_activation_notification(
+    pub fn handle_activation_notification(
         &mut self,
         ntf: nci::RfIntfActivatedNotification,
     ) -> Result<DiscoveryOutcome, StackError> {
@@ -269,7 +269,7 @@ impl DiscoveryManager {
         self.handle(DiscoveryInput::Activated(activation))
     }
 
-    pub(crate) fn handle_deactivate_notification(
+    pub fn handle_deactivate_notification(
         &mut self,
         ntf: nci::RfDeactivateNotification,
     ) -> Result<DiscoveryOutcome, StackError> {
@@ -285,7 +285,7 @@ impl DiscoveryManager {
         })
     }
 
-    pub(crate) fn handle_core_generic_error(
+    pub fn handle_core_generic_error(
         &mut self,
         status: nci::Status,
     ) -> Result<Option<DiscoveryOutcome>, StackError> {

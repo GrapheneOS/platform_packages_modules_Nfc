@@ -80,11 +80,11 @@ struct ConnectionState {
 }
 
 impl ConnectionManager {
-    pub(crate) fn new() -> Self {
+    pub fn new() -> Self {
         Self::default()
     }
 
-    pub(crate) fn configure_static_rf(&mut self, max_payload_size: u8, initial_credits: u8) {
+    pub fn configure_static_rf(&mut self, max_payload_size: u8, initial_credits: u8) {
         self.static_rf = ConnectionState {
             active: true,
             credits: initial_credits,
@@ -98,7 +98,7 @@ impl ConnectionManager {
         );
     }
 
-    pub(crate) fn reset_static_rf(&mut self) {
+    pub fn reset_static_rf(&mut self) {
         self.static_rf = ConnectionState::default();
     }
 
@@ -112,7 +112,7 @@ impl ConnectionManager {
     // actor does not expose outbound RF DATA yet because it still needs
     // credit-wait behavior.
     #[allow(dead_code)]
-    pub(crate) fn prepare_static_rf_data_packets(
+    pub fn prepare_static_rf_data_packets(
         &mut self,
         payload: Bytes,
     ) -> Result<Vec<DataPacket>, StackError> {
@@ -165,7 +165,7 @@ impl ConnectionManager {
     }
 
     /// Handles an NCI DATA packet.
-    pub(crate) fn handle_data(&mut self, packet: &DataPacket) -> Vec<ConnectionEvent> {
+    pub fn handle_data(&mut self, packet: &DataPacket) -> Vec<ConnectionEvent> {
         let mut events = Vec::new();
 
         if packet.cr() != 0 {
@@ -233,7 +233,7 @@ impl ConnectionManager {
     }
 
     /// Handles CORE_CONN_CREDITS_NTF.
-    pub(crate) fn handle_core_conn_credits_notification(
+    pub fn handle_core_conn_credits_notification(
         &mut self,
         ntf: &CoreConnCreditsNotification,
     ) -> Vec<ConnectionEvent> {
@@ -267,11 +267,7 @@ impl ConnectionManager {
         }
     }
 
-    pub(crate) fn handle_interface_error(
-        &mut self,
-        status: Status,
-        conn_id: u8,
-    ) -> Vec<ConnectionEvent> {
+    pub fn handle_interface_error(&mut self, status: Status, conn_id: u8) -> Vec<ConnectionEvent> {
         log::warn!(
             "Received CORE_INTERFACE_ERROR_NTF status={:?} conn_id=0x{:02x}",
             status,
