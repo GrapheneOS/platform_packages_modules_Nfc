@@ -14,6 +14,7 @@
 
 //! NFC Error definitions.
 
+use crate::packets::nci;
 use android_hardware_nfc::aidl::android::hardware::nfc::NfcStatus::NfcStatus;
 use thiserror::Error;
 
@@ -50,6 +51,20 @@ pub enum NfcError {
     /// NCI command failed.
     #[error("NCI command failed")]
     CommandFailed,
+    /// Unsupported operation in the current staged Rust implementation.
+    #[error("Unsupported operation: {0}")]
+    Unsupported(&'static str),
+    /// CORE_GENERIC_ERROR_NTF reported by the NFCC.
+    #[error("NCI core error: {0:?}")]
+    NciCoreError(nci::Status),
+    /// CORE_INTERFACE_ERROR_NTF reported by the NFCC.
+    #[error("NCI interface error on conn_id=0x{conn_id:02x}: {status:?}")]
+    NciInterfaceError {
+        /// NCI status from CORE_INTERFACE_ERROR_NTF.
+        status: nci::Status,
+        /// NCI connection ID associated with the interface error.
+        conn_id: u8,
+    },
     /// PDL Encode error
     #[error("PDL encode error: {0}")]
     Encode(#[from] pdl_runtime::EncodeError),
