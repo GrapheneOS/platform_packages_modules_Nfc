@@ -1135,7 +1135,11 @@ static bool rw_t4t_update_file(void) {
       LOG(VERBOSE) << StringPrintf(
           "%s: MV 3.0 detected, update NDEF Message size > 0x7FFF", __func__);
 
-      return rw_t4t_set_ber_tlv(p_c_apdu, p, length);
+      if (!rw_t4t_set_ber_tlv(p_c_apdu, p, length)) {
+        GKI_freebuf(p_c_apdu);
+        return false;
+      }
+      return true;
 
     } else {
       LOG(ERROR) << StringPrintf("%s: Cannot write above 0x7FFF for MV2.0",
