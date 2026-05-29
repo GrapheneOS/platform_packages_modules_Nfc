@@ -109,11 +109,11 @@ impl T4tNfceeManagerNativeInterface for T4tNfceeManagerAPI {
         Ok(with_config(|c| c.is_set(NAME_T4T_NFCEE_ENABLE)).unwrap_or(false))
     }
     fn get_t4t_nfcee_aid<'local>(
-        env: &mut Env<'local>,
+        _env: &mut Env<'local>,
         _this: T4tNfceeManager<'local>,
     ) -> Result<JByteArray<'local>, Self::Error> {
         // TODO(b/502469987): Temporary stub.
-        log::warn!("Stub get_t4t_nfcee_aid is unimplemented");
-        env.new_byte_array(0)
+        log::warn!("Stub get_t4t_nfcee_aid returning null");
+        Ok(JByteArray::null())
     }
 }

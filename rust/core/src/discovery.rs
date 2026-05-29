@@ -213,6 +213,17 @@ impl DiscoveryManager {
         Self::default()
     }
 
+    pub fn state(&self) -> RfState {
+        self.state
+    }
+
+    pub fn deactivate_to_idle(&mut self) {
+        if !matches!(self.state, RfState::RfstPollActive | RfState::RfstListenActive) {
+            self.state = RfState::RfstIdle;
+            log::info!("RF state transitioned to RFST_IDLE after deactivate response");
+        }
+    }
+
     pub fn begin_enable(&self, restart: bool) -> Result<EnableDiscoveryAction, StackError> {
         if self.state == RfState::RfstIdle {
             return Ok(EnableDiscoveryAction::Start);

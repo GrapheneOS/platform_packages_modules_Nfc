@@ -70,6 +70,7 @@ enum NfceeOpcodeId : 6 {
 
 enum ProprietaryOpcodeId : 6 {
   ANDROID = 0xC,
+  UNKNOWN = ..,
 }
 
 enum AndroidSubOpcodeId : 8 {

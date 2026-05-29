@@ -16,7 +16,9 @@
 
 use crate::capabilities::HalCapabilities;
 use crate::connection::{ConnectionEvent, ConnectionManager};
-use crate::discovery::{DiscoveryEvent, DiscoveryManager, DiscoveryOutcome, EnableDiscoveryAction};
+use crate::discovery::{
+    DiscoveryEvent, DiscoveryManager, DiscoveryOutcome, EnableDiscoveryAction, RfState,
+};
 use crate::error::{NfcError, StackError};
 use crate::framework;
 use crate::packets::nci;
@@ -321,7 +323,23 @@ impl Actor {
             self.assume_active().policy.describe()
         );
 
-        match self.assume_active().discovery.begin_enable(restart) {
+        let mut discovery_restart = false;
+        if restart && self.assume_active().discovery.state() != RfState::RfstIdle {
+            log::info!("Restarting discovery: deactivating first");
+            let deactivate =
+                nci::RfDeactivateCommand { deactivation_type: nci::DeactivationType::IdleMode };
+            self.send_control(deactivate).await?;
+            self.check_rf_response::<nci::RfDeactivateResponse>().await?;
+            self.assume_active().discovery.deactivate_to_idle();
+
+            self.wait_for_idle().await?;
+            discovery_restart = true;
+        }
+
+        // If we performed manual restart, the state is now RfstIdle, so we pass restart=false to begin_enable
+        let effective_restart = restart && !discovery_restart;
+
+        match self.assume_active().discovery.begin_enable(effective_restart) {
             Ok(EnableDiscoveryAction::Start) => {}
             Ok(EnableDiscoveryAction::AlreadyEnabled) => {
                 let _ = reply.send(Ok(()));
@@ -412,6 +430,21 @@ impl Actor {
 
     fn assume_active(&mut self) -> &mut Active {
         self.active.as_mut().expect("We are in an active context")
+    }
+
+    /// Waits for the RF state to transition to `RfstIdle`.
+    /// This is necessary because deactivation is asynchronous; after sending the deactivate
+    /// command and receiving the response, we must wait for the `RF_DEACTIVATE_NTF` to
+    /// arrive and be processed by the event loop.
+    async fn wait_for_idle(&mut self) -> Result<(), StackError> {
+        tokio::time::timeout(std::time::Duration::from_secs(2), async {
+            while self.assume_active().discovery.state() != RfState::RfstIdle {
+                let msg = self.base.hw_rx.recv().await.ok_or(StackError::ChannelClosed)?;
+                self.handle_async_message(msg).await?;
+            }
+            Ok(())
+        })
+        .await?
     }
 }
 
@@ -560,6 +593,272 @@ mod tests {
             .unwrap();
 
         assert!(matches!(result, Err(crate::error::NfcError::Timeout(_))));
+
+        // Cleanup
+        drop(fw_tx);
+        let _ = actor_task.await;
+    }
+
+    #[tokio::test]
+    async fn test_enable_discovery_restart() {
+        let (actor, mock, fw_tx, _event_rx) = setup_actor().await;
+        let actor_task = tokio::spawn(actor.run());
+        let callback = initialize_actor(&fw_tx, &mock).await;
+
+        // 1. Enable discovery first time
+        let (reply_tx, reply_rx) = oneshot::channel();
+        fw_tx
+            .send(Command::EnableDiscovery {
+                tech_mask: 1, // NFC_POLL_A
+                enable_low_power_polling: true,
+                enable_reader_mode: false,
+                enable_host_routing: true,
+                restart: false,
+                reply: reply_tx,
+            })
+            .await
+            .unwrap();
+
+        // Drive HAL through first enable
+        let (event_tx, mut event_rx) = tokio::sync::mpsc::unbounded_channel();
+        mock.state.lock().unwrap().event_tx = Some(event_tx);
+
+        // Expect RfDiscoverMapCommand
+        let _map_cmd = match tokio::time::timeout(Duration::from_secs(1), event_rx.recv()).await {
+            Ok(Some(MockEvent::Write(bytes))) => bytes,
+            _ => panic!("Expected RfDiscoverMapCommand"),
+        };
+        // Respond to map
+        let map_rsp = to_bytes(nci::RfDiscoverMapResponse {
+            status: nci::Status::Ok,
+            pbf: nci::PacketBoundaryFlag::CompleteOrFinal,
+        });
+        callback.sendData(&map_rsp).unwrap();
+
+        // Expect RfDiscoverCommand
+        let _disc_cmd = match tokio::time::timeout(Duration::from_secs(1), event_rx.recv()).await {
+            Ok(Some(MockEvent::Write(bytes))) => bytes,
+            _ => panic!("Expected RfDiscoverCommand"),
+        };
+        // Respond to discover
+        let disc_rsp = to_bytes(nci::RfDiscoverResponse {
+            status: nci::Status::Ok,
+            pbf: nci::PacketBoundaryFlag::CompleteOrFinal,
+        });
+        callback.sendData(&disc_rsp).unwrap();
+
+        // Wait for reply
+        let result = tokio::time::timeout(Duration::from_secs(1), reply_rx).await.unwrap().unwrap();
+        assert!(result.is_ok());
+
+        // Clear writes history in mock to make verification easier
+        mock.state.lock().unwrap().writes.clear();
+
+        // 2. Enable discovery second time with restart: true
+        let (reply_tx, reply_rx) = oneshot::channel();
+        fw_tx
+            .send(Command::EnableDiscovery {
+                tech_mask: 1, // NFC_POLL_A
+                enable_low_power_polling: true,
+                enable_reader_mode: false,
+                enable_host_routing: true,
+                restart: true,
+                reply: reply_tx,
+            })
+            .await
+            .unwrap();
+
+        // Expect RfDeactivateCommand
+        let deactivate_cmd =
+            match tokio::time::timeout(Duration::from_secs(1), event_rx.recv()).await {
+                Ok(Some(MockEvent::Write(bytes))) => bytes,
+                _ => panic!("Expected RfDeactivateCommand"),
+            };
+        // Verify it is deactivating to Idle
+        let (cmd_packet, _) = nci::ControlPacket::decode(&deactivate_cmd).unwrap();
+        let deactivate_packet = nci::RfDeactivateCommand::try_from(cmd_packet).unwrap();
+        assert_eq!(deactivate_packet.deactivation_type(), nci::DeactivationType::IdleMode);
+
+        // Respond to deactivate (status Ok)
+        let deactivate_rsp = to_bytes(nci::RfDeactivateResponse {
+            status: nci::Status::Ok,
+            pbf: nci::PacketBoundaryFlag::CompleteOrFinal,
+        });
+        callback.sendData(&deactivate_rsp).unwrap();
+
+        // Since we were in RfstDiscovery, we transition to RfstIdle immediately.
+        // The actor should now proceed to enable discovery again.
+
+        // Expect RfDiscoverMapCommand
+        let _map_cmd = match tokio::time::timeout(Duration::from_secs(1), event_rx.recv()).await {
+            Ok(Some(MockEvent::Write(bytes))) => bytes,
+            _ => panic!("Expected RfDiscoverMapCommand after restart"),
+        };
+        callback.sendData(&map_rsp).unwrap();
+
+        // Expect RfDiscoverCommand
+        let _disc_cmd = match tokio::time::timeout(Duration::from_secs(1), event_rx.recv()).await {
+            Ok(Some(MockEvent::Write(bytes))) => bytes,
+            _ => panic!("Expected RfDiscoverCommand after restart"),
+        };
+        callback.sendData(&disc_rsp).unwrap();
+
+        // Wait for reply
+        let result = tokio::time::timeout(Duration::from_secs(1), reply_rx).await.unwrap().unwrap();
+        assert!(result.is_ok());
+
+        // Cleanup
+        drop(fw_tx);
+        let _ = actor_task.await;
+    }
+
+    #[tokio::test]
+    async fn test_enable_discovery_restart_from_active() {
+        let (actor, mock, fw_tx, _event_rx) = setup_actor().await;
+        let actor_task = tokio::spawn(actor.run());
+        let callback = initialize_actor(&fw_tx, &mock).await;
+
+        // 1. Enable discovery first time
+        let (reply_tx, reply_rx) = oneshot::channel();
+        fw_tx
+            .send(Command::EnableDiscovery {
+                tech_mask: 1, // NFC_POLL_A
+                enable_low_power_polling: true,
+                enable_reader_mode: false,
+                enable_host_routing: true,
+                restart: false,
+                reply: reply_tx,
+            })
+            .await
+            .unwrap();
+
+        // Drive HAL through first enable
+        let (event_tx, mut event_rx) = tokio::sync::mpsc::unbounded_channel();
+        mock.state.lock().unwrap().event_tx = Some(event_tx);
+
+        // Expect RfDiscoverMapCommand
+        let _map_cmd = match tokio::time::timeout(Duration::from_secs(1), event_rx.recv()).await {
+            Ok(Some(MockEvent::Write(bytes))) => bytes,
+            _ => panic!("Expected RfDiscoverMapCommand"),
+        };
+        let map_rsp = to_bytes(nci::RfDiscoverMapResponse {
+            status: nci::Status::Ok,
+            pbf: nci::PacketBoundaryFlag::CompleteOrFinal,
+        });
+        callback.sendData(&map_rsp).unwrap();
+
+        // Expect RfDiscoverCommand
+        let _disc_cmd = match tokio::time::timeout(Duration::from_secs(1), event_rx.recv()).await {
+            Ok(Some(MockEvent::Write(bytes))) => bytes,
+            _ => panic!("Expected RfDiscoverCommand"),
+        };
+        let disc_rsp = to_bytes(nci::RfDiscoverResponse {
+            status: nci::Status::Ok,
+            pbf: nci::PacketBoundaryFlag::CompleteOrFinal,
+        });
+        callback.sendData(&disc_rsp).unwrap();
+
+        // Wait for reply
+        let result = tokio::time::timeout(Duration::from_secs(1), reply_rx).await.unwrap().unwrap();
+        assert!(result.is_ok());
+
+        // Simulate Tag Activation (RF_INTF_ACTIVATED_NTF) to transition to Active state
+        let activated_ntf = to_bytes(nci::RfIntfActivatedNotification {
+            rf_discovery_id: nci::RfDiscoveryId::try_from(1).unwrap(),
+            rf_interface: nci::RfInterfaceType::Frame,
+            rf_protocol: nci::RfProtocolType::T2t,
+            activation_rf_technology_and_mode: nci::RfTechnologyAndMode::NfcAPassivePollMode,
+            max_data_packet_payload_size: 255,
+            initial_number_of_credits: 1,
+            rf_technology_specific_parameters: vec![
+                0x01, 0x02, // SENS_RES
+                4,    // NFCID1_LEN
+                0x01, 0x02, 0x03, 0x04, // NFCID1
+                1,    // SEL_RSP_LEN
+                0x08, // SEL_RSP
+                0,    // HR_LEN
+            ],
+            data_exchange_rf_technology_and_mode: nci::RfTechnologyAndMode::NfcAPassivePollMode,
+            data_exchange_transmit_bit_rate: nci::BitRate::BitRate106KbitS,
+            data_exchange_receive_bit_rate: nci::BitRate::BitRate106KbitS,
+            activation_parameters: vec![],
+            pbf: nci::PacketBoundaryFlag::CompleteOrFinal,
+        });
+        callback.sendData(&activated_ntf).unwrap();
+
+        // Expect the automatic RfDeactivateCommand(Discovery) from M2 scaffolding
+        let auto_deactivate_cmd =
+            match tokio::time::timeout(Duration::from_secs(1), event_rx.recv()).await {
+                Ok(Some(MockEvent::Write(bytes))) => bytes,
+                _ => panic!("Expected automatic RfDeactivateCommand"),
+            };
+        let (cmd_packet, _) = nci::ControlPacket::decode(&auto_deactivate_cmd).unwrap();
+        let auto_deactivate_packet = nci::RfDeactivateCommand::try_from(cmd_packet).unwrap();
+        assert_eq!(auto_deactivate_packet.deactivation_type(), nci::DeactivationType::Discovery);
+
+        // Clear writes history in mock to make verification easier
+        mock.state.lock().unwrap().writes.clear();
+
+        // 2. Enable discovery second time with restart: true
+        let (reply_tx, reply_rx) = oneshot::channel();
+        fw_tx
+            .send(Command::EnableDiscovery {
+                tech_mask: 1, // NFC_POLL_A
+                enable_low_power_polling: true,
+                enable_reader_mode: false,
+                enable_host_routing: true,
+                restart: true,
+                reply: reply_tx,
+            })
+            .await
+            .unwrap();
+
+        // Expect RfDeactivateCommand
+        let deactivate_cmd =
+            match tokio::time::timeout(Duration::from_secs(1), event_rx.recv()).await {
+                Ok(Some(MockEvent::Write(bytes))) => bytes,
+                _ => panic!("Expected RfDeactivateCommand"),
+            };
+        // Verify it is deactivating to Idle
+        let (cmd_packet, _) = nci::ControlPacket::decode(&deactivate_cmd).unwrap();
+        let deactivate_packet = nci::RfDeactivateCommand::try_from(cmd_packet).unwrap();
+        assert_eq!(deactivate_packet.deactivation_type(), nci::DeactivationType::IdleMode);
+
+        // Respond to deactivate (status Ok)
+        let deactivate_rsp = to_bytes(nci::RfDeactivateResponse {
+            status: nci::Status::Ok,
+            pbf: nci::PacketBoundaryFlag::CompleteOrFinal,
+        });
+        callback.sendData(&deactivate_rsp).unwrap();
+
+        // Since we were active, the actor should wait for RfDeactivateNotification.
+        // Simulate RfDeactivateNotification (IdleMode)
+        let deactivate_ntf = to_bytes(nci::RfDeactivateNotification {
+            deactivation_type: nci::DeactivationType::IdleMode,
+            deactivation_reason: nci::DeactivationReason::DhRequest,
+            pbf: nci::PacketBoundaryFlag::CompleteOrFinal,
+        });
+        callback.sendData(&deactivate_ntf).unwrap();
+
+        // The actor should now proceed to enable discovery again.
+
+        // Expect RfDiscoverMapCommand
+        let _map_cmd = match tokio::time::timeout(Duration::from_secs(1), event_rx.recv()).await {
+            Ok(Some(MockEvent::Write(bytes))) => bytes,
+            _ => panic!("Expected RfDiscoverMapCommand after restart"),
+        };
+        callback.sendData(&map_rsp).unwrap();
+
+        // Expect RfDiscoverCommand
+        let _disc_cmd = match tokio::time::timeout(Duration::from_secs(1), event_rx.recv()).await {
+            Ok(Some(MockEvent::Write(bytes))) => bytes,
+            _ => panic!("Expected RfDiscoverCommand after restart"),
+        };
+        callback.sendData(&disc_rsp).unwrap();
+
+        // Wait for reply
+        let result = tokio::time::timeout(Duration::from_secs(1), reply_rx).await.unwrap().unwrap();
+        assert!(result.is_ok());
 
         // Cleanup
         drop(fw_tx);
