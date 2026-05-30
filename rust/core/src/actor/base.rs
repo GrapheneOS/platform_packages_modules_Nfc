@@ -14,6 +14,7 @@
 
 //! Mandatory components of NFC stack, corresponding to the uninitialized state
 use crate::error::StackError;
+use crate::framework;
 use crate::message::NfcEventMsg;
 use crate::packets::nci;
 use android_hardware_nfc::aidl::android::hardware::nfc::{
@@ -29,10 +30,18 @@ pub(crate) struct Base {
     pub(crate) fw_rx: mpsc::Receiver<Command>,
     pub(crate) hal: Strong<dyn INfcAsync<Tokio>>,
     pub(crate) hw_rx: mpsc::Receiver<NfcEventMsg>,
+    #[allow(dead_code)]
+    pub(crate) event_tx: mpsc::UnboundedSender<framework::Event>,
     pub(crate) callback: Strong<dyn INfcClientCallback>,
 }
 
 impl Base {
+    #[allow(dead_code)]
+    pub(crate) fn send_fw_event(&self, event: framework::Event) {
+        if let Err(e) = self.event_tx.send(event) {
+            log::warn!("Failed to send framework event from base: {:?}", e);
+        }
+    }
     pub(crate) fn handle_async_control_packet(
         &mut self,
         packet: nci::ControlPacket,

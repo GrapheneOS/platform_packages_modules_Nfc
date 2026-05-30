@@ -136,7 +136,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_initialize_success() {
-        let (actor, mock, fw_tx) = setup_actor().await;
+        let (actor, mock, fw_tx, _event_rx) = setup_actor().await;
         let actor_task = tokio::spawn(actor.run());
 
         let (reply_tx, reply_rx) = oneshot::channel();
@@ -228,7 +228,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_deinitialize_success() {
-        let (actor, mock, fw_tx) = setup_actor().await;
+        let (actor, mock, fw_tx, _event_rx) = setup_actor().await;
         let actor_task = tokio::spawn(actor.run());
         let callback = initialize_actor(&fw_tx, &mock).await;
 
@@ -262,7 +262,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_initialize_hal_open_fail() {
-        let (actor, mock, fw_tx) = setup_actor().await;
+        let (actor, mock, fw_tx, _event_rx) = setup_actor().await;
         mock.state.lock().unwrap().open_fail = true;
 
         let actor_task = tokio::spawn(actor.run());
@@ -284,7 +284,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_generic_error_notification_terminates_actor() {
-        let (actor, mock, fw_tx) = setup_actor().await;
+        let (actor, mock, fw_tx, _event_rx) = setup_actor().await;
         let actor_task = tokio::spawn(actor.run());
         let callback = initialize_actor(&fw_tx, &mock).await;
 

@@ -19,8 +19,6 @@ pub mod actor;
 pub mod api;
 pub mod config;
 pub mod error;
-// Only tested, not yet used
-#[cfg(test)]
 pub mod framework;
 pub mod message;
 pub mod packets;

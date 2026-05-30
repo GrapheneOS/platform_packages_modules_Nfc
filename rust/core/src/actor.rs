@@ -16,6 +16,7 @@
 
 use crate::connection::ConnectionEvent;
 use crate::error::{NfcError, StackError};
+use crate::framework;
 use crate::message::NfcEventMsg;
 use crate::packets::nci;
 use android_hardware_nfc::aidl::android::hardware::nfc::INfc::INfcAsync;
@@ -121,10 +122,14 @@ pub(crate) struct Actor {
 
 impl Actor {
     /// Creates a new Actor.
-    pub fn new(hal: Strong<dyn INfcAsync<Tokio>>, fw_rx: mpsc::Receiver<Command>) -> Self {
+    pub fn new(
+        hal: Strong<dyn INfcAsync<Tokio>>,
+        fw_rx: mpsc::Receiver<Command>,
+        event_tx: mpsc::UnboundedSender<framework::Event>,
+    ) -> Self {
         let (hw_tx, hw_rx) = mpsc::channel(32);
         let callback = crate::hal::callback::create_callback(hw_tx);
-        Self { base: base::Base { fw_rx, hal, hw_rx, callback }, active: None }
+        Self { base: base::Base { fw_rx, hal, hw_rx, event_tx, callback }, active: None }
     }
 
     /// Runs the actor loop.

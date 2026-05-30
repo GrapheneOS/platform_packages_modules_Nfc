@@ -399,7 +399,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_enable_discovery_success() {
-        let (actor, mock, fw_tx) = setup_actor().await;
+        let (actor, mock, fw_tx, _event_rx) = setup_actor().await;
         let actor_task = tokio::spawn(actor.run());
         let callback = initialize_actor(&fw_tx, &mock).await;
 
@@ -464,7 +464,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_enable_discovery_no_tech() {
-        let (actor, mock, fw_tx) = setup_actor().await;
+        let (actor, mock, fw_tx, _event_rx) = setup_actor().await;
         let actor_task = tokio::spawn(actor.run());
         let _callback = initialize_actor(&fw_tx, &mock).await;
 
@@ -498,7 +498,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_enable_discovery_timeout() {
-        let (actor, mock, fw_tx) = setup_actor().await;
+        let (actor, mock, fw_tx, _event_rx) = setup_actor().await;
         let actor_task = tokio::spawn(actor.run());
         let _callback = initialize_actor(&fw_tx, &mock).await;
 

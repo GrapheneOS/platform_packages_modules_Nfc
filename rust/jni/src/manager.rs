@@ -185,7 +185,7 @@ impl ManagerNativeInterface for ManagerAPI {
             return Ok(true);
         }
 
-        let stack = match nfc_nci_rust::api::NfcStack::new(None) {
+        let stack = match nfc_nci_rust::api::NfcStack::new(None, None) {
             Ok(s) => s,
             Err(e) => {
                 log::error!("Failed to create NfcStack: {:?}", e);

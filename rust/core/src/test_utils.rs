@@ -15,6 +15,7 @@
 //! Test utilities and mocks.
 
 use crate::actor::{Actor, Command};
+use crate::framework;
 use crate::packets::nci;
 use android_hardware_nfc::aidl::android::hardware::nfc::{
     INfc::{BnNfc, INfcAsync},
@@ -191,11 +192,13 @@ pub(crate) fn setup_hal() -> (MockNfc, Strong<dyn INfcAsync<Tokio>>) {
 }
 
 /// Setup Actor with MockNfc HAL for testing.
-pub(crate) async fn setup_actor() -> (Actor, MockNfc, mpsc::Sender<Command>) {
+pub(crate) async fn setup_actor()
+-> (Actor, MockNfc, mpsc::Sender<Command>, mpsc::UnboundedReceiver<framework::Event>) {
     let (mock_sync, mock_async) = setup_hal();
     let (fw_tx, fw_rx) = mpsc::channel(32);
-    let actor = Actor::new(mock_async, fw_rx);
-    (actor, mock_sync, fw_tx)
+    let (event_tx, event_rx) = mpsc::unbounded_channel();
+    let actor = Actor::new(mock_async, fw_rx, event_tx);
+    (actor, mock_sync, fw_tx, event_rx)
 }
 
 /// Helper to convert a NCI packet to raw bytes.
