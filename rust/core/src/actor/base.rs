@@ -30,13 +30,11 @@ pub(crate) struct Base {
     pub(crate) fw_rx: mpsc::Receiver<Command>,
     pub(crate) hal: Strong<dyn INfcAsync<Tokio>>,
     pub(crate) hw_rx: mpsc::Receiver<NfcEventMsg>,
-    #[allow(dead_code)]
     pub(crate) event_tx: mpsc::UnboundedSender<framework::Event>,
     pub(crate) callback: Strong<dyn INfcClientCallback>,
 }
 
 impl Base {
-    #[allow(dead_code)]
     pub(crate) fn send_fw_event(&self, event: framework::Event) {
         if let Err(e) = self.event_tx.send(event) {
             log::warn!("Failed to send framework event from base: {:?}", e);

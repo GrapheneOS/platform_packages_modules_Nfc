@@ -248,6 +248,7 @@ impl Actor {
         match event {
             ConnectionEvent::StaticRfData { payload } => {
                 log::debug!("Static RF DATA available: payload_len={}", payload.len());
+                self.base.send_fw_event(framework::Event::StaticRfData { payload });
             }
             ConnectionEvent::StaticRfFragmentBuffered { fragment_len, buffered_len } => {
                 log::debug!(

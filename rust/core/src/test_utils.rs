@@ -16,6 +16,7 @@
 
 use crate::actor::{Actor, Command};
 use crate::framework;
+pub use crate::framework::MockCallbacks;
 use crate::packets::nci;
 use android_hardware_nfc::aidl::android::hardware::nfc::{
     INfc::{BnNfc, INfcAsync},

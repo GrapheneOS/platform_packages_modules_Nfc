@@ -390,13 +390,11 @@ impl<T: Callbacks + ?Sized> Callbacks for Box<T> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Event {
     /// RF field status changed.
-    #[cfg_attr(not(test), expect(dead_code))]
     RfFieldChanged {
         /// New RF field status.
         status: RfFieldStatus,
     },
     /// A remote target was discovered.
-    #[cfg_attr(not(test), expect(dead_code))]
     RfTargetDiscovered {
         /// Discovery ID.
         rf_discovery_id: RfDiscoveryId,
@@ -410,13 +408,11 @@ pub(crate) enum Event {
         notification_type: DiscoverNotificationType,
     },
     /// A remote target was activated.
-    #[cfg_attr(not(test), expect(dead_code))]
     RfActivated {
         /// Activation details.
         activation: ActivationInfo,
     },
     /// RF link was deactivated.
-    #[cfg_attr(not(test), expect(dead_code))]
     RfDeactivated {
         /// Deactivation type.
         deactivation_type: DeactivationType,
@@ -424,13 +420,11 @@ pub(crate) enum Event {
         deactivation_reason: DeactivationReason,
     },
     /// RF discovery error occurred.
-    #[cfg_attr(not(test), expect(dead_code))]
     RfDiscoveryError {
         /// Error status.
         status: Status,
     },
     /// Raw static RF data received.
-    #[cfg_attr(not(test), expect(dead_code))]
     StaticRfData {
         /// Payload bytes.
         payload: Bytes,

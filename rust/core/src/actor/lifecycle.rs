@@ -43,7 +43,7 @@ impl Actor {
         // the boot sequence, we must call close() to clean up.
         match self.do_initialize_sequence().await {
             Ok(capabilities) => {
-                self.active = Some(Active::new(capabilities));
+                self.active = Some(Active::new(capabilities, self.base.event_tx.clone()));
                 let _ = reply.send(Ok(()));
                 Ok(())
             }

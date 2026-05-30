@@ -187,25 +187,132 @@ impl Drop for NfcStack {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::framework::Tag;
     use crate::packets::nci;
-    use crate::test_utils::{MockEvent, setup_hal, to_bytes};
+    use crate::test_utils::{MockCallbacks, MockEvent, setup_hal, to_bytes};
     use android_hardware_nfc::aidl::android::hardware::nfc::{
-        NfcEvent::NfcEvent, NfcStatus::NfcStatus,
+        INfcClientCallback::INfcClientCallback, NfcEvent::NfcEvent, NfcStatus::NfcStatus,
     };
     use pdl_runtime::Packet;
     use std::sync::Arc;
     use std::time::Duration;
+    use tokio::sync::mpsc::UnboundedReceiver;
 
-    fn recv_event(
-        rt: &Runtime,
-        rx: &mut tokio::sync::mpsc::UnboundedReceiver<MockEvent>,
-    ) -> MockEvent {
+    fn recv_event(rt: &Runtime, rx: &mut UnboundedReceiver<MockEvent>) -> MockEvent {
         rt.block_on(async {
             tokio::time::timeout(Duration::from_secs(1), rx.recv())
                 .await
                 .expect("Timeout waiting for event")
                 .expect("Channel closed")
         })
+    }
+
+    fn perform_init_handshake(
+        rt: &Runtime,
+        event_rx: &mut UnboundedReceiver<MockEvent>,
+    ) -> Strong<dyn INfcClientCallback> {
+        let callback = match recv_event(rt, event_rx) {
+            MockEvent::Open(cb) => cb,
+            other => panic!("Expected Open event, got {:?}", other),
+        };
+        callback.sendEvent(NfcEvent::OPEN_CPLT, NfcStatus::OK).unwrap();
+
+        let reset_cmd_bytes = match recv_event(rt, event_rx) {
+            MockEvent::Write(bytes) => bytes,
+            other => panic!("Expected Write (CORE_RESET_CMD) event, got {:?}", other),
+        };
+        let _reset_cmd = nci::CoreResetCommand::decode(&reset_cmd_bytes).unwrap();
+
+        let reset_rsp = nci::CoreResetResponse {
+            status: nci::Status::Ok,
+            pbf: nci::PacketBoundaryFlag::CompleteOrFinal,
+        };
+        callback.sendData(&to_bytes(reset_rsp)).unwrap();
+
+        let reset_ntf = nci::CoreResetNotification {
+            trigger: 0,
+            config_status: 0,
+            nci_version: 0x20,
+            unparsed_info: vec![],
+            pbf: nci::PacketBoundaryFlag::CompleteOrFinal,
+        };
+        callback.sendData(&to_bytes(reset_ntf)).unwrap();
+
+        let init_cmd_bytes = match recv_event(rt, event_rx) {
+            MockEvent::Write(bytes) => bytes,
+            other => panic!("Expected Write (CORE_INIT_CMD) event, got {:?}", other),
+        };
+        let _init_cmd = nci::CoreInitCommand::decode(&init_cmd_bytes).unwrap();
+
+        let init_rsp = nci::CoreInitResponse {
+            max_logical_connections: 4,
+            max_routing_table_size: 512,
+            max_control_packet_payload_size: 255,
+            max_data_packet_payload_size: 255,
+            number_of_credits: 1,
+            max_nfcv_rf_frame_size: 253,
+            supported_rf_interfaces: vec![nci::RfInterface {
+                interface: nci::RfInterfaceType::Frame,
+                extensions: vec![],
+            }],
+            status: nci::Status::Ok,
+            pbf: nci::PacketBoundaryFlag::CompleteOrFinal,
+            ..Default::default()
+        };
+        callback.sendData(&to_bytes(init_rsp)).unwrap();
+
+        match recv_event(rt, event_rx) {
+            MockEvent::CoreInitialized => {}
+            other => panic!("Expected CoreInitialized event, got {:?}", other),
+        }
+        callback.sendEvent(NfcEvent::POST_INIT_CPLT, NfcStatus::OK).unwrap();
+
+        callback
+    }
+
+    fn perform_discovery_handshake(
+        rt: &Runtime,
+        event_rx: &mut UnboundedReceiver<MockEvent>,
+        callback: &Strong<dyn INfcClientCallback>,
+    ) {
+        let map_cmd_bytes = match recv_event(rt, event_rx) {
+            MockEvent::Write(bytes) => bytes,
+            other => panic!("Expected Write (RfDiscoverMapCommand) event, got {:?}", other),
+        };
+        let _map_cmd = nci::RfDiscoverMapCommand::decode(&map_cmd_bytes).unwrap();
+
+        let map_rsp = nci::RfDiscoverMapResponse {
+            status: nci::Status::Ok,
+            pbf: nci::PacketBoundaryFlag::CompleteOrFinal,
+        };
+        callback.sendData(&to_bytes(map_rsp)).unwrap();
+
+        let discover_cmd_bytes = match recv_event(rt, event_rx) {
+            MockEvent::Write(bytes) => bytes,
+            other => panic!("Expected Write (RfDiscoverCommand) event, got {:?}", other),
+        };
+        let _discover_cmd = nci::RfDiscoverCommand::decode(&discover_cmd_bytes).unwrap();
+
+        let discover_rsp = nci::RfDiscoverResponse {
+            status: nci::Status::Ok,
+            pbf: nci::PacketBoundaryFlag::CompleteOrFinal,
+        };
+        callback.sendData(&to_bytes(discover_rsp)).unwrap();
+    }
+
+    fn perform_deinit_handshake(
+        rt: &Runtime,
+        event_rx: &mut UnboundedReceiver<MockEvent>,
+        callback: &Strong<dyn INfcClientCallback>,
+        stack: Arc<NfcStack>,
+    ) {
+        let deinit_handle = std::thread::spawn(move || stack.deinitialize());
+        match recv_event(rt, event_rx) {
+            MockEvent::Close => {}
+            other => panic!("Expected Close event, got {:?}", other),
+        };
+        callback.sendEvent(NfcEvent::CLOSE_CPLT, NfcStatus::OK).unwrap();
+        assert!(deinit_handle.join().unwrap());
     }
 
     #[test]
@@ -227,72 +334,8 @@ mod tests {
         let stack_clone = stack_shared.clone();
         let init_handle = std::thread::spawn(move || stack_clone.initialize());
 
-        // Wait for Open event
-        let callback = match recv_event(&rt, &mut event_rx) {
-            MockEvent::Open(cb) => cb,
-            other => panic!("Expected Open event, got {:?}", other),
-        };
-
-        // Simulate OPEN_CPLT
-        callback.sendEvent(NfcEvent::OPEN_CPLT, NfcStatus::OK).unwrap();
-
-        // Wait for CORE_RESET_CMD
-        let reset_cmd_bytes = match recv_event(&rt, &mut event_rx) {
-            MockEvent::Write(bytes) => bytes,
-            other => panic!("Expected Write (CORE_RESET_CMD) event, got {:?}", other),
-        };
-        let _reset_cmd = nci::CoreResetCommand::decode(&reset_cmd_bytes).unwrap();
-
-        // Simulate CORE_RESET_RSP
-        let reset_rsp = nci::CoreResetResponse {
-            status: nci::Status::Ok,
-            pbf: nci::PacketBoundaryFlag::CompleteOrFinal,
-        };
-        callback.sendData(&to_bytes(reset_rsp)).unwrap();
-
-        // Simulate CORE_RESET_NTF (version 0x20)
-        let reset_ntf = nci::CoreResetNotification {
-            trigger: 0,
-            config_status: 0,
-            nci_version: 0x20,
-            unparsed_info: vec![],
-            pbf: nci::PacketBoundaryFlag::CompleteOrFinal,
-        };
-        callback.sendData(&to_bytes(reset_ntf)).unwrap();
-
-        // Wait for CORE_INIT_CMD
-        let init_cmd_bytes = match recv_event(&rt, &mut event_rx) {
-            MockEvent::Write(bytes) => bytes,
-            other => panic!("Expected Write (CORE_INIT_CMD) event, got {:?}", other),
-        };
-        let _init_cmd = nci::CoreInitCommand::decode(&init_cmd_bytes).unwrap();
-
-        // Simulate CORE_INIT_RSP
-        let init_rsp = nci::CoreInitResponse {
-            max_logical_connections: 4,
-            max_routing_table_size: 512,
-            max_control_packet_payload_size: 255,
-            max_data_packet_payload_size: 255,
-            number_of_credits: 1,
-            max_nfcv_rf_frame_size: 253,
-            supported_rf_interfaces: vec![nci::RfInterface {
-                interface: nci::RfInterfaceType::Frame,
-                extensions: vec![],
-            }],
-            status: nci::Status::Ok,
-            pbf: nci::PacketBoundaryFlag::CompleteOrFinal,
-            ..Default::default()
-        };
-        callback.sendData(&to_bytes(init_rsp)).unwrap();
-
-        // Wait for coreInitialized() called
-        match recv_event(&rt, &mut event_rx) {
-            MockEvent::CoreInitialized => {}
-            other => panic!("Expected CoreInitialized event, got {:?}", other),
-        }
-        callback.sendEvent(NfcEvent::POST_INIT_CPLT, NfcStatus::OK).unwrap();
-
-        // Wait for initialize to complete
+        // Drive HAL during initialization
+        let callback = perform_init_handshake(&rt, &mut event_rx);
         let init_result = init_handle.join().unwrap();
         assert!(init_result.is_ok());
 
@@ -332,50 +375,150 @@ mod tests {
             )
         });
 
-        // Wait for RfDiscoverMapCommand
-        let map_cmd_bytes = match recv_event(&rt, &mut event_rx) {
-            MockEvent::Write(bytes) => bytes,
-            other => panic!("Expected Write (RfDiscoverMapCommand) event, got {:?}", other),
-        };
-        let _map_cmd = nci::RfDiscoverMapCommand::decode(&map_cmd_bytes).unwrap();
-
-        // Simulate RfDiscoverMapResponse (Ok)
-        let map_rsp = nci::RfDiscoverMapResponse {
-            status: nci::Status::Ok,
-            pbf: nci::PacketBoundaryFlag::CompleteOrFinal,
-        };
-        callback.sendData(&to_bytes(map_rsp)).unwrap();
-
-        // Wait for RfDiscoverCommand
-        let discover_cmd_bytes = match recv_event(&rt, &mut event_rx) {
-            MockEvent::Write(bytes) => bytes,
-            other => panic!("Expected Write (RfDiscoverCommand) event, got {:?}", other),
-        };
-        let _discover_cmd = nci::RfDiscoverCommand::decode(&discover_cmd_bytes).unwrap();
-
-        // Simulate RfDiscoverResponse (Ok)
-        let discover_rsp = nci::RfDiscoverResponse {
-            status: nci::Status::Ok,
-            pbf: nci::PacketBoundaryFlag::CompleteOrFinal,
-        };
-        callback.sendData(&to_bytes(discover_rsp)).unwrap();
-
-        // Wait for enable_discovery to complete
+        // Drive HAL during discovery
+        perform_discovery_handshake(&rt, &mut event_rx, &callback);
         assert!(discovery_handle.join().unwrap().is_ok());
 
         // 7. Deinitialize
-        let stack_clone2 = stack_shared.clone();
-        let deinit_handle = std::thread::spawn(move || stack_clone2.deinitialize());
+        perform_deinit_handshake(&rt, &mut event_rx, &callback, stack_shared);
+    }
 
-        // Wait for Close event
-        match recv_event(&rt, &mut event_rx) {
-            MockEvent::Close => {}
-            other => panic!("Expected Close event, got {:?}", other),
-        }
+    #[test]
+    fn test_integration_tag_discovery() {
+        let (mock, mock_async) = setup_hal();
+        let (event_tx, mut event_rx) = tokio::sync::mpsc::unbounded_channel();
+        mock.state.lock().unwrap().event_tx = Some(event_tx);
 
-        // Simulate CLOSE_CPLT
-        callback.sendEvent(NfcEvent::CLOSE_CPLT, NfcStatus::OK).unwrap();
+        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
 
-        assert!(deinit_handle.join().unwrap());
+        let mut callbacks = MockCallbacks::new();
+
+        let (tx, rx) = std::sync::mpsc::channel();
+        let (tx2, rx2) = std::sync::mpsc::channel();
+
+        callbacks
+            .expect_notify_tag_discovered()
+            .with(mockall::predicate::eq(true))
+            .times(2)
+            .return_const(());
+
+        callbacks
+            .expect_notify_tag_discovered()
+            .with(mockall::predicate::eq(false))
+            .times(1)
+            .returning(move |_| {
+                tx2.send(()).unwrap();
+            });
+
+        callbacks
+            .expect_notify_ndef_message_listeners()
+            .withf(move |tag: &Tag| tag.handle == 1 && tag.uid == vec![0x01, 0x02, 0x03, 0x04])
+            .times(1)
+            .returning(move |_| {
+                tx.send(()).unwrap();
+            });
+
+        let stack = NfcStack::new(Some(mock_async), Some(Box::new(callbacks))).unwrap();
+        let stack_shared = Arc::new(stack);
+
+        // 1. Initialize Stack
+        let stack_clone = stack_shared.clone();
+        let init_handle = std::thread::spawn(move || stack_clone.initialize());
+
+        // Drive HAL during initialization
+        let callback = perform_init_handshake(&rt, &mut event_rx);
+        assert!(init_handle.join().unwrap().is_ok()); // Initialization complete!
+
+        // Clear writes cached during init
+        mock.state.lock().unwrap().writes.clear();
+
+        // 2. Enable Discovery
+        let stack_clone = stack_shared.clone();
+        let disc_handle = std::thread::spawn(move || {
+            stack_clone.enable_discovery(0x01, false, false, false, false)
+        });
+
+        // Drive HAL during discovery
+        perform_discovery_handshake(&rt, &mut event_rx, &callback);
+        assert!(disc_handle.join().unwrap().is_ok()); // Discovery enabled!
+
+        // 3. Simulate Target Discovery (RF_DISCOVER_NTF)
+        // Tech A Poll params:
+        // SENS_RES = [0x01, 0x02] (2 bytes)
+        // NFCID1_LEN = 4 (1 byte)
+        // NFCID1 = [0x01, 0x02, 0x03, 0x04] (4 bytes)
+        // SEL_RSP_LEN = 1 (1 byte)
+        // SEL_RSP = 0x08 (SAK) (1 byte)
+        // HR_LEN = 0 (1 byte)
+        let tech_data = vec![
+            0x01, 0x02, // SENS_RES
+            4,    // NFCID1_LEN
+            0x01, 0x02, 0x03, 0x04, // NFCID1
+            1,    // SEL_RSP_LEN
+            0x08, // SEL_RSP
+            0,    // HR_LEN
+        ];
+        callback
+            .sendData(&to_bytes(nci::RfDiscoverNotification {
+                rf_discovery_id: nci::RfDiscoveryId::try_from(1).unwrap(),
+                rf_protocol: nci::RfProtocolType::T2t,
+                rf_technology_and_mode: nci::RfTechnologyAndMode::NfcAPassivePollMode,
+                rf_technology_specific_parameters: tech_data.clone(),
+                notification_type: nci::DiscoverNotificationType::LastNotification,
+                pbf: nci::PacketBoundaryFlag::CompleteOrFinal,
+            }))
+            .unwrap();
+
+        // 4. Simulate Activation (RF_INTF_ACTIVATED_NTF)
+        callback
+            .sendData(&to_bytes(nci::RfIntfActivatedNotification {
+                rf_discovery_id: nci::RfDiscoveryId::try_from(1).unwrap(),
+                rf_interface: nci::RfInterfaceType::Frame,
+                rf_protocol: nci::RfProtocolType::T2t,
+                activation_rf_technology_and_mode: nci::RfTechnologyAndMode::NfcAPassivePollMode,
+                max_data_packet_payload_size: 255,
+                initial_number_of_credits: 1,
+                rf_technology_specific_parameters: tech_data,
+                data_exchange_rf_technology_and_mode: nci::RfTechnologyAndMode::NfcAPassivePollMode,
+                data_exchange_transmit_bit_rate: nci::BitRate::BitRate106KbitS,
+                data_exchange_receive_bit_rate: nci::BitRate::BitRate106KbitS,
+                activation_parameters: vec![],
+                pbf: nci::PacketBoundaryFlag::CompleteOrFinal,
+            }))
+            .unwrap();
+
+        // 5. Wait for callback notification in test thread
+        rx.recv_timeout(Duration::from_secs(2)).expect("Timeout waiting for callback");
+
+        // Expect the automatic RfDeactivateCommand(Discovery) from M2 scaffolding
+        let auto_deactivate_cmd = match recv_event(&rt, &mut event_rx) {
+            MockEvent::Write(bytes) => bytes,
+            other => panic!("Expected Write (RfDeactivateCommand) event, got {:?}", other),
+        };
+        let (cmd_packet, _) = nci::ControlPacket::decode(&auto_deactivate_cmd).unwrap();
+        let auto_deactivate_packet = nci::RfDeactivateCommand::try_from(cmd_packet).unwrap();
+        assert_eq!(auto_deactivate_packet.deactivation_type(), nci::DeactivationType::Discovery);
+
+        // Respond to the automatic deactivation
+        let deactivate_rsp = nci::RfDeactivateResponse {
+            status: nci::Status::Ok,
+            pbf: nci::PacketBoundaryFlag::CompleteOrFinal,
+        };
+        callback.sendData(&to_bytes(deactivate_rsp)).unwrap();
+
+        // 6. Simulate Deactivation (RF_DEACTIVATE_NTF)
+        callback
+            .sendData(&to_bytes(nci::RfDeactivateNotification {
+                deactivation_type: nci::DeactivationType::Discovery,
+                deactivation_reason: nci::DeactivationReason::DhRequest,
+                pbf: nci::PacketBoundaryFlag::CompleteOrFinal,
+            }))
+            .unwrap();
+
+        // 7. Wait for tag lost notification
+        rx2.recv_timeout(Duration::from_secs(2)).expect("Timeout waiting for tag lost");
+
+        // 8. Deinitialize explicitly to avoid drop timeout
+        perform_deinit_handshake(&rt, &mut event_rx, &callback, stack_shared);
     }
 }

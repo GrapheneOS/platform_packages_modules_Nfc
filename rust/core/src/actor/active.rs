@@ -18,16 +18,18 @@ use crate::capabilities::HalCapabilities;
 use crate::connection::{ConnectionEvent, ConnectionManager};
 use crate::discovery::{DiscoveryEvent, DiscoveryManager, DiscoveryOutcome, EnableDiscoveryAction};
 use crate::error::{NfcError, StackError};
+use crate::framework;
+use crate::packets::nci;
+use crate::policy::FrameworkPolicy;
+use tokio::sync::mpsc;
+use tokio::sync::oneshot;
+
+use super::{Actor, Command};
 
 pub(crate) enum ControlOutcome {
     Handled { connection_events: Vec<ConnectionEvent> },
     NotHandled,
 }
-use crate::packets::nci;
-use crate::policy::FrameworkPolicy;
-use tokio::sync::oneshot;
-
-use super::{Actor, Command};
 
 bitflags::bitflags! {
     #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -44,6 +46,7 @@ pub(crate) struct Active {
     connections: ConnectionManager,
     capabilities: HalCapabilities,
     policy: FrameworkPolicy,
+    event_tx: mpsc::UnboundedSender<framework::Event>,
 }
 
 impl Active {
@@ -103,12 +106,22 @@ impl Active {
         }
     }
 
-    pub(crate) fn new(capabilities: HalCapabilities) -> Self {
+    pub(crate) fn new(
+        capabilities: HalCapabilities,
+        event_tx: mpsc::UnboundedSender<framework::Event>,
+    ) -> Self {
         Self {
             capabilities,
             discovery: DiscoveryManager::new(),
             connections: ConnectionManager::new(),
             policy: FrameworkPolicy::default(),
+            event_tx,
+        }
+    }
+
+    fn send_fw_event(&self, event: framework::Event) {
+        if let Err(e) = self.event_tx.send(event) {
+            log::warn!("Failed to send framework event: {:?}", e);
         }
     }
 
@@ -183,6 +196,7 @@ impl Active {
         match event {
             DiscoveryEvent::FieldChanged { status } => {
                 log::debug!("RF discovery field changed: status={:?}", status);
+                self.send_fw_event(framework::Event::RfFieldChanged { status });
             }
             DiscoveryEvent::TargetDiscovered {
                 rf_discovery_id,
@@ -199,9 +213,17 @@ impl Active {
                     rf_technology_specific_parameters.len(),
                     notification_type
                 );
+                self.send_fw_event(framework::Event::RfTargetDiscovered {
+                    rf_discovery_id,
+                    rf_protocol,
+                    technology_and_mode,
+                    rf_technology_specific_parameters,
+                    notification_type,
+                });
             }
             DiscoveryEvent::Activated(activation) => {
                 log::debug!("RF endpoint activated: {:?}", activation);
+                self.send_fw_event(framework::Event::RfActivated { activation });
             }
             DiscoveryEvent::Deactivated { deactivation_type, deactivation_reason } => {
                 log::debug!(
@@ -209,9 +231,14 @@ impl Active {
                     deactivation_type,
                     deactivation_reason
                 );
+                self.send_fw_event(framework::Event::RfDeactivated {
+                    deactivation_type,
+                    deactivation_reason,
+                });
             }
             DiscoveryEvent::GenericError { status } => {
                 log::debug!("RF discovery generic error: status={:?}", status);
+                self.send_fw_event(framework::Event::RfDiscoveryError { status });
             }
         }
         Ok(())
