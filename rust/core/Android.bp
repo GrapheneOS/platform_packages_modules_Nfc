@@ -47,5 +47,6 @@ rust_test {
     defaults: ["nfc_nci_rust_defaults"],
     rustlibs: [
         "libtempfile",
+        "libmockall",
     ],
 }
