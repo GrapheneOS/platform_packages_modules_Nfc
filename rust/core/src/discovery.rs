@@ -92,6 +92,20 @@ pub(crate) struct ActivationInfo {
     pub activation_parameters: Vec<u8>,
 }
 
+impl ActivationInfo {
+    pub fn is_listen(&self) -> bool {
+        self.rf_interface == nci::RfInterfaceType::NfceeDirect
+            || matches!(
+                self.activation_rf_technology_and_mode,
+                nci::RfTechnologyAndMode::NfcAPassiveListenMode
+                    | nci::RfTechnologyAndMode::NfcBPassiveListenMode
+                    | nci::RfTechnologyAndMode::NfcFPassiveListenMode
+                    | nci::RfTechnologyAndMode::NfcActiveListenMode
+                    | nci::RfTechnologyAndMode::ProprietaryListenMode(_)
+            )
+    }
+}
+
 /// Bottom-up events emitted by RF discovery state handling.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum DiscoveryEvent {
@@ -362,9 +376,7 @@ impl DiscoveryManager {
                 ) {
                     return Self::invalid_transition(state, "RF_INTF_ACTIVATED_NTF");
                 }
-                let next_state = if activation.rf_interface == nci::RfInterfaceType::NfceeDirect
-                    || is_listen_mode(activation.activation_rf_technology_and_mode)
-                {
+                let next_state = if activation.is_listen() {
                     RfState::RfstListenActive
                 } else {
                     RfState::RfstPollActive
@@ -424,16 +436,6 @@ impl DiscoveryManager {
         log::error!("Invalid RF discovery state transition: state={} input={}", state, input_name);
         Err(StackError::ProtocolError)
     }
-}
-
-fn is_listen_mode(technology_and_mode: nci::RfTechnologyAndMode) -> bool {
-    matches!(
-        technology_and_mode,
-        nci::RfTechnologyAndMode::NfcAPassiveListenMode
-            | nci::RfTechnologyAndMode::NfcBPassiveListenMode
-            | nci::RfTechnologyAndMode::NfcFPassiveListenMode
-            | nci::RfTechnologyAndMode::NfcActiveListenMode
-    )
 }
 
 #[cfg(test)]
