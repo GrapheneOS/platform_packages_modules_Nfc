@@ -610,6 +610,13 @@ packet NfcAPollModeTechnologySpecificParameters {
 packet NfcAListenModeTechnologySpecificParameters {
 }
 
+// SENSB_RES Response Byte 2 - Byte 12 or 13 (Format Byte 0x50 is excluded in NCI Table 70)
+struct SensBRes {
+  nfcid0 : 8[4],
+  app_data : 8[4],
+  prot_info: 8[],
+}
+
 /// [NCI] Table 70: Specific Parameters for NFC-B Poll Mode
 packet NfcBPollModeTechnologySpecificParameters {
   _size_(sensb_res) : 8,
@@ -619,6 +626,11 @@ packet NfcBPollModeTechnologySpecificParameters {
 /// [NCI] Table 71: Specific Parameters for NFC-B Listen Mode
 packet NfcBListenModeTechnologySpecificParameters {
   sensb_cmd : 8,
+}
+
+struct SensFRes {
+  nfcid2 : 8[8],
+  pmm : 8[8],
 }
 
 /// [NCI] Table 72: Specific Parameters for NFC-F Poll Mode
@@ -689,6 +701,16 @@ packet NfcAIsoDepPollModeActivationParameters {
 packet NfcBIsoDepPollModeActivationParameters {
   _size_(attrib_response) : 8,
   attrib_response : 8[],
+}
+
+struct T3tSystemCode {
+  system_code : 8[2],
+}
+
+/// [NCI] Table 97: Activation Parameters for NFC-F / T3T Poll Mode
+struct T3tPollModeActivationParameters {
+  _count_(system_codes) : 8,
+  system_codes : T3tSystemCode[],
 }
 
 /// [NCI] Table 98: Activation Parameters for NFC-A/ISO-DEP Listen Mode
