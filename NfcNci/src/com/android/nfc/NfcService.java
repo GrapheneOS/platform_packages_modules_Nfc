@@ -524,6 +524,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     boolean mIsWlcEnabled;
     boolean mIsRWCapable;
     boolean mIsRDCapable;
+    private boolean mIsEndPointRemovalDetectionSupported = true;
     boolean mIsEuiccCapable;
     boolean mIsKeyguardLocked;
     WlcListenerDeviceInfo mWlcListenerDeviceInfo;
@@ -1437,6 +1438,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
             mContext.getResources().getInteger(R.integer.inactive_presence_check_allowed_time);
         mTagRemovalDetectionWaitTime =
             mContext.getResources().getInteger(R.integer.removal_detection_waiting_time);
+
         // Make sure this is only called when object construction is complete.
         mNfcInjector.getNfcManagerRegisterer().register(mNfcAdapter);
 
@@ -2288,15 +2290,22 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                 if (android.nfc.Flags.nfcEventListener() && mCardEmulationManager != null) {
                     mCardEmulationManager.onNfcStateChanged(newState);
                 }
-                if (mState.get() == NfcAdapter.STATE_ON && mCardEmulationManager != null) {
-                    // Update default observe mode and exit frames lazily to avoid blocking on
-                    // NfcService.this for a long duration.
-                    mHandler.post(() -> {
-                        Log.d(TAG, "updateState: Update default observe mode and"
-                                + " exit frames after NFC enable");
-                        mCardEmulationManager.updateForShouldDefaultToObserveMode(getUserId());
-                        mCardEmulationManager.updateFirmwareExitFramesForWalletRole(getUserId());
-                    });
+                if (mState.get() == NfcAdapter.STATE_ON) {
+                    mIsEndPointRemovalDetectionSupported =
+                            evaluateIsEndPointRemovalDetectionSupported();
+                    Log.d(TAG, "isEndPointRemovalDetectionSupported: "
+                            + mIsEndPointRemovalDetectionSupported);
+                    if (mCardEmulationManager != null) {
+                        // Update default observe mode and exit frames lazily to avoid blocking on
+                        // NfcService.this for a long duration.
+                        mHandler.post(() -> {
+                            Log.d(TAG, "updateState: Update default observe mode and"
+                                    + " exit frames after NFC enable");
+                            mCardEmulationManager.updateForShouldDefaultToObserveMode(getUserId());
+                            mCardEmulationManager.updateFirmwareExitFramesForWalletRole(
+                                    getUserId());
+                        });
+                    }
                 }
                 if (mAlwaysOnState != NfcAdapter.STATE_TURNING_ON && !isPowerSavingModeChanging()) {
                     Intent intent = new Intent(NfcAdapter.ACTION_ADAPTER_STATE_CHANGED);
@@ -6676,14 +6685,21 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         applyScreenState(screenState);
     }
 
-    boolean isEndPointRemovalDetectionSupported() {
+    /**
+     * Returns whether endpoint removal detection is supported.
+     */
+    public boolean isEndPointRemovalDetectionSupported() {
+        return mIsEndPointRemovalDetectionSupported;
+    }
+
+    private boolean evaluateIsEndPointRemovalDetectionSupported() {
         if (!(mIsRDCapable && mDeviceHost.isRemovalDetectionInPollModeSupported())) {
             Log.d(TAG, "isEndPointRemovalDetectionSupported: not supported");
             return false;
         }
-        if (!(mAppInActivityDetectionTime >= MIN_RF_REMOVAL_DETECTION_TIMEOUT &&
-                (mTagRemovalDetectionWaitTime >= MIN_RF_REMOVAL_DETECTION_TIMEOUT &&
-                 mTagRemovalDetectionWaitTime <= MAX_RF_REMOVAL_DETECTION_TIMEOUT))) {
+        if (!(mAppInActivityDetectionTime >= MIN_RF_REMOVAL_DETECTION_TIMEOUT
+                && mTagRemovalDetectionWaitTime >= MIN_RF_REMOVAL_DETECTION_TIMEOUT
+                && mTagRemovalDetectionWaitTime <= MAX_RF_REMOVAL_DETECTION_TIMEOUT)) {
             Log.d(TAG, "isEndPointRemovalDetectionSupported: Unexpected wait time");
             return false;
         }
