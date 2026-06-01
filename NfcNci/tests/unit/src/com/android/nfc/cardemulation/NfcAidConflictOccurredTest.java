@@ -144,7 +144,8 @@ public final class NfcAidConflictOccurredTest {
         mHostEmulation.onHostEmulationData(aidBytes);
         ExtendedMockito.verify(() -> NfcStatsLog.write(
                 NfcStatsLog.NFC_AID_CONFLICT_OCCURRED,
-                "A000000003000000",new int[]{APDU_SERVICE_UID}));
+                "A000000003000000",
+                new int[]{APDU_SERVICE_UID}));
     }
 
     @Test
@@ -174,6 +175,7 @@ public final class NfcAidConflictOccurredTest {
         mHostEmulation.onHostEmulationData(aidBytes);
         ExtendedMockito.verify(() -> NfcStatsLog.write(
                 NfcStatsLog.NFC_AID_CONFLICT_OCCURRED,
-                "A000000003000000",new int[]{APDU_SERVICE_UID}));
+                "A000000003000000",
+                new int[]{APDU_SERVICE_UID}));
     }
 }

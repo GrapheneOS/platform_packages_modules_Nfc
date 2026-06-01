@@ -455,7 +455,7 @@ public class CardEmulationManagerTest {
         mCardEmulationManager.onOffHostAidSelected("056870", "eSE1");
 
         assertConstructorMethodCalls();
-        verify(mHostEmulationManager).onOffHostAidSelectedOrTransaction();
+        verify(mHostEmulationManager).onOffHostAidSelectedOrTransaction("056870", "eSE1");
     }
 
     @Test
@@ -3511,5 +3511,17 @@ public class CardEmulationManagerTest {
                                 .overrideRoutingTable(
                                         USER_ID, "DH", "DH", WALLET_HOLDER_PACKAGE_NAME));
         assertThat(exception).hasMessageThat().isEqualTo("CONFIGURE_ROUTING_FAILURE_UNKNOWN");
+    }
+
+    @Test
+    public void testOnTagDiscovered() {
+        mCardEmulationManager.onTagDiscovered();
+        verify(mHostEmulationManager).onTagDiscovered();
+    }
+
+    @Test
+    public void testOnTagDisconnected() {
+        mCardEmulationManager.onTagDisconnected();
+        verify(mHostEmulationManager).onTagDisconnected();
     }
 }

@@ -218,4 +218,13 @@ public class UtilsTest {
         verify(proto).write(IntentFilterProto.PRIORITY, 1);
         verify(intentFilter, times(2)).getPriority();
     }
+
+    @Test
+    public void testAidBytesToString() {
+        assertEquals("", Utils.aidBytesToString(null));
+        assertEquals("D2760000850100", Utils.aidBytesToString(new byte[] {
+                (byte) 0xD2, (byte) 0x76, (byte) 0x00, (byte) 0x00,
+                (byte) 0x85, (byte) 0x01, (byte) 0x00
+        }));
+    }
 }

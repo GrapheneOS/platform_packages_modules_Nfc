@@ -2647,6 +2647,37 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         }
     }
 
+    boolean mPollAOnlyDuringNdefWorkaround = false;
+
+    /**
+     * Method to restrict discovery to NFC_POLL_A only for internal NDEF workaround.
+     */
+    public void setPollAOnlyDuringNdefWorkaround(boolean enable) {
+        synchronized (NfcService.this) {
+            if (mPollAOnlyDuringNdefWorkaround != enable) {
+                Log.d(TAG, "setPollAOnlyDuringNdefWorkaround: " + enable);
+                mPollAOnlyDuringNdefWorkaround = enable;
+                if (isNfcEnabled()) {
+                    if (enable) {
+                        clearListenPollTech(false);
+                    } else {
+                        restoreSavedTech();
+                    }
+                }
+                applyRouting(true);
+            }
+        }
+    }
+
+    /**
+     * Checks if discovery is currently restricted to NFC_POLL_A only for NDEF workaround.
+     */
+    public boolean isPollAOnlyDuringNdefWorkaround() {
+        synchronized (NfcService.this) {
+            return mPollAOnlyDuringNdefWorkaround;
+        }
+    }
+
     final class NfcAdapterService extends INfcAdapter.Stub {
         @Override
         public boolean enable(String pkg) throws RemoteException {
@@ -5240,13 +5271,22 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                 if ((mReaderModeParams.flags & NfcAdapter.FLAG_READER_NFC_BARCODE) != 0)
                     techMask |= NFC_POLL_KOVIO;
 
+                if (mPollAOnlyDuringNdefWorkaround && techMask != 0) {
+                    techMask &= NFC_POLL_A;
+                }
                 paramsBuilder.setTechMask(techMask);
                 paramsBuilder.setEnableReaderMode(true);
                 if (mReaderModeParams.flags != 0 && techMask == 0) {
                     paramsBuilder.setEnableHostRouting(true);
                 }
             } else {
-                paramsBuilder.setTechMask(NfcDiscoveryParameters.NFC_POLL_DEFAULT);
+                int techMask = mPollAOnlyDuringNdefWorkaround
+                        ? NFC_POLL_A
+                        : NfcDiscoveryParameters.NFC_POLL_DEFAULT;
+                paramsBuilder.setTechMask(techMask);
+                if (mPollAOnlyDuringNdefWorkaround) {
+                    paramsBuilder.setEnableReaderMode(true);
+                }
             }
         } else if (screenState == SCREEN_STATE_ON_LOCKED && mInProvisionMode) {
             paramsBuilder.setTechMask(NfcDiscoveryParameters.NFC_POLL_DEFAULT);
