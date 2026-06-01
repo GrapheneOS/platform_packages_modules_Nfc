@@ -32,7 +32,6 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
-import android.content.pm.PackageManager.NameNotFoundException;
 import android.content.pm.PackageManager.ResolveInfoFlags;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
@@ -239,13 +238,15 @@ public class RegisteredServicesCache {
     }
 
     private int getProfileParentId(int userId) {
+        // Handle case where user context cannot be created
+        Context userContext;
         try {
-            return getProfileParentId(mContext.createContextAsUser(
-                    UserHandle.of(userId), /*flags=*/0), userId);
+            userContext = mContext.createContextAsUser(UserHandle.of(userId), /*flags=*/0);
         } catch (IllegalStateException e) {
-            Log.e(TAG, "getProfileParentId: Could not create user context", e);
-            return userId;
+            Log.e(TAG, "getProfileParentId: Cannot create context for user: " + userId);
+            return userId; // Return original userId as fallback
         }
+        return getProfileParentId(userContext, userId);
     }
 
     public RegisteredServicesCache(Context context, Callback callback) {
@@ -419,15 +420,17 @@ public class RegisteredServicesCache {
     private void refreshUserProfiles(boolean invalidateCache) {
         List<UserHandle> userHandlesCopy;
         synchronized (mLock) {
-            Context userContext;
+            // Get UserManager for current user - handle case where context creation fails
+            UserManager um;
             try {
-                userContext = mContext.createContextAsUser(
-                        UserHandle.of(ActivityManager.getCurrentUser()), /*flags=*/0);
+                um = mContext.createContextAsUser(
+                        UserHandle.of(ActivityManager.getCurrentUser()), /*flags=*/0)
+                        .getSystemService(UserManager.class);
             } catch (IllegalStateException e) {
-                Log.e(TAG, "refreshUserProfiles: Could not create user context", e);
+                Log.e(TAG, "refreshUserProfiles: Cannot create context for current user: "
+                        + ActivityManager.getCurrentUser());
                 return;
             }
-            UserManager um = userContext.getSystemService(UserManager.class);
             mUserHandles = um.getEnabledProfiles();
             List<UserHandle> removeUserHandles = new ArrayList<UserHandle>();
 
@@ -533,12 +536,15 @@ public class RegisteredServicesCache {
 
     ArrayList<ApduServiceInfo> getInstalledServices(int userId) {
         PackageManager pm;
+        // Handle case where package context cannot be created for user
+        // (e.g., user profile doesn't have the package installed)
         try {
-            pm = mContext.createPackageContextAsUser("android", 0,
-                    UserHandle.of(userId)).getPackageManager();
-        } catch (NameNotFoundException e) {
-            Log.e(TAG, "getInstalledServices: Could not create user package context");
-            return null;
+            Context userContext = mContext.createContextAsUser(UserHandle.of(userId), 0);
+            pm = userContext.getPackageManager();
+        } catch (IllegalStateException e) {
+            Log.e(TAG, "getInstalledServices: Cannot create context for user: " + userId
+                    + " - package not available for this user profile");
+            return new ArrayList<ApduServiceInfo>();
         }
 
         ArrayList<ApduServiceInfo> validServices = new ArrayList<ApduServiceInfo>();
@@ -609,14 +615,16 @@ public class RegisteredServicesCache {
             }
         }
 
-        Context userContext;
+        // Get UserManager for checking profile type
+        // Handle case where user context cannot be created
+        UserManager um;
         try {
-            userContext = mContext.createContextAsUser(UserHandle.of(userId), /*flags=*/0);
+            um = mContext.createContextAsUser(UserHandle.of(userId), 0)
+                    .getSystemService(UserManager.class);
         } catch (IllegalStateException e) {
-            Log.e(TAG, "getInstalledServices: Could not create user context", e);
+            Log.e(TAG, "getInstalledServices: Cannot get UserManager for user: " + userId);
             return validServices;
         }
-        UserManager um = userContext.getSystemService(UserManager.class);
         boolean isManagedProfile = um.isManagedProfile(userId);
         boolean isCloneProfile = um.isCloneProfile();
         boolean isPrivateProfile = um.isPrivateProfile();

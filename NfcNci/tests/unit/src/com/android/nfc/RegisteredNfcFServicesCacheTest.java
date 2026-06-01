@@ -38,12 +38,8 @@ import android.content.res.TypedArray;
 import android.content.res.XmlResourceParser;
 import android.nfc.cardemulation.HostNfcFService;
 import android.nfc.cardemulation.NfcFServiceInfo;
-import android.os.Build;
 import android.os.Handler;
-import android.os.Looper;
-import android.os.Message;
 import android.os.UserHandle;
-import android.os.test.TestLooper;
 import android.util.AttributeSet;
 import android.util.Log;
 import android.util.Xml;
@@ -52,7 +48,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.dx.mockito.inline.extended.ExtendedMockito;
-import com.android.nfc.cardemulation.HostNfcFEmulationManager;
 import com.android.nfc.cardemulation.RegisteredNfcFServicesCache;
 
 import org.junit.After;
@@ -94,11 +89,10 @@ public class RegisteredNfcFServicesCacheTest {
                 return mock(Intent.class);
             }
 
-            public Context createPackageContextAsUser(
-                    @NonNull String packageName, @CreatePackageOptions int flags,
-                    @NonNull UserHandle user)
-                    throws PackageManager.NameNotFoundException {
-                Log.d(TAG, "createPackageContextAsUser called");
+            @Override
+            public Context createContextAsUser(
+                    @NonNull UserHandle user, int flags) {
+                Log.d(TAG, "createContextAsUser called");
                 return this;
             }
 
