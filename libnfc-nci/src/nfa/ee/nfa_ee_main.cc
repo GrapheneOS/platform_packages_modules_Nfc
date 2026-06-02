@@ -81,7 +81,8 @@ const tNFA_EE_SM_ACT nfa_ee_actions[] = {
     nfa_ee_discv_timeout,           /* NFA_EE_DISCV_TIMEOUT_EVT     */
     nfa_ee_lmrt_to_nfcc,            /* NFA_EE_CFG_TO_NFCC_EVT       */
     nfa_ee_nci_nfcee_status_ntf,    /*NFA_EE_NCI_NFCEE_STATUS_NTF_EVT*/
-    nfa_ee_pwr_and_link_ctrl_rsp    /* NFA_EE_PWR_CONTROL_EVT */
+    nfa_ee_pwr_and_link_ctrl_rsp,   /* NFA_EE_PWR_CONTROL_EVT */
+    nfa_ee_add_nfcee                /* NFA_EE_API_ADD_EE_EVT */
 };
 
 /*******************************************************************************

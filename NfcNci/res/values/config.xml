@@ -84,4 +84,5 @@
     <bool name="separate_offhost_felica_routing">true</bool>
     <bool name="telephony_subscription_routing_enabled">true</bool>
     <bool name="launch_oem_app_chooser">false</bool>
+    <bool name="light_weight_external_sim_discovery">false</bool>
 </resources>
