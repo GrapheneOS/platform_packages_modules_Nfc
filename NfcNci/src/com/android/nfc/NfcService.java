@@ -200,8 +200,8 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     public static final String PREF = "NfcServicePrefs";
     public static final String PREF_TAG_APP_LIST = nfcstack26q2Updates()
                 ? "TagIntentAppPreferenceListPrefsV2" : "TagIntentAppPreferenceListPrefs";
-    public static final String GESTURE_EXCHAGE_AID = "A00000047609";
-    public static final String GESTURE_EXCHAGE_SECONDARY_AID_SETTINGS_KEY =
+    public static final String GESTURE_EXCHANGE_AID = "A00000047609";
+    public static final String GESTURE_EXCHANGE_SECONDARY_AID_SETTINGS_KEY =
             "nfc.gesture_exchange_secondary_aid";
     public static final String GESTURE_EXCHANGE_COMPONENT_SETTINGS_KEY =
             "nfc.gesture_exchange_component";
@@ -3902,7 +3902,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
 
         @Override
         public String getGestureExchangeAid() throws RemoteException {
-            return GESTURE_EXCHAGE_AID;
+            return GESTURE_EXCHANGE_AID;
         }
 
         @Override
@@ -5743,7 +5743,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
 
                         String gestureSecondaryAid = Settings.Secure.getString(
                                 mContext.getContentResolver(),
-                                GESTURE_EXCHAGE_SECONDARY_AID_SETTINGS_KEY);
+                                GESTURE_EXCHANGE_SECONDARY_AID_SETTINGS_KEY);
 
                         // Validate the fetched string
                         if (gestureSecondaryAid != null && !gestureSecondaryAid.isEmpty()) {
@@ -5795,7 +5795,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                             }
                         }
 
-                        byte[] gestureAidCheckCmd = buildSelectAidCommand(GESTURE_EXCHAGE_AID);
+                        byte[] gestureAidCheckCmd = buildSelectAidCommand(GESTURE_EXCHANGE_AID);
                         Log.d(TAG, "Gesture exchange primary AID selectCmd:"
                                 + Arrays.toString(gestureAidCheckCmd));
                         retCode = new int[2];
@@ -5817,7 +5817,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                                                 mContext.getContentResolver(),
                                                 GESTURE_EXCHANGE_COMPONENT_SETTINGS_KEY);
                                         Tag gestureTag = buildGestureTag(tag,
-                                                gestureComponent, GESTURE_EXCHAGE_AID);
+                                                gestureComponent, GESTURE_EXCHANGE_AID);
                                         registerTagObject(tag);
                                         registerTag(gestureTag);
                                         mNfcGestureExchangeCallback.onTagDiscovered(gestureTag);
@@ -6477,14 +6477,14 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                         isValidGesture && (readerParams.flags == GESTURE_EXCHANGE_SECONDARY_FLAG);
 
                 if (isPrimaryGesture) {
-                    tag = buildGestureTag(tagEndpoint, gestureComponent, GESTURE_EXCHAGE_AID);
+                    tag = buildGestureTag(tagEndpoint, gestureComponent, GESTURE_EXCHANGE_AID);
                     readerParams = null;
                     performFeedback = false;
 
                 } else if (isSecondaryGesture) {
                     String gestureSecondaryAid =
                             Settings.Secure.getString(mContext.getContentResolver(),
-                            GESTURE_EXCHAGE_SECONDARY_AID_SETTINGS_KEY);
+                            GESTURE_EXCHANGE_SECONDARY_AID_SETTINGS_KEY);
                     tag = buildGestureTag(tagEndpoint, gestureComponent, gestureSecondaryAid);
                     readerParams = null;
                     performFeedback = false;

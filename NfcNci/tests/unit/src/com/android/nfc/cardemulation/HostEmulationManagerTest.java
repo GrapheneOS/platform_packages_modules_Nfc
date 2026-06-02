@@ -618,6 +618,39 @@ public class HostEmulationManagerTest {
     }
 
     @Test
+    public void testOnHostEmulationData_w4Select_default_requiresUnlock_gestureExchange() {
+        byte[] mockAidData = createSelectAidData(NfcService.GESTURE_EXCHANGE_AID);
+        mHostEmulationManager.mState.set(HostEmulationManager.STATE_W4_SELECT);
+        ApduServiceInfo apduServiceInfo = mock(ApduServiceInfo.class);
+        RegisteredAidCache.AidResolveInfo aidResolveInfo = mRegisteredAidCache.new AidResolveInfo();
+        aidResolveInfo.services = new ArrayList<>();
+        aidResolveInfo.services.add(apduServiceInfo);
+        aidResolveInfo.category = CardEmulation.CATEGORY_OTHER;
+        when(apduServiceInfo.requiresUnlock()).thenReturn(true);
+        when(apduServiceInfo.getUid()).thenReturn(USER_ID);
+        when(apduServiceInfo.getAids())
+                .thenReturn(List.of(NfcService.GESTURE_EXCHANGE_AID));
+        when(mNfcService.isSecureNfcEnabled()).thenReturn(false);
+        when(mNfcInjector.isDeviceLocked()).thenReturn(true);
+        aidResolveInfo.defaultService = apduServiceInfo;
+        when(mRegisteredAidCache.resolveAid(
+                eq(NfcService.GESTURE_EXCHANGE_AID))).thenReturn(aidResolveInfo);
+
+        mHostEmulationManager.onHostEmulationData(mockAidData);
+
+        verify(apduServiceInfo, times(1)).getUid();
+        verify(mStatsdUtils).setCardEmulationEventCategory(eq(CardEmulation.CATEGORY_OTHER));
+        verify(mStatsdUtils).setCardEmulationEventUid(eq(USER_ID));
+        verify(mRegisteredAidCache).resolveAid(eq(NfcService.GESTURE_EXCHANGE_AID));
+        verify(mNfcService, org.mockito.Mockito.never()).sendRequireUnlockIntent();
+        verify(mNfcService).sendData(eq(HostEmulationManager.AID_NOT_FOUND));
+        verify(mContext).getSystemService(eq(PowerManager.class));
+        verify(mContext).getSystemService(eq(KeyguardManager.class));
+        verify(mContext, org.mockito.Mockito.never()).startActivityAsUser(any(), any());
+        verifyNoMoreInteractions(mContext);
+    }
+
+    @Test
     public void testOnHostEmulationData_stateW4Select_defaultServiceExists_secureNfcEnabled() {
         byte[] mockAidData = createSelectAidData(MOCK_AID);
         mHostEmulationManager.mState.set(HostEmulationManager.STATE_W4_SELECT);

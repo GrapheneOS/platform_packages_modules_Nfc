@@ -1139,6 +1139,15 @@ public class HostEmulationManager {
                     if ((defaultServiceInfo.requiresUnlock()
                             || NfcService.getInstance().isSecureNfcEnabled())
                           && NfcInjector.getInstance().isDeviceLocked()) {
+                        if (defaultServiceInfo.getAids()
+                                .contains(NfcService.GESTURE_EXCHANGE_AID)) {
+                            if (DBG) {
+                                Log.d(TAG, "onHostEmulationData: GESTURE_EXCHANGE_AID "
+                                        + "requires unlock, returning AID_NOT_FOUND");
+                            }
+                            NfcService.getInstance().sendData(AID_NOT_FOUND);
+                            return;
+                        }
                         NfcService.getInstance().sendRequireUnlockIntent();
                         NfcService.getInstance().sendData(AID_NOT_FOUND);
                         if (DBG) Log.d(TAG, "onHostEmulationData: requiresUnlock()! show toast");

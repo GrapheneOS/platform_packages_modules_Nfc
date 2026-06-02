@@ -3033,7 +3033,7 @@ public final class NfcAdapter {
     }
 
     /**
-     * Registers a {@link ReaderCallback} to be invoked when the GESTURE_EXCHAGE_AID is detected
+     * Registers a {@link ReaderCallback} to be invoked when the GESTURE_EXCHANGE_AID is detected
      * during regular NFC polling.
      *
      * <p>When this callback is registered, the NFC service will attempt to select the

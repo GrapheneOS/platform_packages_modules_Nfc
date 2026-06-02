@@ -593,7 +593,7 @@ public class RegisteredServicesCache {
                         onHost);
 
                 // Check if the package declares GestureExchangeAid with permission
-                if (tapToX() && declaresAidOrPrefix(service, NfcService.GESTURE_EXCHAGE_AID)) {
+                if (tapToX() && declaresAidOrPrefix(service, NfcService.GESTURE_EXCHANGE_AID)) {
                     if (pm.checkPermission(android.Manifest.permission.PERFORM_GESTURE_EXCHANGE,
                             si.packageName) != PackageManager.PERMISSION_GRANTED) {
                         Log.e(TAG,
