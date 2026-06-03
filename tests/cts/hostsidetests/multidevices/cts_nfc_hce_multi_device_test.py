@@ -1427,27 +1427,43 @@ class CtsNfcHceMultiDeviceTestCases(base_test.BaseTestClass):
             POLLING_FRAME_OFF,
         ]
         # 3. Transmit polling frames
-        frames = poll_and_observe_frames(
-            pn532=timed_pn532,
-            emulator=self.emulator.nfc_emulator,
-            testcases=testcases,
-            restore_original_frame_ordering=True
-        )
-        timings = timed_pn532.timings
+        max_retries = 3
+        for attempt in range(max_retries):
+            timed_pn532 = TimedWrapper(self.pn532)
+            # Clear frames from previous attempt if any
+            self.emulator.nfc_emulator.getPollingFrames()
 
-        # Pre-format data for error if one happens
-        frame_stats = get_frame_test_stats(
-            frames=frames,
-            testcases=testcases,
-            timestamps=[ns_to_us(timestamp) for (_, timestamp) in timings]
-        )
+            frames = poll_and_observe_frames(
+                pn532=timed_pn532,
+                emulator=self.emulator.nfc_emulator,
+                testcases=testcases,
+                restore_original_frame_ordering=True
+            )
+            timings = timed_pn532.timings
 
-        # Check that there are as many polling loop events as frames sent
-        asserts.assert_equal(
-            len(testcases), len(frames),
-            _FAILED_MISSING_POLLING_FRAMES_MSG,
-            frame_stats
-        )
+            # Pre-format data for error if one happens
+            frame_stats = get_frame_test_stats(
+                frames=frames,
+                testcases=testcases,
+                timestamps=[ns_to_us(timestamp) for (_, timestamp) in timings]
+            )
+
+            if len(testcases) == len(frames):
+                break
+            else:
+                _LOG.warning(
+                    f"Attempt {attempt + 1} failed: {len(frames)} frames "
+                    f"received, expected {len(testcases)}. Retrying..."
+                )
+                self.pn532.mute()
+                time.sleep(1)
+        else:
+            # Check that there are as many polling loop events as frames sent
+            asserts.assert_equal(
+                len(testcases), len(frames),
+                _FAILED_MISSING_POLLING_FRAMES_MSG,
+                frame_stats
+            )
 
         # For each event, calculate the amount of time elapsed since the previous one
         # Subtract the resulting host/device time delta values

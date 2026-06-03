@@ -261,7 +261,7 @@ public class NfcEmulatorDeviceSnippet extends NfcSnippet {
         intent.setClassName(
                 mContext, PollingFrameEmulatorActivity.class.getName());
 
-        mContext.startActivity(intent);
+        instrumentation.startActivitySync(intent);
         BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
@@ -273,7 +273,7 @@ public class NfcEmulatorDeviceSnippet extends NfcSnippet {
         intent.setClassName(
                 mContext, LargeNumAidsEmulatorActivity.class.getName());
 
-        mContext.startActivity(intent);
+        instrumentation.startActivitySync(intent);
         BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
@@ -286,7 +286,7 @@ public class NfcEmulatorDeviceSnippet extends NfcSnippet {
                 mContext,
                 ScreenOffPaymentEmulatorActivity.class.getName());
 
-        mContext.startActivity(intent);
+        instrumentation.startActivitySync(intent);
         BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
