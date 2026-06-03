@@ -16,6 +16,7 @@
 package android.nfc;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -47,8 +48,8 @@ public final class T4tNdefNfcee {
      * Helper to get an instance of this class.
      *
      * @return
-     * @hide
      */
+    @Hide
     @NonNull
     public static T4tNdefNfcee getInstance() {
         if (sNdefNfcee == null) {
@@ -110,9 +111,8 @@ public final class T4tNdefNfcee {
 
     /**
      * Possible return values for {@link #writeData(int, byte[])}.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "WRITE_DATA_" }, value = {
         WRITE_DATA_SUCCESS,
         WRITE_DATA_ERROR_INTERNAL,
@@ -195,9 +195,8 @@ public final class T4tNdefNfcee {
 
     /**
      * Possible return values for {@link #clearNdefData()}.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "CLEAR_DATA_" }, value = {
         CLEAR_DATA_SUCCESS,
         CLEAR_DATA_FAILED_INTERNAL,

@@ -18,6 +18,7 @@ package android.nfc;
 
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.os.Parcel;
@@ -48,8 +49,8 @@ public final class WlcListenerDeviceInfo implements Parcelable {
 
     /**
      * Possible states from {@link #getState}.
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "STATE_" }, value = {
             STATE_DISCONNECTED,
             STATE_CONNECTED_CHARGING,

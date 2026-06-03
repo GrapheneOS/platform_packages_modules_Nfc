@@ -16,12 +16,13 @@
 
 package android.nfc.cardemulation;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.ComponentName;
 import android.content.ComponentNameProto;
 import android.util.proto.ProtoOutputStream;
 
-/** @hide */
+@Hide
 public final class Utils {
     private Utils() {
     }

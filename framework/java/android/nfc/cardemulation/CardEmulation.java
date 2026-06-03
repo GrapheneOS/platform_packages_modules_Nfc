@@ -19,6 +19,7 @@ package android.nfc.cardemulation;
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -241,8 +242,8 @@ public final class CardEmulation {
 
     /**
      * Status code returned by {@link #setServiceEnabledForCategoryOther(ComponentName, boolean)}
-     * @hide
      */
+    @Hide
     @IntDef(prefix = "SET_SERVICE_ENABLED_STATUS_", value = {
             SET_SERVICE_ENABLED_STATUS_OK,
             SET_SERVICE_ENABLED_STATUS_FAILURE_FEATURE_UNSUPPORTED,
@@ -975,9 +976,7 @@ public final class CardEmulation {
         return (serviceInfo != null ? serviceInfo.getDescription() : null);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean setDefaultServiceForCategory(ComponentName service, String category) {
         return callServiceReturn(() ->
                 sService.setDefaultServiceForCategory(
@@ -1020,9 +1019,7 @@ public final class CardEmulation {
                 sService.setDefaultForNextTap(userId, service), false);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public List<ApduServiceInfo> getServices(String category) {
         return callServiceReturn(() ->
                 sService.getServices(
@@ -1046,9 +1043,8 @@ public final class CardEmulation {
     /**
      * Tests the validity of the polling loop filter.
      * @param pollingLoopFilter The polling loop filter to test.
-     *
-     * @hide
      */
+    @Hide
     public static @NonNull String validatePollingLoopFilter(@NonNull String pollingLoopFilter) {
         // Verify hex characters
         byte[] plfBytes = HexFormat.of().parseHex(pollingLoopFilter);
@@ -1062,9 +1058,8 @@ public final class CardEmulation {
     /**
      * Tests the validity of the polling loop pattern filter.
      * @param pollingLoopPatternFilter The polling loop filter to test.
-     *
-     * @hide
      */
+    @Hide
     public static @NonNull String validatePollingLoopPatternFilter(
         @NonNull String pollingLoopPatternFilter) {
         // Verify hex characters
@@ -1085,9 +1080,8 @@ public final class CardEmulation {
      * <li>Additinally we allow an (#) at symbol at the end, to indicate
      *     a subset
      * </ul>
-     *
-     * @hide
      */
+    @Hide
     public static boolean isValidAid(String aid) {
         if (aid == null)
             return false;
@@ -1139,8 +1133,8 @@ public final class CardEmulation {
      * @param userId User id
      * @param status  true to enable, false to disable
      * @return status code defined in {@link SetServiceEnabledStatusCode}
-     * @hide
      */
+    @Hide
     @SetServiceEnabledStatusCode
     public int setServiceEnabledForCategoryOther(@NonNull ComponentName service,
             @UserIdInt int userId, boolean status) {
@@ -1149,7 +1143,7 @@ public final class CardEmulation {
                         service, status), SET_SERVICE_ENABLED_STATUS_FAILURE_UNKNOWN_ERROR);
     }
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "PROTOCOL_AND_TECHNOLOGY_ROUTE_",
             value = {
                     PROTOCOL_AND_TECHNOLOGY_ROUTE_DH,
@@ -1296,7 +1290,7 @@ public final class CardEmulation {
     @FlaggedApi(Flags.FLAG_ENABLE_CARD_EMULATION_EUICC)
     public static final int SET_SUBSCRIPTION_ID_STATUS_UNKNOWN = -1;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "SET_SUBSCRIPTION_ID_STATUS_",
             value = {
                     SET_SUBSCRIPTION_ID_STATUS_SUCCESS,
@@ -1378,11 +1372,12 @@ public final class CardEmulation {
         return ComponentName.unflattenFromString(defaultPaymentComponent);
     }
 
-    /** @hide */
+    @Hide
     interface ServiceCall {
         void call() throws RemoteException;
     }
-    /** @hide */
+
+    @Hide
     public static void callService(ServiceCall call) {
         try {
             if (sService == null) {
@@ -1401,11 +1396,13 @@ public final class CardEmulation {
             }
         }
     }
-    /** @hide */
+
+    @Hide
     interface ServiceCallReturn<T> {
         T call() throws RemoteException;
     }
-    /** @hide */
+
+    @Hide
     public static <T> T callServiceReturn(ServiceCallReturn<T> call, T defaultReturn) {
         try {
             if (sService == null) {
@@ -1427,7 +1424,7 @@ public final class CardEmulation {
         return defaultReturn;
     }
 
-    /** @hide */
+    @Hide
     public static String routeIntToString(@ProtocolAndTechnologyRoute int route) {
         return switch (route) {
             case PROTOCOL_AND_TECHNOLOGY_ROUTE_DH -> "DH";
@@ -1463,7 +1460,7 @@ public final class CardEmulation {
     @FlaggedApi(android.nfc.Flags.FLAG_NFC_EVENT_LISTENER)
     public static final int NFC_INTERNAL_ERROR_COMMAND_TIMEOUT = 3;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @FlaggedApi(android.nfc.Flags.FLAG_NFC_EVENT_LISTENER)
     @IntDef(prefix = "NFC_INTERNAL_ERROR_", value = {
@@ -1509,8 +1506,8 @@ public final class CardEmulation {
          *
          * @param exitFrame The polling frame that caused the firmware to exit observe mode. Null
          *                  when we were unable to parse the exit frame from the NFCC.
-         * @hide
          */
+        @Hide
         @FlaggedApi(android.nfc.Flags.FLAG_NFC_EVENT_LISTENER)
         default void onObserveModeDisabledInFirmware(@Nullable PollingFrame exitFrame) {}
 

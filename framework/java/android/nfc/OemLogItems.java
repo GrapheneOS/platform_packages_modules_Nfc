@@ -17,6 +17,7 @@
 package android.nfc;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -56,9 +57,7 @@ public final class OemLogItems implements Parcelable {
      */
     public static final int LOG_ACTION_TAG_DETECTED = 0x03;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = { "LOG_ACTION_" }, value = {
             LOG_ACTION_RF_FIELD_STATE_CHANGED,
             LOG_ACTION_NFC_TOGGLE,
@@ -81,7 +80,8 @@ public final class OemLogItems implements Parcelable {
      * Represents nfc disable is called.
      */
     public static final int EVENT_DISABLE = 2;
-    /** @hide */
+
+    @Hide
     @IntDef(prefix = { "EVENT_" }, value = {
             EVENT_UNSET,
             EVENT_ENABLE,
@@ -97,7 +97,7 @@ public final class OemLogItems implements Parcelable {
     private Instant mRfFieldOnTime;
     private Tag mTag;
 
-    /** @hide */
+    @Hide
     public OemLogItems(@LogAction int action, @LogEvent int event, int callingPid,
             byte[] commandApdus, byte[] responseApdus, Instant rfFieldOnTime,
             Tag tag) {
@@ -149,7 +149,7 @@ public final class OemLogItems implements Parcelable {
         dest.writeParcelable(mTag, 0);
     }
 
-    /** @hide */
+    @Hide
     public static class Builder {
         private final OemLogItems mItem;
 

@@ -16,6 +16,7 @@
 
 package android.nfc.tech;
 
+import android.annotation.Hide;
 import android.nfc.ErrorCodes;
 import android.nfc.Tag;
 import android.nfc.TagLostException;
@@ -141,7 +142,7 @@ public final class MifareClassic extends BasicTagTechnology {
         }
     }
 
-    /** @hide */
+    @Hide
     public MifareClassic(Tag tag) throws RemoteException {
         super(tag, TagTechnology.MIFARE_CLASSIC);
 
@@ -228,8 +229,8 @@ public final class MifareClassic extends BasicTagTechnology {
      * Return true if the tag is emulated, determined at discovery time.
      * These are actually smart-cards that emulate a MIFARE Classic interface.
      * They can be treated identically to a MIFARE Classic tag.
-     * @hide
      */
+    @Hide
     public boolean isEmulated() {
         return mIsEmulated;
     }

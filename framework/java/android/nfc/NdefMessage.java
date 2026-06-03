@@ -16,6 +16,7 @@
 
 package android.nfc;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -254,7 +255,6 @@ public final class NdefMessage implements Parcelable {
 
     /**
      * Dump debugging information as a NdefMessageProto
-     * @hide
      *
      * Note:
      * See proto definition in frameworks/base/core/proto/android/nfc/ndef.proto
@@ -262,6 +262,7 @@ public final class NdefMessage implements Parcelable {
      * {@link ProtoOutputStream#end(long)} after.
      * Never reuse a proto field number. When removing a field, mark it as reserved.
      */
+    @Hide
     public void dumpDebug(ProtoOutputStream proto) {
         for (NdefRecord record : mRecords) {
             long token = proto.start(NdefMessageProto.NDEF_RECORDS);

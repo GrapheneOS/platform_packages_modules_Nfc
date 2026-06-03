@@ -16,6 +16,7 @@
 package android.nfc;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.nfc.cardemulation.CardEmulation;
@@ -30,7 +31,7 @@ import android.nfc.cardemulation.CardEmulation;
 public class RoutingTableSystemCodeEntry extends NfcRoutingTableEntry {
     private final byte[] mValue;
 
-    /** @hide */
+    @Hide
     public RoutingTableSystemCodeEntry(int nfceeId, byte[] value,
             @CardEmulation.ProtocolAndTechnologyRoute int routeType, int powerState) {
         super(nfceeId, TYPE_SYSTEM_CODE, routeType, powerState);

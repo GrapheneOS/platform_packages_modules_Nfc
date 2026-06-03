@@ -16,44 +16,37 @@
 
 package android.nfc;
 
+import android.annotation.Hide;
 import android.app.Application;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.util.Log;
 
 /**
  * NFC State associated with an {@link Application}.
- *
- * @hide
  */
+@Hide
 public class NfcApplicationState {
     static final String TAG = NfcAdapter.TAG;
-    /**
-     * @hide
-     */
+
+    @Hide
     @UnsupportedAppUsage
     int refCount = 0;
-    /**
-     * @hide
-     */
+
+    @Hide
     @UnsupportedAppUsage
     final Application app;
-    /**
-     * @hide
-     */
+
+    @Hide
     @UnsupportedAppUsage
     private final NfcActivityManager nfcActivityManager;
 
-    /**
-     * @hide
-     */
+    @Hide
     public NfcApplicationState(Application app, NfcActivityManager activityManager) {
         this.app = app;
         this.nfcActivityManager = activityManager;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void register() {
         refCount++;
         if (refCount == 1) {
@@ -61,9 +54,7 @@ public class NfcApplicationState {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void unregister() {
         refCount--;
         if (refCount == 0) {

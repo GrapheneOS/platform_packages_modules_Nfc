@@ -17,6 +17,7 @@ package android.nfc;
 
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.SystemApi;
 import android.nfc.cardemulation.CardEmulation;
@@ -56,8 +57,8 @@ public abstract class NfcRoutingTableEntry {
 
     /**
      * Possible type of this routing table entry.
-     * @hide
      */
+    @Hide
     @IntDef(prefix = "TYPE_", value = {
             TYPE_AID,
             TYPE_PROTOCOL,
@@ -67,7 +68,7 @@ public abstract class NfcRoutingTableEntry {
     @Retention(RetentionPolicy.SOURCE)
     public @interface RoutingTableType {}
 
-    /** @hide */
+    @Hide
     protected NfcRoutingTableEntry(int nfceeId, @RoutingTableType int type,
             @CardEmulation.ProtocolAndTechnologyRoute int routeType, int powerState) {
         mNfceeId = nfceeId;
@@ -105,8 +106,8 @@ public abstract class NfcRoutingTableEntry {
 
     /**
      * Get the PowerState of this entry
-     * @hide
      */
+    @Hide
     public int getPowerState() {
         return mPowerState;
     }

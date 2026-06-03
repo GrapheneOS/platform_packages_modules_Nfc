@@ -15,12 +15,13 @@
  */
 package android.nfc;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
 
 
-/** @hide */
+@Hide
 public final class Entry implements Parcelable {
     private final byte mType;
     private final byte mNfceeId;

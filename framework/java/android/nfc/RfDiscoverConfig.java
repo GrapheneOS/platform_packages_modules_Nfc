@@ -16,6 +16,7 @@
 package android.nfc;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -102,9 +103,8 @@ public final class RfDiscoverConfig implements Parcelable {
     /**
      * Possible rf discover technology modes for
      * {@link #RfDiscoverConfig(int techMode, int frequency)}.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "NFC_" }, value = {
         NFC_A_PASSIVE_POLL_MODE,
         NFC_B_PASSIVE_POLL_MODE,

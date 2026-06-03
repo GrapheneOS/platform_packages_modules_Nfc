@@ -16,6 +16,7 @@
 
 package android.nfc;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.nfc.NfcAdapter.ControllerAlwaysOnListener;
 import android.os.Binder;
@@ -29,9 +30,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.Executor;
 
-/**
- * @hide
- */
+@Hide
 public class NfcControllerAlwaysOnListener extends INfcControllerAlwaysOnListener.Stub {
     private static final String TAG = NfcControllerAlwaysOnListener.class.getSimpleName();
 

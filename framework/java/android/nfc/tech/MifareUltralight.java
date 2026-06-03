@@ -16,6 +16,7 @@
 
 package android.nfc.tech;
 
+import android.annotation.Hide;
 import android.nfc.ErrorCodes;
 import android.nfc.Tag;
 import android.nfc.TagLostException;
@@ -74,7 +75,7 @@ public final class MifareUltralight extends BasicTagTechnology {
     private static final int NXP_MANUFACTURER_ID = 0x04;
     private static final int MAX_PAGE_COUNT = 256;
 
-    /** @hide */
+    @Hide
     public static final String EXTRA_IS_UL_C = "isulc";
 
     private int mType;
@@ -99,7 +100,7 @@ public final class MifareUltralight extends BasicTagTechnology {
         }
     }
 
-    /** @hide */
+    @Hide
     public MifareUltralight(Tag tag) throws RemoteException {
         super(tag, TagTechnology.MIFARE_ULTRALIGHT);
 

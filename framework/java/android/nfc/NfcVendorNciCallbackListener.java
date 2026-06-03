@@ -15,6 +15,7 @@
  */
 package android.nfc;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.nfc.NfcAdapter.NfcVendorNciCallback;
 import android.os.Binder;
@@ -28,7 +29,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.Executor;
 
-/** @hide */
+@Hide
 public final class NfcVendorNciCallbackListener extends INfcVendorNciCallback.Stub {
     private static final String TAG = "Nfc.NfcVendorNciCallbacks";
     private boolean mIsRegistered = false;

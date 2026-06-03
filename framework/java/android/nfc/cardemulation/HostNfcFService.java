@@ -16,6 +16,7 @@
 
 package android.nfc.cardemulation;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.SdkConstant;
 import android.annotation.SdkConstant.SdkConstantType;
@@ -130,56 +131,44 @@ public abstract class HostNfcFService extends Service {
     /**
      * MSG_COMMAND_PACKET is sent by NfcService when
      * a NFC-F command packet has been received.
-     *
-     * @hide
      */
+    @Hide
     public static final int MSG_COMMAND_PACKET = 0;
 
     /**
      * MSG_RESPONSE_PACKET is sent to NfcService to send
      * a response packet back to the remote device.
-     *
-     * @hide
      */
+    @Hide
     public static final int MSG_RESPONSE_PACKET = 1;
 
     /**
      * MSG_DEACTIVATED is sent by NfcService when
      * the current session is finished; because
      * the NFC link was deactivated.
-     *
-     * @hide
      */
+    @Hide
     public static final int MSG_DEACTIVATED = 2;
 
-   /**
-     * @hide
-     */
+   @Hide
     public static final String KEY_DATA = "data";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final String KEY_MESSENGER = "messenger";
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public Messenger getNfcService() {
         return mNfcService;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public Messenger getMessenger() {
         return mMessenger;
     }
-    /**
-     * @hide
-     */
+
+    @Hide
     @UnsupportedAppUsage
     public void setNfcService(Messenger nfcService) {
         mNfcService = nfcService;
@@ -188,9 +177,8 @@ public abstract class HostNfcFService extends Service {
     /**
      * Messenger interface to NfcService for sending responses.
      * Only accessed on main thread by the message handler.
-     *
-     * @hide
      */
+    @Hide
     Messenger mNfcService = null;
 
     final Messenger mMessenger = new Messenger(new HostNfcFServiceMsgHandler(this));

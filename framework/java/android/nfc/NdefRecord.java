@@ -16,6 +16,7 @@
 
 package android.nfc;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Intent;
@@ -167,8 +168,8 @@ public final class NdefRecord implements Parcelable {
      * <p>
      * The NFC Forum NDEF Specification v1.0 suggests for NDEF parsers to treat this
      * value like TNF_UNKNOWN.
-     * @hide
      */
+    @Hide
     public static final short TNF_RESERVED = 0x07;
 
     /**
@@ -223,8 +224,8 @@ public final class NdefRecord implements Parcelable {
      * <p>
      * Use {@link #createApplicationRecord(String)} to create
      * RTD_ANDROID_APP records.
-     * @hide
      */
+    @Hide
     public static final byte[] RTD_ANDROID_APP = "android.com:pkg".getBytes();
 
     private static final byte FLAG_MB = (byte) 0x80;
@@ -1056,7 +1057,6 @@ public final class NdefRecord implements Parcelable {
 
     /**
      * Dump debugging information as a NdefRecordProto
-     * @hide
      *
      * Note:
      * See proto definition in frameworks/base/core/proto/android/nfc/ndef.proto
@@ -1064,6 +1064,7 @@ public final class NdefRecord implements Parcelable {
      * {@link ProtoOutputStream#end(long)} after.
      * Never reuse a proto field number. When removing a field, mark it as reserved.
      */
+    @Hide
     public void dumpDebug(ProtoOutputStream proto) {
         proto.write(NdefRecordProto.TYPE, mType);
         proto.write(NdefRecordProto.ID, mId);

@@ -16,6 +16,7 @@
 
 package android.nfc;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.nfc.NfcAdapter.WlcStateListener;
 import android.os.Binder;
@@ -26,9 +27,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.Executor;
 
-/**
- * @hide
- */
+@Hide
 public class NfcWlcStateListener extends INfcWlcStateListener.Stub {
     private static final String TAG = NfcWlcStateListener.class.getSimpleName();
 

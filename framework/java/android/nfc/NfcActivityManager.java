@@ -17,6 +17,7 @@
 package android.nfc;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.app.Activity;
 import android.app.Application;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -37,9 +38,8 @@ import java.util.concurrent.Executors;
  *
  * <p>Uses {@link Application#registerActivityLifecycleCallbacks} to hook
  * into activity life-cycle events such as onPause() and onResume().
- *
- * @hide
  */
+@Hide
 public final class NfcActivityManager extends IAppCallback.Stub
         implements Application.ActivityLifecycleCallbacks {
     static final String TAG = NfcAdapter.TAG;
@@ -54,9 +54,7 @@ public final class NfcActivityManager extends IAppCallback.Stub
     final List<NfcApplicationState> mApps;  // Application(s) that have NFC state. Usually one
     final List<NfcActivityState> mActivities;  // Activities that have NFC state
 
-    /**
-     * @hide
-     */
+    @Hide
     public NfcApplicationState findAppState(Application app) {
         for (NfcApplicationState appState : mApps) {
             if (appState.app == app) {
@@ -66,9 +64,7 @@ public final class NfcActivityManager extends IAppCallback.Stub
         return null;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void registerApplication(Application app) {
         NfcApplicationState appState = findAppState(app);
         if (appState == null) {
@@ -78,9 +74,7 @@ public final class NfcActivityManager extends IAppCallback.Stub
         appState.register();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void unregisterApplication(Application app) {
         NfcApplicationState appState = findAppState(app);
         if (appState == null) {
@@ -90,10 +84,10 @@ public final class NfcActivityManager extends IAppCallback.Stub
         appState.unregister();
     }
 
-    /** find activity state from mActivities
-     *
-     * @hide
+    /**
+     * find activity state from mActivities
      */
+    @Hide
     public synchronized NfcActivityState findActivityState(Activity activity) {
         for (NfcActivityState state : mActivities) {
             if (state.activity == activity) {
@@ -103,10 +97,10 @@ public final class NfcActivityManager extends IAppCallback.Stub
         return null;
     }
 
-    /** find or create activity state from mActivities
-     *
-     * @hide
+    /**
+     * find or create activity state from mActivities
      */
+    @Hide
     public synchronized NfcActivityState getActivityState(Activity activity) {
         NfcActivityState state = findActivityState(activity);
         if (state == null) {
@@ -116,9 +110,7 @@ public final class NfcActivityManager extends IAppCallback.Stub
         return state;
     }
 
-    /**
-    * @hide
-    */
+    @Hide
     public synchronized NfcActivityState findResumedActivityState() {
         for (NfcActivityState state : mActivities) {
             if (state.resumed) {
@@ -128,9 +120,7 @@ public final class NfcActivityManager extends IAppCallback.Stub
         return null;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public synchronized void destroyActivityState(Activity activity) {
         NfcActivityState activityState = findActivityState(activity);
         if (activityState != null) {

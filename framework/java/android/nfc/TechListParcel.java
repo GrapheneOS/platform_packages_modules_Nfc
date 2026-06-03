@@ -16,10 +16,11 @@
 
 package android.nfc;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
-/** @hide */
+@Hide
 public class TechListParcel implements Parcelable {
 
     private String[][] mTechLists;

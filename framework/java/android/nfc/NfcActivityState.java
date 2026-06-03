@@ -16,6 +16,7 @@
 
 package android.nfc;
 
+import android.annotation.Hide;
 import android.app.Activity;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Binder;
@@ -23,61 +24,47 @@ import android.os.Bundle;
 
 /**
  * NFC state associated with an {@link Activity}
- *
- * @hide
  */
+@Hide
 public class NfcActivityState {
-    /**
-     * @hide
-     */
+
+    @Hide
     @UnsupportedAppUsage
     boolean resumed = false;
-    /**
-     * @hide
-     */
+
+    @Hide
     @UnsupportedAppUsage
     Activity activity;
-    /**
-     * @hide
-     */
+
+    @Hide
     @UnsupportedAppUsage
     NfcAdapter.ReaderCallback readerCallback = null;
-    /**
-     * @hide
-     */
+
+    @Hide
     @UnsupportedAppUsage
     int readerModeFlags = 0;
-    /**
-     * @hide
-     */
+
+    @Hide
     @UnsupportedAppUsage
     Bundle readerModeExtras = null;
-    /**
-     * @hide
-     */
+
+    @Hide
     @UnsupportedAppUsage
     Binder token;
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     int mPollTech = NfcAdapter.FLAG_USE_ALL_TECH;
-    /**
-     * @hide
-     */
+
+    @Hide
     @UnsupportedAppUsage
     int mListenTech = NfcAdapter.FLAG_USE_ALL_TECH;
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     private final NfcActivityManager mNfcActivityManager;
 
-    /**
-     * @hide
-     */
+    @Hide
     public NfcActivityState(Activity activity, NfcActivityManager activityManager) {
         this.mNfcActivityManager = activityManager;
         if (com.android.nfc.module.flags.Flags.tapToX() && activity == null) {
@@ -97,9 +84,7 @@ public class NfcActivityState {
         mNfcActivityManager.registerApplication(activity.getApplication());
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void destroy() {
         if (activity != null) mNfcActivityManager.unregisterApplication(activity.getApplication());
         resumed = false;
@@ -113,9 +98,7 @@ public class NfcActivityState {
         mListenTech = NfcAdapter.FLAG_USE_ALL_TECH;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public String toString() {
         StringBuilder s = new StringBuilder("[");

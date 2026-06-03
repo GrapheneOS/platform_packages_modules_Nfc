@@ -16,15 +16,14 @@
 
 package android.nfc;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * @hide
- */
+@Hide
 public class ApduList implements Parcelable {
 
     private ArrayList<byte[]> commands = new ArrayList<byte[]>();

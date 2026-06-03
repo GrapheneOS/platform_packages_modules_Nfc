@@ -16,6 +16,7 @@
 package android.nfc;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.SystemApi;
 import android.nfc.cardemulation.CardEmulation;
@@ -76,9 +77,8 @@ public class RoutingTableProtocolEntry extends NfcRoutingTableEntry {
     public static final int PROTOCOL_UNSUPPORTED = -1;
 
     /**
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "PROTOCOL_" }, value = {
             PROTOCOL_UNDETERMINED,
             PROTOCOL_T1T,
@@ -95,7 +95,7 @@ public class RoutingTableProtocolEntry extends NfcRoutingTableEntry {
 
     private final @ProtocolValue int mValue;
 
-    /** @hide */
+    @Hide
     public RoutingTableProtocolEntry(int nfceeId, @ProtocolValue int value,
             @CardEmulation.ProtocolAndTechnologyRoute int routeType, int powerState) {
         super(nfceeId, TYPE_PROTOCOL, routeType, powerState);
@@ -112,7 +112,7 @@ public class RoutingTableProtocolEntry extends NfcRoutingTableEntry {
         return mValue;
     }
 
-    /** @hide */
+    @Hide
     @ProtocolValue
     public static int protocolStringToInt(String protocolString) {
         return switch (protocolString) {

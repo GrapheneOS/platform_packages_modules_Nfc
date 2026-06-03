@@ -16,6 +16,7 @@
 
 package android.nfc.tech;
 
+import android.annotation.Hide;
 import android.nfc.ErrorCodes;
 import android.nfc.FormatException;
 import android.nfc.INfcTag;
@@ -66,8 +67,8 @@ public final class NdefFormatable extends BasicTagTechnology {
 
     /**
      * Internal constructor, to be used by NfcAdapter
-     * @hide
      */
+    @Hide
     public NdefFormatable(Tag tag) throws RemoteException {
         super(tag, TagTechnology.NDEF_FORMATABLE);
     }

@@ -17,6 +17,7 @@
 package android.nfc.cardemulation;
 
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SdkConstant;
 import android.annotation.SdkConstant.SdkConstantType;
@@ -212,17 +213,15 @@ public abstract class HostApduService extends Service {
     /**
      * MSG_COMMAND_APDU is sent by NfcService when
      * a 7816-4 command APDU has been received.
-     *
-     * @hide
      */
+    @Hide
     public static final int MSG_COMMAND_APDU = 0;
 
     /**
      * MSG_RESPONSE_APDU is sent to NfcService to send
      * a response APDU back to the remote device.
-     *
-     * @hide
      */
+    @Hide
     public static final int MSG_RESPONSE_APDU = 1;
 
     /**
@@ -231,109 +230,79 @@ public abstract class HostApduService extends Service {
      * another AID was selected that resolved to
      * another service, or because the NFC link
      * was deactivated.
-     *
-     * @hide
      */
+    @Hide
     public static final int MSG_DEACTIVATED = 2;
 
     /**
-     *
-     * @hide
      */
+    @Hide
     public static final int MSG_UNHANDLED = 3;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int MSG_POLLING_LOOP = 4;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int MSG_COMMAND_APDU_ACK = 5;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int MSG_RESPONSE_APDU_ACK = 6;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int MSG_POLLING_LOOP_ACK = 7;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final String KEY_DATA = "data";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final String KEY_POLLING_LOOP_FRAMES_BUNDLE =
             "android.nfc.cardemulation.POLLING_FRAMES";
 
     /**
      * Messenger interface to NfcService for sending responses.
      * Only accessed on main thread by the message handler.
-     *
-     * @hide
      */
+    @Hide
     Messenger mNfcService = null;
     final Messenger mMessenger = new Messenger(new MsgHandler(this));
 
     private Random mCookieRandom = new Random(System.currentTimeMillis());
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public MsgHandler getMsgHandler() {
         return new MsgHandler(this);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public Messenger getNfcService() {
         return mNfcService;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setNfcService(Messenger nfcService) {
         mNfcService = nfcService;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public Messenger getMessenger() {
         return mMessenger;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public Random getCookieRandom() {
         return mCookieRandom;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public static final class MsgHandler extends Handler {
-        /**
-         * @hide
-         */
+
+        @Hide
         @VisibleForTesting
         public final WeakReference<HostApduService> mService;
 
-        /**
-         * @hide
-         */
+        @Hide
         @VisibleForTesting
         public MsgHandler(HostApduService service) {
             mService = new WeakReference<>(service);

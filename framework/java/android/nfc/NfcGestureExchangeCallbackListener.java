@@ -15,6 +15,7 @@
  */
 package android.nfc;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresNoPermission;
 import android.nfc.NfcAdapter.ReaderCallback;
@@ -29,7 +30,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.Executor;
 
-/** @hide */
+@Hide
 public final class NfcGestureExchangeCallbackListener extends IReaderCallback.Stub {
     private static final String TAG = "Nfc.NfcGestureExchangeCallback";
     private boolean mIsRegistered = false;

@@ -15,6 +15,7 @@
  */
 package android.nfc;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.app.SystemServiceRegistry;
@@ -50,7 +51,7 @@ public class NfcFrameworkInitializer {
         sNfcServiceManager = nfcServiceManager;
     }
 
-    /** @hide */
+    @Hide
     public static NfcServiceManager getNfcServiceManager() {
         return sNfcServiceManager;
     }

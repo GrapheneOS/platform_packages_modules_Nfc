@@ -27,6 +27,7 @@ import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.DurationMillisLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -98,8 +99,8 @@ public final class NfcOemExtension {
     /**
      * Broadcast Action: Sent on NFC stack initialization when NFC OEM extensions are enabled.
      * <p> OEM extension modules should use this intent to start their extension service </p>
-     * @hide
      */
+    @Hide
     public static final String ACTION_OEM_EXTENSION_INIT = "android.nfc.action.OEM_EXTENSION_INIT";
 
     /**
@@ -138,9 +139,8 @@ public final class NfcOemExtension {
 
     /**
      * Possible controller modes for {@link #setControllerAlwaysOnMode(int)}.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "" }, value = {
         ENABLE_DEFAULT,
         ENABLE_TRANSPARENT,
@@ -176,9 +176,8 @@ public final class NfcOemExtension {
 
     /**
      * Nfc technology flags for {@link #getActiveNfceeList()}.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(flag = true, value = {
         NFCEE_TECH_NONE,
         NFCEE_TECH_A,
@@ -200,11 +199,11 @@ public final class NfcOemExtension {
      * Event that Host Card Emulation is deactivated.
      */
     public static final int HCE_DEACTIVATE = 3;
+
     /**
      * Possible events from {@link Callback#onHceEventReceived}.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(value = {
             HCE_ACTIVATE,
             HCE_DATA_TRANSFERRED,
@@ -226,11 +225,12 @@ public final class NfcOemExtension {
      * @see #resumePolling()
      */
     public static final int POLLING_STATE_CHANGE_ALREADY_IN_REQUESTED_STATE = 2;
+
     /**
      * Possible status codes for {@link #pausePolling()} and
      * {@link #resumePolling()}.
-     * @hide
      */
+    @Hide
     @IntDef(value = {
             POLLING_STATE_CHANGE_SUCCEEDED,
             POLLING_STATE_CHANGE_ALREADY_IN_REQUESTED_STATE,
@@ -249,9 +249,8 @@ public final class NfcOemExtension {
 
     /**
      * Status codes passed to OEM extension callbacks.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(value = {
             STATUS_OK,
             STATUS_UNKNOWN_ERROR
@@ -274,8 +273,8 @@ public final class NfcOemExtension {
 
     /**
      * Status codes returned when calling {@link #forceRoutingTableCommit()}
-     * @hide
      */
+    @Hide
     @IntDef(prefix = "COMMIT_ROUTING_STATUS_", value = {
             COMMIT_ROUTING_STATUS_OK,
             COMMIT_ROUTING_STATUS_FAILED,
@@ -542,7 +541,7 @@ public final class NfcOemExtension {
         mOemNfcExtensionCallback = new NfcOemExtensionCallback();
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public NfcOemExtensionCallback getOemNfcExtensionCallback() {
         return mOemNfcExtensionCallback;
@@ -1060,8 +1059,8 @@ public final class NfcOemExtension {
     /**
      * Status codes returned when calling {@link #emulateNfcTechnologyATag(boolean, byte,
      * byte, byte, byte[], byte, byte[])}
-     * @hide
      */
+    @Hide
     @IntDef(prefix = "EMULATE_NFC_A_TAG_STATUS_", value = {
             EMULATE_NFC_A_TAG_STATUS_OK,
             EMULATE_NFC_A_TAG_STATUS_FAILED_NFC_NOT_ENABLED,
@@ -1105,7 +1104,7 @@ public final class NfcOemExtension {
         return rslt;
     }
 
-    /** @hide */
+    @Hide
     public final class NfcOemExtensionCallback extends INfcOemExtensionCallback.Stub {
 
         @Override

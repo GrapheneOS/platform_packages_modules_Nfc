@@ -19,6 +19,7 @@ package android.nfc;
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -207,8 +208,8 @@ public final class NfcAdapter {
      * Broadcast to only the activity that handles ACTION_TAG_DISCOVERED
      *
      * @deprecated this is no longer used.
-     * @hide
      */
+    @Hide
     @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q2_UPDATES)
     @Deprecated
     public static final String ACTION_TAG_LEFT_FIELD = "android.nfc.action.TAG_LOST";
@@ -300,9 +301,9 @@ public final class NfcAdapter {
             "android.nfc.extra.READER_TECH_A_POLLING_LOOP_ANNOTATION";
 
     /**
-     * @hide
      * Add vendor specific bytes to be added at the end of annotation.
      */
+    @Hide
     @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_READER_MODE_ANNOTATIONS_API)
     public static final String EXTRA_READER_TECH_A_POLLING_LOOP_ANNOTATION_VENDOR_EXTENSION =
             "android.nfc.extra.READER_TECH_A_POLLING_LOOP_ANNOTATION_VENDOR_EXTENSION";
@@ -328,9 +329,8 @@ public final class NfcAdapter {
 
     /**
      * Possible states from {@link #getAdapterState}.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "STATE_" }, value = {
             STATE_OFF,
             STATE_TURNING_ON,
@@ -375,7 +375,7 @@ public final class NfcAdapter {
      */
     public static final int FLAG_READER_NFC_BARCODE = 0x10;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, value = {
         FLAG_SET_DEFAULT_TECH,
         FLAG_READER_KEEP,
@@ -473,10 +473,10 @@ public final class NfcAdapter {
     @FlaggedApi(Flags.FLAG_ENABLE_NFC_SET_DISCOVERY_TECH)
     public static final int FLAG_READER_KEEP = 0x80000000;
 
-    /** @hide */
+    @Hide
     public static final int FLAG_USE_ALL_TECH = 0xff;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, value = {
         FLAG_SET_DEFAULT_TECH,
         FLAG_LISTEN_KEEP,
@@ -509,24 +509,25 @@ public final class NfcAdapter {
     @UnsupportedAppUsage
     public static final int FLAG_NDEF_PUSH_NO_CONFIRM = 0x1;
 
-    /** @hide */
+    @Hide
     public static final String ACTION_HANDOVER_TRANSFER_STARTED =
             "android.nfc.action.HANDOVER_TRANSFER_STARTED";
 
-    /** @hide */
+    @Hide
     public static final String ACTION_HANDOVER_TRANSFER_DONE =
             "android.nfc.action.HANDOVER_TRANSFER_DONE";
 
-    /** @hide */
+    @Hide
     public static final String EXTRA_HANDOVER_TRANSFER_STATUS =
             "android.nfc.extra.HANDOVER_TRANSFER_STATUS";
 
-    /** @hide */
+    @Hide
     public static final int HANDOVER_TRANSFER_STATUS_SUCCESS = 0;
-    /** @hide */
+
+    @Hide
     public static final int HANDOVER_TRANSFER_STATUS_FAILURE = 1;
 
-    /** @hide */
+    @Hide
     public static final String EXTRA_HANDOVER_TRANSFER_URI =
             "android.nfc.extra.HANDOVER_TRANSFER_URI";
 
@@ -582,9 +583,8 @@ public final class NfcAdapter {
 
     /**
      * Possible response codes from {@link #setTagIntentAppPreferenceForUser}.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "TAG_INTENT_APP_PREF_RESULT" }, value = {
             TAG_INTENT_APP_PREF_RESULT_SUCCESS,
             TAG_INTENT_APP_PREF_RESULT_PACKAGE_NOT_FOUND,
@@ -594,14 +594,14 @@ public final class NfcAdapter {
 
     /**
      * Mode Type for {@link NfcOemExtension#setControllerAlwaysOnMode(int)}.
-     * @hide
      */
+    @Hide
     public static final int CONTROLLER_ALWAYS_ON_MODE_DEFAULT = 1;
 
     /**
      * Mode Type for {@link NfcOemExtension#setControllerAlwaysOnMode(int)}.
-     * @hide
      */
+    @Hide
     public static final int CONTROLLER_ALWAYS_ON_DISABLE = 0;
 
     // Guarded by sLock
@@ -665,9 +665,7 @@ public final class NfcAdapter {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public static IT4tNdefNfcee getNdefNfceeService() {
         return sNdefNfceeService;
@@ -782,8 +780,8 @@ public final class NfcAdapter {
      * @return List<String> containing secure elements on the device which supports
      *                      off host card emulation. eSE for Embedded secure element,
      *                      SIM for UICC/EUICC and so on.
-     * @hide
      */
+    @Hide
     public @NonNull List<String> getSupportedOffHostSecureElements() {
         if (mContext == null) {
             throw new UnsupportedOperationException("You need a context on NfcAdapter to use the "
@@ -818,8 +816,8 @@ public final class NfcAdapter {
     /**
      * Returns the NfcAdapter for application context,
      * or throws if NFC is not available.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static synchronized NfcAdapter getNfcAdapter(Context context) {
         if (context == null) {
@@ -952,8 +950,8 @@ public final class NfcAdapter {
      * for many NFC API methods. Those methods will fail when called on an NfcAdapter
      * object created from this method.<p>
      * @deprecated use {@link #getDefaultAdapter(Context)}
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public static NfcAdapter getDefaultAdapter() {
@@ -979,9 +977,7 @@ public final class NfcAdapter {
         mNfcGestureExchangeCallbackListener = new NfcGestureExchangeCallbackListener();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public Context getContext() {
         return mContext;
@@ -989,8 +985,8 @@ public final class NfcAdapter {
 
     /**
      * Returns the binder interface to the service.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static INfcAdapter getService() {
         isEnabledStatic();  // NOP call to recover sService if it is stale
@@ -999,8 +995,8 @@ public final class NfcAdapter {
 
     /**
      * Returns the binder interface to the tag service.
-     * @hide
      */
+    @Hide
     public static INfcTag getTagService() {
         isEnabledStatic();  // NOP call to recover sTagService if it is stale
         return sTagService;
@@ -1008,8 +1004,8 @@ public final class NfcAdapter {
 
     /**
      * Returns the binder interface to the card emulation service.
-     * @hide
      */
+    @Hide
     public static INfcCardEmulation getCardEmulationService() {
         isEnabledStatic();
         return sCardEmulationService;
@@ -1017,8 +1013,8 @@ public final class NfcAdapter {
 
     /**
      * Returns the binder interface to the NFC-F card emulation service.
-     * @hide
      */
+    @Hide
     public static INfcFCardEmulation getNfcFCardEmulationService() {
         isEnabledStatic();
         return sNfcFCardEmulationService;
@@ -1026,8 +1022,8 @@ public final class NfcAdapter {
 
     /**
      * Returns the binder interface to the NFC-DTA test interface.
-     * @hide
      */
+    @Hide
     public INfcDta getNfcDtaInterface() {
         if (mContext == null) {
             throw new UnsupportedOperationException("You need a context on NfcAdapter to use the "
@@ -1040,8 +1036,8 @@ public final class NfcAdapter {
 
     /**
      * NFC service dead - attempt best effort recovery
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static void attemptDeadServiceRecovery(RemoteException e) {
         Log.e(TAG, "NFC service dead - attempting to recover", e);
@@ -1215,8 +1211,8 @@ public final class NfcAdapter {
      * Pauses NFC tag reader mode polling for a {@code timeoutInMs} millisecond.
      * In case of {@code timeoutInMs} is zero or invalid polling will be stopped indefinitely
      * use {@link #resumePolling() to resume the polling.
-     * @hide
      */
+    @Hide
     public void pausePolling(int timeoutInMs) {
         callService(() -> sService.pausePolling(timeoutInMs));
     }
@@ -1344,8 +1340,8 @@ public final class NfcAdapter {
     /**
      * Resumes default NFC tag reader mode polling for the current device state if polling is
      * paused. Calling this while already in polling is a no-op.
-     * @hide
      */
+    @Hide
     public void resumePolling() {
         callService(() -> sService.resumePolling());
     }
@@ -2322,8 +2318,8 @@ public final class NfcAdapter {
      * Used for testing purposes.
      * <p class="note">Requires the
      * {@link android.Manifest.permission#WRITE_SECURE_SETTINGS} permission.
-     * @hide
      */
+    @Hide
     public void dispatch(Tag tag) {
         if (tag == null) {
             throw new NullPointerException("tag cannot be null");
@@ -2411,9 +2407,7 @@ public final class NfcAdapter {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public INfcAdapterExtras getNfcAdapterExtrasInterface() {
         if (mContext == null) {
@@ -2425,18 +2419,14 @@ public final class NfcAdapter {
 
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void enforceResumed(Activity activity) {
         if (!activity.isResumed()) {
             throw new IllegalStateException("API cannot be called while activity is paused");
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public int getSdkVersion() {
         if (mContext == null) {
             return android.os.Build.VERSION_CODES.GINGERBREAD; // best guess
@@ -2654,18 +2644,18 @@ public final class NfcAdapter {
 
    /**
      * Notifies the system of new HCE data for tests.
-     *
-     * @hide
      */
+   @Hide
     public void notifyTestHceData(int technology, byte[] data) {
         callService(() ->  sService.notifyTestHceData(technology, data));
     }
 
-    /** @hide */
+    @Hide
     public interface ServiceCall {
         void call() throws RemoteException;
     }
-    /** @hide */
+
+    @Hide
     public static void callService(ServiceCall call) {
         try {
             if (sService == null) {
@@ -2681,11 +2671,13 @@ public final class NfcAdapter {
             }
         }
     }
-    /** @hide */
+
+    @Hide
     public interface ServiceCallReturn<T> {
         T call() throws RemoteException;
     }
-    /** @hide */
+
+    @Hide
     public static <T> T callServiceReturn(ServiceCallReturn<T> call, T defaultReturn) {
         try {
             if (sService == null) {
@@ -2846,9 +2838,7 @@ public final class NfcAdapter {
     @FlaggedApi(Flags.FLAG_NFC_VENDOR_CMD)
     public static final int SEND_VENDOR_NCI_STATUS_FAILED = 3;
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(value = {
             SEND_VENDOR_NCI_STATUS_SUCCESS,
@@ -2865,9 +2855,7 @@ public final class NfcAdapter {
     @FlaggedApi(Flags.FLAG_NFC_VENDOR_CMD)
     public static final int MESSAGE_TYPE_COMMAND = 1;
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(value = {
             MESSAGE_TYPE_COMMAND,
@@ -2973,8 +2961,8 @@ public final class NfcAdapter {
      *
      * Note: This is @hide intentionally since the client is inside the NFC apex.
      * @param inProgress true if migration is in progress, false once done.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS)
     public void indicateDataMigration(boolean inProgress) {
         callService(() -> sService.indicateDataMigration(inProgress, mContext.getPackageName()));

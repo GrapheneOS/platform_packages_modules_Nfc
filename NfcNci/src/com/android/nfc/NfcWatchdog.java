@@ -16,6 +16,7 @@
 
 package com.android.nfc;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.AlarmManager;
 import android.app.PendingIntent;
@@ -30,7 +31,7 @@ import android.util.Log;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
-/** @hide */
+@Hide
 public class NfcWatchdog extends BroadcastReceiver {
     static final String TAG = "NfcWatchdog";
     static final long NFC_SERVICE_TIMEOUT_MS = 2000;

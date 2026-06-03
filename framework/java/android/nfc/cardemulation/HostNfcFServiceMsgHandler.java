@@ -21,6 +21,7 @@ import static android.nfc.cardemulation.HostApduService.MSG_DEACTIVATED;
 import static android.nfc.cardemulation.HostNfcFService.MSG_COMMAND_PACKET;
 import static android.nfc.cardemulation.HostNfcFService.MSG_RESPONSE_PACKET;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Bundle;
@@ -29,21 +30,16 @@ import android.os.Message;
 import android.os.RemoteException;
 import android.util.Log;
 
-/**
- * @hide
- */
+@Hide
 public class HostNfcFServiceMsgHandler extends Handler {
-    /**
-     * @hide
-     */
+
+    @Hide
     private static final String TAG = "HostNfcFServMsgHandler";
-    /**
-     * @hide
-     */
+
+    @Hide
     private final HostNfcFService mHostNfcFService;
-    /**
-     * @hide
-     */
+
+    @Hide
     public HostNfcFServiceMsgHandler(HostNfcFService hostNfcFService) {
         this.mHostNfcFService = hostNfcFService;
     }

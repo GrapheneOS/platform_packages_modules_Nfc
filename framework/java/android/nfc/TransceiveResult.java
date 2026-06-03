@@ -16,6 +16,7 @@
 
 package android.nfc;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -23,9 +24,8 @@ import java.io.IOException;
 
 /**
  * Class used to pipe transceive result from the NFC service.
- *
- * @hide
  */
+@Hide
 public final class TransceiveResult implements Parcelable {
     public static final int RESULT_SUCCESS = 0;
     public static final int RESULT_FAILURE = 1;
