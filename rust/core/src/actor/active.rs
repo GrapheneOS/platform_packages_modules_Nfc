@@ -21,6 +21,7 @@ use crate::discovery::{
 };
 use crate::error::{NfcError, StackError};
 use crate::framework;
+use crate::message::NfcEventMsg;
 use crate::packets::nci;
 use crate::policy::FrameworkPolicy;
 use tokio::sync::mpsc;
@@ -301,8 +302,69 @@ impl Actor {
                 )
                 .await?;
             }
+            Command::Connect { handle, reply } => {
+                // NCI 2.0 maintains persistent logical tag connections in RfstPollActive.
+                // No explicit NCI connect control command is required at the HAL level.
+                let _ = reply.send(Ok(handle));
+            }
+            Command::Disconnect { reply } => {
+                let deactivate = nci::RfDeactivateCommand {
+                    deactivation_type: nci::DeactivationType::Discovery,
+                };
+                if let Err(e) = self.send_control(deactivate).await {
+                    log::warn!("Failed to request RF deactivation on disconnect: {:?}", e);
+                }
+                let _ = reply.send(Ok(true));
+            }
+            Command::Transceive { data, reply } => {
+                self.handle_transceive(data, reply).await?;
+            }
         }
         Ok(None)
+    }
+
+    async fn handle_transceive(
+        &mut self,
+        data: bytes::Bytes,
+        reply: oneshot::Sender<Result<bytes::Bytes, NfcError>>,
+    ) -> Result<(), StackError> {
+        let Some(active) = self.active.as_mut() else {
+            let _ = reply.send(Err(NfcError::NotInitialized));
+            return Ok(());
+        };
+        match active.connections.prepare_static_rf_data_packets(data) {
+            Ok(packets) => {
+                for packet in packets {
+                    self.send_data(&packet).await?;
+                }
+                match self.recv_data_packet(std::time::Duration::from_secs(2)).await {
+                    Ok(payload) => {
+                        let _ = reply.send(Ok(payload));
+                        Ok(())
+                    }
+                    Err(StackError::Timeout(elapsed)) => {
+                        let _ = reply.send(Err(NfcError::Timeout(elapsed)));
+                        Ok(())
+                    }
+                    Err(e) => {
+                        let _ = reply.send(Err(NfcError::Internal));
+                        Err(e)
+                    }
+                }
+            }
+            Err(StackError::InsufficientCredits { required, available }) => {
+                let _ = reply.send(Err(NfcError::InsufficientCredits { required, available }));
+                Ok(())
+            }
+            Err(StackError::NoActiveRfConnection) => {
+                let _ = reply.send(Err(NfcError::NoActiveRfConnection));
+                Ok(())
+            }
+            Err(e) => {
+                let _ = reply.send(Err(NfcError::Internal));
+                Err(e)
+            }
+        }
     }
     async fn handle_enable_discovery(
         &mut self,
@@ -417,14 +479,6 @@ impl Actor {
             );
         }
         active.handle_discovery_outcome(outcome)?;
-
-        // Temporary M2 scaffolding: until tag dispatch/transceive/deactivation
-        // is implemented, release the activated endpoint so polling can continue.
-        let deactivate =
-            nci::RfDeactivateCommand { deactivation_type: nci::DeactivationType::Discovery };
-        if let Err(e) = self.send_control(deactivate).await {
-            log::warn!("Failed to request RF discovery after activation: {:?}", e);
-        }
         Ok(())
     }
 
@@ -443,6 +497,38 @@ impl Actor {
                 self.handle_async_message(msg).await?;
             }
             Ok(())
+        })
+        .await?
+    }
+
+    /// Wait for an expected NCI data packet to arrive. Other events or messages will be
+    /// handled as though through `handle_async_message`.
+    async fn recv_data_packet(
+        &mut self,
+        timeout: std::time::Duration,
+    ) -> Result<bytes::Bytes, StackError> {
+        tokio::time::timeout(timeout, async {
+            loop {
+                let msg = self.base.hw_rx.recv().await.ok_or(StackError::ChannelClosed)?;
+                match msg {
+                    NfcEventMsg::DataPacket(packet) => {
+                        if let Some(active) = self.active.as_mut() {
+                            let events = active.connections.handle_data(&packet);
+                            for event in events {
+                                match event {
+                                    ConnectionEvent::StaticRfData { payload } => {
+                                        return Ok(payload);
+                                    }
+                                    other => self.handle_connection_event(other)?,
+                                }
+                            }
+                        }
+                    }
+                    other => {
+                        self.handle_async_message(other).await?;
+                    }
+                }
+            }
         })
         .await?
     }
@@ -785,16 +871,6 @@ mod tests {
             pbf: nci::PacketBoundaryFlag::CompleteOrFinal,
         });
         callback.sendData(&activated_ntf).unwrap();
-
-        // Expect the automatic RfDeactivateCommand(Discovery) from M2 scaffolding
-        let auto_deactivate_cmd =
-            match tokio::time::timeout(Duration::from_secs(1), event_rx.recv()).await {
-                Ok(Some(MockEvent::Write(bytes))) => bytes,
-                _ => panic!("Expected automatic RfDeactivateCommand"),
-            };
-        let (cmd_packet, _) = nci::ControlPacket::decode(&auto_deactivate_cmd).unwrap();
-        let auto_deactivate_packet = nci::RfDeactivateCommand::try_from(cmd_packet).unwrap();
-        assert_eq!(auto_deactivate_packet.deactivation_type(), nci::DeactivationType::Discovery);
 
         // Clear writes history in mock to make verification easier
         mock.state.lock().unwrap().writes.clear();

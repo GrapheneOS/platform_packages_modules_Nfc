@@ -45,6 +45,25 @@ impl Actor {
         Ok(())
     }
 
+    /// Send an NCI data packet
+    pub(crate) async fn send_data(
+        &mut self,
+        data_packet: &nci::DataPacket,
+    ) -> Result<(), StackError> {
+        log::trace!(
+            "Sending DataPacket conn_id={:?} pbf={:?} len={}",
+            data_packet.conn_id(),
+            data_packet.pbf,
+            data_packet.payload.len()
+        );
+        let bytes = data_packet.encode_to_bytes()?;
+        let written = self.base.hal.write(&bytes).await?;
+        if written as usize != bytes.len() {
+            return Err(StackError::PartialWrite);
+        }
+        Ok(())
+    }
+
     /// Wait for an expected NFC event, verifying its status. Other events or messages will be
     /// handled as though through `handle_async_message`.
     pub(crate) async fn recv_ok_hal_event(
