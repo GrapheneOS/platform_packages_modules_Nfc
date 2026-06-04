@@ -1937,7 +1937,7 @@ bool nfc_ncif_proc_proprietary_rsp(uint8_t mt, uint8_t gid, uint8_t oid) {
 **
 *******************************************************************************/
 void nfc_mode_set_ntf_timeout() {
-  LOG(ERROR) << StringPrintf("%s", __func__);
+  LOG(ERROR) << __func__;
   tNFC_RESPONSE nfc_response;
   nfc_response.mode_set.status = NCI_STATUS_FAILED;
   nfc_cb.flags &= ~NFC_FL_WAIT_MODE_SET_NTF;

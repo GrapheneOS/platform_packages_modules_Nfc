@@ -149,7 +149,7 @@ static bool sCheckNdefEventNotified = false;
 **
 *******************************************************************************/
 void nativeNfcTag_abortWaits() {
-  LOG(DEBUG) << StringPrintf("%s", __func__);
+  LOG(DEBUG) << __func__;
   {
     SyncEventGuard g(sReadEvent);
     sReadEvent.notifyOne();
@@ -1400,7 +1400,7 @@ void nativeNfcTag_doPresenceCheckResult(tNFA_STATUS status) {
 **
 *******************************************************************************/
 static jboolean nativeNfcTag_doPresenceCheck(JNIEnv*, jobject) {
-  LOG(DEBUG) << StringPrintf("%s", __func__);
+  LOG(DEBUG) << __func__;
   tNFA_STATUS status = NFA_STATUS_OK;
   bool isPresent = false;
   if (sIsDisabling) {
@@ -1634,7 +1634,7 @@ static jboolean nativeNfcTag_doIsIsoDepNdefFormatable(JNIEnv* e, jobject o,
                                                       jbyteArray pollBytes,
                                                       jbyteArray actBytes) {
   uint8_t uidFake[] = {0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0};
-  LOG(DEBUG) << StringPrintf("%s", __func__);
+  LOG(DEBUG) << __func__;
   jbyteArray uidArray = e->NewByteArray(8);
   e->SetByteArrayRegion(uidArray, 0, 8, (jbyte*)uidFake);
   return nativeNfcTag_doIsNdefFormatable(e, o, 0, uidArray, pollBytes,
@@ -1732,7 +1732,7 @@ static jboolean nativeNfcTag_doMakeReadonly(JNIEnv* e, jobject o, jbyteArray) {
     return JNI_FALSE;
   }
 
-  LOG(DEBUG) << StringPrintf("%s", __func__);
+  LOG(DEBUG) << __func__;
 
   /* Create the make_readonly semaphore */
   if (sem_init(&sMakeReadonlySem, 0, 0) == -1) {
@@ -1795,7 +1795,7 @@ TheEnd:
 // register a callback to receive NDEF message from the tag
 // from the NFA_NDEF_DATA_EVT;
 void nativeNfcTag_registerNdefTypeHandler() {
-  LOG(DEBUG) << StringPrintf("%s", __func__);
+  LOG(DEBUG) << __func__;
   sNdefTypeHandlerHandle = NFA_HANDLE_INVALID;
   NFA_RegisterNDefTypeHandler(TRUE, NFA_TNF_DEFAULT, (uint8_t*)"", 0,
                               ndefHandlerCallback);
@@ -1811,7 +1811,7 @@ void nativeNfcTag_registerNdefTypeHandler() {
 **
 *******************************************************************************/
 void nativeNfcTag_deregisterNdefTypeHandler() {
-  LOG(DEBUG) << StringPrintf("%s", __func__);
+  LOG(DEBUG) << __func__;
   NFA_DeregisterNDefTypeHandler(sNdefTypeHandlerHandle);
   sNdefTypeHandlerHandle = NFA_HANDLE_INVALID;
 }
@@ -1877,7 +1877,7 @@ static JNINativeMethod gMethods[] = {
 **
 *******************************************************************************/
 int register_com_android_nfc_NativeNfcTag(JNIEnv* e) {
-  LOG(DEBUG) << StringPrintf("%s", __func__);
+  LOG(DEBUG) << __func__;
   return jniRegisterNativeMethods(e, gNativeNfcTagClassName, gMethods,
                                   NELEM(gMethods));
 }

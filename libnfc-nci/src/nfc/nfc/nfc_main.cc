@@ -1099,7 +1099,7 @@ tNFC_STATUS NFC_ConnCreate(uint8_t dest_type, uint8_t id, uint8_t protocol,
   uint8_t num_tlv = 0, tlv_size = 0;
   uint8_t param_tlvs[4], *pp;
 
-  LOG(VERBOSE) << StringPrintf("%s", __func__);
+  LOG(VERBOSE) << __func__;
 
   p_cb = nfc_alloc_conn_cb(p_cback);
   if (p_cb) {

@@ -317,7 +317,7 @@ static void rw_ci_data_cback(__attribute__((unused)) uint8_t conn_id,
 tNFC_STATUS rw_ci_select(void) {
   tRW_CI_CB* p_ci = &rw_cb.tcb.ci;
 
-  LOG(DEBUG) << StringPrintf("%s", __func__);
+  LOG(DEBUG) << __func__;
 
   NFC_SetStaticRfCback(rw_ci_data_cback);
 
@@ -399,7 +399,7 @@ tNFC_STATUS RW_CiSendAttrib(uint8_t* nfcid0) {
   NFC_HDR* p_c_apdu;
   uint8_t* p;
 
-  LOG(DEBUG) << StringPrintf("%s", __func__);
+  LOG(DEBUG) << __func__;
 
   p_c_apdu = (NFC_HDR*)GKI_getpoolbuf(NFC_RW_POOL_ID);
 

@@ -939,7 +939,7 @@ void nfa_ee_api_deregister(tNFA_EE_MSG* p_data) {
   int index = p_data->deregister.index;
   tNFA_EE_CBACK_DATA evt_data = {0};
 
-  LOG(VERBOSE) << StringPrintf("%s", __func__);
+  LOG(VERBOSE) << __func__;
 
   p_cback = nfa_ee_cb.p_ee_cback[index];
   nfa_ee_cb.p_ee_cback[index] = nullptr;
@@ -1774,7 +1774,7 @@ void nfa_ee_api_disconnect(tNFA_EE_MSG* p_data) {
 **
 *******************************************************************************/
 void nfa_ee_api_clear_routing_table(tNFA_EE_MSG* p_data) {
-  LOG(DEBUG) << StringPrintf("%s", __func__);
+  LOG(DEBUG) << __func__;
 
   uint32_t xx;
   tNFA_EE_ECB* p_cb = nfa_ee_cb.ecb;
