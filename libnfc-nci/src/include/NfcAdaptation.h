@@ -104,7 +104,7 @@ class NfcAdaptation {
   void signal();
   bool mInitialized = false;
   static std::weak_ptr<NfcAdaptation> mpInstance;
-  static ThreadMutex sLock;
+  static ThreadMutex& GetLock();
   ThreadCondVar mCondVar;
   tHAL_NFC_ENTRY mHalEntryFuncs;  // function pointers for HAL entry points
   static android::sp<android::hardware::nfc::V1_0::INfc> mHal;

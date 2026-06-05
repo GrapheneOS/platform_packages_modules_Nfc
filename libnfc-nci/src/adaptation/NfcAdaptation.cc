@@ -86,7 +86,7 @@ extern void verify_stack_non_volatile_store();
 extern void delete_stack_non_volatile_store(bool forceDelete);
 
 std::weak_ptr<NfcAdaptation> NfcAdaptation::mpInstance;
-ThreadMutex NfcAdaptation::sLock;
+
 ThreadCondVar NfcAdaptation::mHalOpenCompletedEvent;
 sp<INfc> NfcAdaptation::mHal;
 sp<INfcV1_1> NfcAdaptation::mHal_1_1;
@@ -461,7 +461,7 @@ NfcAdaptation::~NfcAdaptation() {
 **
 *******************************************************************************/
 std::shared_ptr<NfcAdaptation> NfcAdaptation::GetInstance() {
-  AutoThreadMutex a(sLock);
+  AutoThreadMutex a(GetLock());
   // If valid instance exists return it
   std::shared_ptr adapter = mpInstance.lock();
   if (adapter) {
@@ -630,7 +630,7 @@ void NfcAdaptation::GetVendorConfigs(
 *******************************************************************************/
 void NfcAdaptation::Initialize() {
   const char* func = "NfcAdaptation::Initialize";
-  AutoThreadMutex a(sLock);
+  AutoThreadMutex a(GetLock());
   if (mInitialized) {
     LOG(INFO) << StringPrintf("%s: Already initialized", func);
     return;
@@ -767,7 +767,7 @@ void NfcAdaptation::Initialize() {
 *******************************************************************************/
 void NfcAdaptation::Finalize() {
   const char* func = "NfcAdaptation::Finalize";
-  AutoThreadMutex a(sLock);
+  AutoThreadMutex a(GetLock());
 
   LOG(DEBUG) << StringPrintf("%s: enter", func);
   if (mInitialized) {
@@ -802,7 +802,7 @@ void NfcAdaptation::FactoryReset() {
 
 void NfcAdaptation::DeviceShutdown() {
   const char* func = "NfcAdaptation::DeviceShutdown";
-  AutoThreadMutex a(sLock);
+  AutoThreadMutex a(GetLock());
 
   LOG(DEBUG) << StringPrintf("%s: enter", func);
   if (sVndExtnsPresent) {
@@ -1049,7 +1049,7 @@ void NfcAdaptation::HalTerminate() {
 void NfcAdaptation::HalOpenInternal(tHAL_NFC_CBACK* p_hal_cback,
                                     tHAL_NFC_DATA_CBACK* p_data_cback) {
   const char* func = "NfcAdaptation::HalOpenInternal";
-  AutoThreadMutex a(sLock);
+  AutoThreadMutex a(GetLock());
 
   LOG(DEBUG) << StringPrintf("%s: enter", func);
   if (sVndExtnsPresent) {
@@ -1568,3 +1568,16 @@ AutoThreadMutex::AutoThreadMutex(ThreadMutex& m) : mm(m) { mm.lock(); }
 **
 *******************************************************************************/
 AutoThreadMutex::~AutoThreadMutex() { mm.unlock(); }
+
+/*******************************************************************************
+** Function:    NfcAdaptation::GetLock()
+**
+** Description: Get the singleton mutex for NfcAdaptation.
+**
+** Returns:     Reference to the singleton ThreadMutex.
+**
+*******************************************************************************/
+ThreadMutex& NfcAdaptation::GetLock() {
+  static ThreadMutex* sLock = new ThreadMutex();
+  return *sLock;
+}
