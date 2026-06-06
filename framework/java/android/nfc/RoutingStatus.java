@@ -22,8 +22,6 @@ import android.nfc.cardemulation.CardEmulation;
 
 /**
  * A class indicating default route, ISO-DEP route and off-host route.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_NFC_OEM_EXTENSION)

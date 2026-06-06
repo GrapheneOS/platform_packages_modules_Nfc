@@ -17,7 +17,7 @@
 package android.nfc.cardemulation;
 
 
-import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SdkConstant;
 import android.annotation.SdkConstant.SdkConstantType;
@@ -38,6 +38,7 @@ import android.util.Log;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.nfc.module.flags.Flags;
 
+import java.lang.ref.WeakReference;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
@@ -212,17 +213,15 @@ public abstract class HostApduService extends Service {
     /**
      * MSG_COMMAND_APDU is sent by NfcService when
      * a 7816-4 command APDU has been received.
-     *
-     * @hide
      */
+    @Hide
     public static final int MSG_COMMAND_APDU = 0;
 
     /**
      * MSG_RESPONSE_APDU is sent to NfcService to send
      * a response APDU back to the remote device.
-     *
-     * @hide
      */
+    @Hide
     public static final int MSG_RESPONSE_APDU = 1;
 
     /**
@@ -231,115 +230,107 @@ public abstract class HostApduService extends Service {
      * another AID was selected that resolved to
      * another service, or because the NFC link
      * was deactivated.
-     *
-     * @hide
      */
+    @Hide
     public static final int MSG_DEACTIVATED = 2;
 
     /**
-     *
-     * @hide
      */
+    @Hide
     public static final int MSG_UNHANDLED = 3;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int MSG_POLLING_LOOP = 4;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int MSG_COMMAND_APDU_ACK = 5;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int MSG_RESPONSE_APDU_ACK = 6;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int MSG_POLLING_LOOP_ACK = 7;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final String KEY_DATA = "data";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final String KEY_POLLING_LOOP_FRAMES_BUNDLE =
             "android.nfc.cardemulation.POLLING_FRAMES";
 
     /**
      * Messenger interface to NfcService for sending responses.
      * Only accessed on main thread by the message handler.
-     *
-     * @hide
      */
+    @Hide
     Messenger mNfcService = null;
-    final Messenger mMessenger = new Messenger(new MsgHandler());
+    final Messenger mMessenger = new Messenger(new MsgHandler(this));
 
     private Random mCookieRandom = new Random(System.currentTimeMillis());
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public MsgHandler getMsgHandler() {
-        return new MsgHandler();
+        return new MsgHandler(this);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public Messenger getNfcService() {
         return mNfcService;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setNfcService(Messenger nfcService) {
         mNfcService = nfcService;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public Messenger getMessenger() {
         return mMessenger;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public Random getCookieRandom() {
         return mCookieRandom;
     }
 
-    final class MsgHandler extends Handler {
+    @Hide
+    @VisibleForTesting
+    public static final class MsgHandler extends Handler {
+
+        @Hide
+        @VisibleForTesting
+        public final WeakReference<HostApduService> mService;
+
+        @Hide
+        @VisibleForTesting
+        public MsgHandler(HostApduService service) {
+            mService = new WeakReference<>(service);
+        }
+
         @Override
-        public void handleMessage(Message msg) {
+        public void handleMessage(@NonNull Message msg) {
+            HostApduService service = mService.get();
+            if (service == null) {
+                return;
+            }
             switch (msg.what) {
                 case MSG_COMMAND_APDU:
                     Bundle dataBundle = msg.getData();
                     if (dataBundle == null) {
                         return;
                     }
-                    if (getNfcService() == null) setNfcService(msg.replyTo);
+                    if (service.getNfcService() == null) service.setNfcService(msg.replyTo);
 
                     byte[] apdu = dataBundle.getByteArray(KEY_DATA);
                     if (apdu != null) {
-                        byte[] responseApdu = processCommandApdu(apdu, null);
+                        byte[] responseApdu = service.processCommandApdu(apdu, null);
 
                         if (Flags.nfcHceLatencyEvents()) {
                             try {
                                 Message ackMsg = Message.obtain(null, MSG_COMMAND_APDU_ACK);
                                 ackMsg.arg1 = msg.arg1;
-                                ackMsg.replyTo = getMessenger();
+                                ackMsg.replyTo = service.getMessenger();
                                 msg.replyTo.send(ackMsg);
                             } catch (RemoteException e) {
                                 Log.e(TAG, "Failed to acknowledge MSG_COMMAND_APDU", e);
@@ -347,7 +338,7 @@ public abstract class HostApduService extends Service {
                         }
 
                         if (responseApdu != null) {
-                            if (getNfcService() == null) {
+                            if (service.getNfcService() == null) {
                                 Log.e(TAG, "Response not sent; service was deactivated.");
                                 return;
                             }
@@ -356,7 +347,7 @@ public abstract class HostApduService extends Service {
 
                             int ackCookie = 0;
                             if (Flags.nfcHceLatencyEvents()) {
-                                ackCookie = generateApduAckCookie();
+                                ackCookie = service.generateApduAckCookie();
                                 msg.arg1 = ackCookie;
                                 Trace.beginAsyncSection(EVENT_HCE_RESPONSE_APDU, ackCookie);
                             }
@@ -364,9 +355,9 @@ public abstract class HostApduService extends Service {
                             Bundle responseBundle = new Bundle();
                             responseBundle.putByteArray(KEY_DATA, responseApdu);
                             responseMsg.setData(responseBundle);
-                            responseMsg.replyTo = getMessenger();
+                            responseMsg.replyTo = service.getMessenger();
                             try {
-                                getNfcService().send(responseMsg);
+                                service.getNfcService().send(responseMsg);
                             } catch (RemoteException e) {
                                 if (Flags.nfcHceLatencyEvents()) {
                                     Trace.endAsyncSection(EVENT_HCE_RESPONSE_APDU, ackCookie);
@@ -380,14 +371,14 @@ public abstract class HostApduService extends Service {
                     }
                     break;
                 case MSG_RESPONSE_APDU:
-                    if (getNfcService() == null) {
+                    if (service.getNfcService() == null) {
                         Log.e(TAG, "Response not sent; service was deactivated.");
                         return;
                     }
 
                     try {
-                        msg.replyTo = getMessenger();
-                        getNfcService().send(msg);
+                        msg.replyTo = service.getMessenger();
+                        service.getNfcService().send(msg);
                     } catch (RemoteException e) {
                         Log.e(TAG, "RemoteException calling into NfcService.");
                     }
@@ -398,37 +389,35 @@ public abstract class HostApduService extends Service {
                     break;
                 case MSG_DEACTIVATED:
                     // Make sure we won't call into NfcService again
-                    setNfcService(null);
-                    onDeactivated(msg.arg1);
+                    service.setNfcService(null);
+                    service.onDeactivated(msg.arg1);
                     break;
                 case MSG_UNHANDLED:
-                    if (getNfcService() == null) {
+                    if (service.getNfcService() == null) {
                         Log.e(TAG, "notifyUnhandled not sent; service was deactivated.");
                         return;
                     }
                     try {
-                        msg.replyTo = getMessenger();
-                        getNfcService().send(msg);
+                        msg.replyTo = service.getMessenger();
+                        service.getNfcService().send(msg);
                     } catch (RemoteException e) {
                         Log.e(TAG, "RemoteException calling into NfcService.");
                     }
                     break;
                 case MSG_POLLING_LOOP:
-                    {
-                        ArrayList<PollingFrame> pollingFrames =
-                                msg.getData().getParcelableArrayList(
-                                        KEY_POLLING_LOOP_FRAMES_BUNDLE, PollingFrame.class);
-                        processPollingFrames(pollingFrames);
+                    ArrayList<PollingFrame> pollingFrames =
+                            msg.getData().getParcelableArrayList(
+                                    KEY_POLLING_LOOP_FRAMES_BUNDLE, PollingFrame.class);
+                    service.processPollingFrames(pollingFrames);
 
-                        if (Flags.nfcHceLatencyEvents()) {
-                            try {
-                                Message ackMsg = Message.obtain(null, MSG_POLLING_LOOP_ACK);
-                                ackMsg.arg1 = msg.arg1;
-                                ackMsg.replyTo = getMessenger();
-                                msg.replyTo.send(ackMsg);
-                            } catch (RemoteException e) {
-                                Log.e(TAG, "Failed to acknowledge MSG_POLLING_LOOP", e);
-                            }
+                    if (Flags.nfcHceLatencyEvents()) {
+                        try {
+                            Message ackMsg = Message.obtain(null, MSG_POLLING_LOOP_ACK);
+                            ackMsg.arg1 = msg.arg1;
+                            ackMsg.replyTo = service.getMessenger();
+                            msg.replyTo.send(ackMsg);
+                        } catch (RemoteException e) {
+                            Log.e(TAG, "Failed to acknowledge MSG_POLLING_LOOP", e);
                         }
                     }
                     break;
@@ -436,6 +425,12 @@ public abstract class HostApduService extends Service {
                     super.handleMessage(msg);
             }
         }
+    }
+
+    @Override
+    public void onDestroy() {
+        mNfcService = null;
+        super.onDestroy();
     }
 
     @Override

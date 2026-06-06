@@ -16,7 +16,9 @@
 
 package android.nfc.tech;
 
+import android.annotation.Hide;
 import android.nfc.Tag;
+import android.nfc.TagLostException;
 
 import java.io.Closeable;
 import java.io.IOException;
@@ -81,53 +83,54 @@ import java.io.IOException;
  * require the {@link android.Manifest.permission#NFC} permission.
  */
 public interface TagTechnology extends Closeable {
+
     /**
      * This technology is an instance of {@link NfcA}.
      * <p>Support for this technology type is mandatory.
-     * @hide
      */
+    @Hide
     public static final int NFC_A = 1;
 
     /**
      * This technology is an instance of {@link NfcB}.
      * <p>Support for this technology type is mandatory.
-     * @hide
      */
+    @Hide
     public static final int NFC_B = 2;
 
     /**
      * This technology is an instance of {@link IsoDep}.
      * <p>Support for this technology type is mandatory.
-     * @hide
      */
+    @Hide
     public static final int ISO_DEP = 3;
 
     /**
      * This technology is an instance of {@link NfcF}.
      * <p>Support for this technology type is mandatory.
-     * @hide
      */
+    @Hide
     public static final int NFC_F = 4;
 
     /**
      * This technology is an instance of {@link NfcV}.
      * <p>Support for this technology type is mandatory.
-     * @hide
      */
+    @Hide
     public static final int NFC_V = 5;
 
     /**
      * This technology is an instance of {@link Ndef}.
      * <p>Support for this technology type is mandatory.
-     * @hide
      */
+    @Hide
     public static final int NDEF = 6;
 
     /**
      * This technology is an instance of {@link NdefFormatable}.
      * <p>Support for this technology type is mandatory.
-     * @hide
      */
+    @Hide
     public static final int NDEF_FORMATABLE = 7;
 
     /**
@@ -135,8 +138,8 @@ public interface TagTechnology extends Closeable {
      * <p>Support for this technology type is optional. If a stack doesn't support this technology
      * type tags using it must still be discovered and present the lower level radio interface
      * technologies in use.
-     * @hide
      */
+    @Hide
     public static final int MIFARE_CLASSIC = 8;
 
     /**
@@ -144,8 +147,8 @@ public interface TagTechnology extends Closeable {
      * <p>Support for this technology type is optional. If a stack doesn't support this technology
      * type tags using it must still be discovered and present the lower level radio interface
      * technologies in use.
-     * @hide
      */
+    @Hide
     public static final int MIFARE_ULTRALIGHT = 9;
 
     /**
@@ -153,8 +156,8 @@ public interface TagTechnology extends Closeable {
      * <p>Support for this technology type is optional. If a stack doesn't support this technology
      * type tags using it must still be discovered and present the lower level radio interface
      * technologies in use.
-     * @hide
      */
+    @Hide
     public static final int NFC_BARCODE = 10;
 
     /**
@@ -195,8 +198,8 @@ public interface TagTechnology extends Closeable {
      * @throws TagLostException if the tag leaves the field
      * @throws IOException if there is an I/O failure, or connect is canceled
      * @throws SecurityException if the tag object is reused after the tag has left the field
-     * @hide
      */
+    @Hide
     public void reconnect() throws IOException;
 
     /**

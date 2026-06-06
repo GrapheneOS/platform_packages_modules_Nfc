@@ -16,6 +16,7 @@
 
 package android.nfc.cardemulation;
 
+import android.annotation.Hide;
 import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Context;
@@ -370,9 +371,7 @@ public final class NfcFCardEmulation {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public List<NfcFServiceInfo> getNfcFServices() {
         try {
             return sService.getNfcFServices(mContext.getUser().getIdentifier());
@@ -392,9 +391,7 @@ public final class NfcFCardEmulation {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public int getMaxNumOfRegisterableSystemCodes() {
         try {
             return sService.getMaxNumOfRegisterableSystemCodes();
@@ -414,9 +411,7 @@ public final class NfcFCardEmulation {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static boolean isValidSystemCode(String systemCode) {
         if (systemCode == null) {
             return false;
@@ -439,9 +434,7 @@ public final class NfcFCardEmulation {
         return true;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static boolean isValidNfcid2(String nfcid2) {
         if (nfcid2 == null) {
             return false;

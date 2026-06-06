@@ -26,6 +26,7 @@ import androidx.annotation.VisibleForTesting;
 
 import com.android.nfc.DeviceConfigFacade;
 import com.android.nfc.NfcService;
+import com.android.nfc.R;
 import com.android.nfc.cardemulation.util.TelephonyUtils;
 import com.android.nfc.dhimpl.NativeNfcManager;
 
@@ -444,42 +445,44 @@ public class RoutingOptionManager {
         }
 
         // read default route
-        if (!mPrefs.contains(KEY_DEFAULT_ROUTE)) {
+        if (!mPrefs.contains(KEY_DEFAULT_ROUTE) || prefsIsEmptyStr(KEY_DEFAULT_ROUTE)) {
             writeRoutingOption(KEY_DEFAULT_ROUTE, deviceConfigFacade.getDefaultRoute());
         }
         mDefaultRoute = getRouteForSecureElement(mPrefs.getString(KEY_DEFAULT_ROUTE, null));
 
         // read default iso dep route
-        if (!mPrefs.contains(KEY_DEFAULT_ISO_DEP_ROUTE)) {
+        if (!mPrefs.contains(KEY_DEFAULT_ISO_DEP_ROUTE)
+                || prefsIsEmptyStr(KEY_DEFAULT_ISO_DEP_ROUTE)) {
             writeRoutingOption(
                 KEY_DEFAULT_ISO_DEP_ROUTE, deviceConfigFacade.getDefaultIsoDepRoute());
         }
         mDefaultIsoDepRoute =
-            getRouteForSecureElement(mPrefs.getString(KEY_DEFAULT_ISO_DEP_ROUTE, null));
+                getRouteForSecureElement(mPrefs.getString(KEY_DEFAULT_ISO_DEP_ROUTE, null));
 
         // read default offhost route
-        if (!mPrefs.contains(KEY_DEFAULT_OFFHOST_ROUTE)) {
+        if (!mPrefs.contains(KEY_DEFAULT_OFFHOST_ROUTE)
+                || prefsIsEmptyStr(KEY_DEFAULT_OFFHOST_ROUTE)) {
             writeRoutingOption(
                 KEY_DEFAULT_OFFHOST_ROUTE, deviceConfigFacade.getDefaultOffHostRoute());
         }
         mDefaultOffHostRoute =
-            getRouteForSecureElement(mPrefs.getString(KEY_DEFAULT_OFFHOST_ROUTE, null));
+                getRouteForSecureElement(mPrefs.getString(KEY_DEFAULT_OFFHOST_ROUTE, null));
 
         // read default felica route
-        if (!mPrefs.contains(KEY_DEFAULT_FELICA_ROUTE)) {
+        if (!mPrefs.contains(KEY_DEFAULT_FELICA_ROUTE)
+                || prefsIsEmptyStr(KEY_DEFAULT_FELICA_ROUTE)) {
             writeRoutingOption(
                     KEY_DEFAULT_FELICA_ROUTE, deviceConfigFacade.getDefaultFelicaRoute());
         }
         mDefaultFelicaRoute =
-            getRouteForSecureElement(mPrefs.getString(KEY_DEFAULT_FELICA_ROUTE, null));
+                getRouteForSecureElement(mPrefs.getString(KEY_DEFAULT_FELICA_ROUTE, null));
 
         // read default system code route
-        if (!mPrefs.contains(KEY_DEFAULT_SC_ROUTE)) {
+        if (!mPrefs.contains(KEY_DEFAULT_SC_ROUTE) || prefsIsEmptyStr(KEY_DEFAULT_SC_ROUTE)) {
             writeRoutingOption(
                 KEY_DEFAULT_SC_ROUTE, deviceConfigFacade.getDefaultScRoute());
         }
-        mDefaultScRoute =
-            getRouteForSecureElement(mPrefs.getString(KEY_DEFAULT_SC_ROUTE, null));
+        mDefaultScRoute = getRouteForSecureElement(mPrefs.getString(KEY_DEFAULT_SC_ROUTE, null));
 
         // read auto change capable
         if (!mPrefs.contains(KEY_AUTO_CHANGE_CAPABLE)) {
@@ -499,7 +502,29 @@ public class RoutingOptionManager {
     }
 
     private void writeRoutingOption(String key, String name) {
-        mPrefs.edit().putString(key, name).apply();
+        // Fallback to default if the string is empty
+        if (!TextUtils.isEmpty(name)) {
+            mPrefs.edit().putString(key, name).apply();
+            Log.d(TAG, "writeRoutingOption: Add " + key + ":" + name + " to mPrefs.");
+            return;
+        }
+        int route = switch (key) {
+            case KEY_DEFAULT_ROUTE -> doGetDefaultRouteDestination();
+            case KEY_DEFAULT_ISO_DEP_ROUTE -> doGetDefaultIsoDepRouteDestination();
+            case KEY_DEFAULT_OFFHOST_ROUTE -> doGetDefaultOffHostRouteDestination();
+            case KEY_DEFAULT_FELICA_ROUTE -> doGetDefaultFelicaRouteDestination();
+            case KEY_DEFAULT_SC_ROUTE -> doGetDefaultScRouteDestination();
+            default -> {
+                Log.e(TAG, "writeRoutingOption: Unexpected key:" + key);
+                yield ROUTE_UNKNOWN;
+            }
+        };
+        if (route == ROUTE_UNKNOWN) {
+            return;
+        }
+        mPrefs.edit().putString(key, getSecureElementForRoute(route)).apply();
+        Log.d(TAG, "writeRoutingOption: Add default " + key + ":"
+                + getSecureElementForRoute(route) + " to mPrefs.");
     }
 
     private void writeRoutingOption(String key, boolean value) {
@@ -507,8 +532,40 @@ public class RoutingOptionManager {
     }
 
     public int getRouteForSecureElement(String se) {
-        return Optional.ofNullable(mRouteForSecureElement.get(renameSecureElementIfSimType(se)))
-                .orElseGet(() -> 0x00);
+        boolean telephonySubscriptionEnabled = mContext.getResources().getBoolean(
+                R.bool.telephony_subscription_routing_enabled);
+        if (telephonySubscriptionEnabled) {
+            return Optional.ofNullable(mRouteForSecureElement.get(renameSecureElementIfSimType(se)))
+                    .orElseGet(() -> 0x00);
+        } else {
+            if (se == null || se.length() <= 3) {
+                Log.e(TAG, "getRouteForSecureElement invalid input, fallback to DEVICE_HOST");
+                return 0;
+            }
+            try {
+                if (se.startsWith("eSE") && mOffHostRouteEse != null) {
+                    int index = Integer.parseInt(se.substring(3));
+                    if (mOffHostRouteEse.length >= index && index > 0) {
+                        return mOffHostRouteEse[index - 1] & 0xFF;
+                    }
+                } else if (se.startsWith("SIM") && mOffHostRouteUicc != null) {
+                    int index = Integer.parseInt(se.substring(3));
+                    if (mOffHostRouteUicc.length >= index && index > 0) {
+                        return mOffHostRouteUicc[index - 1] & 0xFF;
+                    }
+                } else if (se.equals(SE_NDEF_NFCEE)) {
+                    return Optional.ofNullable(mRouteForSecureElement.get(se))
+                            .orElseGet(() -> 0x00);
+                }
+                if (mOffHostRouteEse == null && mOffHostRouteUicc == null) {
+                    return mDefaultOffHostRoute;
+                }
+            } catch (NumberFormatException e) {
+                Log.e(TAG, "NumberFormatException while parsing secure element index", e);
+            }
+            Log.e(TAG, "getRouteForSecureElement no match, fallback to DEVICE_HOST");
+            return 0;
+        }
     }
 
     public String getSecureElementForRoute(int route) {
@@ -528,9 +585,14 @@ public class RoutingOptionManager {
     private int getAlternativeRouteIfSimIsInvalid(int route) {
         // TODO - Implement
         if (getSecureElementForRoute(route).startsWith(SE_PREFIX_SIM)) {
-            if (mPreferredSimSettings.type == TelephonyUtils.SIM_TYPE_UNKNOWN) {
-                Log.e(TAG, "getAlternativeRouteIfSimIsInvalid: sim is invalid");
-                return getRouteForSecureElement(mIsEseCapable ? (SE_PREFIX_ESE + 1) : DEVICE_HOST);
+            boolean telephonySubscriptionEnabled = mContext.getResources().getBoolean(
+                    R.bool.telephony_subscription_routing_enabled);
+            if (telephonySubscriptionEnabled) {
+                if (mPreferredSimSettings.type == TelephonyUtils.SIM_TYPE_UNKNOWN) {
+                    Log.e(TAG, "getAlternativeRouteIfSimIsInvalid: sim " + route + " is invalid");
+                    return getRouteForSecureElement(mIsEseCapable
+                            ? (SE_PREFIX_ESE + 1) : DEVICE_HOST);
+                }
             }
         }
         return route;
@@ -545,5 +607,9 @@ public class RoutingOptionManager {
                 mSecureElementForRoute.putIfAbsent(route, name);
             }
         }
+    }
+
+    private boolean prefsIsEmptyStr(String key) {
+        return TextUtils.isEmpty(mPrefs.getString(key, null));
     }
 }

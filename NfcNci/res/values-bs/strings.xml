@@ -3,6 +3,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name" msgid="6065635506543927196">"Usluga NFC"</string>
     <string name="nfcUserLabel" msgid="8399413714687124782">"NFC"</string>
+    <string name="nfcWeblinkUserLabel" msgid="365306014461740589">"NFC link"</string>
     <string name="accessibility_nfc_enabled" msgid="830589378553181410">"NFC je omogućen."</string>
     <string name="tap_to_beam" msgid="2022424274840394451">"Dodirnite za prenos"</string>
     <string name="beam_progress" msgid="1929294166633309327">"Dolazni prijenos..."</string>
@@ -45,6 +46,7 @@
     <string name="beam_requires_nfc_enabled" msgid="1943159298389147033">"Android prenošnje zahtijeva da NFC bude omogućen. Da li ga želite omogućiti?"</string>
     <string name="android_beam" msgid="5505991354821548221">"Android Beam"</string>
     <string name="beam_requires_external_storage_permission" msgid="1414485338750858306">"Aplikacija nema odobrenje za vanjsku pohranu. Ovo je potrebno kako biste ovaj fajl mogli prenijeti koristeći funkciju Beam."</string>
+    <string name="title_confirm_nfc_url_open" msgid="8458992025569999326">"Otvoriti link pronađen putem NFC-a?"</string>
     <string name="title_confirm_url_open" msgid="5517813934880640232">"Otvoriti link?"</string>
     <string name="summary_confirm_url_open" msgid="7945693255033907131">"Vaš telefon je primio link preko NFC-a:"</string>
     <string name="summary_confirm_url_open_tablet" msgid="7988255063558403447">"Tablet je primio link putem NFC-a:"</string>
@@ -57,6 +59,9 @@
     <string name="tag_app_alert_message" msgid="5518729638341784348">"Aplikacije <xliff:g id="APPNAMES">%1$s</xliff:g> mogu čitati NFC oznake."</string>
     <string name="tag_app_alert_message_multiple" msgid="6989858224684960030">"Sljedeće aplikacije mogu čitati NFC oznake: <xliff:g id="APPNAMES">%1$s</xliff:g>"</string>
     <string name="tag_app_alert_action_button" msgid="1442462487575846704">"Dodirnite da saznate kako ovo onemogućiti."</string>
+    <string name="tag_app_alert_blocked_message" msgid="4364326516975030539">"Aplikacija <xliff:g id="APPNAMES">%1$s</xliff:g> želi čitati NFC oznake."</string>
+    <string name="tag_app_alert_message_blocked_multiple" msgid="4561487419346368974">"Sljedeće aplikacije žele čitati NFC oznake: <xliff:g id="APPNAMES">%1$s</xliff:g>"</string>
+    <string name="tag_app_alert_action_blocked_button" msgid="5449814184207463110">"Dodirnite da vidite trenutne postavke."</string>
     <string name="nfc_logging_alert_title" msgid="7355334076019926549">"NFC podaci se trenutno bilježe"</string>
     <string name="nfc_logging_alert_message" msgid="3833608086332697579">"Dodirnite da zaustavite bilježenje."</string>
     <string name="title_package_enabling_nfc" msgid="7797373366778008307">"Dozvoliti da <xliff:g id="PKG">%1$s</xliff:g> omogući NFC?"</string>

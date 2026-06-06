@@ -16,6 +16,7 @@
 
 package android.nfc.tech;
 
+import android.annotation.Hide;
 import android.nfc.ErrorCodes;
 import android.nfc.Tag;
 import android.nfc.TransceiveResult;
@@ -93,7 +94,7 @@ abstract class BasicTagTechnology implements TagTechnology {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void reconnect() throws IOException {
         if (!mIsConnected) {

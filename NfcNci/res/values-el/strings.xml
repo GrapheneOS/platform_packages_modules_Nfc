@@ -3,6 +3,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name" msgid="6065635506543927196">"Υπηρεσία NFC"</string>
     <string name="nfcUserLabel" msgid="8399413714687124782">"NFC"</string>
+    <string name="nfcWeblinkUserLabel" msgid="365306014461740589">"Σύνδεσμος NFC"</string>
     <string name="accessibility_nfc_enabled" msgid="830589378553181410">"Ενεργοποίηση ΕΚΠ."</string>
     <string name="tap_to_beam" msgid="2022424274840394451">"Πατήστε για ζεύξη"</string>
     <string name="beam_progress" msgid="1929294166633309327">"Εισερχόμενη ζεύξη…"</string>
@@ -45,6 +46,7 @@
     <string name="beam_requires_nfc_enabled" msgid="1943159298389147033">"Το Android Beam απαιτεί την ενεργοποίηση της ΕΚΠ (Επικοινωνία κοντινού πεδίου). Θέλετε να την ενεργοποιήσετε;"</string>
     <string name="android_beam" msgid="5505991354821548221">"Android Beam"</string>
     <string name="beam_requires_external_storage_permission" msgid="1414485338750858306">"Η εφαρμογή δεν διαθέτει Άδεια εξωτερικού αποθηκευτικού χώρου. Αυτή η άδεια απαιτείται για την ζεύξη αυτού του αρχείου"</string>
+    <string name="title_confirm_nfc_url_open" msgid="8458992025569999326">"Άνοιγμα συνδέσμου που βρέθηκε μέσω NFC;"</string>
     <string name="title_confirm_url_open" msgid="5517813934880640232">"Να ανοίξει ο σύνδεσμος;"</string>
     <string name="summary_confirm_url_open" msgid="7945693255033907131">"Το τηλέφωνό σας έλαβε έναν σύνδεσμο μέσω NFC:"</string>
     <string name="summary_confirm_url_open_tablet" msgid="7988255063558403447">"Το tablet έλαβε έναν σύνδεσμο μέσω NFC:"</string>
@@ -57,6 +59,9 @@
     <string name="tag_app_alert_message" msgid="5518729638341784348">"Η εφαρμογή <xliff:g id="APPNAMES">%1$s</xliff:g> μπορεί να διαβάζει ετικέτες ΕΚΠ."</string>
     <string name="tag_app_alert_message_multiple" msgid="6989858224684960030">"Οι ακόλουθες εφαρμογές μπορούν να διαβάσουν ετικέτες ΕΚΠ:<xliff:g id="APPNAMES">%1$s</xliff:g>"</string>
     <string name="tag_app_alert_action_button" msgid="1442462487575846704">"Πατήστε για να μάθετε τον τρόπο απενεργοποίησης."</string>
+    <string name="tag_app_alert_blocked_message" msgid="4364326516975030539">"Η εφαρμογή <xliff:g id="APPNAMES">%1$s</xliff:g> θέλει να διαβάζει ετικέτες ΕΚΠ."</string>
+    <string name="tag_app_alert_message_blocked_multiple" msgid="4561487419346368974">"Οι ακόλουθες εφαρμογές θέλουν να διαβάζουν ετικέτες ΕΚΠ:<xliff:g id="APPNAMES">%1$s</xliff:g>"</string>
+    <string name="tag_app_alert_action_blocked_button" msgid="5449814184207463110">"Πατήστε για να δείτε τις τρέχουσες ρυθμίσεις."</string>
     <string name="nfc_logging_alert_title" msgid="7355334076019926549">"Τα δεδομένα NFC εγγράφονται"</string>
     <string name="nfc_logging_alert_message" msgid="3833608086332697579">"Πατήστε για διακοπή της εγγραφής."</string>
     <string name="title_package_enabling_nfc" msgid="7797373366778008307">"Να επιτρέπεται στο <xliff:g id="PKG">%1$s</xliff:g> να ενεργοποιεί το NFC;"</string>

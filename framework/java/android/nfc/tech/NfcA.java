@@ -16,8 +16,10 @@
 
 package android.nfc.tech;
 
+import android.annotation.Hide;
 import android.nfc.ErrorCodes;
 import android.nfc.Tag;
+import android.nfc.TagLostException;
 import android.os.Bundle;
 import android.os.RemoteException;
 import android.util.Log;
@@ -37,9 +39,10 @@ import java.io.IOException;
 public final class NfcA extends BasicTagTechnology {
     private static final String TAG = "NFC";
 
-    /** @hide */
+    @Hide
     public static final String EXTRA_SAK = "sak";
-    /** @hide */
+
+    @Hide
     public static final String EXTRA_ATQA = "atqa";
 
     private short mSak;
@@ -63,7 +66,7 @@ public final class NfcA extends BasicTagTechnology {
         }
     }
 
-    /** @hide */
+    @Hide
     public NfcA(Tag tag) throws RemoteException {
         super(tag, TagTechnology.NFC_A);
         Bundle extras = tag.getTechExtras(TagTechnology.NFC_A);

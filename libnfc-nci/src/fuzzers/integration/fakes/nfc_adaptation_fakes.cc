@@ -7,20 +7,24 @@ uint8_t nfc_nci_reset_type = 0x00;
 bool nfa_ee_route_debounce_timer = true;
 std::vector<uint8_t> t4tNfceeAidBuf = {};
 
-NfcAdaptation* NfcAdaptation::mpInstance = nullptr;
+std::weak_ptr<NfcAdaptation> NfcAdaptation::mpInstance;
 
-NfcAdaptation& NfcAdaptation::GetInstance() {
-  if (!mpInstance) {
-    mpInstance = new NfcAdaptation;
-    mpInstance->InitializeHalDeviceContext();
+std::shared_ptr<NfcAdaptation> NfcAdaptation::GetInstance() {
+  // If valid instance exists return it
+  std::shared_ptr adapter = mpInstance.lock();
+  if (adapter) {
+    return adapter;
   }
-  return *mpInstance;
+  // Else create new object and return it.
+  adapter = std::shared_ptr<NfcAdaptation>(new NfcAdaptation());
+  mpInstance = adapter;
+  return adapter;
 }
 
 void NfcAdaptation::GetVendorConfigs(std::map<std::string, ConfigValue>&) {}
 
 NfcAdaptation::NfcAdaptation() {}
-NfcAdaptation::~NfcAdaptation() { mpInstance = nullptr; }
+NfcAdaptation::~NfcAdaptation() {}
 
 void NfcAdaptation::InitializeHalDeviceContext() {}
 

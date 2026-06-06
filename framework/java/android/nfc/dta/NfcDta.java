@@ -16,6 +16,7 @@
 
 package android.nfc.dta;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.nfc.INfcDta;
 import android.nfc.NfcAdapter;
@@ -26,8 +27,8 @@ import java.util.HashMap;
 
 /**
  * This class provides the primary API for DTA operations.
- * @hide
  */
+@Hide
 public final class NfcDta {
     private static final String TAG = "NfcDta";
 

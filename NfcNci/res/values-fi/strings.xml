@@ -3,6 +3,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name" msgid="6065635506543927196">"NFC-palvelu"</string>
     <string name="nfcUserLabel" msgid="8399413714687124782">"NFC"</string>
+    <string name="nfcWeblinkUserLabel" msgid="365306014461740589">"NFC-linkki"</string>
     <string name="accessibility_nfc_enabled" msgid="830589378553181410">"NFC otettu käyttöön."</string>
     <string name="tap_to_beam" msgid="2022424274840394451">"Jaa koskettamalla"</string>
     <string name="beam_progress" msgid="1929294166633309327">"Saapuva sisällönjakopyyntö..."</string>
@@ -35,7 +36,7 @@
     <string name="could_not_use_app" msgid="2945389413330489607">"Sovelluksen <xliff:g id="APP">%1$s</xliff:g> käyttö epäonnistui."</string>
     <string name="pay_with" msgid="5104112137995621262">"Maksusovellus:"</string>
     <string name="complete_with" msgid="6624789011610610450">"Käytettävä sovellus:"</string>
-    <string name="default_pay_app_removed" msgid="4678760785647557185">"Napauttamalla maksamiseen valitsemasi palvelu poistettiin. Haluatko valita toisen?"</string>
+    <string name="default_pay_app_removed" msgid="4678760785647557185">"Lähimaksamiseen valitsemasi palvelu poistettiin. Haluatko valita toisen?"</string>
     <string name="ask_nfc_tap" msgid="7921925213499063051">"Suorita toiminto loppuun napauttamalla toista laitetta"</string>
     <string name="wifi_connect" msgid="2726973850576310336">"Yhdistä"</string>
     <string name="status_unable_to_connect" msgid="3282224066213036023">"Verkkoyhteyttä ei voi muodostaa"</string>
@@ -45,6 +46,7 @@
     <string name="beam_requires_nfc_enabled" msgid="1943159298389147033">"Android Beam edellyttää, että NFC on käytössä. Haluatko ottaa sen käyttöön?"</string>
     <string name="android_beam" msgid="5505991354821548221">"Android Beam"</string>
     <string name="beam_requires_external_storage_permission" msgid="1414485338750858306">"Sovelluksella ei ole ulkoisen tallennustilan käyttöoikeutta. Se tarvitaan, jotta tämän sovelluksen sisältöä voidaan jakaa."</string>
+    <string name="title_confirm_nfc_url_open" msgid="8458992025569999326">"Avataanko NFC:n kautta löytynyt linkki?"</string>
     <string name="title_confirm_url_open" msgid="5517813934880640232">"Avataanko linkki?"</string>
     <string name="summary_confirm_url_open" msgid="7945693255033907131">"Puhelimesi vastaanotti linkin NFC:n kautta:"</string>
     <string name="summary_confirm_url_open_tablet" msgid="7988255063558403447">"Tablettisi vastaanotti linkin NFC:n kautta:"</string>
@@ -57,6 +59,9 @@
     <string name="tag_app_alert_message" msgid="5518729638341784348">"<xliff:g id="APPNAMES">%1$s</xliff:g> voi lukea NFC-tageja."</string>
     <string name="tag_app_alert_message_multiple" msgid="6989858224684960030">"Seuraavat sovellukset voivat lukea NFC-tageja:<xliff:g id="APPNAMES">%1$s</xliff:g>"</string>
     <string name="tag_app_alert_action_button" msgid="1442462487575846704">"Siirry käytöstäpoisto-ohjeisiin napauttamalla."</string>
+    <string name="tag_app_alert_blocked_message" msgid="4364326516975030539">"<xliff:g id="APPNAMES">%1$s</xliff:g> haluaa lukea NFC-tageja."</string>
+    <string name="tag_app_alert_message_blocked_multiple" msgid="4561487419346368974">"Seuraavat sovellukset haluavat lukea NFC-tageja:<xliff:g id="APPNAMES">%1$s</xliff:g>"</string>
+    <string name="tag_app_alert_action_blocked_button" msgid="5449814184207463110">"Katso asetukset napauttamalla."</string>
     <string name="nfc_logging_alert_title" msgid="7355334076019926549">"NFC-dataa tallennetaan"</string>
     <string name="nfc_logging_alert_message" msgid="3833608086332697579">"Lopeta tallennus napauttamalla."</string>
     <string name="title_package_enabling_nfc" msgid="7797373366778008307">"Saako <xliff:g id="PKG">%1$s</xliff:g> ottaa NFC:n käyttöön?"</string>

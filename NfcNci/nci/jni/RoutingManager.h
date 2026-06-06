@@ -29,6 +29,15 @@
 
 using namespace std;
 
+typedef struct {
+  tNFA_HANDLE nfcee_id;
+  tNFA_TECHNOLOGY_MASK tech_mask;
+} t_NfceeListenConfig;
+typedef struct {
+  t_NfceeListenConfig config[NFA_EE_MAX_EE_SUPPORTED];
+  uint8_t nb_config;
+} t_NfceeListenInfo;
+
 class RoutingManager {
  public:
   static RoutingManager& getInstance();
@@ -41,7 +50,7 @@ class RoutingManager {
   int registerT3tIdentifier(uint8_t* t3tId, uint8_t t3tIdLen);
   void deregisterT3tIdentifier(int handle);
   void onNfccShutdown();
-  int registerJniFunctions(JNIEnv* e);
+  static int registerJniFunctions(JNIEnv* e);
   bool setNfcSecure(bool enable);
   void updateRoutingTable();
   void eeSetPwrAndLinkCtrl(uint8_t config);
@@ -80,6 +89,8 @@ class RoutingManager {
   void updateDefaultRoute();
   bool isTypeATypeBTechSupportedInEe(tNFA_HANDLE eeHandle);
 
+  bool checkUiccListenConfigNeeded(tNFA_HANDLE eeHandle,
+                                   tNFA_TECHNOLOGY_MASK seTechMask);
   // See AidRoutingManager.java for corresponding
   // AID_MATCHING_ constants
 
@@ -129,6 +140,7 @@ class RoutingManager {
   bool mIsScbrSupported;
   uint16_t mDefaultSysCode;
   uint16_t mDefaultSysCodeRoute;
+  uint16_t mMaxPollingWaitTime;
   uint8_t mDefaultSysCodePowerstate;
   uint8_t mOffHostAidRoutingPowerState;
   uint8_t mHostListenTechMask;
@@ -144,6 +156,7 @@ class RoutingManager {
   tNFA_EE_DISCOVER_REQ mEeInfo;
   tNFA_TECHNOLOGY_MASK mSeTechMask;
   static const JNINativeMethod sMethods[];
+  t_NfceeListenInfo mNfceeListenConfig;
   SyncEvent mEeRegisterEvent;
   SyncEvent mEeInfoEvent;
   SyncEvent mEeSetModeEvent;

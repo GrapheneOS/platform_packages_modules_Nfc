@@ -70,7 +70,9 @@ static const uint8_t SYS_CODE_PWR_STATE_HOST = 0x01;
 static const uint16_t DEFAULT_SYS_CODE = 0xFEFE;
 
 static const uint8_t AID_ROUTE_QUAL_PREFIX = 0x10;
+static const long EVENT_TIMEOUT_MS = 1000;
 
+static bool gFirstRun = true;
 static Mutex sEeInfoMutex;
 static Mutex sEeInfoChangedMutex;
 
@@ -115,6 +117,9 @@ RoutingManager::RoutingManager()
 
   mDefaultSysCodePowerstate =
       NfcConfig::getUnsigned(NAME_DEFAULT_SYS_CODE_PWR_STATE, 0x19);
+
+  mMaxPollingWaitTime =
+      NfcConfig::getUnsigned(NAME_MAX_POLLING_WAIT_TIME, 5000);
 
   mDefaultSysCode = DEFAULT_SYS_CODE;
   if (NfcConfig::hasKey(NAME_DEFAULT_SYS_CODE)) {
@@ -242,6 +247,8 @@ bool RoutingManager::initialize(nfc_jni_native_data* native) {
     LOG(ERROR) << fn << ": Failed to register wildcard AID for DH";
 
   // Trigger RT update
+  gFirstRun = true;
+  mNfceeListenConfig.nb_config = 0;
   setEeInfoChangedFlag();
   mDefaultAidRouteAdded = false;
 
@@ -291,6 +298,7 @@ bool RoutingManager::isTypeATypeBTechSupportedInEe(tNFA_HANDLE eeHandle) {
   }
 
   if (mEuiccMepMode) {
+    actualNbEe = NFA_EE_MAX_EE_SUPPORTED;
     memset(&eeInfo, 0, actualNbEe * sizeof(tNFA_EE_INFO));
     nfaStat = NFA_EeGetMepInfo(&actualNbEe, eeInfo);
     if (nfaStat != NFA_STATUS_OK) {
@@ -306,7 +314,8 @@ bool RoutingManager::isTypeATypeBTechSupportedInEe(tNFA_HANDLE eeHandle) {
   }
 
   LOG(WARNING) << StringPrintf(
-      "%s:  Route does not support A/B, using DH as default", fn);
+      "%s:  Route %02X does not support A/B, using DH as default", fn,
+      eeHandle);
   return false;
 }
 
@@ -324,9 +333,18 @@ bool RoutingManager::addAidRouting(const uint8_t* aid, uint8_t aidLen,
                                    int route, int aidInfo, int power) {
   static const char fn[] = "RoutingManager::addAidRouting";
   uint8_t powerState = 0x01;
+  int defaultAidRoute = mDefaultEe;
 
   if (route != NFC_DH_ID &&
       !isTypeATypeBTechSupportedInEe(route | NFA_HANDLE_GROUP_EE)) {
+    // If default AID route is DH no need to add aid explicitly
+    // as all AIDs will be routed to DH
+    if (defaultAidRoute == NFC_DH_ID) {
+      LOG(DEBUG) << StringPrintf(
+          "%s:  defaultAidRoute=%02x, Skip fallback to DH", fn,
+          defaultAidRoute);
+      return true;
+    }
     route = NFC_DH_ID;
     power = 0x11;
   }
@@ -355,8 +373,12 @@ bool RoutingManager::addAidRouting(const uint8_t* aid, uint8_t aidLen,
   mAidRoutingConfigured = false;
   tNFA_STATUS nfaStat =
       NFA_EeAddAidRouting(route, aidLen, (uint8_t*)aid, powerState, aidInfo);
-  if (nfaStat == NFA_STATUS_OK) {
-    mAidAddRemoveEvent.wait();
+  if (!sIsRecovering && nfaStat == NFA_STATUS_OK) {
+    LOG(DEBUG) << StringPrintf("%s: wait for mAidAddRemoveEvent completion",
+                               fn);
+    if (!mAidAddRemoveEvent.wait(EVENT_TIMEOUT_MS)) {
+      LOG(ERROR) << fn << ": timeout waiting for mAidAddRemoveEvent";
+    }
   }
   if (mAidRoutingConfigured) {
     return true;
@@ -390,8 +412,14 @@ bool RoutingManager::removeAidRouting(const uint8_t* aid, uint8_t aidLen) {
   SyncEventGuard guard(mAidAddRemoveEvent);
   mAidRoutingConfigured = false;
   tNFA_STATUS nfaStat = NFA_EeRemoveAidRouting(aidLen, (uint8_t*)aid);
-  if (nfaStat == NFA_STATUS_OK) {
-    mAidAddRemoveEvent.wait();
+  if (!sIsRecovering) {
+    if (nfaStat == NFA_STATUS_OK) {
+      LOG(DEBUG) << StringPrintf("%s: wait for mAidAddRemoveEvent completion",
+                                fn);
+      if (!mAidAddRemoveEvent.wait(EVENT_TIMEOUT_MS)) {
+        LOG(ERROR) << fn << ": timeout waiting for mAidAddRemoveEvent";
+      }
+    }
   }
   if (mAidRoutingConfigured) {
     return true;
@@ -429,7 +457,10 @@ tNFA_STATUS RoutingManager::commitRouting() {
       nfaStat = NFA_EeUpdateNow();
       if (!sIsRecovering) {
         if (nfaStat == NFA_STATUS_OK) {
-          mEeUpdateEvent.wait();  // wait for NFA_EE_UPDATED_EVT
+          if (!mEeUpdateEvent.wait(EVENT_TIMEOUT_MS)) {
+            LOG(ERROR) << fn << ": timeout waiting for NFA_EE_UPDATED_EVT";
+            nfaStat = NFA_STATUS_FAILED;
+          }
         }
       }
     }
@@ -475,7 +506,10 @@ void RoutingManager::onNfccShutdown() {
         SyncEventGuard guard(mEeSetModeEvent);
         if ((nfaStat = NFA_EeModeSet(eeInfo[xx].ee_handle,
                                      NFA_EE_MD_DEACTIVATE)) == NFA_STATUS_OK) {
-          mEeSetModeEvent.wait();  // wait for NFA_EE_MODE_SET_EVT
+          if (!mEeSetModeEvent.wait(
+                  mMaxPollingWaitTime)) {  // wait for NFA_EE_MODE_SET_EVT
+            LOG(ERROR) << fn << ": timeout waiting for NFA_EE_MODE_SET_EVT";
+          }
         } else {
           LOG(ERROR) << fn << ": Failed to set EE inactive";
         }
@@ -504,6 +538,7 @@ void RoutingManager::onNfccShutdown() {
   {
     SyncEventGuard guard(mAidAddRemoveEvent);
     mAidAddRemoveEvent.notifyOne();
+    LOG(DEBUG) << StringPrintf("%s: mAidAddRemoveEvent notified", fn);
   }
 }
 
@@ -559,6 +594,16 @@ bool RoutingManager::getNameOfEe(tNFA_HANDLE ee_handle, std::string& eeName) {
     if (ee_handle == mOffHostRouteUicc[i]) {
       eeName = "SIM" + std::to_string(i + 1);
       return true;
+    }
+  }
+  if (NfcConfig::hasKey(NAME_T4T_NFCEE_ENABLE)) {
+    if (NfcConfig::getUnsigned(NAME_T4T_NFCEE_ENABLE)) {
+      uint8_t defaultNdefNfceeRoute =
+          NfcConfig::getUnsigned(NAME_DEFAULT_NDEF_NFCEE_ROUTE, 0x10);
+      if (ee_handle == defaultNdefNfceeRoute) {
+        eeName = "NDEF-NFCEE";
+        return true;
+      }
     }
   }
 
@@ -891,7 +936,6 @@ void RoutingManager::updateSystemCodeRoute(int route) {
   LOG(DEBUG) << StringPrintf("%s:  New default SC route=0x%x", fn, route);
   setEeInfoChangedFlag();
   mDefaultSysCodeRoute = route;
-  updateDefaultRoute();
 }
 
 /*******************************************************************************
@@ -931,18 +975,25 @@ void RoutingManager::updateDefaultProtocolRoute() {
     SyncEventGuard guard(mRoutingEvent);
     tNFA_PROTOCOL_MASK protoMask = NFA_PROTOCOL_MASK_T3T;
     if (mDefaultEe == NFC_DH_ID) {
-      nfaStat =
+      if ((mHostListenTechMask & NFA_TECHNOLOGY_MASK_F) != 0) {
+        nfaStat =
           NFA_EeSetDefaultProtoRouting(NFC_DH_ID, protoMask, 0, 0, 0, 0, 0);
+      } else {
+        return;
+      }
     } else {
       nfaStat = NFA_EeSetDefaultProtoRouting(
           mDefaultEe, protoMask, 0, 0, mSecureNfcEnabled ? 0 : protoMask,
           mSecureNfcEnabled ? 0 : protoMask, mSecureNfcEnabled ? 0 : protoMask);
     }
     if (sIsRecovering) return;
-    if (nfaStat == NFA_STATUS_OK)
-      mRoutingEvent.wait();
-    else
+    if (nfaStat == NFA_STATUS_OK) {
+      if (!mRoutingEvent.wait(mMaxPollingWaitTime)) {
+        LOG(ERROR) << fn << ": timeout waiting for mRoutingEvent";
+      }
+    } else {
       LOG(ERROR) << fn << ": Fail to set default proto routing for T3T";
+    }
   }
 }
 
@@ -965,12 +1016,14 @@ void RoutingManager::updateDefaultRoute() {
                              mDefaultSysCodeRoute);
 
   // remove SC routing
-  {
+  if (!gFirstRun) {
     SyncEventGuard guard(mRoutingEvent);
     tNFA_STATUS stat = NFA_EeRemoveSystemCodeRouting(mDefaultSysCode);
     if (sIsRecovering) return;
     if (stat == NFA_STATUS_OK) {
-      mRoutingEvent.wait();
+      if (!mRoutingEvent.wait(mMaxPollingWaitTime)) {
+        LOG(ERROR) << fn << ": timeout waiting for mRoutingEvent";
+      }
     } else {
       LOG(ERROR) << fn << ": Fail to remove system code";
     }
@@ -980,14 +1033,17 @@ void RoutingManager::updateDefaultRoute() {
   SyncEventGuard guard(mRoutingEvent);
   tNFA_STATUS nfaStat = NFA_EeAddSystemCodeRouting(
       mDefaultSysCode, mDefaultSysCodeRoute,
-      mSecureNfcEnabled ? 0x01 : mDefaultSysCodePowerstate);
+      mSecureNfcEnabled ? (mDefaultSysCodePowerstate & 0x01)
+                        : mDefaultSysCodePowerstate);
   if (sIsRecovering) return;
   if (nfaStat == NFA_STATUS_NOT_SUPPORTED) {
     mIsScbrSupported = false;
     LOG(ERROR) << fn << ": SCBR not supported";
   } else if (nfaStat == NFA_STATUS_OK) {
     mIsScbrSupported = true;
-    mRoutingEvent.wait();
+    if (!mRoutingEvent.wait(mMaxPollingWaitTime)) {
+      LOG(ERROR) << fn << ": timeout waiting for mRoutingEvent";
+    }
   } else {
     LOG(ERROR) << fn << ": Fail to register system code";
     // still support SCBR routing for other NFCEEs
@@ -1005,8 +1061,9 @@ void RoutingManager::updateDefaultRoute() {
                                         NFA_HANDLE_GROUP_EE))) {
       defaultAidRoute = NFC_DH_ID;
     }
-
-    removeAidRouting(nullptr, 0);
+    if (!gFirstRun) {
+      removeAidRouting(nullptr, 0);
+    }
     uint8_t powerState = 0x01;
     if (!mSecureNfcEnabled) {
       powerState =
@@ -1020,6 +1077,7 @@ void RoutingManager::updateDefaultRoute() {
       mDefaultAidRouteAdded = true;
     }
   }
+  gFirstRun = false;
 }
 
 /*******************************************************************************
@@ -1040,6 +1098,42 @@ tNFA_TECHNOLOGY_MASK RoutingManager::updateTechnologyABFRoute(int route,
   mDefaultFelicaRoute = felicaRoute;
   mDefaultOffHostRoute = route;
   return mSeTechMask;
+}
+
+/*******************************************************************************
+**
+** Function:        checkUiccListenConfigNeeded
+**
+** Description:     Check and update UICC listen configuration
+**
+** Returns:         None
+**
+*******************************************************************************/
+bool RoutingManager::checkUiccListenConfigNeeded(
+    tNFA_HANDLE eeHandle, tNFA_TECHNOLOGY_MASK seTechMask) {
+  static const char fn[] = "RoutingManager::checkUiccListenConfigNeeded";
+  LOG(DEBUG) << StringPrintf("%s: ee_handle=0x%04x, seTechMask=0x%02x", fn,
+                             eeHandle, seTechMask);
+
+  bool found = false, config = false;
+  for (int j = 0; j < mNfceeListenConfig.nb_config; j++) {
+    if (mNfceeListenConfig.config[j].nfcee_id == eeHandle) {
+      found = true;
+      if (mNfceeListenConfig.config[j].tech_mask != seTechMask) {
+        mNfceeListenConfig.config[j].tech_mask = seTechMask;
+        config = true;
+        break;
+      }
+    }
+  }
+  if (!found) {
+    mNfceeListenConfig.config[mNfceeListenConfig.nb_config].nfcee_id = eeHandle;
+    mNfceeListenConfig.config[mNfceeListenConfig.nb_config].tech_mask =
+        seTechMask;
+    mNfceeListenConfig.nb_config++;
+    config = true;
+  }
+  return config;
 }
 
 /*******************************************************************************
@@ -1109,9 +1203,11 @@ tNFA_TECHNOLOGY_MASK RoutingManager::updateEeTechRouteSetting() {
           "%s: Configuring tech mask 0x%02x on EE 0x%04x", fn, seTechMask,
           eeHandle);
 
-      nfaStat = NFA_CeConfigureUiccListenTech(eeHandle, seTechMask);
-      if (nfaStat != NFA_STATUS_OK)
-        LOG(ERROR) << fn << ": Failed to configure UICC listen technologies.";
+      if (checkUiccListenConfigNeeded(eeHandle, seTechMask)) {
+        nfaStat = NFA_CeConfigureUiccListenTech(eeHandle, seTechMask);
+        if (nfaStat != NFA_STATUS_OK)
+          LOG(ERROR) << fn << ": Failed to configure UICC listen technologies.";
+      }
 
       nfaStat = NFA_EeSetDefaultTechRouting(
           eeHandle, seTechMask, mSecureNfcEnabled ? 0 : seTechMask, 0,
@@ -1304,6 +1400,7 @@ void RoutingManager::nfaEeCallback(tNFA_EE_EVT event,
       routingManager.mAidRoutingConfigured =
           (eventData->status == NFA_STATUS_OK);
       routingManager.mAidAddRemoveEvent.notifyOne();
+      LOG(DEBUG) << StringPrintf("%s: NFA_EE_ADD_AID_EVT notified", fn);
     } break;
 
     case NFA_EE_ADD_SYSCODE_EVT: {
@@ -1327,6 +1424,7 @@ void RoutingManager::nfaEeCallback(tNFA_EE_EVT event,
       routingManager.mAidRoutingConfigured =
           (eventData->status == NFA_STATUS_OK);
       routingManager.mAidAddRemoveEvent.notifyOne();
+      LOG(DEBUG) << StringPrintf("%s: NFA_EE_REMOVE_AID_EVT notified", fn);
     } break;
 
     case NFA_EE_NEW_EE_EVT: {
@@ -1387,7 +1485,9 @@ int RoutingManager::registerT3tIdentifier(uint8_t* t3tId, uint8_t t3tIdLen) {
     tNFA_STATUS nfaStat = NFA_CeRegisterFelicaSystemCodeOnDH(
         systemCode, nfcid2, t3tPmm, nfcFCeCallback);
     if (nfaStat == NFA_STATUS_OK) {
-      mRoutingEvent.wait();
+      if (!mRoutingEvent.wait(mMaxPollingWaitTime)) {
+        LOG(ERROR) << fn << ": timeout waiting for mRoutingEvent";
+      }
     } else {
       LOG(ERROR) << fn << ": Fail to register NFC-F system on DH";
       return NFA_HANDLE_INVALID;
@@ -1401,7 +1501,9 @@ int RoutingManager::registerT3tIdentifier(uint8_t* t3tId, uint8_t t3tIdLen) {
     tNFA_STATUS nfaStat = NFA_EeAddSystemCodeRouting(systemCode, NCI_DH_ID,
                                                      SYS_CODE_PWR_STATE_HOST);
     if (nfaStat == NFA_STATUS_OK) {
-      mRoutingEvent.wait();
+      if (!mRoutingEvent.wait(mMaxPollingWaitTime)) {
+        LOG(ERROR) << fn << ": timeout waiting for mRoutingEvent";
+      }
     }
     setEeTechRouteUpdateRequired();
     if ((nfaStat != NFA_STATUS_OK) || (mCbEventData.status != NFA_STATUS_OK)) {
@@ -1436,7 +1538,9 @@ void RoutingManager::deregisterT3tIdentifier(int handle) {
     SyncEventGuard guard(mRoutingEvent);
     tNFA_STATUS nfaStat = NFA_CeDeregisterFelicaSystemCodeOnDH(handle);
     if (nfaStat == NFA_STATUS_OK) {
-      mRoutingEvent.wait();
+      if (!mRoutingEvent.wait(mMaxPollingWaitTime)) {
+        LOG(ERROR) << fn << ": timeout waiting for mRoutingEvent";
+      }
       LOG(DEBUG) << StringPrintf(
           "%s: Succeeded in deregistering NFC-F system on DH", fn);
     } else {
@@ -1454,7 +1558,9 @@ void RoutingManager::deregisterT3tIdentifier(int handle) {
         SyncEventGuard guard(mRoutingEvent);
         tNFA_STATUS nfaStat = NFA_EeRemoveSystemCodeRouting(systemCode);
         if (nfaStat == NFA_STATUS_OK) {
-          mRoutingEvent.wait();
+          if (!mRoutingEvent.wait(mMaxPollingWaitTime)) {
+            LOG(ERROR) << fn << ": timeout waiting for mRoutingEvent";
+          }
           setEeInfoChangedFlag();
           LOG(DEBUG) << StringPrintf(
               "%s: Succeeded in deregistering system Code on DH", fn);

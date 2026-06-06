@@ -13,7 +13,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package android.nfc.test;
 
 import static android.nfc.test.TestUtils.createAndResumeActivity;
@@ -45,6 +44,7 @@ import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -55,15 +55,36 @@ public class ObserveModeTests {
   private Context mContext;
   final int STRESS_TEST_DURATION = 10000;
 
+  static class SetObserveModeThread extends Thread {
+    boolean success = true;
+  }
+
   @Before
   public void setUp() throws NoSuchFieldException, RemoteException {
     assumeTrue(supportsHardware());
-    mContext = InstrumentationRegistry.getInstrumentation().getContext();
+    mContext = InstrumentationRegistry.getInstrumentation().getTargetContext();
+    NfcAdapter adapter = NfcAdapter.getDefaultAdapter(mContext);
+    assertNotNull(adapter);
+    InstrumentationRegistry.getInstrumentation().getUiAutomation()
+        .adoptShellPermissionIdentity(android.Manifest.permission.WRITE_SECURE_SETTINGS);
+    adapter.setDiscoveryTechnology(null, NfcAdapter.FLAG_READER_DISABLE,
+        NfcAdapter.FLAG_LISTEN_DISABLE);
+  }
+
+  @After
+  public void tearDown() {
+    NfcAdapter adapter = NfcAdapter.getDefaultAdapter(mContext);
+    if (adapter != null) {
+      adapter.resetDiscoveryTechnology(null);
+      InstrumentationRegistry.getInstrumentation().getUiAutomation()
+          .dropShellPermissionIdentity();
+    }
   }
 
   @Test(timeout = 20000)
   public void testObserveModeStress() throws InterruptedException {
     final NfcAdapter adapter = initNfcAdapterWithObserveModeOrSkipTest();
+    adapter.pausePolling(STRESS_TEST_DURATION * 2);
     CardEmulation cardEmulation = CardEmulation.getInstance(adapter);
     try {
       Activity activity = createAndResumeActivity();
@@ -74,22 +95,28 @@ public class ObserveModeTests {
               activity, new ComponentName(mContext, CustomHostApduService.class)));
       TestUtils.ensurePreferredService(CustomHostApduService.class, mContext);
       long stop = System.currentTimeMillis() + STRESS_TEST_DURATION;
-      Thread thread1 =
-          new Thread() {
+      SetObserveModeThread thread1 =
+          new SetObserveModeThread() {
             @Override
             public void run() {
               while (System.currentTimeMillis() < stop) {
-                assertTrue(adapter.setObserveModeEnabled(true));
+                if (!adapter.setObserveModeEnabled(true)) {
+                  success = false;
+                  break;
+                }
               }
             }
           };
 
-      Thread thread2 =
-          new Thread() {
+      SetObserveModeThread thread2 =
+          new SetObserveModeThread() {
             @Override
             public void run() {
               while (System.currentTimeMillis() < stop) {
-                assertTrue(adapter.setObserveModeEnabled(false));
+                if (!adapter.setObserveModeEnabled(false)) {
+                  success = false;
+                  break;
+                }
               }
             }
           };
@@ -98,9 +125,12 @@ public class ObserveModeTests {
       thread1.join();
       thread2.join();
 
+      assertTrue(thread1.success);
+      assertTrue(thread2.success);
     } finally {
       cardEmulation.setShouldDefaultToObserveModeForService(
           new ComponentName(mContext, CustomHostApduService.class), false);
+      adapter.resumePolling();
     }
   }
 

@@ -3,6 +3,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name" msgid="6065635506543927196">"NFC 服務"</string>
     <string name="nfcUserLabel" msgid="8399413714687124782">"NFC"</string>
+    <string name="nfcWeblinkUserLabel" msgid="365306014461740589">"NFC 連結"</string>
     <string name="accessibility_nfc_enabled" msgid="830589378553181410">"NFC 已啟用。"</string>
     <string name="tap_to_beam" msgid="2022424274840394451">"輕按即可傳送"</string>
     <string name="beam_progress" msgid="1929294166633309327">"正在接收傳送..."</string>
@@ -45,6 +46,7 @@
     <string name="beam_requires_nfc_enabled" msgid="1943159298389147033">"需要 NFC 才能啟用 Android Beam。你要啟用嗎？"</string>
     <string name="android_beam" msgid="5505991354821548221">"Android Beam"</string>
     <string name="beam_requires_external_storage_permission" msgid="1414485338750858306">"應用程式沒有「外部儲存空間權限」。你需要此權限才能傳送此檔案"</string>
+    <string name="title_confirm_nfc_url_open" msgid="8458992025569999326">"要開啟透過 NFC 找到的連結嗎？"</string>
     <string name="title_confirm_url_open" msgid="5517813934880640232">"要開啟連結嗎？"</string>
     <string name="summary_confirm_url_open" msgid="7945693255033907131">"你的手機已透過 NFC 收到一個連結："</string>
     <string name="summary_confirm_url_open_tablet" msgid="7988255063558403447">"你的平板電腦已透過 NFC 收到一個連結："</string>
@@ -57,6 +59,9 @@
     <string name="tag_app_alert_message" msgid="5518729638341784348">"「<xliff:g id="APPNAMES">%1$s</xliff:g>」可讀取 NFC 標籤。"</string>
     <string name="tag_app_alert_message_multiple" msgid="6989858224684960030">"以下應用程式可讀取 NFC 標籤：<xliff:g id="APPNAMES">%1$s</xliff:g>"</string>
     <string name="tag_app_alert_action_button" msgid="1442462487575846704">"輕按即可瞭解如何停用功能。"</string>
+    <string name="tag_app_alert_blocked_message" msgid="4364326516975030539">"「<xliff:g id="APPNAMES">%1$s</xliff:g>」想讀取 NFC 標籤。"</string>
+    <string name="tag_app_alert_message_blocked_multiple" msgid="4561487419346368974">"以下應用程式想讀取 NFC 標籤：<xliff:g id="APPNAMES">%1$s</xliff:g>"</string>
+    <string name="tag_app_alert_action_blocked_button" msgid="5449814184207463110">"輕按即可查看目前設定。"</string>
     <string name="nfc_logging_alert_title" msgid="7355334076019926549">"正在記錄 NFC 資料"</string>
     <string name="nfc_logging_alert_message" msgid="3833608086332697579">"輕按即可停止記錄。"</string>
     <string name="title_package_enabling_nfc" msgid="7797373366778008307">"要允許「<xliff:g id="PKG">%1$s</xliff:g>」啟用 NFC 嗎？"</string>

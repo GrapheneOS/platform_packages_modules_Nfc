@@ -3,6 +3,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name" msgid="6065635506543927196">"‏خدمة NFC"</string>
     <string name="nfcUserLabel" msgid="8399413714687124782">"NFC"</string>
+    <string name="nfcWeblinkUserLabel" msgid="365306014461740589">"‏رابط NFC"</string>
     <string name="accessibility_nfc_enabled" msgid="830589378553181410">"‏تم تفعيل NFC."</string>
     <string name="tap_to_beam" msgid="2022424274840394451">"Tap to beam"</string>
     <string name="beam_progress" msgid="1929294166633309327">"بيانات واردة..."</string>
@@ -45,6 +46,7 @@
     <string name="beam_requires_nfc_enabled" msgid="1943159298389147033">"‏يتطلب شعاع Android تفعيل ميزة NFC. هل تريد تفعيلها؟"</string>
     <string name="android_beam" msgid="5505991354821548221">"‏شعاع Android"</string>
     <string name="beam_requires_external_storage_permission" msgid="1414485338750858306">"لا يحتوي التطبيق على إذن مساحة تخزين خارجية، إلا أنه مطلوب لإرسال هذا الملف"</string>
+    <string name="title_confirm_nfc_url_open" msgid="8458992025569999326">"‏فتح الرابط الذي عثرت عليه عبر NFC؟"</string>
     <string name="title_confirm_url_open" msgid="5517813934880640232">"هل تريد فتح الرابط؟"</string>
     <string name="summary_confirm_url_open" msgid="7945693255033907131">"‏تلقى هاتفك رابطًا عبر ميزة NFC:"</string>
     <string name="summary_confirm_url_open_tablet" msgid="7988255063558403447">"‏تلقّى جهازك اللوحي رابطًا من خلال تقنية NFC:"</string>
@@ -57,6 +59,9 @@
     <string name="tag_app_alert_message" msgid="5518729638341784348">"‏بإمكان \"<xliff:g id="APPNAMES">%1$s</xliff:g>\" قراءة علامات NFC."</string>
     <string name="tag_app_alert_message_multiple" msgid="6989858224684960030">"‏بإمكان التطبيقات الآتية قراءة علامات NFC: \"<xliff:g id="APPNAMES">%1$s</xliff:g>\""</string>
     <string name="tag_app_alert_action_button" msgid="1442462487575846704">"يُرجى النقر لمعرفة طريقة الإيقاف."</string>
+    <string name="tag_app_alert_blocked_message" msgid="4364326516975030539">"‏يريد \"<xliff:g id="APPNAMES">%1$s</xliff:g>\" قراءة علامات NFC."</string>
+    <string name="tag_app_alert_message_blocked_multiple" msgid="4561487419346368974">"‏تريد التطبيقات الآتية قراءة علامات NFC: <xliff:g id="APPNAMES">%1$s</xliff:g>"</string>
+    <string name="tag_app_alert_action_blocked_button" msgid="5449814184207463110">"يمكنك النقر لعرض الإعدادات الحالية."</string>
     <string name="nfc_logging_alert_title" msgid="7355334076019926549">"‏يتم حاليًا تسجيل بيانات الاتصال القصير المدى (NFC)"</string>
     <string name="nfc_logging_alert_message" msgid="3833608086332697579">"انقر لإيقاف التسجيل."</string>
     <string name="title_package_enabling_nfc" msgid="7797373366778008307">"‏هل تريد السماح لحِزمة \"<xliff:g id="PKG">%1$s</xliff:g>\" بتفعيل NFC؟"</string>

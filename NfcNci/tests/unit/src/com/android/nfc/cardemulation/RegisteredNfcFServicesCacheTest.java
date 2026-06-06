@@ -57,6 +57,19 @@ import com.android.nfc.cardemulation.RegisteredNfcFServicesCache.DynamicNfcid2;
 import com.android.nfc.cardemulation.RegisteredNfcFServicesCache.DynamicSystemCode;
 import com.android.nfc.cardemulation.RegisteredNfcFServicesCache.UserServices;
 
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
+import org.mockito.Mock;
+import org.mockito.MockitoAnnotations;
+import org.mockito.MockitoSession;
+import org.mockito.quality.Strictness;
+import org.xmlpull.v1.XmlPullParser;
+import org.xmlpull.v1.XmlSerializer;
+
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -65,20 +78,6 @@ import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.mockito.ArgumentCaptor;
-import org.mockito.Captor;
-import org.mockito.Mock;
-import org.mockito.Mockito;
-import org.mockito.MockitoAnnotations;
-import org.mockito.MockitoSession;
-import org.mockito.quality.Strictness;
-import org.xmlpull.v1.XmlPullParser;
-import org.xmlpull.v1.XmlSerializer;
 
 @RunWith(AndroidJUnit4.class)
 public class RegisteredNfcFServicesCacheTest {
@@ -163,7 +162,6 @@ public class RegisteredNfcFServicesCacheTest {
     when(mContext.getSystemService(eq(UserManager.class))).thenReturn(mUserManager);
     when(mContext.createContextAsUser(any(), anyInt())).thenReturn(mContext);
     when(mContext.getFilesDir()).thenReturn(DIR);
-    when(mContext.createPackageContextAsUser(any(), anyInt(), any())).thenReturn(mContext);
     when(mContext.getPackageManager()).thenReturn(mPackageManager);
     ArrayList<UserHandle> userHandles = new ArrayList<UserHandle>();
     userHandles.add(USER_HANDLE);

@@ -65,8 +65,13 @@ public class WalletRoleObserver {
                 return;
             }
 
-            Context userContext = mContext.createContextAsUser(
-                    UserHandle.of(mCurrentUser), 0);
+            Context userContext;
+            try {
+                userContext = mContext.createContextAsUser(UserHandle.of(mCurrentUser), 0);
+            } catch (IllegalStateException e) {
+                Log.e(TAG, "createContextAsUser failed for user " + mCurrentUser, e);
+                return;
+            }
             RoleManager userRoleManager = userContext.getSystemService(RoleManager.class);
             if (userRoleManager == null) {
                 return;
@@ -111,7 +116,13 @@ public class WalletRoleObserver {
         final PackageAndUser noRoleHolderResult = new PackageAndUser(userId, null);
         try {
             UserHandle roleUserHandle = UserHandle.of(userId);
-            Context userContext = mContext.createContextAsUser(UserHandle.of(userId), 0);
+            Context userContext;
+            try {
+                userContext = mContext.createContextAsUser(UserHandle.of(userId), 0);
+            } catch (IllegalStateException e) {
+                Log.e(TAG, "createContextAsUser failed for user " + userId, e);
+                return noRoleHolderResult;
+            }
             RoleManager userRoleManager = userContext.getSystemService(RoleManager.class);
             if (userRoleManager == null) {
                 return noRoleHolderResult;
@@ -122,7 +133,7 @@ public class WalletRoleObserver {
                         RoleManager.ROLE_WALLET);
 
                 if (roleUserHandle == null) {
-                    Log.d(TAG, "No active user for role");
+                    Log.d(TAG, "getDefaultWalletRoleHolder: No active user for role");
                     return noRoleHolderResult;
                 }
             } else if (!userRoleManager.isRoleAvailable(RoleManager.ROLE_WALLET)) {

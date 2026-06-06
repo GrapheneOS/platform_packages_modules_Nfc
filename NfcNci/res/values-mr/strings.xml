@@ -3,6 +3,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name" msgid="6065635506543927196">"NFC सेवा"</string>
     <string name="nfcUserLabel" msgid="8399413714687124782">"NFC"</string>
+    <string name="nfcWeblinkUserLabel" msgid="365306014461740589">"NFC लिंक"</string>
     <string name="accessibility_nfc_enabled" msgid="830589378553181410">"NFC सक्षम."</string>
     <string name="tap_to_beam" msgid="2022424274840394451">"बीमवर टॅप करा"</string>
     <string name="beam_progress" msgid="1929294166633309327">"येणारे बीम..."</string>
@@ -45,6 +46,7 @@
     <string name="beam_requires_nfc_enabled" msgid="1943159298389147033">"Android Beam ला सक्षम करण्यासाठी NFC आवश्यक आहे. तुम्ही हे सक्षम करू इच्छिता?"</string>
     <string name="android_beam" msgid="5505991354821548221">"Android बीम"</string>
     <string name="beam_requires_external_storage_permission" msgid="1414485338750858306">"ॲप्लिकेशनला बाह्य स्टोरेज परवानगी नाही. ही फाइल बीम करण्यासाठी हे आवश्यक आहे"</string>
+    <string name="title_confirm_nfc_url_open" msgid="8458992025569999326">"NFC द्वारे लिंक उघडायची आहे का?"</string>
     <string name="title_confirm_url_open" msgid="5517813934880640232">"लिंक उघडायची का?"</string>
     <string name="summary_confirm_url_open" msgid="7945693255033907131">"तुमच्या फोनला NFC वरून एक लिंक मिळाली आहे:"</string>
     <string name="summary_confirm_url_open_tablet" msgid="7988255063558403447">"तुमच्या टॅबलेटवर NFC द्वारे लिंक मिळाली आहे:"</string>
@@ -57,6 +59,9 @@
     <string name="tag_app_alert_message" msgid="5518729638341784348">"<xliff:g id="APPNAMES">%1$s</xliff:g> NFC टॅग वाचू शकतात."</string>
     <string name="tag_app_alert_message_multiple" msgid="6989858224684960030">"पुढील अ‍ॅप्स NFC टॅग वाचू शकतात:<xliff:g id="APPNAMES">%1$s</xliff:g>"</string>
     <string name="tag_app_alert_action_button" msgid="1442462487575846704">"ते कसे बंद करावे हे जाणून घेण्यासाठी टॅप करा."</string>
+    <string name="tag_app_alert_blocked_message" msgid="4364326516975030539">"<xliff:g id="APPNAMES">%1$s</xliff:g> ला NFC टॅग वाचायचे आहेत."</string>
+    <string name="tag_app_alert_message_blocked_multiple" msgid="4561487419346368974">"पुढील अ‍ॅप्सना NFC टॅग वाचायचे आहेत:<xliff:g id="APPNAMES">%1$s</xliff:g>"</string>
+    <string name="tag_app_alert_action_blocked_button" msgid="5449814184207463110">"सद्य सेटिंग्ज पाहण्यासाठी टॅप करा."</string>
     <string name="nfc_logging_alert_title" msgid="7355334076019926549">"NFC डेटा रेकॉर्ड केला जात आहे"</string>
     <string name="nfc_logging_alert_message" msgid="3833608086332697579">"रेकॉर्डिंग थांबवण्यासाठी टॅप करा."</string>
     <string name="title_package_enabling_nfc" msgid="7797373366778008307">"<xliff:g id="PKG">%1$s</xliff:g> ला NFC सुरू करण्याची अनुमती द्यायची आहे का?"</string>

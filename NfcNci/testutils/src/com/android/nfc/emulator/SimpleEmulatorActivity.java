@@ -19,7 +19,7 @@ import android.content.ComponentName;
 import android.os.Bundle;
 
 import java.util.List;
-import java.util.Objects;
+
 
 public class SimpleEmulatorActivity extends BaseEmulatorActivity {
     protected static final String TAG = "SimpleEmulatorActivity";
@@ -53,6 +53,7 @@ public class SimpleEmulatorActivity extends BaseEmulatorActivity {
                 getIntent().getExtras().getParcelable(EXTRA_PREFERRED_SERVICE, ComponentName.class);
         if (mPreferredService != null) {
             mCardEmulation.setPreferredService(this, mPreferredService);
+            waitForPreferredService();
         }
         mShouldDisableServicesOnDestroy =
                 getIntent().getBooleanExtra(EXTRA_SHOULD_DISABLE_SERVICES_ON_DESTROY, true);
@@ -68,9 +69,9 @@ public class SimpleEmulatorActivity extends BaseEmulatorActivity {
 
     @Override
     protected void onApduSequenceComplete(ComponentName component, long duration) {
-        if (component.equals(
-                Objects.requireNonNull(getIntent().getExtras())
-                        .getParcelable(EXTRA_EXPECTED_SERVICE, ComponentName.class))) {
+        ComponentName expectedComponent = getIntent().getParcelableExtra(
+                EXTRA_EXPECTED_SERVICE, ComponentName.class);
+        if (component.equals(expectedComponent)) {
             setTestPassed();
         }
     }

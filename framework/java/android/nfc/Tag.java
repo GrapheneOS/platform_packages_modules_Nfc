@@ -16,6 +16,7 @@
 
 package android.nfc;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
 import android.nfc.tech.IsoDep;
@@ -125,8 +126,8 @@ public final class Tag implements Parcelable {
 
     /**
      * Hidden constructor to be used by NFC service and internal classes.
-     * @hide
      */
+    @Hide
     public Tag(byte[] id, int[] techList, Bundle[] techListExtras, int serviceHandle,
             long cookie, INfcTag tagService) {
         if (techList == null) {
@@ -155,8 +156,8 @@ public final class Tag implements Parcelable {
      * @param id The tag identifier, can be null
      * @param techList must not be null
      * @return freshly constructed tag
-     * @hide
      */
+    @Hide
     public static Tag createMockTag(byte[] id, int[] techList, Bundle[] techListExtras,
             long cookie) {
         // set serviceHandle to 0 and tagService to null to indicate mock tag
@@ -242,8 +243,8 @@ public final class Tag implements Parcelable {
 
     /**
      * For use by NfcService only.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public int getServiceHandle() {
         return mServiceHandle;
@@ -251,8 +252,8 @@ public final class Tag implements Parcelable {
 
     /**
      * For use by NfcService only.
-     * @hide
      */
+    @Hide
     public int[] getTechCodeList() {
         return mTechList;
     }
@@ -313,8 +314,8 @@ public final class Tag implements Parcelable {
      * ID should not change its ID.
      * @return the rediscovered tag object.
      * @throws IOException if the tag cannot be rediscovered
-     * @hide
      */
+    @Hide
     // TODO See if we need TagLostException
     // TODO Unhide for ICS
     // TODO Update documentation to make sure it matches with the final
@@ -340,7 +341,7 @@ public final class Tag implements Parcelable {
     }
 
 
-    /** @hide */
+    @Hide
     public boolean hasTech(int techType) {
         for (int tech : mTechList) {
             if (tech == techType) return true;
@@ -348,7 +349,7 @@ public final class Tag implements Parcelable {
         return false;
     }
 
-    /** @hide */
+    @Hide
     public Bundle getTechExtras(int tech) {
         int pos = -1;
         for (int idx = 0; idx < mTechList.length; idx++) {
@@ -364,7 +365,7 @@ public final class Tag implements Parcelable {
         return mTechExtras[pos];
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public INfcTag getTagService() {
         if (mTagService == null) {
@@ -477,9 +478,8 @@ public final class Tag implements Parcelable {
 
     /**
      * For internal use only.
-     *
-     * @hide
      */
+    @Hide
     public synchronized boolean setConnectedTechnology(int technology) {
         if (mConnectedTechnology != -1) {
             return false;
@@ -490,18 +490,16 @@ public final class Tag implements Parcelable {
 
     /**
      * For internal use only.
-     *
-     * @hide
      */
+    @Hide
     public int getConnectedTechnology() {
         return mConnectedTechnology;
     }
 
     /**
      * For internal use only.
-     *
-     * @hide
      */
+    @Hide
     public void setTechnologyDisconnected() {
         mConnectedTechnology = -1;
     }

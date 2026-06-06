@@ -3,6 +3,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name" msgid="6065635506543927196">"NFC xidməti"</string>
     <string name="nfcUserLabel" msgid="8399413714687124782">"NFC"</string>
+    <string name="nfcWeblinkUserLabel" msgid="365306014461740589">"NFC keçidi"</string>
     <string name="accessibility_nfc_enabled" msgid="830589378553181410">"NFC aktivləşdirilib."</string>
     <string name="tap_to_beam" msgid="2022424274840394451">"Şüaya tıklayın"</string>
     <string name="beam_progress" msgid="1929294166633309327">"Gələn beam..."</string>
@@ -45,6 +46,7 @@
     <string name="beam_requires_nfc_enabled" msgid="1943159298389147033">"Android Beam aktivləşmək üçün NFC tələb edir. Aktivləşdirmək istəyirsiniz?"</string>
     <string name="android_beam" msgid="5505991354821548221">"Android Beam"</string>
     <string name="beam_requires_external_storage_permission" msgid="1414485338750858306">"Tətbiqdə Xarici Yaddaş İcazəsi yoxdur. Faylı Köçürmək tələb olunur"</string>
+    <string name="title_confirm_nfc_url_open" msgid="8458992025569999326">"NFC vasitəsilə tapılan keçid açılsın?"</string>
     <string name="title_confirm_url_open" msgid="5517813934880640232">"Link açılsın?"</string>
     <string name="summary_confirm_url_open" msgid="7945693255033907131">"Telefon NFC ilə link əldə etdi:"</string>
     <string name="summary_confirm_url_open_tablet" msgid="7988255063558403447">"Planşetə NFC ilə keçid göndərilib:"</string>
@@ -57,6 +59,9 @@
     <string name="tag_app_alert_message" msgid="5518729638341784348">"<xliff:g id="APPNAMES">%1$s</xliff:g> NFC teqlərini oxuya bilir."</string>
     <string name="tag_app_alert_message_multiple" msgid="6989858224684960030">"Aşağıdakı tətbiqlər NFC teqlərini oxuya bilir:<xliff:g id="APPNAMES">%1$s</xliff:g>"</string>
     <string name="tag_app_alert_action_button" msgid="1442462487575846704">"Deaktiv etmək qaydasını öyrənmək üçün toxunun."</string>
+    <string name="tag_app_alert_blocked_message" msgid="4364326516975030539">"<xliff:g id="APPNAMES">%1$s</xliff:g> NFC teqlərini oxumaq istəyir."</string>
+    <string name="tag_app_alert_message_blocked_multiple" msgid="4561487419346368974">"Aşağıdakı tətbiqlər NFC teqlərini oxumaq istəyir:<xliff:g id="APPNAMES">%1$s</xliff:g>"</string>
+    <string name="tag_app_alert_action_blocked_button" msgid="5449814184207463110">"Cari ayarlara baxmaq üçün toxunun."</string>
     <string name="nfc_logging_alert_title" msgid="7355334076019926549">"NFC datası qeydə alınır"</string>
     <string name="nfc_logging_alert_message" msgid="3833608086332697579">"Qeydə almanı dayandırmaq üçün toxunun."</string>
     <string name="title_package_enabling_nfc" msgid="7797373366778008307">"<xliff:g id="PKG">%1$s</xliff:g> üçün NFC-ni aktivləşdirmək icazəsi verilsin?"</string>

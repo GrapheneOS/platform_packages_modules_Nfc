@@ -3,6 +3,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name" msgid="6065635506543927196">"Servicio NFC"</string>
     <string name="nfcUserLabel" msgid="8399413714687124782">"NFC"</string>
+    <string name="nfcWeblinkUserLabel" msgid="365306014461740589">"Enlace NFC"</string>
     <string name="accessibility_nfc_enabled" msgid="830589378553181410">"NFC habilitado"</string>
     <string name="tap_to_beam" msgid="2022424274840394451">"Toca para compartir"</string>
     <string name="beam_progress" msgid="1929294166633309327">"Transferencia entrante..."</string>
@@ -45,6 +46,7 @@
     <string name="beam_requires_nfc_enabled" msgid="1943159298389147033">"Para usar Android Beam, el NFC debe estar habilitado. ¿Quieres habilitarlo?"</string>
     <string name="android_beam" msgid="5505991354821548221">"Android Beam"</string>
     <string name="beam_requires_external_storage_permission" msgid="1414485338750858306">"La aplicación no tiene permiso de almacenamiento externo, necesario para compartir este archivo"</string>
+    <string name="title_confirm_nfc_url_open" msgid="8458992025569999326">"¿Abrir enlace encontrado por NFC?"</string>
     <string name="title_confirm_url_open" msgid="5517813934880640232">"¿Quieres abrir el enlace?"</string>
     <string name="summary_confirm_url_open" msgid="7945693255033907131">"Has recibido un enlace en tu teléfono por NFC:"</string>
     <string name="summary_confirm_url_open_tablet" msgid="7988255063558403447">"Has recibido un enlace en tu tablet por NFC:"</string>
@@ -53,10 +55,13 @@
     <string name="tag_dispatch_failed" msgid="1105926115269578595">"No hay ninguna aplicación compatible con esta etiqueta NFC"</string>
     <string name="nfc_blocking_alert_title" msgid="3361011027125473371">"Es posible que el NFC esté bloqueado"</string>
     <string name="nfc_blocking_alert_message" msgid="6427327924471665520">"Toca para saber cómo solucionarlo."</string>
-    <string name="tag_app_alert_title" msgid="6761163540731807246">"Permitir que las aplicaciones lean etiquetas NFC"</string>
+    <string name="tag_app_alert_title" msgid="6761163540731807246">"Permitir que las apps lean etiquetas NFC"</string>
     <string name="tag_app_alert_message" msgid="5518729638341784348">"<xliff:g id="APPNAMES">%1$s</xliff:g> puede leer etiquetas NFC."</string>
-    <string name="tag_app_alert_message_multiple" msgid="6989858224684960030">"Las siguientes aplicaciones pueden leer etiquetas NFC: <xliff:g id="APPNAMES">%1$s</xliff:g>"</string>
+    <string name="tag_app_alert_message_multiple" msgid="6989858224684960030">"Las siguientes apps pueden leer etiquetas NFC: <xliff:g id="APPNAMES">%1$s</xliff:g>"</string>
     <string name="tag_app_alert_action_button" msgid="1442462487575846704">"Toca para consultar cómo inhabilitarlo."</string>
+    <string name="tag_app_alert_blocked_message" msgid="4364326516975030539">"<xliff:g id="APPNAMES">%1$s</xliff:g> quiere leer etiquetas NFC."</string>
+    <string name="tag_app_alert_message_blocked_multiple" msgid="4561487419346368974">"Las siguientes aplicaciones quieren leer etiquetas NFC:<xliff:g id="APPNAMES">%1$s</xliff:g>"</string>
+    <string name="tag_app_alert_action_blocked_button" msgid="5449814184207463110">"Toca para ver la configuración actual."</string>
     <string name="nfc_logging_alert_title" msgid="7355334076019926549">"Los datos de NFC se están registrando"</string>
     <string name="nfc_logging_alert_message" msgid="3833608086332697579">"Toca para detener el registro."</string>
     <string name="title_package_enabling_nfc" msgid="7797373366778008307">"¿Permitir que <xliff:g id="PKG">%1$s</xliff:g> habilite la opción NFC?"</string>

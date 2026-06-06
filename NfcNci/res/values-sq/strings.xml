@@ -3,6 +3,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name" msgid="6065635506543927196">"Shërbimi NFC"</string>
     <string name="nfcUserLabel" msgid="8399413714687124782">"NFC"</string>
+    <string name="nfcWeblinkUserLabel" msgid="365306014461740589">"Lidhja e NFC-së"</string>
     <string name="accessibility_nfc_enabled" msgid="830589378553181410">"NFC-ja u aktivizua."</string>
     <string name="tap_to_beam" msgid="2022424274840394451">"Trokit për të dërgur me rreze"</string>
     <string name="beam_progress" msgid="1929294166633309327">"Dërgimi me rreze është në ardhje..."</string>
@@ -24,7 +25,7 @@
     <string name="pairing_peripheral" msgid="5319926791325775305">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> po çiftohet"</string>
     <string name="pairing_peripheral_failed" msgid="5905500974914016272">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> nuk mund të çiftohej"</string>
     <string name="failed_to_enable_bt" msgid="5978409523818027926">"Bluetooth-i nuk mund të aktivizohej"</string>
-    <string name="confirm_pairing" msgid="6587809107551647782">"E konfirmon që dëshiron ta çiftosh pajisjen me bluetooth: <xliff:g id="DEVICE_NAME">%1$s</xliff:g>?"</string>
+    <string name="confirm_pairing" msgid="6587809107551647782">"E konfirmon që dëshiron ta çiftosh pajisjen me Bluetooth: <xliff:g id="DEVICE_NAME">%1$s</xliff:g>?"</string>
     <string name="pair_yes" msgid="3624986519335168604">"Po"</string>
     <string name="pair_no" msgid="1333098406083837138">"Jo"</string>
     <string name="tap_again_to_pay" msgid="4338572813931564301">"Trokit përsëri për të paguar me <xliff:g id="APP">%1$s</xliff:g>"</string>
@@ -45,6 +46,7 @@
     <string name="beam_requires_nfc_enabled" msgid="1943159298389147033">"Dërgimi me rreze i androidit kërkon që NFC-ja të jetë e aktivizuar. Dëshiron që ta aktivizosh?"</string>
     <string name="android_beam" msgid="5505991354821548221">"Dërgimi me rreze i androidit"</string>
     <string name="beam_requires_external_storage_permission" msgid="1414485338750858306">"Aplikacioni nuk ka leje për hapësirën ruajtëse të jashtme. Kjo kërkohet për dërgimin e këtij skedari me rreze"</string>
+    <string name="title_confirm_nfc_url_open" msgid="8458992025569999326">"Të hapet lidhja e gjetur nëpërmjet NFC-së?"</string>
     <string name="title_confirm_url_open" msgid="5517813934880640232">"Të hapet lidhja?"</string>
     <string name="summary_confirm_url_open" msgid="7945693255033907131">"Telefoni yt mori një lidhje nëpërmjet NFC-së:"</string>
     <string name="summary_confirm_url_open_tablet" msgid="7988255063558403447">"Tableti yt mori një lidhje nëpërmjet NFC-së:"</string>
@@ -57,6 +59,9 @@
     <string name="tag_app_alert_message" msgid="5518729638341784348">"<xliff:g id="APPNAMES">%1$s</xliff:g> mund të lexojë etiketat NFC."</string>
     <string name="tag_app_alert_message_multiple" msgid="6989858224684960030">"Aplikacionet në vijim mund të lexojnë etiketat NFC:<xliff:g id="APPNAMES">%1$s</xliff:g>"</string>
     <string name="tag_app_alert_action_button" msgid="1442462487575846704">"Trokit për të mësuar si ta çaktivizosh."</string>
+    <string name="tag_app_alert_blocked_message" msgid="4364326516975030539">"<xliff:g id="APPNAMES">%1$s</xliff:g> kërkon të lexojë etiketat NFC."</string>
+    <string name="tag_app_alert_message_blocked_multiple" msgid="4561487419346368974">"Aplikacionet në vijim dëshirojnë të lexojnë etiketat NFC:<xliff:g id="APPNAMES">%1$s</xliff:g>"</string>
+    <string name="tag_app_alert_action_blocked_button" msgid="5449814184207463110">"Trokit për të parë cilësimet aktuale."</string>
     <string name="nfc_logging_alert_title" msgid="7355334076019926549">"Të dhënat e lidhjes NFC po regjistrohen"</string>
     <string name="nfc_logging_alert_message" msgid="3833608086332697579">"Trokit për të ndaluar regjistrimin"</string>
     <string name="title_package_enabling_nfc" msgid="7797373366778008307">"Të lejohet që <xliff:g id="PKG">%1$s</xliff:g> të aktivizojë NFC-në?"</string>

@@ -20,12 +20,14 @@ import static android.nfc.cardemulation.CardEmulation.PROTOCOL_AND_TECHNOLOGY_RO
 import static android.nfc.cardemulation.CardEmulation.PROTOCOL_AND_TECHNOLOGY_ROUTE_ESE;
 import static android.nfc.cardemulation.CardEmulation.PROTOCOL_AND_TECHNOLOGY_ROUTE_NDEF_NFCEE;
 import static android.nfc.cardemulation.CardEmulation.PROTOCOL_AND_TECHNOLOGY_ROUTE_UICC;
+import static android.nfc.cardemulation.CardEmulation.PROTOCOL_AND_TECHNOLOGY_ROUTE_UNSET;
 import static android.nfc.cardemulation.CardEmulation.routeIntToString;
 
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.DurationMillisLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -73,10 +75,7 @@ import java.util.function.Supplier;
  * Used for OEM extension APIs.
  * This class holds all the APIs and callbacks defined for OEMs/vendors to extend the NFC stack
  * for their proprietary features.
- *
- * @hide
  */
-@FlaggedApi(Flags.FLAG_NFC_OEM_EXTENSION)
 @SystemApi
 public final class NfcOemExtension {
     private static final String TAG = "NfcOemExtension";
@@ -100,15 +99,14 @@ public final class NfcOemExtension {
     /**
      * Broadcast Action: Sent on NFC stack initialization when NFC OEM extensions are enabled.
      * <p> OEM extension modules should use this intent to start their extension service </p>
-     * @hide
      */
+    @Hide
     public static final String ACTION_OEM_EXTENSION_INIT = "android.nfc.action.OEM_EXTENSION_INIT";
 
     /**
      * Mode Type for {@link #setControllerAlwaysOnMode(int)}.
      * Enables the controller in default mode when NFC is disabled (existing API behavior).
      * works same as {@link NfcAdapter#setControllerAlwaysOn(boolean)}.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_NFC_OEM_EXTENSION)
@@ -117,7 +115,6 @@ public final class NfcOemExtension {
     /**
      * Mode Type for {@link #setControllerAlwaysOnMode(int)}.
      * Enables the controller in transparent mode when NFC is disabled.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_NFC_OEM_EXTENSION)
@@ -126,7 +123,6 @@ public final class NfcOemExtension {
     /**
      * Mode Type for {@link #setControllerAlwaysOnMode(int)}.
      * Enables the controller and initializes and enables the EE subsystem when NFC is disabled.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_NFC_OEM_EXTENSION)
@@ -136,7 +132,6 @@ public final class NfcOemExtension {
      * Mode Type for {@link #setControllerAlwaysOnMode(int)}.
      * Disable the Controller Always On Mode.
      * works same as {@link NfcAdapter#setControllerAlwaysOn(boolean)}.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_NFC_OEM_EXTENSION)
@@ -144,9 +139,8 @@ public final class NfcOemExtension {
 
     /**
      * Possible controller modes for {@link #setControllerAlwaysOnMode(int)}.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "" }, value = {
         ENABLE_DEFAULT,
         ENABLE_TRANSPARENT,
@@ -182,9 +176,8 @@ public final class NfcOemExtension {
 
     /**
      * Nfc technology flags for {@link #getActiveNfceeList()}.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(flag = true, value = {
         NFCEE_TECH_NONE,
         NFCEE_TECH_A,
@@ -206,11 +199,11 @@ public final class NfcOemExtension {
      * Event that Host Card Emulation is deactivated.
      */
     public static final int HCE_DEACTIVATE = 3;
+
     /**
      * Possible events from {@link Callback#onHceEventReceived}.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(value = {
             HCE_ACTIVATE,
             HCE_DATA_TRANSFERRED,
@@ -232,11 +225,12 @@ public final class NfcOemExtension {
      * @see #resumePolling()
      */
     public static final int POLLING_STATE_CHANGE_ALREADY_IN_REQUESTED_STATE = 2;
+
     /**
      * Possible status codes for {@link #pausePolling()} and
      * {@link #resumePolling()}.
-     * @hide
      */
+    @Hide
     @IntDef(value = {
             POLLING_STATE_CHANGE_SUCCEEDED,
             POLLING_STATE_CHANGE_ALREADY_IN_REQUESTED_STATE,
@@ -255,9 +249,8 @@ public final class NfcOemExtension {
 
     /**
      * Status codes passed to OEM extension callbacks.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(value = {
             STATUS_OK,
             STATUS_UNKNOWN_ERROR
@@ -280,8 +273,8 @@ public final class NfcOemExtension {
 
     /**
      * Status codes returned when calling {@link #forceRoutingTableCommit()}
-     * @hide
      */
+    @Hide
     @IntDef(prefix = "COMMIT_ROUTING_STATUS_", value = {
             COMMIT_ROUTING_STATUS_OK,
             COMMIT_ROUTING_STATUS_FAILED,
@@ -289,6 +282,7 @@ public final class NfcOemExtension {
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface CommitRoutingStatusCode {}
+
     /**
      * Interface for Oem extensions for NFC.
      */
@@ -547,7 +541,7 @@ public final class NfcOemExtension {
         mOemNfcExtensionCallback = new NfcOemExtensionCallback();
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public NfcOemExtensionCallback getOemNfcExtensionCallback() {
         return mOemNfcExtensionCallback;
@@ -566,7 +560,6 @@ public final class NfcOemExtension {
      * <p>Returns {@link T4tNdefNfcee}
      * <p>Does not cause any RF activity and does not block.
      * @return NFC Data Exchange Format (NDEF) NFC Execution Environment (NFCEE) object
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -728,7 +721,6 @@ public final class NfcOemExtension {
      *   FEATURE_NFC_OFF_HOST_CARD_EMULATION_UICC and FEATURE_NFC_OFF_HOST_CARD_EMULATION_ESE
      *   are unavailable </li>
      *   <li> if the feature is unavailable @see NfcAdapter#isNfcControllerAlwaysOnSupported() </li>
-     * @hide
      * @see NfcAdapter#setControllerAlwaysOn(boolean)
      */
     @SystemApi
@@ -859,6 +851,20 @@ public final class NfcOemExtension {
     }
 
     /**
+     * Get current Rf discover configurations.
+     *
+     * @return List of {@link RfDiscoverConfig} representing current RF dicover configuration.
+     */
+    @NonNull
+    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q2_UPDATES)
+    @RequiresPermission(Manifest.permission.WRITE_SECURE_SETTINGS)
+    @SystemApi
+    public List<RfDiscoverConfig> getRfDiscoverConfigurations() {
+        return NfcAdapter.callServiceReturn(() ->
+                NfcAdapter.sService.getRfDiscoverConfigurations(), null);
+    }
+
+    /**
      * Overwrites NFC controller routing table, which includes Protocol Route, Technology Route,
      * and Empty AID Route.
      *
@@ -868,14 +874,17 @@ public final class NfcOemExtension {
      * when calling this API, otherwise throw {@link IllegalArgumentException}.
      *
      * @param protocol ISO-DEP route destination, where the possible inputs are defined in
-     *                 {@link ProtocolAndTechnologyRoute}.
+     *                 {@link ProtocolAndTechnologyRoute}. However
+     *                 {@link #PROTOCOL_AND_TECHNOLOGY_ROUTE_NDEF_NFCEE} is an invalid input.
      * @param technology Tech-A, Tech-B, and Tech-F route destination, where the possible inputs
-     *                     are defined in
-     *                     {@link ProtocolAndTechnologyRoute}
+     *                   are defined in {@link ProtocolAndTechnologyRoute}. However
+     *                   {@link #PROTOCOL_AND_TECHNOLOGY_ROUTE_NDEF_NFCEE} is an invalid input.
      * @param emptyAid Zero-length AID route destination, where the possible inputs are defined in
-     *                 {@link ProtocolAndTechnologyRoute}
+     *                 {@link ProtocolAndTechnologyRoute}. However
+     *                 {@link #PROTOCOL_AND_TECHNOLOGY_ROUTE_NDEF_NFCEE} is an invalid input.
      * @param systemCode System Code route destination, where the possible inputs are defined in
-     *                   {@link ProtocolAndTechnologyRoute}
+     *                   {@link ProtocolAndTechnologyRoute}. However
+     *                   {@link #PROTOCOL_AND_TECHNOLOGY_ROUTE_NDEF_NFCEE} is an invalid input.
      * @throws IllegalArgumentException if the input parameters are invalid
      * @throws IllegalStateException if routing table is already overridden by fg app
      */
@@ -886,6 +895,26 @@ public final class NfcOemExtension {
             @CardEmulation.ProtocolAndTechnologyRoute int technology,
             @CardEmulation.ProtocolAndTechnologyRoute int emptyAid,
             @CardEmulation.ProtocolAndTechnologyRoute int systemCode) {
+
+        if (protocol == PROTOCOL_AND_TECHNOLOGY_ROUTE_NDEF_NFCEE) {
+            throw new IllegalArgumentException("Invalid protocol route input.");
+        }
+        if (technology == PROTOCOL_AND_TECHNOLOGY_ROUTE_NDEF_NFCEE) {
+            throw new IllegalArgumentException("Invalid technology route input.");
+        }
+        if (emptyAid == PROTOCOL_AND_TECHNOLOGY_ROUTE_NDEF_NFCEE) {
+            throw new IllegalArgumentException("Invalid default AID route input.");
+        }
+        if (systemCode == PROTOCOL_AND_TECHNOLOGY_ROUTE_NDEF_NFCEE) {
+            throw new IllegalArgumentException("Invalid system Code route input.");
+        }
+
+        if (protocol == PROTOCOL_AND_TECHNOLOGY_ROUTE_UNSET
+                && technology == PROTOCOL_AND_TECHNOLOGY_ROUTE_UNSET
+                && emptyAid == PROTOCOL_AND_TECHNOLOGY_ROUTE_UNSET
+                && systemCode == PROTOCOL_AND_TECHNOLOGY_ROUTE_UNSET) {
+            throw new IllegalArgumentException("At least one routing parameter must be set.");
+        }
 
         String protocolRoute = routeIntToString(protocol);
         String technologyRoute = routeIntToString(technology);
@@ -1030,8 +1059,8 @@ public final class NfcOemExtension {
     /**
      * Status codes returned when calling {@link #emulateNfcTechnologyATag(boolean, byte,
      * byte, byte, byte[], byte, byte[])}
-     * @hide
      */
+    @Hide
     @IntDef(prefix = "EMULATE_NFC_A_TAG_STATUS_", value = {
             EMULATE_NFC_A_TAG_STATUS_OK,
             EMULATE_NFC_A_TAG_STATUS_FAILED_NFC_NOT_ENABLED,
@@ -1075,7 +1104,7 @@ public final class NfcOemExtension {
         return rslt;
     }
 
-    /** @hide */
+    @Hide
     public final class NfcOemExtensionCallback extends INfcOemExtensionCallback.Stub {
 
         @Override

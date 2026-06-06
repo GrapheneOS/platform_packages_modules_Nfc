@@ -22,6 +22,8 @@ import static android.nfc.cardemulation.CardEmulation.SET_SERVICE_ENABLED_STATUS
 import static android.nfc.cardemulation.CardEmulation.SET_SERVICE_ENABLED_STATUS_FAILURE_UNKNOWN_ERROR;
 import static android.nfc.cardemulation.CardEmulation.SET_SERVICE_ENABLED_STATUS_OK;
 
+import static com.android.nfc.module.flags.Flags.tapToX;
+
 import android.app.ActivityManager;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
@@ -30,7 +32,6 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
-import android.content.pm.PackageManager.NameNotFoundException;
 import android.content.pm.PackageManager.ResolveInfoFlags;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
@@ -237,8 +238,15 @@ public class RegisteredServicesCache {
     }
 
     private int getProfileParentId(int userId) {
-        return getProfileParentId(mContext.createContextAsUser(
-                UserHandle.of(userId), /*flags=*/0), userId);
+        // Handle case where user context cannot be created
+        Context userContext;
+        try {
+            userContext = mContext.createContextAsUser(UserHandle.of(userId), /*flags=*/0);
+        } catch (IllegalStateException e) {
+            Log.e(TAG, "getProfileParentId: Cannot create context for user: " + userId);
+            return userId; // Return original userId as fallback
+        }
+        return getProfileParentId(userContext, userId);
     }
 
     public RegisteredServicesCache(Context context, Callback callback) {
@@ -264,9 +272,7 @@ public class RegisteredServicesCache {
         mServiceParser = serviceParser;
         mRoutingOptionManager = routingOptionManager;
 
-        synchronized (mLock) {
-            refreshUserProfilesLocked(false);
-        }
+        refreshUserProfiles(false);
 
         final BroadcastReceiver receiver = new BroadcastReceiver() {
             @Override
@@ -344,38 +350,46 @@ public class RegisteredServicesCache {
         sdFilter.addAction(Intent.ACTION_EXTERNAL_APPLICATIONS_UNAVAILABLE);
         mContext.registerReceiverForAllUsers(mReceiver.get(), sdFilter, null, null);
 
+        IntentFilter localeChangedFilter = new IntentFilter(Intent.ACTION_LOCALE_CHANGED);
+        mContext.registerReceiverForAllUsers(new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                onLocaleChanged();
+            }
+        }, localeChangedFilter, null, null);
+
         mDynamicSettingsFile = dynamicSettings;
         mOthersFile = otherSettings;
     }
 
     void initialize() {
+        List<UserHandle> userHandlesCopy;
         synchronized (mLock) {
             readDynamicSettingsLocked();
             readOthersLocked();
-            if (NfcInjector.getInstance().isBootCompleted()) {
-                for (UserHandle uh : mUserHandles) {
-                    invalidateCache(uh.getIdentifier(), false);
-                }
+            userHandlesCopy = new ArrayList<>(mUserHandles);
+        }
+        if (NfcInjector.getInstance().isBootCompleted()) {
+            for (UserHandle uh : userHandlesCopy) {
+                invalidateCache(uh.getIdentifier(), false);
             }
         }
     }
 
     public void onBootCompleted() {
-        synchronized (mLock) {
-            refreshUserProfilesLocked(true);
-        }
+        refreshUserProfiles(true);
     }
 
     public void onUserSwitched() {
-        synchronized (mLock) {
-            refreshUserProfilesLocked(true);
-        }
+        refreshUserProfiles(true);
     }
 
     public void onManagedProfileChanged() {
-        synchronized (mLock) {
-            refreshUserProfilesLocked(true);
-        }
+        refreshUserProfiles(true);
+    }
+
+    public void onLocaleChanged() {
+        refreshUserProfiles(true);
     }
 
     void migrateFromCe(Context ceContext) {
@@ -399,25 +413,37 @@ public class RegisteredServicesCache {
     public void migrateSettingsFilesFromCe(Context ceContext) {
         synchronized (mLock) {
             migrateFromCe(ceContext);
-            initialize();
         }
+        initialize();
     }
 
-    private void refreshUserProfilesLocked(boolean invalidateCache) {
-        UserManager um = mContext.createContextAsUser(
-                UserHandle.of(ActivityManager.getCurrentUser()), /*flags=*/0)
-                .getSystemService(UserManager.class);
-        mUserHandles = um.getEnabledProfiles();
-        List<UserHandle> removeUserHandles = new ArrayList<UserHandle>();
-
-        for (UserHandle uh : mUserHandles) {
-            if (um.isQuietModeEnabled(uh)) {
-                removeUserHandles.add(uh);
+    private void refreshUserProfiles(boolean invalidateCache) {
+        List<UserHandle> userHandlesCopy;
+        synchronized (mLock) {
+            // Get UserManager for current user - handle case where context creation fails
+            UserManager um;
+            try {
+                um = mContext.createContextAsUser(
+                        UserHandle.of(ActivityManager.getCurrentUser()), /*flags=*/0)
+                        .getSystemService(UserManager.class);
+            } catch (IllegalStateException e) {
+                Log.e(TAG, "refreshUserProfiles: Cannot create context for current user: "
+                        + ActivityManager.getCurrentUser());
+                return;
             }
-        }
-        mUserHandles.removeAll(removeUserHandles);
-        if (invalidateCache) {
+            mUserHandles = um.getEnabledProfiles();
+            List<UserHandle> removeUserHandles = new ArrayList<UserHandle>();
+
             for (UserHandle uh : mUserHandles) {
+                if (um.isQuietModeEnabled(uh)) {
+                    removeUserHandles.add(uh);
+                }
+            }
+            mUserHandles.removeAll(removeUserHandles);
+            userHandlesCopy = new ArrayList<>(mUserHandles);
+        }
+        if (invalidateCache) {
+            for (UserHandle uh : userHandlesCopy) {
                 invalidateCache(uh.getIdentifier(), false);
             }
         }
@@ -484,27 +510,49 @@ public class RegisteredServicesCache {
         return mContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_WATCH);
     }
 
+    private boolean declaresAidOrPrefix(ApduServiceInfo service, String targetAid) {
+        if (service == null || targetAid == null) {
+            return false;
+        }
+        String target = targetAid.toUpperCase();
+
+        for (String registeredAid : service.getAids()) {
+            if (target.equals(registeredAid.toUpperCase())) {
+                return true;
+            }
+        }
+
+        for (String prefixAid : service.getPrefixAids()) {
+            if (prefixAid.isEmpty()) {
+                continue;
+            }
+            String prefix = prefixAid.substring(0, prefixAid.length() - 1);
+            if (target.startsWith(prefix.toUpperCase())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     ArrayList<ApduServiceInfo> getInstalledServices(int userId) {
         PackageManager pm;
+        // Handle case where package context cannot be created for user
+        // (e.g., user profile doesn't have the package installed)
         try {
-            pm = mContext.createPackageContextAsUser("android", 0,
-                    UserHandle.of(userId)).getPackageManager();
-        } catch (NameNotFoundException e) {
-            Log.e(TAG, "getInstalledServices: Could not create user package context");
-            return null;
+            Context userContext = mContext.createContextAsUser(UserHandle.of(userId), 0);
+            pm = userContext.getPackageManager();
+        } catch (IllegalStateException e) {
+            Log.e(TAG, "getInstalledServices: Cannot create context for user: " + userId
+                    + " - package not available for this user profile");
+            return new ArrayList<ApduServiceInfo>();
         }
 
         ArrayList<ApduServiceInfo> validServices = new ArrayList<ApduServiceInfo>();
         ResolveInfoFlags resolveInfoFlags = null;
-        // Change the flags for wear devices to avoid a performance hit because of
-        // this query.
-        if (!isWear()) {
-            resolveInfoFlags = ResolveInfoFlags.of(PackageManager.GET_META_DATA
-                    | PackageManager.MATCH_DIRECT_BOOT_AWARE
-                    | PackageManager.MATCH_DIRECT_BOOT_UNAWARE);
-        } else {
-            resolveInfoFlags = ResolveInfoFlags.of(PackageManager.GET_META_DATA);
-        }
+
+        resolveInfoFlags = ResolveInfoFlags.of(PackageManager.GET_META_DATA
+               | PackageManager.MATCH_DIRECT_BOOT_AWARE
+               | PackageManager.MATCH_DIRECT_BOOT_UNAWARE);
         List<ResolveInfo> resolvedServices = new ArrayList<>(pm.queryIntentServicesAsUser(
                 mHostApduServiceIntent, resolveInfoFlags,
                 UserHandle.of(userId)));
@@ -543,6 +591,18 @@ public class RegisteredServicesCache {
                 }
                 ApduServiceInfo service = mServiceParser.parseApduService(pm, resolvedService,
                         onHost);
+
+                // Check if the package declares GestureExchangeAid with permission
+                if (tapToX() && declaresAidOrPrefix(service, NfcService.GESTURE_EXCHANGE_AID)) {
+                    if (pm.checkPermission(android.Manifest.permission.PERFORM_GESTURE_EXCHANGE,
+                            si.packageName) != PackageManager.PERMISSION_GRANTED) {
+                        Log.e(TAG,
+                                "getInstalledServices: Skipping application component "
+                                        + componentName + ": it must request the permission "
+                                        + android.Manifest.permission.PERFORM_GESTURE_EXCHANGE);
+                        continue;
+                    }
+                }
                 if (service != null) {
                     validServices.add(service);
                 }
@@ -555,13 +615,23 @@ public class RegisteredServicesCache {
             }
         }
 
-        UserManager um = mContext.createContextAsUser(
-                UserHandle.of(ActivityManager.getCurrentUser()), /*flags=*/0)
-                .getSystemService(UserManager.class);
+        // Get UserManager for checking profile type
+        // Handle case where user context cannot be created
+        UserManager um;
+        try {
+            um = mContext.createContextAsUser(UserHandle.of(userId), 0)
+                    .getSystemService(UserManager.class);
+        } catch (IllegalStateException e) {
+            Log.e(TAG, "getInstalledServices: Cannot get UserManager for user: " + userId);
+            return validServices;
+        }
         boolean isManagedProfile = um.isManagedProfile(userId);
+        boolean isCloneProfile = um.isCloneProfile();
+        boolean isPrivateProfile = um.isPrivateProfile();
         // Add NDEF-NFCEE AID - Only if NDEF-NFCEE feature supported
         // And only for user 0 to avoid adding several times (if multiple profiles)
-        if (!isManagedProfile && NfcService.getInstance().isNdefNfceefeatureEnabled()) {
+        if (!isManagedProfile && !isCloneProfile && !isPrivateProfile
+                && NfcService.getInstance().isNdefNfceefeatureEnabled()) {
             ResolveInfo ndefNfceeAppInfo = new ResolveInfo();
             ndefNfceeAppInfo.resolvePackageName = "NdefNfceeAidRoute";
             ndefNfceeAppInfo.serviceInfo = new ServiceInfo();
@@ -569,7 +639,12 @@ public class RegisteredServicesCache {
             ndefNfceeAppInfo.serviceInfo.name = "com.android.nfc.ndef_nfcee.NdefNfceeService";
             ndefNfceeAppInfo.serviceInfo.applicationInfo = new ApplicationInfo();
             List<String> ndefNfceeAid = new ArrayList<String>();
-            ndefNfceeAid.add(DEFAULT_T4T_NFCEE_AID);
+            String t4tNfceeAid = NfcService.getInstance().getT4tNfceeAid();
+            if (t4tNfceeAid == null) {
+                t4tNfceeAid = DEFAULT_T4T_NFCEE_AID;
+            }
+            Log.d(TAG, "getNdefNfceeAid: " + t4tNfceeAid);
+            ndefNfceeAid.add(t4tNfceeAid);
             AidGroup ndefNfceeAidGroup = new AidGroup(ndefNfceeAid, CATEGORY_OTHER);
             ArrayList<AidGroup> ndefNfceeAidStaticGroups = new ArrayList<>();
             ndefNfceeAidStaticGroups.add(ndefNfceeAidGroup);
@@ -668,7 +743,7 @@ public class RegisteredServicesCache {
                             && android.nfc.Flags.screenStateAttributeToggle()
                     ) {
                         serviceInfo.setRequiresUnlock(
-                                convertValueToBoolean(dynamicSettings.requireDeviceScreenOnStr,
+                                convertValueToBoolean(dynamicSettings.requireDeviceUnlockStr,
                                         serviceInfo.requiresUnlock()));
                     }
                 }
@@ -726,9 +801,15 @@ public class RegisteredServicesCache {
                 }
             }
 
-            UserManager um = mContext.createContextAsUser(
-                            UserHandle.of(ActivityManager.getCurrentUser()), /*flags=*/0)
-                    .getSystemService(UserManager.class);
+            Context userContext;
+            try {
+                userContext = mContext.createContextAsUser(
+                        UserHandle.of(ActivityManager.getCurrentUser()), /*flags=*/0);
+            } catch (IllegalStateException e) {
+                Log.e(TAG, "invalidateOther: Could not create user context", e);
+                return;
+            }
+            UserManager um = userContext.getSystemService(UserManager.class);
             boolean isManagedProfile = um.isManagedProfile(userId);
             Log.i(TAG, "invalidateOther: current user: " + ActivityManager.getCurrentUser()
                     + ", is managed profile : " + isManagedProfile);
@@ -1084,11 +1165,11 @@ public class RegisteredServicesCache {
                                 service.getValue().shouldDefaultToObserveModeStr);
                     }
                     if (service.getValue().requireDeviceScreenOnStr != null) {
-                        out.attribute(null, "requireDeviceScreenOnStr",
+                        out.attribute(null, "requireDeviceScreenOn",
                                 service.getValue().requireDeviceScreenOnStr);
                     }
                     if (service.getValue().requireDeviceUnlockStr != null) {
-                        out.attribute(null, "requireDeviceUnlockStr",
+                        out.attribute(null, "requireDeviceUnlock",
                                 service.getValue().requireDeviceUnlockStr);
                     }
                     for (AidGroup group : service.getValue().aidGroups.values()) {
@@ -1817,8 +1898,14 @@ public class RegisteredServicesCache {
             pFd = ParcelFileDescriptor.dup(fd);
             synchronized (mLock) {
                 for (UserHandle uh : mUserHandles) {
-                    UserManager um = mContext.createContextAsUser(
-                            uh, /*flags=*/0).getSystemService(UserManager.class);
+                    Context userContext;
+                    try {
+                        userContext = mContext.createContextAsUser(uh, /*flags=*/0);
+                    } catch (IllegalStateException e) {
+                        Log.e(TAG, "dump: Could not create user context", e);
+                        continue;
+                    }
+                    UserManager um = userContext.getSystemService(UserManager.class);
                     pw.println("User " + Utils.maskSubstring(um.getUserName(), 3));
                     UserServices userServices = findOrCreateUserLocked(uh.getIdentifier());
                     for (ApduServiceInfo service : userServices.services.values()) {

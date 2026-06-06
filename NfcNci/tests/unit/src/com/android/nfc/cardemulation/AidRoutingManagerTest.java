@@ -29,6 +29,7 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -592,6 +593,82 @@ public class AidRoutingManagerTest {
 
     verify(mPw, times(4)).println(anyString());
   }
+
+    @Test
+    public void testConfigureRouting_SecureNfcStateChanged_ForcesCommit() {
+        when(mRoutingOptionManager.isRoutingTableOverrided()).thenReturn(true);
+        when(mRoutingOptionManager.getOverrideDefaultRoute()).thenReturn(OVERRIDE_DEFAULT_ROUTE);
+        when(mRoutingOptionManager.getOverrideDefaultOffHostRoute())
+                .thenReturn(DEFAULT_OFFHOST_ROUTE);
+        when(mRoutingOptionManager.getOverrideDefaultIsoDepRoute()).thenReturn(ROUTE_HOST);
+        when(mRoutingOptionManager.getAidMatchingSupport())
+                .thenReturn(AID_MATCHING_EXACT_OR_PREFIX);
+        when(mRoutingOptionManager.getRouteForSecureElement("eSE2"))
+                .thenReturn(DEFAULT_OFFHOST_ROUTE);
+        when(mRoutingOptionManager.getRouteForSecureElement("SIM1"))
+                .thenReturn(DEFAULT_OFFHOST_ROUTE);
+        when(mNfcService.getNciVersion()).thenReturn(NfcService.NCI_VERSION_2_0);
+        when(mNfcService.getAidRoutingTableSize()).thenReturn(0);
+
+        manager = new AidRoutingManager();
+        HashMap<String, AidEntry> aidMap = getAidMap();
+
+        // First call to establish routing state
+        int result = manager.configureRouting(aidMap, /* force = */ true,
+                /* isOverrideOrRecover = */ false);
+        assertThat(result).isEqualTo(CONFIGURE_ROUTING_SUCCESS);
+        verify(mNfcService).commitRouting(anyBoolean());
+
+        // Reset mock
+        clearInvocations(mNfcService);
+
+        // Mock Secure NFC state changed
+        when(mNfcService.getAndClearSecureNfcStateChange()).thenReturn(true);
+
+        // Second call with force = false, but Secure NFC state changed should force it
+        int result2 = manager.configureRouting(aidMap, /* force = */ false,
+                /* isOverrideOrRecover = */ false);
+        assertThat(result2).isEqualTo(CONFIGURE_ROUTING_SUCCESS);
+        verify(mNfcService).commitRouting(anyBoolean());
+    }
+
+    @Test
+    public void testConfigureRouting_SecureNfcStateNotChanged_SkipsCommit() {
+        when(mRoutingOptionManager.isRoutingTableOverrided()).thenReturn(true);
+        when(mRoutingOptionManager.getOverrideDefaultRoute()).thenReturn(OVERRIDE_DEFAULT_ROUTE);
+        when(mRoutingOptionManager.getOverrideDefaultOffHostRoute())
+                .thenReturn(DEFAULT_OFFHOST_ROUTE);
+        when(mRoutingOptionManager.getOverrideDefaultIsoDepRoute()).thenReturn(ROUTE_HOST);
+        when(mRoutingOptionManager.getAidMatchingSupport())
+                .thenReturn(AID_MATCHING_EXACT_OR_PREFIX);
+        when(mRoutingOptionManager.getRouteForSecureElement("eSE2"))
+                .thenReturn(DEFAULT_OFFHOST_ROUTE);
+        when(mRoutingOptionManager.getRouteForSecureElement("SIM1"))
+                .thenReturn(DEFAULT_OFFHOST_ROUTE);
+        when(mNfcService.getNciVersion()).thenReturn(NfcService.NCI_VERSION_2_0);
+        when(mNfcService.getAidRoutingTableSize()).thenReturn(0);
+
+        manager = new AidRoutingManager();
+        HashMap<String, AidEntry> aidMap = getAidMap();
+
+        // First call to establish routing state
+        int result = manager.configureRouting(aidMap, /* force = */ true,
+                /* isOverrideOrRecover = */ false);
+        assertThat(result).isEqualTo(CONFIGURE_ROUTING_SUCCESS);
+        verify(mNfcService).commitRouting(anyBoolean());
+
+        // Reset mock
+        clearInvocations(mNfcService);
+
+        // Mock Secure NFC state NOT changed
+        when(mNfcService.getAndClearSecureNfcStateChange()).thenReturn(false);
+
+        // Second call with force = false, and Secure NFC state NOT changed should skip it
+        int result2 = manager.configureRouting(aidMap, /* force = */ false,
+                /* isOverrideOrRecover = */ false);
+        assertThat(result2).isEqualTo(CONFIGURE_ROUTING_SUCCESS);
+        verify(mNfcService, never()).commitRouting(anyBoolean());
+    }
 
   private HashMap<String, AidEntry> getAidMap() {
     HashMap<String, AidEntry> aidMap = new HashMap<>();

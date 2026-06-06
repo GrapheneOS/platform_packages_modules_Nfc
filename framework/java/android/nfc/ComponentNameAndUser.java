@@ -16,16 +16,17 @@
 
 package android.nfc;
 
+import android.annotation.Hide;
 import android.annotation.UserIdInt;
 import android.content.ComponentName;
+import android.content.pm.PackageManager;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.os.Process;
 
 import java.util.Objects;
 
-/**
- * @hide
- */
+@Hide
 public class ComponentNameAndUser implements Parcelable {
     @UserIdInt private final int mUserId;
     private ComponentName mComponentName;
@@ -35,16 +36,12 @@ public class ComponentNameAndUser implements Parcelable {
         mComponentName = componentName;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public int describeContents() {
         return 0;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void writeToParcel(Parcel out, int flags) {
         out.writeInt(mUserId);
         out.writeParcelable(mComponentName, flags);
@@ -69,6 +66,15 @@ public class ComponentNameAndUser implements Parcelable {
     @UserIdInt
     public int getUserId() {
         return mUserId;
+    }
+
+    /** Returns uid of the package */
+    public int getUid(PackageManager packageManager) {
+        try {
+            return packageManager.getPackageUid(mComponentName.getPackageName(), mUserId);
+        } catch (PackageManager.NameNotFoundException e) {
+            return Process.INVALID_UID;
+        }
     }
 
     public ComponentName getComponentName() {

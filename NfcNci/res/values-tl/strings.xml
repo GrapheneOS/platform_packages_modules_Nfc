@@ -3,6 +3,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name" msgid="6065635506543927196">"Serbisyo ng NFC"</string>
     <string name="nfcUserLabel" msgid="8399413714687124782">"NFC"</string>
+    <string name="nfcWeblinkUserLabel" msgid="365306014461740589">"Link ng NFC"</string>
     <string name="accessibility_nfc_enabled" msgid="830589378553181410">"Pinagana ang NFC."</string>
     <string name="tap_to_beam" msgid="2022424274840394451">"I-tap upang i-beam"</string>
     <string name="beam_progress" msgid="1929294166633309327">"Dumarating na beam..."</string>
@@ -45,6 +46,7 @@
     <string name="beam_requires_nfc_enabled" msgid="1943159298389147033">"Kailangang i-enable ang NFC upang magamit ang Android Beam. Gusto mo ba itong i-enable?"</string>
     <string name="android_beam" msgid="5505991354821548221">"Android Beam"</string>
     <string name="beam_requires_external_storage_permission" msgid="1414485338750858306">"Walang Pahintulot sa External Storage ang application. Kinakailangan ito upang Ma-beam ang file na ito"</string>
+    <string name="title_confirm_nfc_url_open" msgid="8458992025569999326">"Buksan ang link na nahanap sa pamamagitan ng NFC?"</string>
     <string name="title_confirm_url_open" msgid="5517813934880640232">"Buksan ang link?"</string>
     <string name="summary_confirm_url_open" msgid="7945693255033907131">"Nakatanggap ng link ang iyong telepono sa pamamagitan ng NFC:"</string>
     <string name="summary_confirm_url_open_tablet" msgid="7988255063558403447">"Nakatanggap ng link ang iyong tablet sa pamamagitan ng NFC:"</string>
@@ -57,6 +59,9 @@
     <string name="tag_app_alert_message" msgid="5518729638341784348">"Mababasa ng <xliff:g id="APPNAMES">%1$s</xliff:g> ang mga tag ng NFC."</string>
     <string name="tag_app_alert_message_multiple" msgid="6989858224684960030">"Mababasa ng mga sumusunod na app ang mga tag ng NFC:<xliff:g id="APPNAMES">%1$s</xliff:g>"</string>
     <string name="tag_app_alert_action_button" msgid="1442462487575846704">"I-tap para alamin kung paano ito i-disable."</string>
+    <string name="tag_app_alert_blocked_message" msgid="4364326516975030539">"Gustong magbasa ng <xliff:g id="APPNAMES">%1$s</xliff:g> ng mga tag ng NFC."</string>
+    <string name="tag_app_alert_message_blocked_multiple" msgid="4561487419346368974">"Gusto ng mga sumusunod na app na magbasa ng mga tag ng NFC:<xliff:g id="APPNAMES">%1$s</xliff:g>"</string>
+    <string name="tag_app_alert_action_blocked_button" msgid="5449814184207463110">"I-tap para makita ang mga kasalukuyang setting."</string>
     <string name="nfc_logging_alert_title" msgid="7355334076019926549">"Nagre-record ng data ng NFC"</string>
     <string name="nfc_logging_alert_message" msgid="3833608086332697579">"I-tap para ihinto ang pag-record."</string>
     <string name="title_package_enabling_nfc" msgid="7797373366778008307">"Payagan ang <xliff:g id="PKG">%1$s</xliff:g> na i-enable ang NFC?"</string>

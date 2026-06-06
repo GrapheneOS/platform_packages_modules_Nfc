@@ -24,10 +24,13 @@
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
     <uses-permission android:name="android.permission.INTERACT_ACROSS_USERS" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.PERFORM_GESTURE_EXCHANGE" />
+    <uses-permission android:name="android.permission.NFC_SET_CONTROLLER_ALWAYS_ON" />
 
     <queries>
         <package android:name="com.android.test.foregroundnfc" />
         <package android:name="com.android.test.walletroleholder" />
+        <package android:name="com.android.test.walletroleholder2" />
     </queries>
 
     <application android:testOnly="true">

@@ -264,7 +264,7 @@ void rw_t3t_process_error(tNFC_STATUS status) {
 
       /* allocate a new buffer for message */
       p_cmd_buf = rw_t3t_get_cmd_buf();
-      if (p_cmd_buf != nullptr) {
+      if (p_cmd_buf != nullptr && p_cb->p_cur_cmd_buf != nullptr) {
         memcpy(p_cmd_buf, p_cb->p_cur_cmd_buf,
                sizeof(NFC_HDR) + p_cb->p_cur_cmd_buf->offset +
                    p_cb->p_cur_cmd_buf->len);
@@ -369,7 +369,9 @@ void rw_t3t_handle_nci_poll_ntf(uint8_t nci_status, uint8_t num_responses,
   if (p_cb->rw_state == RW_T3T_STATE_NOT_ACTIVATED) {
     // Tag was deactivated
     evt_data.status = nci_status;
-    (*(rw_cb.p_cback))(RW_T3T_INTF_ERROR_EVT, &evt_data);
+    if(rw_cb.p_cback){
+      (*(rw_cb.p_cback))(RW_T3T_INTF_ERROR_EVT, &evt_data);
+    }
     return;
   }
 
@@ -378,7 +380,9 @@ void rw_t3t_handle_nci_poll_ntf(uint8_t nci_status, uint8_t num_responses,
     p_cb->flags &= ~RW_T3T_FL_W4_PRESENCE_CHECK_POLL_RSP;
     evt_data.status = nci_status;
     p_cb->rw_state = RW_T3T_STATE_IDLE;
-    (*(rw_cb.p_cback))(RW_T3T_PRESENCE_CHECK_EVT, &evt_data);
+    if(rw_cb.p_cback){
+      (*(rw_cb.p_cback))(RW_T3T_PRESENCE_CHECK_EVT, &evt_data);
+    }
   } else if (p_cb->flags & RW_T3T_FL_W4_GET_SC_POLL_RSP) {
     /* Handle POLL ntf in response to get system codes */
     p_cb->flags &= ~RW_T3T_FL_W4_GET_SC_POLL_RSP;
@@ -395,6 +399,10 @@ void rw_t3t_handle_nci_poll_ntf(uint8_t nci_status, uint8_t num_responses,
   } else if (p_cb->flags & RW_T3T_FL_W4_NDEF_DETECT_POLL_RSP) {
     /* Handle POLL ntf in response to ndef detection */
     p_cb->flags &= ~RW_T3T_FL_W4_NDEF_DETECT_POLL_RSP;
+    if (sensf_res_buf_size > NCI_NFCID2_LEN) {
+      memcpy(p_cb->peer_ndef_nfcid2, &p_sensf_res_buf[T3T_MSG_RSP_OFFSET_IDM],
+             NCI_NFCID2_LEN);
+    }
     rw_t3t_handle_ndef_detect_poll_rsp(p_cb, nci_status, num_responses);
   } else {
     /* Handle POLL ntf in response to RW_T3tPoll */
@@ -408,7 +416,9 @@ void rw_t3t_handle_nci_poll_ntf(uint8_t nci_status, uint8_t num_responses,
     }
 
     p_cb->rw_state = RW_T3T_STATE_IDLE;
-    (*(rw_cb.p_cback))(RW_T3T_POLL_EVT, &evt_data);
+    if(rw_cb.p_cback){
+      (*(rw_cb.p_cback))(RW_T3T_POLL_EVT, &evt_data);
+    }
   }
 }
 
@@ -691,7 +701,7 @@ tNFC_STATUS rw_t3t_send_update_ndef_attribute_cmd(tRW_T3T_CB* p_cb,
     UINT8_TO_STREAM(p, T3T_MSG_OPC_UPDATE_CMD);
 
     /* Add IDm to message */
-    ARRAY_TO_STREAM(p, p_cb->peer_nfcid2, NCI_NFCID2_LEN);
+    ARRAY_TO_STREAM(p, p_cb->peer_ndef_nfcid2, NCI_NFCID2_LEN);
 
     /* Add Service code list */
     UINT8_TO_STREAM(p, 1); /* Number of services (only 1 service: NDEF) */
@@ -761,7 +771,6 @@ tNFC_STATUS rw_t3t_send_update_ndef_attribute_cmd(tRW_T3T_CB* p_cb,
 *****************************************************************************/
 tNFC_STATUS rw_t3t_send_next_ndef_update_cmd(tRW_T3T_CB* p_cb) {
   tNFC_STATUS retval = NFC_STATUS_OK;
-  uint16_t block_id;
   uint16_t first_block_to_write;
   uint16_t ndef_blocks_to_write, ndef_blocks_remaining;
   uint32_t ndef_bytes_remaining, ndef_padding = 0;
@@ -770,7 +779,7 @@ tNFC_STATUS rw_t3t_send_next_ndef_update_cmd(tRW_T3T_CB* p_cb) {
   NFC_HDR* p_cmd_buf;
   uint8_t *p_cmd_start, *p;
   uint8_t blocks_per_update;
-  uint32_t timeout;
+  uint32_t timeout, block_id;
 
   p_cmd_buf = rw_t3t_get_cmd_buf();
   if (p_cmd_buf != nullptr) {
@@ -824,7 +833,7 @@ tNFC_STATUS rw_t3t_send_next_ndef_update_cmd(tRW_T3T_CB* p_cb) {
     UINT8_TO_STREAM(p, T3T_MSG_OPC_UPDATE_CMD);
 
     /* Add IDm to message */
-    ARRAY_TO_STREAM(p, p_cb->peer_nfcid2, NCI_NFCID2_LEN);
+    ARRAY_TO_STREAM(p, p_cb->peer_ndef_nfcid2, NCI_NFCID2_LEN);
 
     /* Add Service code list */
     UINT8_TO_STREAM(p, 1); /* Number of services (only 1 service: NDEF) */
@@ -837,8 +846,16 @@ tNFC_STATUS rw_t3t_send_next_ndef_update_cmd(tRW_T3T_CB* p_cb) {
         ndef_blocks_to_write); /* Number of blocks to write in this command */
     timeout = rw_t3t_update_timeout(ndef_blocks_to_write);
 
+    if ((uint32_t)first_block_to_write + ndef_blocks_to_write > 0x10000) {
+        GKI_freebuf(p_cmd_buf);
+        LOG(ERROR) << StringPrintf("%s: Heap out-of-bounds",
+                               __func__);
+        android_errorWriteLog(0x534e4554, "508389055");
+        return NFC_STATUS_FAILED;
+    }
+
     for (block_id = first_block_to_write;
-         block_id < (first_block_to_write + ndef_blocks_to_write); block_id++) {
+         block_id < ((uint32_t)first_block_to_write + ndef_blocks_to_write); block_id++) {
       if (block_id < 256) {
         /* Block IDs 0-255 can be specified in '2-byte' format: byte0=0,
          * byte1=blocknumber */
@@ -912,9 +929,8 @@ tNFC_STATUS rw_t3t_send_next_ndef_update_cmd(tRW_T3T_CB* p_cb) {
 *****************************************************************************/
 tNFC_STATUS rw_t3t_send_next_ndef_check_cmd(tRW_T3T_CB* p_cb) {
   tNFC_STATUS retval = NFC_STATUS_OK;
-  uint16_t block_id;
   uint16_t ndef_blocks_remaining, first_block_to_read, cur_blocks_to_read;
-  uint32_t ndef_bytes_remaining;
+  uint32_t ndef_bytes_remaining, block_id;
   NFC_HDR* p_cmd_buf;
   uint8_t *p_cmd_start, *p;
 
@@ -962,7 +978,7 @@ tNFC_STATUS rw_t3t_send_next_ndef_check_cmd(tRW_T3T_CB* p_cb) {
     UINT8_TO_STREAM(p, T3T_MSG_OPC_CHECK_CMD);
 
     /* Add IDm to message */
-    ARRAY_TO_STREAM(p, p_cb->peer_nfcid2, NCI_NFCID2_LEN);
+    ARRAY_TO_STREAM(p, p_cb->peer_ndef_nfcid2, NCI_NFCID2_LEN);
 
     /* Add Service code list */
     UINT8_TO_STREAM(p, 1); /* Number of services (only 1 service: NDEF) */
@@ -979,8 +995,16 @@ tNFC_STATUS rw_t3t_send_next_ndef_check_cmd(tRW_T3T_CB* p_cb) {
     UINT8_TO_STREAM(
         p, cur_blocks_to_read); /* Number of blocks to check in this command */
 
+    if ((uint32_t)first_block_to_read + cur_blocks_to_read > 0x10000) {
+        GKI_freebuf(p_cmd_buf);
+        LOG(ERROR) << StringPrintf("%s: Heap out-of-bounds",
+                               __func__);
+        android_errorWriteLog(0x534e4554, "508389055");
+        return NFC_STATUS_FAILED;
+    }
+
     for (block_id = first_block_to_read;
-         block_id < (first_block_to_read + cur_blocks_to_read); block_id++) {
+         block_id < ((uint32_t)first_block_to_read + cur_blocks_to_read); block_id++) {
       if (block_id < 256) {
         /* Block IDs 0-255 can be specified in '2-byte' format: byte0=0,
          * byte1=blocknumber */
@@ -1301,8 +1325,9 @@ void rw_t3t_act_handle_ndef_detect_rsp(tRW_T3T_CB* p_cb, NFC_HDR* p_msg_rsp) {
   /* Validate status code and NFCID2 response from tag */
   else if ((p_t3t_rsp[T3T_MSG_RSP_OFFSET_STATUS1] !=
             T3T_MSG_RSP_STATUS_OK) /* verify response status code */
-           || (memcmp(p_cb->peer_nfcid2, &p_t3t_rsp[T3T_MSG_RSP_OFFSET_IDM],
-                      NCI_NFCID2_LEN) != 0)) /* verify response IDm */
+           ||
+           (memcmp(p_cb->peer_ndef_nfcid2, &p_t3t_rsp[T3T_MSG_RSP_OFFSET_IDM],
+                   NCI_NFCID2_LEN) != 0)) /* verify response IDm */
   {
     evt_data.status = NFC_STATUS_FAILED;
   } else if (p_msg_rsp->len <
@@ -1555,8 +1580,9 @@ void rw_t3t_act_handle_check_ndef_rsp(tRW_T3T_CB* p_cb, NFC_HDR* p_msg_rsp) {
     /* Validate response from tag */
   } else if ((p_t3t_rsp[T3T_MSG_RSP_OFFSET_STATUS1] !=
               T3T_MSG_RSP_STATUS_OK) /* verify response status code */
-             || (memcmp(p_cb->peer_nfcid2, &p_t3t_rsp[T3T_MSG_RSP_OFFSET_IDM],
-                        NCI_NFCID2_LEN) != 0) /* verify response IDm */
+             ||
+             (memcmp(p_cb->peer_ndef_nfcid2, &p_t3t_rsp[T3T_MSG_RSP_OFFSET_IDM],
+                     NCI_NFCID2_LEN) != 0) /* verify response IDm */
              || (p_t3t_rsp[T3T_MSG_RSP_OFFSET_NUMBLOCKS] !=
                  ((p_cb->ndef_rx_readlen + 15) >>
                   4))) /* verify length of response */
@@ -1657,7 +1683,7 @@ void rw_t3t_act_handle_update_ndef_rsp(tRW_T3T_CB* p_cb, NFC_HDR* p_msg_rsp) {
   /* Check nfcid2 and status of response */
   if ((p_t3t_rsp[T3T_MSG_RSP_OFFSET_STATUS1] !=
        T3T_MSG_RSP_STATUS_OK) /* verify response status code */
-      || (memcmp(p_cb->peer_nfcid2, &p_t3t_rsp[T3T_MSG_RSP_OFFSET_IDM],
+      || (memcmp(p_cb->peer_ndef_nfcid2, &p_t3t_rsp[T3T_MSG_RSP_OFFSET_IDM],
                  NCI_NFCID2_LEN) != 0)) /* verify response IDm */
   {
     nfc_status = NFC_STATUS_FAILED;
@@ -1774,7 +1800,7 @@ static void rw_t3t_handle_ndef_detect_poll_rsp(tRW_T3T_CB* p_cb,
       UINT8_TO_STREAM(p, T3T_MSG_OPC_CHECK_CMD);
 
       /* Add IDm to message */
-      ARRAY_TO_STREAM(p, p_cb->peer_nfcid2, NCI_NFCID2_LEN);
+      ARRAY_TO_STREAM(p, p_cb->peer_ndef_nfcid2, NCI_NFCID2_LEN);
 
       /* Add Service code list */
       UINT8_TO_STREAM(p, 1); /* Number of services (only 1 service: NDEF) */

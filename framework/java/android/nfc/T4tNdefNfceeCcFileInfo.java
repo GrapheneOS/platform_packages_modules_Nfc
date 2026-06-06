@@ -17,6 +17,7 @@
 package android.nfc;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -33,7 +34,6 @@ import java.lang.annotation.RetentionPolicy;
  * The CC file stores metadata about the T4T tag being emulated.
  *
  * Refer to the NFC forum specification "NFCForum-TS-T4T-1.1 section 4.4" for more details.
- * @hide
  */
 @FlaggedApi(Flags.FLAG_NFC_OEM_EXTENSION)
 @SystemApi
@@ -65,8 +65,8 @@ public final class T4tNdefNfceeCcFileInfo implements Parcelable {
 
     /**
      * Constructor to be used by NFC service and internal classes.
-     * @hide
      */
+    @Hide
     public T4tNdefNfceeCcFileInfo(int cclen, int version,
                       int ndefFileId, int ndefMaxSize,
                       boolean isReadAllowed, boolean isWriteAllowed) {
@@ -111,8 +111,8 @@ public final class T4tNdefNfceeCcFileInfo implements Parcelable {
 
     /**
      * Possible return values for {@link #getVersion()}.
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "VERSION_" }, value = {
             VERSION_2_0,
             VERSION_3_0,

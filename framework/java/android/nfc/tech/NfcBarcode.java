@@ -16,6 +16,7 @@
 
 package android.nfc.tech;
 
+import android.annotation.Hide;
 import android.nfc.Tag;
 import android.os.Bundle;
 import android.os.RemoteException;
@@ -32,7 +33,7 @@ public final class NfcBarcode extends BasicTagTechnology {
     public static final int TYPE_KOVIO = 1;
     public static final int TYPE_UNKNOWN = -1;
 
-    /** @hide */
+    @Hide
     public static final String EXTRA_BARCODE_TYPE = "barcodetype";
 
     private int mType;
@@ -58,8 +59,8 @@ public final class NfcBarcode extends BasicTagTechnology {
 
     /**
      * Internal constructor, to be used by NfcAdapter
-     * @hide
      */
+    @Hide
     public NfcBarcode(Tag tag) throws RemoteException {
         super(tag, TagTechnology.NFC_BARCODE);
         Bundle extras = tag.getTechExtras(TagTechnology.NFC_BARCODE);
@@ -103,7 +104,7 @@ public final class NfcBarcode extends BasicTagTechnology {
      *     <p>The following 12 bytes are payload:<ul>
      *       <li> In case of a URL payload, the payload is encoded in US-ASCII,
      *            following the limitations defined in RFC3987.
-     *            {@see <a href="http://www.ietf.org/rfc/rfc3987.txt">RFC 3987</a>}</li>
+     *            See <a href="http://www.ietf.org/rfc/rfc3987.txt">RFC 3987</a>.</li>
      *       <li> In case of GS1 EPC data, see <a href="http://www.gs1.org/gsmp/kc/epcglobal/tds/">
      *            GS1 Electronic Product Code (EPC) Tag Data Standard (TDS)</a> for more details.
      *       </li>

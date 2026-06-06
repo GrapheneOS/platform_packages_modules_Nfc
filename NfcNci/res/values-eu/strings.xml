@@ -3,6 +3,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name" msgid="6065635506543927196">"NFC zerbitzua"</string>
     <string name="nfcUserLabel" msgid="8399413714687124782">"NFC"</string>
+    <string name="nfcWeblinkUserLabel" msgid="365306014461740589">"NFC bidezko esteka"</string>
     <string name="accessibility_nfc_enabled" msgid="830589378553181410">"NFC gaituta."</string>
     <string name="tap_to_beam" msgid="2022424274840394451">"Sakatu NFC bidez partekatzeko"</string>
     <string name="beam_progress" msgid="1929294166633309327">"Sarrerako NFC bidez partekatzea…"</string>
@@ -45,6 +46,7 @@
     <string name="beam_requires_nfc_enabled" msgid="1943159298389147033">"Android Beam erabiltzeko NFC gaitu behar da. Gaitu egin nahi duzu?"</string>
     <string name="android_beam" msgid="5505991354821548221">"Android Beam"</string>
     <string name="beam_requires_external_storage_permission" msgid="1414485338750858306">"Aplikazioak ez dauka kanpoko memoria atzitzeko baimenik. Fitxategia NFC bidez partekatzeko da beharrezkoa baimen hori."</string>
+    <string name="title_confirm_nfc_url_open" msgid="8458992025569999326">"NFC bidez aurkitutako esteka ireki nahi duzu?"</string>
     <string name="title_confirm_url_open" msgid="5517813934880640232">"Esteka ireki nahi duzu?"</string>
     <string name="summary_confirm_url_open" msgid="7945693255033907131">"Esteka bat jaso duzu telefonoan NFC bidez:"</string>
     <string name="summary_confirm_url_open_tablet" msgid="7988255063558403447">"Esteka bat jaso duzu tabletan NFC bidez:"</string>
@@ -57,6 +59,9 @@
     <string name="tag_app_alert_message" msgid="5518729638341784348">"<xliff:g id="APPNAMES">%1$s</xliff:g> aplikazioak NFC etiketak irakur ditzake."</string>
     <string name="tag_app_alert_message_multiple" msgid="6989858224684960030">"Aplikazio hauek NFC etiketak irakur ditzakete: <xliff:g id="APPNAMES">%1$s</xliff:g>"</string>
     <string name="tag_app_alert_action_button" msgid="1442462487575846704">"Desgaitzeko argibideak lortzeko, sakatu hau."</string>
+    <string name="tag_app_alert_blocked_message" msgid="4364326516975030539">"<xliff:g id="APPNAMES">%1$s</xliff:g> aplikazioak NFC etiketak irakurri nahi ditu."</string>
+    <string name="tag_app_alert_message_blocked_multiple" msgid="4561487419346368974">"Aplikazio hauek NFC etiketak irakurri nahi dituzte: <xliff:g id="APPNAMES">%1$s</xliff:g>"</string>
+    <string name="tag_app_alert_action_blocked_button" msgid="5449814184207463110">"Sakatu oraingo ezarpenak ikusteko."</string>
     <string name="nfc_logging_alert_title" msgid="7355334076019926549">"NFCari buruzko datuak erregistratzen"</string>
     <string name="nfc_logging_alert_message" msgid="3833608086332697579">"Sakatu hau grabatzeari uzteko."</string>
     <string name="title_package_enabling_nfc" msgid="7797373366778008307">"NFC gaitzeko baimena eman nahi diozu <xliff:g id="PKG">%1$s</xliff:g> zerbitzuari?"</string>

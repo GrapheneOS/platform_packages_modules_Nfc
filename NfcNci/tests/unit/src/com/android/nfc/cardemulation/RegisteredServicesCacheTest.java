@@ -26,6 +26,7 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -192,8 +193,6 @@ public class RegisteredServicesCacheTest {
         when(mContext.getFilesDir()).thenReturn(DIR);
         when(mContext.createContextAsUser(
                 any(), anyInt())).thenReturn(mContext);
-        when(mContext.createPackageContextAsUser(
-                any(), anyInt(), any())).thenReturn(mContext);
         when(mContext.getPackageManager()).thenReturn(mPackageManager);
         List<UserHandle> enabledProfiles = new ArrayList<>();
         enabledProfiles.add(USER_HANDLE);
@@ -254,7 +253,7 @@ public class RegisteredServicesCacheTest {
         // Verify that broadcast receivers for apk changes are created and registered properly
         assertNotNull(mRegisteredServicesCache.mReceiver.get());
         verify(mContext).createContextAsUser(eq(USER_HANDLE), eq(0));
-        verify(mContext, times(2)).registerReceiverForAllUsers(
+        verify(mContext, times(3)).registerReceiverForAllUsers(
                 mReceiverArgumentCaptor.capture(), mIntentFilterArgumentCaptor.capture(),
                 eq(null), eq(null));
         IntentFilter packageInstallTrackerIntent = mIntentFilterArgumentCaptor
@@ -359,9 +358,9 @@ public class RegisteredServicesCacheTest {
         assertTrue(otherServiceStatus.checked);
         assertEquals(1, otherServiceStatus.uid);
         // Verify that the installed services are populated properly
-        verify(mContext)
-                .createPackageContextAsUser(eq(ANDROID_STRING), eq(0), eq(USER_HANDLE));
-        verify(mContext, times(2)).getPackageManager();
+        verify(mContext, atLeastOnce())
+                .createContextAsUser(eq(USER_HANDLE), eq(0));
+        verify(mContext, times(1)).getPackageManager();
         verify(mPackageManager, times(2))
                 .queryIntentServicesAsUser(mIntentArgumentCaptor.capture(),
                         mFlagArgumentCaptor.capture(), eq(USER_HANDLE));

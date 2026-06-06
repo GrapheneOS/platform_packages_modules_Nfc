@@ -17,7 +17,7 @@
 package com.android.nfc.cardemulation;
 
 import static com.android.nfc.module.flags.Flags.nfcHceLatencyEvents;
-import static com.android.nfc.module.flags.Flags.ceWakeLock;
+import static com.android.nfc.module.nonexported.flags.Flags.revertAutoDisableObserveMode;
 
 import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
@@ -26,7 +26,6 @@ import android.annotation.TargetApi;
 import android.annotation.UserIdInt;
 import android.app.ActivityManager;
 import android.app.KeyguardManager;
-import android.app.compat.CompatChanges;
 import android.compat.annotation.ChangeId;
 import android.compat.annotation.EnabledSince;
 import android.content.ComponentName;
@@ -55,6 +54,7 @@ import android.os.SystemClock;
 import android.os.Trace;
 import android.os.UserHandle;
 import android.os.WorkSource;
+import android.provider.Settings;
 import android.sysprop.NfcProperties;
 import android.util.ArraySet;
 import android.util.Log;
@@ -69,6 +69,7 @@ import com.android.nfc.NfcInjector;
 import com.android.nfc.NfcService;
 import com.android.nfc.NfcStatsLog;
 import com.android.nfc.PerfettoTrigger;
+import com.android.nfc.ScreenStateHelper;
 import com.android.nfc.cardemulation.RegisteredAidCache.AidResolveInfo;
 import com.android.nfc.cardemulation.util.StatsdUtils;
 import com.android.nfc.flags.Flags;
@@ -80,6 +81,7 @@ import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
@@ -90,6 +92,9 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
 
+/**
+ * HostEmulationManager manages the card emulation state machine.
+ */
 public class HostEmulationManager {
     static final String TAG = "NfcHostEmulationManager";
     static final boolean DBG = NfcProperties.debug_enabled().orElse(true);
@@ -113,6 +118,7 @@ public class HostEmulationManager {
     static final String ANDROID_HCE_AID = "A000000476416E64726F6964484345";
     static final String NDEF_V1_AID = "D2760000850100";
     static final String NDEF_V2_AID = "D2760000850101";
+    static final int OBSERVE_MODE_MONITOR_TIMEOUT_MS = 1000;
     static final byte[] ANDROID_HCE_RESPONSE = {0x14, (byte)0x81, 0x00, 0x00, (byte)0x90, 0x00};
 
     static final byte[] AID_NOT_FOUND = {0x6A, (byte)0x82};
@@ -133,6 +139,8 @@ public class HostEmulationManager {
     static final String EVENT_HCE_COMMAND_APDU = "hce_command_apdu";
     static final String EVENT_POLLING_FRAMES = "hce_polling_frames";
     static final String TRIGGER_NAME_SLOW_TAP = "android.nfc.slow-tap";
+    public static final String GESTURE_POLL_FRAME_SETTINGS_KEY = "nfc.gesture_poll_frame";
+    public static final String TTX_CONFLICT_HANDLING_SETTINGS_KEY = "nfc.ttx_conflict_handling";
 
     final Context mContext;
     final RegisteredAidCache mAidCache;
@@ -143,6 +151,7 @@ public class HostEmulationManager {
     final PowerManager.WakeLock mWakeLock;
     private final Looper mLooper;
     final DeviceConfigFacade mDeviceConfig;
+    final ScreenStateHelper mScreenStateHelper;
 
     @Nullable
     private final StatsdUtils mStatsdUtils;
@@ -157,11 +166,9 @@ public class HostEmulationManager {
 
     long mFieldOnTime;
 
-    // All variables below protected by mLock
+    boolean mFieldOn = false;
 
-    // Variables below are for a non-payment service,
-    // that is typically only bound in the STATE_XFER state.
-    Messenger mService;
+    // All variables below protected by mLock
 
     static class HostEmulationConnection {
         @UserIdInt int mUserId;
@@ -195,9 +202,6 @@ public class HostEmulationManager {
 
     Map<ComponentNameAndUser, HostEmulationConnection> mComponentNameToConnectionsMap =
             new HashMap<>();
-    boolean mServiceBound = false;
-    ComponentName mServiceName = null;
-    @UserIdInt int mServiceUserId; // The UserId of the non-payment service
     ArrayList<PollingFrame> mPendingPollingLoopFrames = null;
     ArrayList<PollingFrame> mUnprocessedPollingFrames = null;
     Map<ComponentName, ArrayList<PollingFrame>> mPollingFramesToSend = null;
@@ -231,6 +235,18 @@ public class HostEmulationManager {
     byte[] mSelectApdu;
     Handler mHandler;
 
+    boolean mObserveModeEnabledByNDEF = false;
+    private Boolean mIsObserveModeSupported = null;
+
+    // Runnable to disable observe mode if no activity detected within timeout.
+    Runnable mDisableObserveModeAfterNoActivityRunnable = new Runnable() {
+        @Override
+        public void run() {
+            Log.d(TAG, "No activity detected within 1s, disabling observe mode.");
+            NfcService.getInstance().setObserveMode(false);
+            mObserveModeEnabledByNDEF = false;
+        }
+    };
 
     enum PollingLoopState {
         EVALUATING_POLLING_LOOP,
@@ -254,6 +270,35 @@ public class HostEmulationManager {
         }
     };
 
+    private void unbindInactiveServicesLocked() {
+        ComponentNameAndUser preferredNameAndUser = mAidCache.getPreferredService();
+        Map<ComponentNameAndUser, HostEmulationConnection> retainedConnections =
+                new HashMap<>();
+        mComponentNameToConnectionsMap.keySet().forEach((key) -> {
+            if (preferredNameAndUser == null || !preferredNameAndUser.equals(key)) {
+                HostEmulationConnection connection =
+                        mComponentNameToConnectionsMap.get(key);
+                if (connection.mMessenger != null) {
+                    Log.d(TAG, "unbindServiceInactiveServicesLocked: service "
+                            + connection.mServiceConnection);
+                    try {
+                        mContext.unbindService(connection.mServiceConnection);
+                    } catch (IllegalArgumentException iae) {
+                        Log.wtf(TAG,
+                                "unbindInactiveServicesLocked: "
+                                        + "Exception while unbinding "
+                                        + key.getComponentName()
+                                        + " service connection",
+                                iae);
+                    }
+                }
+            } else {
+                retainedConnections.put(key, mComponentNameToConnectionsMap.get(key));
+            }
+        });
+        mComponentNameToConnectionsMap = retainedConnections;
+    }
+
     Runnable mUnbindInactiveServicesRunnable =
             new Runnable() {
                 @Override
@@ -268,39 +313,31 @@ public class HostEmulationManager {
                     }
                 }
 
-                void unbindInactiveServicesLocked() {
-                    ComponentNameAndUser preferredNameAndUser = mAidCache.getPreferredService();
-                    Map<ComponentNameAndUser, HostEmulationConnection> retainedConnections =
-                            new HashMap<>();
-                    mComponentNameToConnectionsMap.keySet().forEach((key) -> {
-                        if (!preferredNameAndUser.equals(key)) {
-                            HostEmulationConnection connection =
-                                mComponentNameToConnectionsMap.get(key);
-                            if (connection.mMessenger != null) {
-                                try {
-                                    mContext.unbindService(connection.mServiceConnection);
-                                } catch (IllegalArgumentException iae) {
-                                    Log.wtf(TAG,
-                                            "unbindInactiveServicesLocked: "
-                                                    + "Exception while unbinding "
-                                                    + key.getComponentName()
-                                                    + " service connection",
-                                            iae);
-                                }
-                            }
-                        } else {
-                            retainedConnections.put(key, mComponentNameToConnectionsMap.get(key));
-                        }
-                    });
-                    mComponentNameToConnectionsMap = retainedConnections;
-                }
             };
 
-    // Runnable to re-enable observe mode after a transaction. This should be delayed after
-    // HCE is deactivated to ensure we don't receive another select AID.
+    // Runnable to re-enable observe mode after a timeout.
+    Runnable mEnableObserveModeRunnable = new Runnable() {
+        @Override
+        public void run() {
+            // If observe mode enable callback for transaction is active, skip this one.
+            if (mHandler.hasCallbacks(mEnableObserveModeAfterTransactionRunnable)) return;
+            if (DBG) Log.d(TAG, "mEnableObserveModeRunnable.run");
+            NfcService.getInstance().setObserveMode(true);
+        }
+    };
+
+    // Runnable to re-enable observe mode after a transaction. This should be delayed
+    // after HCE is deactivated to ensure we don't receive another select AID.
     Runnable mEnableObserveModeAfterTransactionRunnable = new Runnable() {
         @Override
         public void run() {
+            boolean shouldReschedule = isHostCardEmulationActivated() || mFieldOn;
+            if (shouldReschedule) {
+                Log.d(TAG, "Rescheduling re-enable observe mode.");
+                mHandler.postDelayed(this, RE_ENABLE_OBSERVE_MODE_DELAY_MS);
+                return;
+            }
+
             synchronized (mLock) {
                 Log.d(TAG, "mEnableObserveModeAfterTransactionRunnable.run");
                 if (!mEnableObserveModeAfterTransaction && !mEnableObserveModeOnFieldOff) {
@@ -309,13 +346,7 @@ public class HostEmulationManager {
                 mEnableObserveModeAfterTransaction = false;
                 mEnableObserveModeOnFieldOff = false;
             }
-            NfcAdapter adapter = NfcAdapter.getDefaultAdapter(mContext);
-            if (adapter == null) {
-                Log.e(TAG, "mEnableObserveModeAfterTransactionRunnable.run: "
-                        + "adapter is null, returning");
-                return;
-            }
-            adapter.setObserveModeEnabled(true);
+            NfcService.getInstance().setObserveMode(true);
         }
     };
 
@@ -344,10 +375,9 @@ public class HostEmulationManager {
         mPollingLoopFilters = new HashMap<Integer, Map<String, List<ApduServiceInfo>>>();
         mPollingLoopPatternFilters = new HashMap<Integer, Map<Pattern, List<ApduServiceInfo>>>();
         mDeviceConfig = nfcInjector.getDeviceConfigFacade();
+        mScreenStateHelper = nfcInjector.getScreenStateHelper();
 
-        if (isMultipleBindingSupported()) {
-            mHandler.postDelayed(mUnbindInactiveServicesRunnable, UNBIND_SERVICES_DELAY_MS);
-        }
+        mHandler.postDelayed(mUnbindInactiveServicesRunnable, UNBIND_SERVICES_DELAY_MS);
     }
 
     public void setOemExtension(@Nullable INfcOemExtensionCallback nfcOemExtensionCallback) {
@@ -390,15 +420,7 @@ public class HostEmulationManager {
         });
     }
 
-    private Messenger getForegroundServiceOrDefault() {
-        Pair<Messenger, ComponentName> pair = getForegroundServiceAndNameOrDefault();
-        if (pair == null) {
-            return null;
-        }
-        return pair.first;
-    }
-
-    private Pair<Messenger, ComponentName> getForegroundServiceAndNameOrDefault() {
+    private Pair<Messenger, ComponentName> bindToForegroundServiceOrDefaultForPollingLoop() {
         ComponentNameAndUser preferredService = mAidCache.getPreferredService();
         int preferredServiceUserId = preferredService.getUserId();
         ComponentName preferredServiceName = preferredService.getComponentName();
@@ -406,7 +428,10 @@ public class HostEmulationManager {
         if (preferredServiceName == null || preferredServiceUserId < 0) {
             return null;
         }
-
+        ApduServiceInfo preferredServiceInfo = mAidCache.getPreferredServiceInfo();
+        if (preferredServiceInfo == null || !preferredServiceInfo.isOnHost()) {
+            return null;
+        }
         return new Pair<>(bindServiceIfNeededLocked(preferredServiceUserId, preferredServiceName),
             preferredServiceName);
     }
@@ -428,10 +453,10 @@ public class HostEmulationManager {
                     return;
                 } else {
                     mHandler.removeCallbacks(mEnableObserveModeAfterTransactionRunnable);
+                    mEnableObserveModeAfterTransaction = false;
+                    mEnableObserveModeOnFieldOff = false;
                 }
             }
-            mEnableObserveModeAfterTransaction = false;
-            mEnableObserveModeOnFieldOff = false;
         }
         NfcAdapter adapter = NfcAdapter.getDefaultAdapter(mContext);
         adapter.setObserveModeEnabled(enabled);
@@ -511,6 +536,12 @@ public class HostEmulationManager {
 
         void addServiceToList(ComponentName service) {
             mServicePackageNames.add(service.getPackageName());
+            // If this is the payment service, also add the associated services to the list of
+            // packages to monitor.
+            if (service.equals(mAidCache.getPreferredPaymentService().getComponentName())) {
+                mServicePackageNames.addAll(
+                        mAidCache.getPreferredPaymentServiceAssociatedRolePackageNames());
+            }
         }
 
         boolean arePackagesInForeground() {
@@ -567,7 +598,8 @@ public class HostEmulationManager {
                 mPollingFramesToSend.put(name, new ArrayList<>(frames));
             }
         }
-        if (Flags.autoDisableObserveMode()) {
+        // TODO(b/468068051): Remove this flag check once the feature is reverted.
+        if (!revertAutoDisableObserveMode()) {
             if (mAutoDisableObserveModeRunnable == null) {
                 mAutoDisableObserveModeRunnable = new AutoDisableObserveModeRunnable(name);
                 mHandler.postDelayed(mAutoDisableObserveModeRunnable, 3000);
@@ -584,6 +616,51 @@ public class HostEmulationManager {
         }
     }
 
+    private boolean isScreenOn() {
+        boolean checkDisplayState = mDeviceConfig.getCheckDisplayStateForScreenState();
+        int screenState = mScreenStateHelper.checkScreenState(checkDisplayState);
+        return screenState == ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED
+                || screenState == ScreenStateHelper.SCREEN_STATE_ON_LOCKED;
+    }
+
+    private boolean isScreenOnAndUnlocked() {
+        boolean checkDisplayState = mDeviceConfig.getCheckDisplayStateForScreenState();
+        int screenState = mScreenStateHelper.checkScreenState(checkDisplayState);
+        return screenState == ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED;
+    }
+
+    private boolean isNdefAppInForeground() {
+        AidResolveInfo resolveInfo1 = mAidCache.resolveAid(NDEF_V1_AID);
+        AidResolveInfo resolveInfo2 = mAidCache.resolveAid(NDEF_V2_AID);
+        ActivityManager am = mContext.getSystemService(ActivityManager.class);
+        if (am == null) return false;
+        ForegroundUtils foregroundUtils = ForegroundUtils.getInstance(am);
+        if (foregroundUtils == null) return false;
+
+        if (resolveInfo1 != null && resolveInfo1.services != null) {
+            for (ApduServiceInfo service : resolveInfo1.services) {
+                if (foregroundUtils.isInForeground(service.getUid())) {
+                    return true;
+                }
+            }
+        }
+        if (resolveInfo2 != null && resolveInfo2.services != null) {
+            for (ApduServiceInfo service : resolveInfo2.services) {
+                if (foregroundUtils.isInForeground(service.getUid())) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+
+    void onNfcFHostEmulationActivated() {
+        synchronized (mLock) {
+            clearAutoDisableObserveModeRunnableLocked();
+        }
+    }
+
     void onNfcFHostEmulationDeactivated() {
         synchronized (mLock) {
             clearAutoDisableObserveModeRunnableLocked();
@@ -592,10 +669,8 @@ public class HostEmulationManager {
 
     void rescheduleInactivityChecks() {
         mHandler.removeCallbacks(mReturnToIdleStateRunnable);
-        if (isMultipleBindingSupported()) {
-            mHandler.removeCallbacks(mUnbindInactiveServicesRunnable);
-            mHandler.postDelayed(mUnbindInactiveServicesRunnable, UNBIND_SERVICES_DELAY_MS);
-        }
+        mHandler.removeCallbacks(mUnbindInactiveServicesRunnable);
+        mHandler.postDelayed(mUnbindInactiveServicesRunnable, UNBIND_SERVICES_DELAY_MS);
     }
 
     private void setPollingLoopStateLocked(PollingLoopState state) {
@@ -605,8 +680,12 @@ public class HostEmulationManager {
 
     @TargetApi(35)
     public void onPollingLoopDetected(List<PollingFrame> pollingFrames) {
-        Log.d(TAG, "onPollingLoopDetected: size: " + pollingFrames.size());
+        if (DBG) Log.d(TAG, "onPollingLoopDetected: " + pollingFrames);
         synchronized (mLock) {
+            if (mObserveModeEnabledByNDEF) {
+                Log.d(TAG, "onPollingLoopDetected: drop polling frames during NDEF workaround");
+                return;
+            }
             rescheduleInactivityChecks();
             // We need to have this check here in addition to the one in onFieldChangeDetected,
             // because we can receive an OFF frame after the field change is detected.
@@ -631,24 +710,49 @@ public class HostEmulationManager {
                 } else if (pollingFrame.getType()
                         == PollingFrame.POLLING_LOOP_TYPE_F) {
                     Pair<Messenger, ComponentName> serviceAndName =
-                        getForegroundServiceAndNameOrDefault();
+                            bindToForegroundServiceOrDefaultForPollingLoop();
                     if (serviceAndName != null) {
                         sendFrameToServiceLocked(serviceAndName.first, serviceAndName.second,
                             pollingFrame);
                     }
                 } else if (pollingFrame.getType()
                         == PollingFrame.POLLING_LOOP_TYPE_UNKNOWN) {
-                    if (DBG) Log.d(TAG, "onPollingLoopDetected: POLLING_LOOP_TYPE_UNKNOWN");
                     byte[] data = pollingFrame.getData();
                     String dataStr = HexFormat.of().formatHex(data).toUpperCase(Locale.ROOT);
-                    List<ApduServiceInfo> serviceInfos =
-                            mPollingLoopFilters.get(ActivityManager.getCurrentUser()).get(dataStr);
+                    if (DBG) {
+                        Log.d(TAG, "onPollingLoopDetected: "
+                                + "POLLING_LOOP_TYPE_UNKNOWN(" + dataStr + ")");
+                    }
+                    Map<String, List<ApduServiceInfo>> MappingForUser =
+                            mPollingLoopFilters.get(ActivityManager.getCurrentUser());
+                    List<ApduServiceInfo> serviceInfos;
+                    if (MappingForUser != null) {
+                        serviceInfos = MappingForUser.get(dataStr);
+                    } else {
+                        Log.e(TAG, "onPollingLoopDetected: MappingForUser is null, CurrentUser: "
+                                + ActivityManager.getCurrentUser());
+                        serviceInfos = null;
+                    }
                     Map<Pattern, List<ApduServiceInfo>> patternMappingForUser =
                             mPollingLoopPatternFilters.get(ActivityManager.getCurrentUser());
-                    Set<Pattern> patternSet = patternMappingForUser.keySet();
-                    List<Pattern> matchedPatterns = patternSet.stream()
+                    Set<Pattern> patternSet;
+                    if (patternMappingForUser != null) {
+                        patternSet = patternMappingForUser.keySet();
+                    } else {
+                        Log.e(TAG, "onPollingLoopDetected: "
+                                + " patternMappingForUser is null, CurrentUser: "
+                                + ActivityManager.getCurrentUser());
+                        patternSet = null;
+                    }
+                    List<Pattern> matchedPatterns;
+                    if (patternSet != null) {
+                        matchedPatterns = patternSet.stream()
                             .filter(p -> p.matcher(dataStr).matches()).toList();
-                    if (!matchedPatterns.isEmpty()) {
+                    } else {
+                        Log.e(TAG, "onPollingLoopDetected: patternSet is null");
+                        matchedPatterns = null;
+                    }
+                    if (matchedPatterns != null && !matchedPatterns.isEmpty()) {
                         if (serviceInfos == null) {
                             serviceInfos = new ArrayList<ApduServiceInfo>();
                         }
@@ -685,9 +789,13 @@ public class HostEmulationManager {
                                     mFirmwareExitFrame.getData(), pollingFrame.getData())) {
                                 mFirmwareExitFrame = null;
                                 mEnableObserveModeAfterTransaction = true;
+                                // This is needed to ensure that we re-enable observe mode
+                                // if the transaction does not start for some reason
+                                // after disabling observe mode.
+                                mEnableObserveModeOnFieldOff = true;
                                 Log.d(TAG,
-                                        "Polling frame matches exit frame, leaving observe mode "
-                                                + "disabled");
+                                        "onPollingLoopDetected: Polling frame matches exit frame, "
+                                                + "leaving observe mode disabled");
                             } else {
                                 allowOneTransaction();
                             }
@@ -703,7 +811,7 @@ public class HostEmulationManager {
                         }
                     } else {
                         Pair<Messenger, ComponentName> serviceAndName =
-                                getForegroundServiceAndNameOrDefault();
+                                bindToForegroundServiceOrDefaultForPollingLoop();
                         if (serviceAndName != null) {
                             sendFrameToServiceLocked(serviceAndName.first, serviceAndName.second,
                                 pollingFrame);
@@ -763,10 +871,10 @@ public class HostEmulationManager {
 
             if (mPollingLoopState == PollingLoopState.DELIVERING_TO_PREFERRED) {
                 Pair<Messenger, ComponentName> serviceAndName =
-                        getForegroundServiceAndNameOrDefault();
+                        bindToForegroundServiceOrDefaultForPollingLoop();
                 if (serviceAndName != null) {
                     sendFramesToServiceLocked(serviceAndName.first, serviceAndName.second,
-                        mPendingPollingLoopFrames);
+                            mPendingPollingLoopFrames);
                     mPendingPollingLoopFrames = null;
                 } else {
                     Log.i(TAG, "onPollingLoopDetected: No preferred service to deliver "
@@ -777,11 +885,27 @@ public class HostEmulationManager {
         }
     }
 
-    private void allowOneTransaction() {
+    /**
+     * Temporarily disables observe mode to allow a single Host Card Emulation (HCE)
+     * transaction to proceed.
+     *
+     * <p>This method is typically invoked when an application, such as a digital wallet, needs
+     * to perform a tap-to-pay transaction while observe mode is active. It immediately posts
+     * a request to disable observe mode, allowing the HCE service to be selected by the reader.
+     *
+     * <p>Internal flags ({@code mEnableObserveModeAfterTransaction} and
+     * {@code mEnableObserveModeOnFieldOff}) are set to ensure that observe mode is
+     * automatically re-enabled after the transaction is complete or if the NFC field is lost
+     * before a transaction begins.
+     */
+    public void allowOneTransaction() {
         Log.d(TAG, "allowOneTransaction");
         mEnableObserveModeAfterTransaction = true;
-        NfcAdapter adapter = NfcAdapter.getDefaultAdapter(mContext);
-        mHandler.post(() -> adapter.setObserveModeEnabled(false));
+        // This is needed to ensure that we re-enable observe mode
+        // if the transaction does not start for some reason
+        // after disabling observe mode.
+        mEnableObserveModeOnFieldOff = true;
+        mHandler.post(() -> NfcService.getInstance().setObserveMode(false));
     }
 
     /**
@@ -790,7 +914,14 @@ public class HostEmulationManager {
      * This assumes the exit frame will be in the next batch of processed polling frames.
      */
     public void onObserveModeDisabledInFirmware(PollingFrame exitFrame) {
-        mFirmwareExitFrame = exitFrame;
+        if (DBG) {
+            Log.d(TAG, "onObserveModeDisabledInFirmware: exitFrame="
+                    + HexFormat.of().formatHex(exitFrame.getData()));
+        }
+        synchronized(mLock) {
+            mFirmwareExitFrame = exitFrame;
+            clearAutoDisableObserveModeRunnableLocked();
+        }
     }
 
     /**
@@ -813,18 +944,19 @@ public class HostEmulationManager {
             if (service != null) {
                 bindServiceIfNeededLocked(userId, service);
             } else {
-                unbindServiceIfNeededLocked();
+                unbindServiceIfNeededLocked(/* force */ true);
             }
          }
      }
 
     public void onFieldChangeDetected(boolean fieldOn) {
+        mFieldOn = fieldOn;
         rescheduleInactivityChecks();
         if (!fieldOn) {
             mHandler.postDelayed(mReturnToIdleStateRunnable, FIELD_OFF_IDLE_DELAY_MS);
         }
         if (!fieldOn && mEnableObserveModeOnFieldOff && mEnableObserveModeAfterTransaction) {
-            Log.d(TAG, "onFieldChangeDetected: re-enable observe mode");
+            Log.d(TAG, "onFieldChangeDetected: schedule re-enable observe mode");
             mHandler.postDelayed(mEnableObserveModeAfterTransactionRunnable,
                 RE_ENABLE_OBSERVE_MODE_DELAY_MS);
         }
@@ -848,6 +980,12 @@ public class HostEmulationManager {
                 Trace.beginAsyncSection(EVENT_HCE_ACTIVATED, 0);
             }
             rescheduleInactivityChecks();
+            // Since transaction has started, we should only re-enable observe mode
+            // at end of the transaction (not field off because we might get field off
+            // in the middle of transaction)
+            if (mEnableObserveModeAfterTransaction) {
+                mEnableObserveModeOnFieldOff = false;
+            }
             // Regardless of what happens, if we're having a tap again
             // activity up, close it
             Intent intent = new Intent(TapAgainDialog.ACTION_CLOSE);
@@ -860,9 +998,31 @@ public class HostEmulationManager {
         }
     }
 
+    /**
+     * Called when a tag is discovered while in reader mode.
+     */
+    public void onTagDiscovered() {
+        Log.d(TAG, "onTagDiscovered: Cancelling observe mode monitor.");
+        mHandler.removeCallbacks(mDisableObserveModeAfterNoActivityRunnable);
+    }
+
+    /**
+     * Called when a tag is disconnected.
+     */
+    public void onTagDisconnected() {
+        synchronized (mLock) {
+            if (mObserveModeEnabledByNDEF) {
+                Log.d(TAG, "Tag disconnected, disabling observe mode enabled by NDEF flow.");
+                NfcService.getInstance().setObserveMode(false);
+                mObserveModeEnabledByNDEF = false;
+            }
+        }
+    }
+
     public void onHostEmulationData(byte[] data) {
         Log.d(TAG, "onHostEmulationData");
         mHandler.removeCallbacks(mEnableObserveModeAfterTransactionRunnable);
+        mHandler.removeCallbacks(mDisableObserveModeAfterNoActivityRunnable);
         rescheduleInactivityChecks();
         String selectAid = findSelectAid(data);
         ComponentName resolvedService = null;
@@ -877,6 +1037,65 @@ public class HostEmulationManager {
                 return;
             }
             if (selectAid != null) {
+                boolean isNdefSelection = (selectAid.equals(NDEF_V1_AID)
+                        || selectAid.equals(NDEF_V2_AID));
+                if (isNdefSelection && isScreenOnAndUnlocked()
+                        && isTtxEnabled() && isTtxConflictHandlingEnabled()
+                        && !isNdefAppInForeground()) {
+                    if (!isNdefRegistrationExist()) {
+                        // Scenario 1: No NDEF registration, TTX enabled
+                        Log.i(TAG, "Scenario 1: Rejecting NDEF AID selection because NDEF "
+                                + "registration does not exist and TTX is enabled");
+                        NfcService.getInstance().sendData(AID_NOT_FOUND);
+                        if (isObserveModeSupportedCached()) {
+                            mObserveModeEnabledByNDEF = true;
+                        }
+                        return;
+                    } else {
+                        // Scenario 3: NDEF registration exists, TTX enabled
+                        Log.i(TAG, "Scenario 3: Rejecting NDEF AID selection because TTX "
+                                + "is enabled, finding app name and sending notification");
+                        AidResolveInfo resolveV1 = mAidCache.resolveAid(NDEF_V1_AID);
+                        AidResolveInfo resolveV2 = mAidCache.resolveAid(NDEF_V2_AID);
+                        Set<String> appSet = new HashSet<>();
+                        if (resolveV1 != null && resolveV1.services != null) {
+                            for (ApduServiceInfo service : resolveV1.services) {
+                                ComponentName component = service.getComponent();
+                                if (component != null) {
+                                    appSet.add(component.getPackageName());
+                                }
+                            }
+                        }
+                        if (resolveV2 != null && resolveV2.services != null) {
+                            for (ApduServiceInfo service : resolveV2.services) {
+                                ComponentName component = service.getComponent();
+                                if (component != null) {
+                                    appSet.add(component.getPackageName());
+                                }
+                            }
+                        }
+
+                        NfcService.getInstance().sendData(AID_NOT_FOUND);
+                        if (isObserveModeSupportedCached()) {
+                            mObserveModeEnabledByNDEF = true;
+                        }
+
+                        String gesturePackage =
+                                NfcService.getInstance().getGestureLayerPackageName();
+                        if (gesturePackage != null) {
+                            Intent intent = new Intent("android.nfc.action.GESTURE_NDEF_CONFLICT");
+                            intent.setPackage(gesturePackage);
+                            intent.putStringArrayListExtra("apps", new ArrayList<>(appSet));
+                            mContext.sendBroadcast(intent);
+                            Log.i(TAG, "Sent GESTURE_NDEF_CONFLICT broadcast to " + gesturePackage);
+                        } else {
+                            Log.e(TAG,
+                                    "Gesture layer package name not cached, cannot send broadcast");
+                        }
+                        return;
+                    }
+                }
+
                 if (selectAid.equals(ANDROID_HCE_AID)) {
                     NfcService.getInstance().sendData(ANDROID_HCE_RESPONSE);
                     return;
@@ -886,7 +1105,7 @@ public class HostEmulationManager {
                     if (selectAid.equals(NDEF_V1_AID) || selectAid.equals(NDEF_V2_AID)) {
                         Log.w(TAG,
                                 "onHostEmulationData: Can't route NDEF AID, sending AID_NOT_FOUND");
-                    } else if (!mPowerManager.isScreenOn()) {
+                    } else if (!isScreenOn()) {
                       Log.i(TAG,
                               "onHostEmulationData: Screen is off, sending AID_NOT_FOUND, "
                                       + "but not triggering bug report");
@@ -920,6 +1139,15 @@ public class HostEmulationManager {
                     if ((defaultServiceInfo.requiresUnlock()
                             || NfcService.getInstance().isSecureNfcEnabled())
                           && NfcInjector.getInstance().isDeviceLocked()) {
+                        if (defaultServiceInfo.getAids()
+                                .contains(NfcService.GESTURE_EXCHANGE_AID)) {
+                            if (DBG) {
+                                Log.d(TAG, "onHostEmulationData: GESTURE_EXCHANGE_AID "
+                                        + "requires unlock, returning AID_NOT_FOUND");
+                            }
+                            NfcService.getInstance().sendData(AID_NOT_FOUND);
+                            return;
+                        }
                         NfcService.getInstance().sendRequireUnlockIntent();
                         NfcService.getInstance().sendData(AID_NOT_FOUND);
                         if (DBG) Log.d(TAG, "onHostEmulationData: requiresUnlock()! show toast");
@@ -929,7 +1157,7 @@ public class HostEmulationManager {
                         launchTapAgain(resolveInfo.defaultService, resolveInfo.category);
                         return;
                     }
-                    if (defaultServiceInfo.requiresScreenOn() && !mPowerManager.isScreenOn()) {
+                    if (defaultServiceInfo.requiresScreenOn() && !isScreenOn()) {
                         NfcService.getInstance().sendData(AID_NOT_FOUND);
                         if (DBG) Log.d(TAG, "onHostEmulationData: requiresScreenOn()!");
                         if (mStatsdUtils != null) {
@@ -1074,6 +1302,16 @@ public class HostEmulationManager {
 
             clearAutoDisableObserveModeRunnableLocked();
 
+            if (mObserveModeEnabledByNDEF) {
+                Log.d(TAG, "Enabling observe mode after HCE deactivation.");
+                // Post to prevent NfcService thread from deadlocking
+                mHandler.post(() -> {
+                    NfcService.getInstance().setObserveMode(true);
+                });
+                mHandler.postDelayed(mDisableObserveModeAfterNoActivityRunnable,
+                        OBSERVE_MODE_MONITOR_TIMEOUT_MS);
+            }
+
             if (mEnableObserveModeAfterTransaction) {
                 Log.d(TAG, "onHostEmulationDeactivated: re-enable observe mode.");
                 mHandler.postDelayed(mEnableObserveModeAfterTransactionRunnable,
@@ -1111,11 +1349,6 @@ public class HostEmulationManager {
             } else {
                 sendDeactivateToActiveServiceLocked(HostApduService.DEACTIVATION_DESELECTED);
             }
-            if (mEnableObserveModeAfterTransaction) {
-                Log.i(TAG, "onOffHostAidSelected: OffHost AID selected, "
-                        + "waiting for Field off to reenable observe mode");
-                mEnableObserveModeOnFieldOff = true;
-            }
             resetActiveService();
             unbindServiceIfNeededLocked();
             mState.set(STATE_W4_SELECT);
@@ -1128,14 +1361,14 @@ public class HostEmulationManager {
     }
 
     private void acquireWakeLock() {
-        if (!ceWakeLock() || mDeviceConfig.getCeWakeLockTimeoutMillis() == 0) return;
+        if (mDeviceConfig.getCeWakeLockTimeoutMillis() == 0) return;
         Log.d(TAG, "acquireWakeLock");
         mWakeLock.setWorkSource(null); // reset work source from previous transaction
         mWakeLock.acquire(mDeviceConfig.getCeWakeLockTimeoutMillis());
     }
 
     private void updateWakeLockWorkSource(ComponentNameAndUser componentNameAndUser) {
-        if (!ceWakeLock() || !mWakeLock.isHeld()) return;
+        if (!mWakeLock.isHeld()) return;
         Log.d(TAG, "updateWakeLockWorkSource: " + componentNameAndUser);
         final String packageName = componentNameAndUser.getComponentName().getPackageName();
         try {
@@ -1148,13 +1381,13 @@ public class HostEmulationManager {
             mWakeLock.setWorkSource(new WorkSource(uid, packageName));
             mWakeLock.acquire(mDeviceConfig.getCeWakeLockTimeoutMillis());
         } catch (PackageManager.NameNotFoundException e) {
-            Log.w(TAG, "Failed to find uid for " + packageName + " and user "
-                    + componentNameAndUser.getUserId());
+            Log.w(TAG, "updateWakeLockWorkSource: Failed to find uid for " + packageName
+                    + " and user " + componentNameAndUser.getUserId());
         }
     }
 
     private void releaseWakeLock() {
-        if (!ceWakeLock() || !mWakeLock.isHeld()) return;
+        if (!mWakeLock.isHeld()) return;
         Log.d(TAG, "releaseWakeLock");
         mWakeLock.release();
         mWakeLock.setWorkSource(null);
@@ -1190,16 +1423,7 @@ public class HostEmulationManager {
                     + "payment service but is not, binding now");
             bindPaymentServiceLocked(userId, preferredPaymentServiceName);
             return null;
-        } else if (!isMultipleBindingSupported()
-                && mServiceName != null
-                && mServiceName.equals(service)
-                && mServiceUserId == userId) {
-            if (VDBG) {
-                Log.d(TAG, "bindServiceIfNeededLocked: Service already bound as regular service");
-            }
-            return mService;
-        } else if (isMultipleBindingSupported()
-                && mComponentNameToConnectionsMap.containsKey(newServiceAndUser)
+        } else if (mComponentNameToConnectionsMap.containsKey(newServiceAndUser)
                 && mComponentNameToConnectionsMap.get(newServiceAndUser).mMessenger != null) {
             if (VDBG) {
                 Log.d(TAG, "bindServiceIfNeededLocked: Service" + service
@@ -1219,13 +1443,10 @@ public class HostEmulationManager {
             Intent aidIntent = new Intent(HostApduService.SERVICE_INTERFACE);
             aidIntent.setComponent(service);
             try {
-                ServiceConnection connection = mConnection;
-                if (isMultipleBindingSupported()) {
-                    connection = new HostEmulationServiceConnection(userId);
-                    mComponentNameToConnectionsMap.put(
-                        new ComponentNameAndUser(userId, service),
-                        new HostEmulationConnection(userId, service, connection));
-                }
+                ServiceConnection connection = new HostEmulationServiceConnection(userId);
+                mComponentNameToConnectionsMap.put(
+                    new ComponentNameAndUser(userId, service),
+                    new HostEmulationConnection(userId, service, connection));
                 boolean serviceBound =
                         mContext.bindServiceAsUser(
                                 aidIntent,
@@ -1233,16 +1454,12 @@ public class HostEmulationManager {
                                 Context.BIND_AUTO_CREATE
                                         | Context.BIND_ALLOW_BACKGROUND_ACTIVITY_STARTS,
                                 UserHandle.of(userId));
-                if (!isMultipleBindingSupported()) {
-                    mServiceBound = serviceBound;
-                }
                 if (!serviceBound) {
                     if (nfcHceLatencyEvents()) {
                         Trace.endAsyncSection(EVENT_HCE_BIND_SERVICE, 0);
                     }
+                    mContext.unbindService(connection);
                     Log.e(TAG, "bindServiceIfNeededLocked: Could not bind service");
-                } else {
-                    mServiceUserId = userId;
                 }
             } catch (SecurityException e) {
                 if (nfcHceLatencyEvents()) {
@@ -1279,18 +1496,13 @@ public class HostEmulationManager {
                 mActiveServiceName = mPaymentServiceName;
                 mActiveServiceUserId = mPaymentServiceUserId;
             } else {
-                if (isMultipleBindingSupported()) {
-                    for (Map.Entry<ComponentNameAndUser, HostEmulationConnection> entry :
+                for (Map.Entry<ComponentNameAndUser, HostEmulationConnection> entry :
                         mComponentNameToConnectionsMap.entrySet()) {
-                        if (service.equals(entry.getValue().mMessenger)) {
-                            mActiveServiceName = entry.getKey().getComponentName();
-                            mActiveServiceUserId = entry.getKey().getUserId();
-                            break;
-                        }
+                    if (service.equals(entry.getValue().mMessenger)) {
+                        mActiveServiceName = entry.getKey().getComponentName();
+                        mActiveServiceUserId = entry.getKey().getUserId();
+                        break;
                     }
-                } else {
-                    mActiveServiceName = mServiceName;
-                    mActiveServiceUserId = mServiceUserId;
                 }
             }
         }
@@ -1324,16 +1536,19 @@ public class HostEmulationManager {
     void sendPollingFramesToServiceLocked(Messenger service,
             ArrayList<PollingFrame> pollingFrames) {
         if (!Objects.equals(service, mActiveService)) {
-            if (!isMultipleBindingSupported()) {
-                sendDeactivateToActiveServiceLocked(HostApduService.DEACTIVATION_DESELECTED);
-            }
             mActiveService = service;
             if (service.equals(mPaymentService)) {
                 mActiveServiceName = mPaymentServiceName;
                 mActiveServiceUserId = mPaymentServiceUserId;
             } else {
-                mActiveServiceName = mServiceName;
-                mActiveServiceUserId = mServiceUserId;
+                for (Map.Entry<ComponentNameAndUser, HostEmulationConnection> entry :
+                        mComponentNameToConnectionsMap.entrySet()) {
+                    if (service.equals(entry.getValue().mMessenger)) {
+                        mActiveServiceName = entry.getKey().getComponentName();
+                        mActiveServiceUserId = entry.getKey().getUserId();
+                        break;
+                    }
+                }
             }
         }
         Message msg = Message.obtain(null, HostApduService.MSG_POLLING_LOOP);
@@ -1381,10 +1596,8 @@ public class HostEmulationManager {
             Log.d(TAG, "unbindPaymentServiceLocked: " + mPaymentServiceName);
             try {
                 mContext.unbindService(mPaymentConnection);
-                if (isMultipleBindingSupported()) {
-                    mComponentNameToConnectionsMap.remove(
-                        new ComponentNameAndUser(mPaymentServiceUserId, mPaymentServiceName));
-                }
+                mComponentNameToConnectionsMap.remove(
+                    new ComponentNameAndUser(mPaymentServiceUserId, mPaymentServiceName));
             } catch (Exception e) {
                 Log.w(TAG, "unbindPaymentServiceLocked: Failed to unbind: " + mPaymentServiceName,
                         e);
@@ -1407,11 +1620,9 @@ public class HostEmulationManager {
         Intent intent = new Intent(HostApduService.SERVICE_INTERFACE);
         intent.setComponent(serviceName);
         try {
-            if (isMultipleBindingSupported()) {
-                mComponentNameToConnectionsMap.put(
-                        new ComponentNameAndUser(userId, serviceName),
-                        new HostEmulationConnection(userId, serviceName, mPaymentConnection));
-            }
+            mComponentNameToConnectionsMap.put(
+                    new ComponentNameAndUser(userId, serviceName),
+                    new HostEmulationConnection(userId, serviceName, mPaymentConnection));
             if (mContext.bindServiceAsUser(intent, mPaymentConnection,
                     Context.BIND_AUTO_CREATE | Context.BIND_ALLOW_BACKGROUND_ACTIVITY_STARTS,
                     UserHandle.of(userId))) {
@@ -1422,6 +1633,7 @@ public class HostEmulationManager {
                 if (nfcHceLatencyEvents()) {
                     Trace.endAsyncSection(EVENT_HCE_BIND_PAYMENT_SERVICE, 0);
                 }
+                mContext.unbindService(mPaymentConnection);
                 Log.e(TAG, "bindPaymentServiceLocked: Could not bind (persistent) "
                         + "payment service");
             }
@@ -1434,41 +1646,38 @@ public class HostEmulationManager {
         }
     }
 
+    /**
+     * Regular unbind to be used when delivering polling loops, etc and switching between services
+     * during a single transaction. This retains the binding to avoid trashing while the transaction
+     * is in progress. The bindings are cleared in that case when
+     * {@link #mUnbindInactiveServicesRunnable} runs after the completion of transaction.
+     */
     void unbindServiceIfNeededLocked() {
-        if (isMultipleBindingSupported()) {
-            if (mServiceName == null
-                    || CompatChanges.isChangeEnabled(
-                        DONT_IMMEDIATELY_UNBIND_SERVICES,
-                        mServiceName.getPackageName(),
-                        UserHandle.of(mServiceUserId))) {
-                return;
-            }
-            if (mServiceName != null) {
-                mComponentNameToConnectionsMap.remove(
-                        new ComponentNameAndUser(mServiceUserId, mServiceName));
-            }
-        }
+        unbindServiceIfNeededLocked(/* force */ false);
+    }
 
-        if (mServiceBound) {
-            Log.d(TAG, "unbindServiceIfNeededLocked: service " + mServiceName);
-            try {
-                mContext.unbindService(mConnection);
-            } catch (Exception e) {
-                Log.w(TAG, "unbindServiceIfNeededLocked: Failed to unbind " + mServiceName, e);
-            }
-            mServiceBound = false;
+    /**
+     * Unbind regular app service.
+     *
+     * @param force Force unbind is used for cases where the preferred service is unset.
+     * Otherwise, we are at the mercy of the next run of {@link #mUnbindInactiveServicesRunnable}
+     * invocation which is only triggered when the next NFC transaction occurs.
+     */
+    void unbindServiceIfNeededLocked(boolean force) {
+        if (force) {
+            unbindInactiveServicesLocked();
+            return;
         }
-
-        mService = null;
-        mServiceName = null;
-        mServiceUserId = -1;
     }
 
     void launchTapAgain(ApduServiceInfo service, String category) {
         if (DBG) {
             Log.d(TAG, "launchTapAgain: service=" + service.toString() + ", category=" + category);
         }
-        if (mNfcOemExtensionCallback != null) {
+        final boolean launchOemAppChooser = mContext.getResources().getBoolean(
+                com.android.nfc.R.bool.launch_oem_app_chooser);
+
+        if (mNfcOemExtensionCallback != null && launchOemAppChooser) {
             try {
                 mNfcOemExtensionCallback.onLaunchHceTapAgainActivity(service, category);
                 return;
@@ -1486,7 +1695,10 @@ public class HostEmulationManager {
 
     void launchResolver(String selectedAid, ArrayList<ApduServiceInfo> services,
         ComponentName failedComponent, String category) {
-        if (mNfcOemExtensionCallback != null) {
+        final boolean launchOemAppChooser = mContext.getResources().getBoolean(
+                com.android.nfc.R.bool.launch_oem_app_chooser);
+
+        if (mNfcOemExtensionCallback != null && launchOemAppChooser) {
             try {
                 mNfcOemExtensionCallback.onLaunchHceAppChooserActivity(
                     selectedAid, services, failedComponent, category);
@@ -1587,18 +1799,16 @@ public class HostEmulationManager {
                 mPaymentServiceName = name;
                 mPaymentService = new Messenger(service);
                 paymentServiceName = mPaymentServiceName;
-                if (isMultipleBindingSupported()) {
-                    if (mComponentNameToConnectionsMap.containsKey(
+                if (mComponentNameToConnectionsMap.containsKey(
                         new ComponentNameAndUser(mPaymentServiceUserId, name))) {
-                            mComponentNameToConnectionsMap.get(
+                    mComponentNameToConnectionsMap.get(
                             new ComponentNameAndUser(mPaymentServiceUserId, name)).mMessenger =
                             mPaymentService;
-                    } else {
-                        mComponentNameToConnectionsMap.put(
+                } else {
+                    mComponentNameToConnectionsMap.put(
                             new ComponentNameAndUser(mPaymentServiceUserId, name),
                             new HostEmulationConnection(mPaymentServiceUserId, name,
                                     this, mPaymentService));
-                    }
                 }
                 Log.i(TAG, "onServiceConnected: Payment service bound: " + name);
                 if (nfcHceLatencyEvents()) {
@@ -1636,11 +1846,9 @@ public class HostEmulationManager {
             Log.i(TAG, "onServiceDisconnected: " + name);
             ComponentName paymentServiceName = new ComponentName("", "");
             synchronized (mLock) {
-                if (isMultipleBindingSupported()) {
-                    ComponentNameAndUser nameAndUser =
-                            new ComponentNameAndUser(mPaymentServiceUserId, name);
-                    mComponentNameToConnectionsMap.remove(nameAndUser);
-                }
+                ComponentNameAndUser nameAndUser =
+                        new ComponentNameAndUser(mPaymentServiceUserId, name);
+                mComponentNameToConnectionsMap.remove(nameAndUser);
                 if (mPaymentServiceName != null) paymentServiceName = mPaymentServiceName;
                 mPaymentService = null;
                 mPaymentServiceName = null;
@@ -1686,6 +1894,29 @@ public class HostEmulationManager {
                                     .build())
                             .build());
         }
+
+        @Override
+        public void onNullBinding(ComponentName name) {
+            Log.i(TAG, "onNullBinding: " + name);
+            synchronized (mLock) {
+                mContext.unbindService(this);
+            }
+
+            NfcInjector.getInstance().getNfcEventLog().logEvent(
+                    NfcEventProto.EventType.newBuilder()
+                            .setPaymentServiceBindState(
+                                NfcEventProto.NfcPaymentServiceBindState.newBuilder()
+                                    .setBindState(NfcEventProto.BindState.SERVICE_NULL_BINDING)
+                                    .setComponentInfo(
+                                        NfcEventProto.NfcComponentInfo.newBuilder()
+                                            .setPackageName(
+                                                name.getPackageName())
+                                            .setClassName(
+                                                name.getClassName())
+                                            .build())
+                                    .build())
+                            .build());
+        }
     };
 
     class HostEmulationServiceConnection implements ServiceConnection {
@@ -1697,6 +1928,16 @@ public class HostEmulationManager {
 
         @Override
         public void onServiceConnected(ComponentName name, IBinder service) {
+            NfcAdapter adapter = NfcAdapter.getDefaultAdapter(mContext);
+            if (adapter == null) {
+                Log.e(TAG, "onServiceConnected: "
+                        + "adapter is null, returning");
+                return;
+            }
+            if (adapter.getAdapterState() != NfcAdapter.STATE_ON) {
+                Log.i(TAG, "onServiceConnected: NFC is not enabled, returning");
+                return;
+            }
             synchronized (mLock) {
                 ComponentNameAndUser preferredUserAndService = mAidCache.getPreferredService();
                 ComponentName preferredServiceName =
@@ -1704,21 +1945,22 @@ public class HostEmulationManager {
                                 preferredUserAndService.getComponentName();
                 /* Service is already deactivated and not preferred, don't bind */
                 if (mState.get() == STATE_IDLE && !name.equals(preferredServiceName)) {
+                    try {
+                        mContext.unbindService(this);
+                    } catch (IllegalArgumentException e) {
+                        Log.w(TAG, "Failed to unbind " + name, e);
+                    }
+                    mComponentNameToConnectionsMap.remove(
+                            new ComponentNameAndUser(mUserId, name));
                     return;
                 }
                 Messenger messenger = new Messenger(service);
-                if (isMultipleBindingSupported()) {
-                    ComponentNameAndUser key = new ComponentNameAndUser(mUserId, name);
-                    if (mComponentNameToConnectionsMap.containsKey(key)) {
-                        mComponentNameToConnectionsMap.get(key).mMessenger = messenger;
-                    } else {
-                        mComponentNameToConnectionsMap.put(key,
-                            new HostEmulationConnection(mUserId, name, this, messenger));
-                    }
+                ComponentNameAndUser key = new ComponentNameAndUser(mUserId, name);
+                if (mComponentNameToConnectionsMap.containsKey(key)) {
+                    mComponentNameToConnectionsMap.get(key).mMessenger = messenger;
                 } else {
-                    mService = messenger;
-                    mServiceName = name;
-                    mServiceBound = true;
+                    mComponentNameToConnectionsMap.put(key,
+                        new HostEmulationConnection(mUserId, name, this, messenger));
                 }
 
                 if (nfcHceLatencyEvents()) {
@@ -1766,14 +2008,22 @@ public class HostEmulationManager {
         public void onServiceDisconnected(ComponentName name) {
             synchronized (mLock) {
                 Log.d(TAG, "onServiceDisconnected: unbound: " + name);
-                if (isMultipleBindingSupported()) {
-                    ComponentNameAndUser nameAndUser = new ComponentNameAndUser(mUserId, name);
-                    mComponentNameToConnectionsMap.remove(nameAndUser);
-                } else {
-                    mService = null;
-                    mServiceName = null;
-                    mServiceBound = false;
-                }
+                ComponentNameAndUser nameAndUser = new ComponentNameAndUser(mUserId, name);
+                mComponentNameToConnectionsMap.remove(nameAndUser);
+            }
+        }
+
+        @Override
+        public void onBindingDied(ComponentName name) {
+            Log.i(TAG, "onBindingDied: " + name);
+            unbindServiceIfNeededLocked(/* force */ true);
+        }
+
+        @Override
+        public void onNullBinding(ComponentName name) {
+            Log.i(TAG, "onNullBinding: " + name);
+            synchronized (mLock) {
+                mContext.unbindService(this);
             }
         }
     };
@@ -1875,14 +2125,12 @@ public class HostEmulationManager {
         if (mPaymentServiceBound) {
             pw.println("    payment: " + mPaymentServiceName);
         }
-        if (isMultipleBindingSupported() && !mComponentNameToConnectionsMap.isEmpty()) {
+        if (!mComponentNameToConnectionsMap.isEmpty()) {
             pw.println("    others: ");
             for (Map.Entry<ComponentNameAndUser, HostEmulationConnection> entry :
                mComponentNameToConnectionsMap.entrySet()) {
                 pw.println("            " + entry.getKey());
             }
-        } else if (mServiceBound) {
-            pw.println("    other: " + mServiceName);
         }
     }
 
@@ -1901,14 +2149,10 @@ public class HostEmulationManager {
                     mPaymentServiceName, proto, HostEmulationManagerProto.PAYMENT_SERVICE_NAME);
         }
         // TODO make this a repeated field and return all the services
-        if (mServiceBound) {
+        if (mActiveServiceName != null) {
             Utils.dumpDebugComponentName(
-                    mServiceName, proto, HostEmulationManagerProto.SERVICE_NAME);
+                    mActiveServiceName, proto, HostEmulationManagerProto.SERVICE_NAME);
         }
-    }
-
-    boolean isMultipleBindingSupported() {
-        return Flags.allowMultipleHceBindings();
     }
 
     @VisibleForTesting
@@ -1946,12 +2190,8 @@ public class HostEmulationManager {
 
     @VisibleForTesting
     public Boolean isServiceBounded(@UserIdInt int userId, ComponentName componentName) {
-        if (isMultipleBindingSupported()) {
-            return mComponentNameToConnectionsMap.containsKey(
-                    new ComponentNameAndUser(userId, componentName));
-        } else {
-            return mServiceBound;
-        }
+        return mComponentNameToConnectionsMap.containsKey(
+                new ComponentNameAndUser(userId, componentName));
     }
 
     @VisibleForTesting
@@ -1971,5 +2211,32 @@ public class HostEmulationManager {
         synchronized (mLock) {
             returnToIdleStateLocked();
         }
+    }
+
+    private boolean isNdefRegistrationExist() {
+        AidResolveInfo resolveInfo1 = mAidCache.resolveAid(NDEF_V1_AID);
+        AidResolveInfo resolveInfo2 = mAidCache.resolveAid(NDEF_V2_AID);
+        return (resolveInfo1 != null && resolveInfo1.services != null
+                && !resolveInfo1.services.isEmpty())
+                || (resolveInfo2 != null && resolveInfo2.services != null
+                && !resolveInfo2.services.isEmpty());
+    }
+
+    private boolean isObserveModeSupportedCached() {
+        if (mIsObserveModeSupported == null) {
+            NfcAdapter adapter = NfcAdapter.getDefaultAdapter(mContext);
+            mIsObserveModeSupported = (adapter != null && adapter.isObserveModeSupported());
+        }
+        return mIsObserveModeSupported;
+    }
+
+    private boolean isTtxEnabled() {
+        return Settings.Secure.getString(
+                mContext.getContentResolver(), GESTURE_POLL_FRAME_SETTINGS_KEY) != null;
+    }
+
+    private boolean isTtxConflictHandlingEnabled() {
+        return Settings.Secure.getInt(
+                mContext.getContentResolver(), TTX_CONFLICT_HANDLING_SETTINGS_KEY, 1) == 1;
     }
 }

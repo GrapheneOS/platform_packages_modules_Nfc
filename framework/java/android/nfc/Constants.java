@@ -16,12 +16,13 @@
 
 package android.nfc;
 
+import android.annotation.Hide;
 import android.provider.Settings;
 
 /**
- * @hide
  * TODO(b/303286040): Holds @hide API constants. Formalize these APIs.
  */
+@Hide
 public final class Constants {
     private Constants() { }
 
@@ -30,13 +31,16 @@ public final class Constants {
     public static final String FEATURE_NFC_ANY = "android.hardware.nfc.any";
 
     /**
-     * @hide constant copied from {@link Settings.Global}
+     * constant copied from {@link Settings.Global}
      * TODO(b/274636414): Migrate to official API in Android V.
      */
+    @Hide
     public static final String SETTINGS_SATELLITE_MODE_RADIOS = "satellite_mode_radios";
+
     /**
-     * @hide constant copied from {@link Settings.Global}
+     * constant copied from {@link Settings.Global}
      * TODO(b/274636414): Migrate to official API in Android V.
      */
+    @Hide
     public static final String SETTINGS_SATELLITE_MODE_ENABLED = "satellite_mode_enabled";
 }

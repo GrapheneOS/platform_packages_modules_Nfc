@@ -16,8 +16,10 @@
 
 package android.nfc.tech;
 
+import android.annotation.Hide;
 import android.nfc.ErrorCodes;
 import android.nfc.Tag;
+import android.nfc.TagLostException;
 import android.os.Bundle;
 import android.os.RemoteException;
 import android.util.Log;
@@ -40,9 +42,10 @@ import java.io.IOException;
 public final class IsoDep extends BasicTagTechnology {
     private static final String TAG = "NFC";
 
-    /** @hide */
+    @Hide
     public static final String EXTRA_HI_LAYER_RESP = "hiresp";
-    /** @hide */
+
+    @Hide
     public static final String EXTRA_HIST_BYTES = "histbytes";
 
     private byte[] mHiLayerResponse = null;
@@ -66,7 +69,7 @@ public final class IsoDep extends BasicTagTechnology {
         }
     }
 
-    /** @hide */
+    @Hide
     public IsoDep(Tag tag)
             throws RemoteException {
         super(tag, TagTechnology.ISO_DEP);

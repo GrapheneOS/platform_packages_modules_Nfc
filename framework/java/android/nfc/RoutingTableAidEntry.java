@@ -16,20 +16,20 @@
 package android.nfc;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.nfc.cardemulation.CardEmulation;
 
 /**
  * Represents an Application ID (AID) entry in current routing table.
- * @hide
  */
 @FlaggedApi(Flags.FLAG_NFC_OEM_EXTENSION)
 @SystemApi
 public class RoutingTableAidEntry extends NfcRoutingTableEntry {
     private final String mValue;
 
-    /** @hide */
+    @Hide
     public RoutingTableAidEntry(int nfceeId, String value,
             @CardEmulation.ProtocolAndTechnologyRoute int routeType, int powerState) {
         super(nfceeId, TYPE_AID, routeType, powerState);

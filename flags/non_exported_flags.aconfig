@@ -1,0 +1,33 @@
+package: "com.android.nfc.module.nonexported.flags"
+container: "com.android.nfcservices"
+
+flag {
+    name: "foreground_app_package_name_matching"
+    namespace: "nfc"
+    description: "Use package name instead of component name for foreground app matching."
+    bug: "433127912"
+}
+
+flag {
+    name: "revert_auto_disable_observe_mode"
+    namespace: "nfc"
+    description: "Revert 'auto-disable observe mode' feature"
+    bug: "468068051"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "ndef_weblink_notification"
+    namespace: "nfc"
+    description: "Use a notification to replace showWebLinkConfirmation"
+    bug: "487776769"
+}
+
+flag {
+    name: "rust_stack"
+    namespace: "nfc"
+    description: "Use the Rust based implementation of the native NFC stack"
+    bug: "492632031"
+}

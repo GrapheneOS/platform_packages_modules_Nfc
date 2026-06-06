@@ -85,7 +85,7 @@ extern void GKI_shutdown();
 extern void verify_stack_non_volatile_store();
 extern void delete_stack_non_volatile_store(bool forceDelete);
 
-NfcAdaptation* NfcAdaptation::mpInstance = nullptr;
+std::weak_ptr<NfcAdaptation> NfcAdaptation::mpInstance;
 ThreadMutex NfcAdaptation::sLock;
 ThreadCondVar NfcAdaptation::mHalOpenCompletedEvent;
 sp<INfc> NfcAdaptation::mHal;
@@ -101,6 +101,7 @@ static bool sVndExtnsPresent = false;
 
 bool nfc_nci_reset_keep_cfg_enabled = false;
 uint8_t nfc_nci_reset_type = 0x00;
+extern uint16_t nfc_cmd_compl_timeout;
 std::string nfc_storage_path;
 uint8_t appl_dta_mode_flag = 0x00;
 bool isDownloadFirmwareCompleted = false;
@@ -149,6 +150,16 @@ static std::vector<uint8_t> host_allowlist;
   return vendor_api_level;
 }
 
+[[maybe_unused]] static int get_system_api_level() {
+  int system_api_level =
+      ::android::base::GetIntProperty("ro.llndk.api_level", -1);
+  if (system_api_level == -1) {
+    system_api_level =
+        ::android::base::GetIntProperty("ro.system.build.version.sdk", -1);
+  }
+  return system_api_level;
+}
+
 static void notifyHalBinderDied() {
   if (sVndExtnsPresent) {
     uint8_t event = -1, status = -1;
@@ -190,6 +201,24 @@ void initializeNfcMuteTechRouteOptionFlag() {
                                mute_tech_route_option);
 }
 
+// initialize NciWdgTout Flag
+// NCI_WDG_TOUT
+// NCI Command Timeout (Watchdog) in ms
+// Default is 2000ms if not set
+void initializeNciWdgToutFlag() {
+  if (NfcConfig::hasKey(NAME_NCI_WDG_TOUT)) {
+    unsigned int timeout_ms = NfcConfig::getUnsigned(NAME_NCI_WDG_TOUT);
+    if (timeout_ms > 0) {
+      nfc_cmd_compl_timeout = timeout_ms / 1000;
+      if (nfc_cmd_compl_timeout == 0) {
+        nfc_cmd_compl_timeout = 1;
+      }
+    }
+  }
+  LOG(VERBOSE) << StringPrintf("%s: nfc_cmd_compl_timeout=%u s", __func__,
+                               nfc_cmd_compl_timeout);
+}
+
 // Abort nfc service when AIDL process died.
 void HalAidlBinderDied(void* /* cookie */) {
   LOG(ERROR) << StringPrintf("%s: INfc aidl hal died, exiting procces to restart", __func__);
@@ -197,6 +226,16 @@ void HalAidlBinderDied(void* /* cookie */) {
   notifyHalBinderDied();
   exit(0);
 }
+
+class NfcLoggerInitializer {
+ public:
+  NfcLoggerInitializer() {
+    // Init log tag
+    android::base::InitLogging(nullptr);
+    android::base::SetDefaultTag("libnfc_nci");
+  }
+};
+NfcLoggerInitializer gNfcLoggerInitializer;
 
 }  // namespace
 
@@ -390,10 +429,12 @@ class NfcAidlClientCallback
 **
 *******************************************************************************/
 NfcAdaptation::NfcAdaptation() {
+  ALOGI("%s:%d", __func__, __LINE__);
   memset(&mHalEntryFuncs, 0, sizeof(mHalEntryFuncs));
   mDeathRecipient = ::ndk::ScopedAIBinder_DeathRecipient(
       AIBinder_DeathRecipient_new(HalAidlBinderDied));
   sNfcVendorExtn = NfcVendorExtn::getInstance();
+  InitializeHalDeviceContext();
 }
 
 /*******************************************************************************
@@ -405,7 +446,10 @@ NfcAdaptation::NfcAdaptation() {
 ** Returns:     none
 **
 *******************************************************************************/
-NfcAdaptation::~NfcAdaptation() { mpInstance = nullptr; }
+NfcAdaptation::~NfcAdaptation() {
+  ALOGI("%s:%d", __func__, __LINE__);
+  Finalize();
+}
 
 /*******************************************************************************
 **
@@ -416,14 +460,17 @@ NfcAdaptation::~NfcAdaptation() { mpInstance = nullptr; }
 ** Returns:     pointer to the singleton object
 **
 *******************************************************************************/
-NfcAdaptation& NfcAdaptation::GetInstance() {
+std::shared_ptr<NfcAdaptation> NfcAdaptation::GetInstance() {
   AutoThreadMutex a(sLock);
-
-  if (!mpInstance) {
-    mpInstance = new NfcAdaptation;
-    mpInstance->InitializeHalDeviceContext();
+  // If valid instance exists return it
+  std::shared_ptr adapter = mpInstance.lock();
+  if (adapter) {
+    return adapter;
   }
-  return *mpInstance;
+  // Else create new object and return it.
+  adapter = std::shared_ptr<NfcAdaptation>(new NfcAdaptation());
+  mpInstance = adapter;
+  return adapter;
 }
 
 void NfcAdaptation::GetVendorConfigs(
@@ -583,16 +630,19 @@ void NfcAdaptation::GetVendorConfigs(
 *******************************************************************************/
 void NfcAdaptation::Initialize() {
   const char* func = "NfcAdaptation::Initialize";
+  AutoThreadMutex a(sLock);
+  if (mInitialized) {
+    LOG(INFO) << StringPrintf("%s: Already initialized", func);
+    return;
+  }
   if (sVndExtnsPresent) {
     sNfcVendorExtn->processEvent(HANDLE_NFC_ADAPTATION_INIT, HAL_NFC_STATUS_OK);
   }
-  // Init log tag
-  android::base::InitLogging(nullptr);
-  android::base::SetDefaultTag("libnfc_nci");
 
   initializeGlobalDebugEnabledFlag();
   initializeNciResetTypeFlag();
   initializeNfcMuteTechRouteOptionFlag();
+  initializeNciWdgToutFlag();
 
   LOG(VERBOSE) << StringPrintf("%s: enter", func);
 
@@ -702,6 +752,7 @@ void NfcAdaptation::Initialize() {
   }
 
   debug_nfcsnoop_init();
+  mInitialized = true;
   LOG(VERBOSE) << StringPrintf("%s: exit", func);
 }
 
@@ -718,11 +769,10 @@ void NfcAdaptation::Finalize() {
   const char* func = "NfcAdaptation::Finalize";
   AutoThreadMutex a(sLock);
 
-  LOG(VERBOSE) << StringPrintf("%s: enter", func);
-  GKI_shutdown();
-
-  NfcConfig::clear();
-
+  LOG(DEBUG) << StringPrintf("%s: enter", func);
+  if (mInitialized) {
+    GKI_shutdown();
+  }
   if (mAidlHal != nullptr && AIBinder_isAlive(mAidlHal->asBinder().get())) {
     if (sVndExtnsPresent) {
       sNfcVendorExtn->finalize();
@@ -736,8 +786,8 @@ void NfcAdaptation::Finalize() {
     }
     mNfcHalDeathRecipient->finalize();
   }
-  LOG(VERBOSE) << StringPrintf("%s: exit", func);
-  delete this;
+  mInitialized = false;
+  LOG(DEBUG) << StringPrintf("%s: exit", func);
 }
 
 void NfcAdaptation::FactoryReset() {
@@ -751,6 +801,10 @@ void NfcAdaptation::FactoryReset() {
 }
 
 void NfcAdaptation::DeviceShutdown() {
+  const char* func = "NfcAdaptation::DeviceShutdown";
+  AutoThreadMutex a(sLock);
+
+  LOG(DEBUG) << StringPrintf("%s: enter", func);
   if (sVndExtnsPresent) {
     sNfcVendorExtn->processEvent(HANDLE_NFC_DEVICE_SHUTDOWN, HAL_NFC_STATUS_OK);
   }
@@ -769,6 +823,7 @@ void NfcAdaptation::DeviceShutdown() {
       mHal->unlinkToDeath(mNfcHalDeathRecipient);
     }
   }
+  LOG(DEBUG) << StringPrintf("%s: exit", func);
 }
 
 /*******************************************************************************
@@ -839,10 +894,10 @@ uint32_t NfcAdaptation::Thread(__attribute__((unused)) uint32_t arg) {
                     (pthread_cond_t*)CondVar, (pthread_mutex_t*)CondVar);
     CondVar.wait();
   }
-
-  NfcAdaptation::GetInstance().signal();
-
-  GKI_exit_task(GKI_get_taskid());
+  std::shared_ptr adapter = mpInstance.lock();
+  if (adapter) {
+    adapter->signal();
+  }
   LOG(VERBOSE) << StringPrintf("%s: exit", func);
   return 0;
 }
@@ -868,11 +923,14 @@ tHAL_NFC_ENTRY* NfcAdaptation::GetHalEntryFuncs() { return &mHalEntryFuncs; }
 **
 *******************************************************************************/
 std::shared_ptr<INfcAidl> waitForNfcServiceAsync() {
-  auto future = std::async(std::launch::async, []() -> std::shared_ptr<INfcAidl> {
-      ::ndk::SpAIBinder binder(
-          AServiceManager_waitForService(NFC_AIDL_HAL_SERVICE_NAME.c_str()));
-      return INfcAidl::fromBinder(binder);
-  });
+  std::packaged_task<std::shared_ptr<INfcAidl>()> task(
+      []() -> std::shared_ptr<INfcAidl> {
+        ::ndk::SpAIBinder binder(
+            AServiceManager_waitForService(NFC_AIDL_HAL_SERVICE_NAME.c_str()));
+        return INfcAidl::fromBinder(binder);
+      });
+  std::future<std::shared_ptr<INfcAidl>> future = task.get_future();
+  std::thread(std::move(task)).detach();
 
   constexpr auto timeout = std::chrono::seconds(5);
   if (future.wait_for(timeout) == std::future_status::ready) {
@@ -921,7 +979,7 @@ void NfcAdaptation::InitializeHalDeviceContext() {
   if (mHal == nullptr) {
     // Try get AIDL
     mAidlHal = waitForNfcServiceAsync();
-    if (mAidlHal != nullptr) {
+    if (mAidlHal != nullptr && AIBinder_isAlive(mAidlHal->asBinder().get())) {
       use_aidl = true;
       AIBinder_linkToDeath(mAidlHal->asBinder().get(), mDeathRecipient.get(),
                            nullptr /* cookie */);
@@ -931,7 +989,7 @@ void NfcAdaptation::InitializeHalDeviceContext() {
                                 func, mAidlHalVer);
       // TODO: Enforce VSR API level check later
       // if (get_vsr_api_level() <= __ANDROID_API_V__) {
-      if (mAidlHalVer <= 1) {
+      if (mAidlHalVer <= 1 || (get_vsr_api_level() < get_system_api_level())) {
         sVndExtnsPresent = sNfcVendorExtn->Initialize(nullptr, mAidlHal);
       }
     } else {
@@ -991,11 +1049,13 @@ void NfcAdaptation::HalTerminate() {
 void NfcAdaptation::HalOpenInternal(tHAL_NFC_CBACK* p_hal_cback,
                                     tHAL_NFC_DATA_CBACK* p_data_cback) {
   const char* func = "NfcAdaptation::HalOpenInternal";
-  LOG(VERBOSE) << StringPrintf("%s", func);
+  AutoThreadMutex a(sLock);
+
+  LOG(DEBUG) << StringPrintf("%s: enter", func);
   if (sVndExtnsPresent) {
     sNfcVendorExtn->setNciCallback(p_hal_cback, p_data_cback);
   }
-  if (mAidlHal != nullptr) {
+  if (mAidlHal != nullptr && AIBinder_isAlive(mAidlHal->asBinder().get())) {
     mAidlCallback = ::ndk::SharedRefBase::make<NfcAidlClientCallback>(
         p_hal_cback, p_data_cback);
     Status status = mAidlHal->open(mAidlCallback);
@@ -1019,6 +1079,7 @@ void NfcAdaptation::HalOpenInternal(tHAL_NFC_CBACK* p_hal_cback,
     mCallback = new NfcClientCallback(p_hal_cback, p_data_cback);
     mHal->open(mCallback);
   }
+  LOG(DEBUG) << StringPrintf("%s: exit", func);
 }
 
 /*******************************************************************************
@@ -1303,7 +1364,7 @@ void NfcAdaptation::HalDownloadFirmwareCallback(nfc_event_t event,
     p_msg->status = event_status;
     GKI_send_msg(NFC_TASK, NFC_MBOX_ID, p_msg);
   } else {
-    LOG(ERROR) << StringPrintf("No buffer");
+    LOG(ERROR) << StringPrintf("%s: No buffer", func);
   };
 }
 
@@ -1336,9 +1397,9 @@ void NfcAdaptation::HalDownloadFirmwareDataCallback(uint16_t data_len,
     memcpy((uint8_t*)(p_msg + 1) + p_msg->offset, p_data, p_msg->len);
 
     GKI_send_msg(NFC_TASK, NFC_MBOX_ID, p_msg);
-    LOG(VERBOSE) << StringPrintf("GKI msg sent!");
+    LOG(VERBOSE) << StringPrintf("%s: GKI msg sent!", func);
   } else {
-    LOG(ERROR) << StringPrintf("No buffer");
+    LOG(ERROR) << StringPrintf("%s: No buffer", func);
   }
 }
 
@@ -1451,7 +1512,7 @@ bool ThreadCondVar::wait(long millisec) {
   struct timespec absoluteTime;
 
   if (clock_gettime(CLOCK_MONOTONIC, &absoluteTime) == -1) {
-    LOG(ERROR) << StringPrintf("ThreadCondVar::wait: fail get time; errno=0x%X",
+    LOG(ERROR) << StringPrintf("%s: fail get time; errno=0x%X", __func__,
                                errno);
   } else {
     absoluteTime.tv_sec += millisec / 1000;
@@ -1465,7 +1526,7 @@ bool ThreadCondVar::wait(long millisec) {
 
   int waitResult = pthread_cond_timedwait(&mCondVar, *this, &absoluteTime);
   if ((waitResult != 0) && (waitResult != ETIMEDOUT))
-    LOG(ERROR) << StringPrintf("ThreadCondVar::wait: fail timed wait; error=0x%X",
+    LOG(ERROR) << StringPrintf("%s: fail timed wait; error=0x%X", __func__,
                                waitResult);
   retVal = (waitResult == 0);  // waited successfully
   if (retVal) pthread_mutex_unlock(*this);

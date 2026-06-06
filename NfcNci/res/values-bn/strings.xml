@@ -3,6 +3,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name" msgid="6065635506543927196">"NFC পরিষেবা"</string>
     <string name="nfcUserLabel" msgid="8399413714687124782">"NFC"</string>
+    <string name="nfcWeblinkUserLabel" msgid="365306014461740589">"NFC লিঙ্ক"</string>
     <string name="accessibility_nfc_enabled" msgid="830589378553181410">"NFC সক্ষম হয়েছে।"</string>
     <string name="tap_to_beam" msgid="2022424274840394451">"বীম করতে আলতো চাপ দিন"</string>
     <string name="beam_progress" msgid="1929294166633309327">"আগত বীম..."</string>
@@ -45,6 +46,7 @@
     <string name="beam_requires_nfc_enabled" msgid="1943159298389147033">"Android Beam সক্ষম করতে NFC আবশ্যক। আপনি কি এটি সক্ষম করতে চান?"</string>
     <string name="android_beam" msgid="5505991354821548221">"Android বীম"</string>
     <string name="beam_requires_external_storage_permission" msgid="1414485338750858306">"ডিভাইসের বাইরের মেমরি ব্যবহার করার অনুমতি এই অ্যাপ্লিকেশানটিকে দেওয়া হয়নি। এই ফাইলটি বিম করার জন্য অনুমতিটি প্রয়োজন"</string>
+    <string name="title_confirm_nfc_url_open" msgid="8458992025569999326">"NFC-এর মাধ্যমে পাওয়া লিঙ্ক খুলবেন?"</string>
     <string name="title_confirm_url_open" msgid="5517813934880640232">"লিঙ্কটি খুলবেন?"</string>
     <string name="summary_confirm_url_open" msgid="7945693255033907131">"আপনার ফোন NFC এর মাধ্যমে একটি লিঙ্ক পেয়েছে:"</string>
     <string name="summary_confirm_url_open_tablet" msgid="7988255063558403447">"আপনার ট্যাবলেট NFC-এর মাধ্যমে একটি লিঙ্ক পেয়েছে:"</string>
@@ -57,6 +59,9 @@
     <string name="tag_app_alert_message" msgid="5518729638341784348">"<xliff:g id="APPNAMES">%1$s</xliff:g> NFC ট্যাগ পড়তে পারবে।"</string>
     <string name="tag_app_alert_message_multiple" msgid="6989858224684960030">"নিচে উল্লেখ করা অ্যাপ NFC ট্যাগ পড়তে পারবে:<xliff:g id="APPNAMES">%1$s</xliff:g>"</string>
     <string name="tag_app_alert_action_button" msgid="1442462487575846704">"এটি কীভাবে বন্ধ করা যায় তা জানতে ট্যাপ করুন।"</string>
+    <string name="tag_app_alert_blocked_message" msgid="4364326516975030539">"<xliff:g id="APPNAMES">%1$s</xliff:g> NFC ট্যাগ পড়তে চায়।"</string>
+    <string name="tag_app_alert_message_blocked_multiple" msgid="4561487419346368974">"নিম্নলিখিত অ্যাপগুলি NFC ট্যাগ পড়তে চায়:<xliff:g id="APPNAMES">%1$s</xliff:g>"</string>
+    <string name="tag_app_alert_action_blocked_button" msgid="5449814184207463110">"বর্তমান সেটিংস দেখতে ট্যাপ করুন।"</string>
     <string name="nfc_logging_alert_title" msgid="7355334076019926549">"NFC ডেটা রেকর্ড করা হচ্ছে"</string>
     <string name="nfc_logging_alert_message" msgid="3833608086332697579">"রেকর্ডিং বন্ধ করতে ট্যাপ করুন।"</string>
     <string name="title_package_enabling_nfc" msgid="7797373366778008307">"NFC চালু করার জন্য <xliff:g id="PKG">%1$s</xliff:g>-কে অনুমতি দেবেন?"</string>

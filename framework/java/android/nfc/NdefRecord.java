@@ -16,6 +16,7 @@
 
 package android.nfc;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Intent;
@@ -167,8 +168,8 @@ public final class NdefRecord implements Parcelable {
      * <p>
      * The NFC Forum NDEF Specification v1.0 suggests for NDEF parsers to treat this
      * value like TNF_UNKNOWN.
-     * @hide
      */
+    @Hide
     public static final short TNF_RESERVED = 0x07;
 
     /**
@@ -223,8 +224,8 @@ public final class NdefRecord implements Parcelable {
      * <p>
      * Use {@link #createApplicationRecord(String)} to create
      * RTD_ANDROID_APP records.
-     * @hide
      */
+    @Hide
     public static final byte[] RTD_ANDROID_APP = "android.com:pkg".getBytes();
 
     private static final byte FLAG_MB = (byte) 0x80;
@@ -340,7 +341,7 @@ public final class NdefRecord implements Parcelable {
      *
      * @param uri URI to encode.
      * @return an NDEF Record containing the URI
-     * @throws IllegalArugmentException if the uri is empty or invalid
+     * @throws IllegalArgumentException if the uri is empty or invalid
      */
     public static NdefRecord createUri(Uri uri) {
         if (uri == null) throw new NullPointerException("uri is null");
@@ -383,7 +384,7 @@ public final class NdefRecord implements Parcelable {
      *
      * @param uriString string URI to encode.
      * @return an NDEF Record containing the URI
-     * @throws IllegalArugmentException if the uriString is empty or invalid
+     * @throws IllegalArgumentException if the uriString is empty or invalid
      */
     public static NdefRecord createUri(String uriString) {
         return createUri(Uri.parse(uriString));
@@ -410,7 +411,7 @@ public final class NdefRecord implements Parcelable {
      * @param mimeType a valid MIME type
      * @param mimeData MIME data as bytes
      * @return an NDEF Record containing the MIME-typed data
-     * @throws IllegalArugmentException if the mimeType is empty or invalid
+     * @throws IllegalArgumentException if the mimeType is empty or invalid
      *
      */
     public static NdefRecord createMime(String mimeType, byte[] mimeData) {
@@ -457,7 +458,7 @@ public final class NdefRecord implements Parcelable {
      * @param domain domain-name of issuing organization
      * @param type domain-specific type of data
      * @param data payload as bytes
-     * @throws IllegalArugmentException if either domain or type are empty or invalid
+     * @throws IllegalArgumentException if either domain or type are empty or invalid
      */
     public static NdefRecord createExternal(String domain, String type, byte[] data) {
         if (domain == null) throw new NullPointerException("domain is null");
@@ -556,7 +557,7 @@ public final class NdefRecord implements Parcelable {
      * @param id   byte array, containing zero to 255 bytes, or null
      * @param payload byte array, containing zero to (2 ** 32 - 1) bytes,
      *                or null
-     * @throws IllegalArugmentException if a valid record cannot be created
+     * @throws IllegalArgumentException if a valid record cannot be created
      */
     public NdefRecord(short tnf, byte[] type, byte[] id, byte[] payload) {
         /* convert nulls */
@@ -1056,7 +1057,6 @@ public final class NdefRecord implements Parcelable {
 
     /**
      * Dump debugging information as a NdefRecordProto
-     * @hide
      *
      * Note:
      * See proto definition in frameworks/base/core/proto/android/nfc/ndef.proto
@@ -1064,6 +1064,7 @@ public final class NdefRecord implements Parcelable {
      * {@link ProtoOutputStream#end(long)} after.
      * Never reuse a proto field number. When removing a field, mark it as reserved.
      */
+    @Hide
     public void dumpDebug(ProtoOutputStream proto) {
         proto.write(NdefRecordProto.TYPE, mType);
         proto.write(NdefRecordProto.ID, mId);

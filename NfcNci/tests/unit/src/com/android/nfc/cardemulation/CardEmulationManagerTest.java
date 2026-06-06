@@ -103,6 +103,8 @@ import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
 import java.util.regex.Pattern;
 
 public class CardEmulationManagerTest {
@@ -305,6 +307,7 @@ public class CardEmulationManagerTest {
         verify(mRegisteredNfcFServicesCache).onHostEmulationActivated();
         verify(mEnabledNfcFServices).onHostEmulationActivated();
         verify(mHostEmulationManager).setAidRoutingListener(any());
+        verify(mHostEmulationManager).onNfcFHostEmulationActivated();
         verifyNoMoreInteractions(mHostEmulationManager);
         verifyNoMoreInteractions(mPreferredServices);
     }
@@ -477,6 +480,37 @@ public class CardEmulationManagerTest {
         verify(mNfcService).onPreferredPaymentChanged(eq(NfcAdapter.PREFERRED_PAYMENT_UPDATED));
         assertEquals(UPDATED_SERVICES, mServiceListCaptor.getAllValues().getFirst());
         assertEquals(UPDATED_SERVICES, mServiceListCaptor.getAllValues().getLast());
+    }
+
+    @Test
+    public void testFirmwareExitFramesCacheClearedOnNfcDisable() {
+        when(mWalletRoleObserver.isWalletRoleFeatureEnabled()).thenReturn(true);
+        when(Flags.exitFrames()).thenReturn(true);
+        when(mNfcService.isFirmwareExitFramesSupported()).thenReturn(true);
+        when(mNfcService.getNumberOfFirmwareExitFramesSupported()).thenReturn(5);
+        when(mPreferredServices.onServicesUpdated()).thenReturn(true);
+
+        // 1. First update: should program firmware
+        mCardEmulationManager.onServicesUpdated(USER_ID, UPDATED_SERVICES, false);
+        mLooper.dispatchAll();
+        verify(mNfcService, times(1)).setFirmwareExitFrameTable(any(), anyInt());
+
+        // 2. Second update with same services: should NOT program firmware (cached)
+        mCardEmulationManager.onServicesUpdated(USER_ID, UPDATED_SERVICES, false);
+        mLooper.dispatchAll();
+        // verify still times(1)
+        verify(mNfcService, times(1)).setFirmwareExitFrameTable(any(), anyInt());
+
+        // 3. Disable NFC: should clear cache
+        mCardEmulationManager.onNfcDisabled();
+
+        // 4. Enable NFC
+        mCardEmulationManager.onNfcEnabled();
+
+        // 5. Third update with same services: should program firmware again (cache cleared)
+        mCardEmulationManager.onServicesUpdated(USER_ID, UPDATED_SERVICES, false);
+        mLooper.dispatchAll();
+        verify(mNfcService, times(2)).setFirmwareExitFrameTable(any(), anyInt());
     }
 
     @Test
@@ -1386,7 +1420,7 @@ public class CardEmulationManagerTest {
         assertTrue(
                 mCardEmulationManager
                         .getNfcCardEmulationInterface()
-                        .setPreferredService(WALLET_PAYMENT_SERVICE));
+                        .setPreferredService(WALLET_PAYMENT_SERVICE, true));
 
         ExtendedMockito.verify(
                 () -> {
@@ -1413,7 +1447,7 @@ public class CardEmulationManagerTest {
         assertFalse(
                 mCardEmulationManager
                         .getNfcCardEmulationInterface()
-                        .setPreferredService(WALLET_PAYMENT_SERVICE));
+                        .setPreferredService(WALLET_PAYMENT_SERVICE, true));
 
         ExtendedMockito.verify(
                 () -> {
@@ -1434,7 +1468,8 @@ public class CardEmulationManagerTest {
         when(mRegisteredServicesCache.hasService(eq(USER_ID), any())).thenReturn(true);
         when(mPreferredServices.unregisteredPreferredForegroundService(anyInt())).thenReturn(true);
 
-        assertTrue(mCardEmulationManager.getNfcCardEmulationInterface().unsetPreferredService());
+        assertTrue(mCardEmulationManager.getNfcCardEmulationInterface()
+                .unsetPreferredService(true));
 
         ExtendedMockito.verify(
                 () -> {
@@ -1451,7 +1486,8 @@ public class CardEmulationManagerTest {
             throws RemoteException {
         when(mPreferredServices.unregisteredPreferredForegroundService(anyInt())).thenReturn(false);
 
-        assertFalse(mCardEmulationManager.getNfcCardEmulationInterface().unsetPreferredService());
+        assertFalse(mCardEmulationManager.getNfcCardEmulationInterface()
+                .unsetPreferredService(true));
 
         ExtendedMockito.verify(
                 () -> {
@@ -2139,42 +2175,42 @@ public class CardEmulationManagerTest {
 
     @Test
     public void testOnPreferredPaymentServiceChanged_observeModeEnabled() {
+        ComponentNameAndUser componentNameAndUser =
+                new ComponentNameAndUser(USER_ID, WALLET_PAYMENT_SERVICE);
         when(mRegisteredAidCache.getPreferredService())
-                .thenReturn(new ComponentNameAndUser(-1, null));
-        mCardEmulationManager.onPreferredPaymentServiceChanged(new ComponentNameAndUser(0, null));
+                .thenReturn(new ComponentNameAndUser(-1, null))
+                .thenReturn(componentNameAndUser);
 
         when(mRegisteredServicesCache.doesServiceShouldDefaultToObserveMode(anyInt(), any()))
                 .thenReturn(true);
-        ComponentNameAndUser componentNameAndUser =
-                new ComponentNameAndUser(USER_ID, WALLET_PAYMENT_SERVICE);
         mCardEmulationManager.onPreferredPaymentServiceChanged(componentNameAndUser);
-        when(mRegisteredAidCache.getPreferredService()).thenReturn(componentNameAndUser);
 
         verify(mHostEmulationManager).onPreferredPaymentServiceChanged(eq(componentNameAndUser));
         verify(mRegisteredAidCache)
                 .onWalletRoleHolderChanged(eq(WALLET_HOLDER_PACKAGE_NAME), eq(USER_ID));
         verify(mRegisteredAidCache).onPreferredPaymentServiceChanged(eq(componentNameAndUser));
         verify(mRegisteredServicesCache).initialize();
-        verify(mNfcService, times(2))
+        verify(mNfcService)
                 .onPreferredPaymentChanged(eq(NfcAdapter.PREFERRED_PAYMENT_CHANGED));
     }
 
 
     @Test
     public void testOnPreferredForegroundServiceChanged_observeModeEnabled() {
+        ComponentNameAndUser componentNameAndUser =
+                new ComponentNameAndUser(USER_ID, WALLET_PAYMENT_SERVICE);
         when(mRegisteredServicesCache.doesServiceShouldDefaultToObserveMode(anyInt(), any()))
                 .thenReturn(true);
         when(mRegisteredAidCache.getPreferredService())
-                .thenReturn(new ComponentNameAndUser(USER_ID, WALLET_PAYMENT_SERVICE));
+                .thenReturn(new ComponentNameAndUser(-1, null))
+                .thenReturn(componentNameAndUser);
 
-        mCardEmulationManager.onPreferredForegroundServiceChanged(
-                new ComponentNameAndUser(USER_ID, WALLET_PAYMENT_SERVICE));
+        mCardEmulationManager.onPreferredForegroundServiceChanged(componentNameAndUser);
 
         verify(mRegisteredAidCache)
                 .onWalletRoleHolderChanged(eq(WALLET_HOLDER_PACKAGE_NAME), eq(USER_ID));
         verify(mHostEmulationManager)
-                .onPreferredForegroundServiceChanged(
-                        eq(new ComponentNameAndUser(USER_ID, WALLET_PAYMENT_SERVICE)));
+                .onPreferredForegroundServiceChanged(eq(componentNameAndUser));
         verify(mRegisteredServicesCache).initialize();
         verify(mNfcService).onPreferredPaymentChanged(eq(NfcAdapter.PREFERRED_PAYMENT_CHANGED));
     }
@@ -2487,7 +2523,7 @@ public class CardEmulationManagerTest {
                 .unflattenFromString("com.android.test.component/.Component");
         when(mPreferredServices.registerPreferredForegroundService(any(), anyInt()))
                 .thenReturn(true);
-        boolean result = iNfcCardEmulation.setPreferredService(componentName);
+        boolean result = iNfcCardEmulation.setPreferredService(componentName, true);
         assertThat(result).isTrue();
     }
 
@@ -2511,7 +2547,7 @@ public class CardEmulationManagerTest {
         assertThat(iNfcCardEmulation).isNotNull();
         when(mPreferredServices
                 .unregisteredPreferredForegroundService(anyInt())).thenReturn(true);
-        boolean result = iNfcCardEmulation.unsetPreferredService();
+        boolean result = iNfcCardEmulation.unsetPreferredService(true);
         assertThat(result).isTrue();
     }
 
@@ -3262,5 +3298,114 @@ public class CardEmulationManagerTest {
         verify(mHostEmulationManager).onObserveModeDisabledInFirmware(exitFrame);
         verify(mStatsdUtils).logAutoTransactReported(StatsdUtils.PROCESSOR_NFCC,
             exitFrame.getData());
+    }
+
+    @Test
+    public void testRegisterPollingLoopFilter_ignoreFrameRejectedForNonWallet()
+            throws RemoteException {
+        String ignoreFrame = "6A01CF0000";
+        when(mRegisteredAidCache.isDefaultOrAssociatedWalletPackage(
+                eq(WALLET_HOLDER_PACKAGE_NAME), eq(USER_ID))).thenReturn(false);
+        when(mRegisteredServicesCache.hasService(eq(USER_ID), any())).thenReturn(true);
+
+        boolean result = mCardEmulationManager
+                .getNfcCardEmulationInterface()
+                .registerPollingLoopFilterForService(
+                        USER_ID, WALLET_PAYMENT_SERVICE, ignoreFrame, true);
+
+        assertFalse(result);
+        verify(mRegisteredServicesCache, never()).registerPollingLoopFilterForService(
+                anyInt(), anyInt(), any(), anyString(), anyBoolean());
+    }
+
+    @Test
+    public void testRegisterPollingLoopFilter_ignoreFrameAcceptedForWallet()
+            throws RemoteException {
+        String ignoreFrame = "6A01CF0000";
+        when(mRegisteredAidCache.isDefaultOrAssociatedWalletPackage(
+                eq(WALLET_HOLDER_PACKAGE_NAME), eq(USER_ID))).thenReturn(true);
+        when(mRegisteredServicesCache.hasService(eq(USER_ID), any())).thenReturn(true);
+        when(mRegisteredServicesCache.registerPollingLoopFilterForService(
+                eq(USER_ID), anyInt(), any(), eq(ignoreFrame), anyBoolean()))
+                .thenReturn(true);
+
+        boolean result = mCardEmulationManager
+                .getNfcCardEmulationInterface()
+                .registerPollingLoopFilterForService(
+                        USER_ID, WALLET_PAYMENT_SERVICE, ignoreFrame, true);
+
+        assertTrue(result);
+        verify(mRegisteredServicesCache).registerPollingLoopFilterForService(
+                eq(USER_ID), anyInt(), eq(WALLET_PAYMENT_SERVICE), eq(ignoreFrame), eq(true));
+    }
+
+    @Test
+    public void testOverrideRoutingTable_routingChangeCompletedWithNonOkStatus() {
+        when(mForegroundUtils.registerUidToBackgroundCallback(any(), anyInt())).thenReturn(true);
+        mCardEmulationManager.onRoutingChangeStarted();
+        mCardEmulationManager.onRoutingChangeCompleted(NfcOemExtension.STATUS_UNKNOWN_ERROR);
+
+        IllegalArgumentException exception =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> mCardEmulationManager
+                                .getNfcCardEmulationInterface()
+                                .overrideRoutingTable(
+                                        USER_ID, "DH", "DH", WALLET_HOLDER_PACKAGE_NAME));
+        assertThat(exception).hasMessageThat().isEqualTo("CONFIGURE_ROUTING_FAILURE_UNKNOWN");
+    }
+
+    @Test
+    public void testOverrideRoutingTable_routingChangeTimeout() {
+        when(mForegroundUtils.registerUidToBackgroundCallback(any(), anyInt())).thenReturn(true);
+        mCardEmulationManager.onRoutingChangeStarted();
+
+        IllegalArgumentException exception =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> mCardEmulationManager
+                                .getNfcCardEmulationInterface()
+                                .overrideRoutingTable(
+                                        USER_ID, "DH", "DH", WALLET_HOLDER_PACKAGE_NAME));
+        assertThat(exception).hasMessageThat().isEqualTo("CONFIGURE_ROUTING_FAILURE_UNKNOWN");
+    }
+
+    @Test
+    public void testOverrideRoutingTable_routingChangeFutureException() throws Exception {
+        when(mForegroundUtils.registerUidToBackgroundCallback(any(), anyInt())).thenReturn(true);
+        mCardEmulationManager.onRoutingChangeStarted();
+        Field futureField = CardEmulationManager.class.getDeclaredField("mRoutingChangeFuture");
+        futureField.setAccessible(true);
+        CompletableFuture<Integer> future =
+                (CompletableFuture<Integer>) futureField.get(mCardEmulationManager);
+        future.completeExceptionally(new RuntimeException("Test Exception"));
+
+        IllegalArgumentException exception =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> mCardEmulationManager
+                                .getNfcCardEmulationInterface()
+                                .overrideRoutingTable(
+                                        USER_ID, "DH", "DH", WALLET_HOLDER_PACKAGE_NAME));
+        assertThat(exception).hasMessageThat().isEqualTo("CONFIGURE_ROUTING_FAILURE_UNKNOWN");
+    }
+
+    @Test
+    public void testOverrideRoutingTable_commitRoutingExecutorException() throws Exception {
+        when(mForegroundUtils.registerUidToBackgroundCallback(any(), anyInt())).thenReturn(true);
+        mCardEmulationManager.onRoutingChangeStarted();
+        Field executorField = CardEmulationManager.class.getDeclaredField("mCommitRoutingExecutor");
+        executorField.setAccessible(true);
+        ExecutorService executor = (ExecutorService) executorField.get(mCardEmulationManager);
+        executor.shutdownNow();
+
+        IllegalArgumentException exception =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> mCardEmulationManager
+                                .getNfcCardEmulationInterface()
+                                .overrideRoutingTable(
+                                        USER_ID, "DH", "DH", WALLET_HOLDER_PACKAGE_NAME));
+        assertThat(exception).hasMessageThat().isEqualTo("CONFIGURE_ROUTING_FAILURE_UNKNOWN");
     }
 }

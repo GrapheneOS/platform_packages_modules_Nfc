@@ -16,6 +16,8 @@
 
 package android.nfc;
 
+import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.app.Activity;
 import android.app.Application;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -28,15 +30,16 @@ import android.util.Log;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Manages NFC API's that are coupled to the life-cycle of an Activity.
  *
  * <p>Uses {@link Application#registerActivityLifecycleCallbacks} to hook
  * into activity life-cycle events such as onPause() and onResume().
- *
- * @hide
  */
+@Hide
 public final class NfcActivityManager extends IAppCallback.Stub
         implements Application.ActivityLifecycleCallbacks {
     static final String TAG = NfcAdapter.TAG;
@@ -45,13 +48,13 @@ public final class NfcActivityManager extends IAppCallback.Stub
     @UnsupportedAppUsage
     final NfcAdapter mAdapter;
 
+    private static final ExecutorService sExecutor = Executors.newSingleThreadExecutor();
+
     // All objects in the lists are protected by this
     final List<NfcApplicationState> mApps;  // Application(s) that have NFC state. Usually one
     final List<NfcActivityState> mActivities;  // Activities that have NFC state
 
-    /**
-     * @hide
-     */
+    @Hide
     public NfcApplicationState findAppState(Application app) {
         for (NfcApplicationState appState : mApps) {
             if (appState.app == app) {
@@ -61,9 +64,7 @@ public final class NfcActivityManager extends IAppCallback.Stub
         return null;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void registerApplication(Application app) {
         NfcApplicationState appState = findAppState(app);
         if (appState == null) {
@@ -73,9 +74,7 @@ public final class NfcActivityManager extends IAppCallback.Stub
         appState.register();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void unregisterApplication(Application app) {
         NfcApplicationState appState = findAppState(app);
         if (appState == null) {
@@ -85,10 +84,10 @@ public final class NfcActivityManager extends IAppCallback.Stub
         appState.unregister();
     }
 
-    /** find activity state from mActivities
-     *
-     * @hide
+    /**
+     * find activity state from mActivities
      */
+    @Hide
     public synchronized NfcActivityState findActivityState(Activity activity) {
         for (NfcActivityState state : mActivities) {
             if (state.activity == activity) {
@@ -98,10 +97,10 @@ public final class NfcActivityManager extends IAppCallback.Stub
         return null;
     }
 
-    /** find or create activity state from mActivities
-     *
-     * @hide
+    /**
+     * find or create activity state from mActivities
      */
+    @Hide
     public synchronized NfcActivityState getActivityState(Activity activity) {
         NfcActivityState state = findActivityState(activity);
         if (state == null) {
@@ -111,9 +110,7 @@ public final class NfcActivityManager extends IAppCallback.Stub
         return state;
     }
 
-    /**
-    * @hide
-    */
+    @Hide
     public synchronized NfcActivityState findResumedActivityState() {
         for (NfcActivityState state : mActivities) {
             if (state.resumed) {
@@ -123,9 +120,7 @@ public final class NfcActivityManager extends IAppCallback.Stub
         return null;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public synchronized void destroyActivityState(Activity activity) {
         NfcActivityState activityState = findActivityState(activity);
         if (activityState != null) {
@@ -170,7 +165,13 @@ public final class NfcActivityManager extends IAppCallback.Stub
         boolean isResumed;
         Binder token;
         synchronized (NfcActivityManager.this) {
-            NfcActivityState state = getActivityState(activity);
+            NfcActivityState state;
+            try {
+                state = getActivityState(activity);
+            } catch (IllegalStateException e) {
+                Log.e(TAG, "Exception in disableReaderMode: " + e);
+                return;
+            }
             state.readerCallback = null;
             state.readerModeFlags = 0;
             state.readerModeExtras = null;
@@ -184,7 +185,7 @@ public final class NfcActivityManager extends IAppCallback.Stub
     }
 
     public void setReaderMode(Binder token, int flags, Bundle extras) {
-        if (DBG) Log.d(TAG, "setReaderModee");
+        if (DBG) Log.d(TAG, "setReaderMode");
         NfcAdapter.callService(() -> NfcAdapter.sService.setReaderMode(
                 token, this, flags, extras, mAdapter.getContext().getPackageName()));
     }
@@ -194,7 +195,8 @@ public final class NfcActivityManager extends IAppCallback.Stub
      * Makes IPC call - do not hold lock.
      */
     void requestNfcServiceCallback() {
-        NfcAdapter.callService(() -> NfcAdapter.sService.setAppCallback(this));
+        NfcAdapter.callService(
+                () -> NfcAdapter.sService.setAppCallback(this));
     }
 
     void verifyNfcPermission() {
@@ -217,6 +219,25 @@ public final class NfcActivityManager extends IAppCallback.Stub
         }
 
     }
+
+    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_TAP_TO_X)
+    @Override
+    public void onTagLost(Tag tag) throws RemoteException {
+        NfcAdapter.ReaderCallback callback;
+        synchronized (NfcActivityManager.this) {
+            NfcActivityState state = findResumedActivityState();
+            if (state == null) return;
+
+            callback = state.readerCallback;
+        }
+
+        // Make callback without lock
+        if (callback != null) {
+            callback.onTagLost(tag);
+        }
+
+    }
+
     /** Callback from Activity life-cycle, on main thread */
     @Override
     public void onActivityCreated(Activity activity, Bundle savedInstanceState) { /* NO-OP */ }
@@ -228,60 +249,65 @@ public final class NfcActivityManager extends IAppCallback.Stub
     /** Callback from Activity life-cycle, on main thread */
     @Override
     public void onActivityResumed(Activity activity) {
-        int readerModeFlags = 0;
-        Bundle readerModeExtras = null;
-        Binder token;
-        int pollTech;
-        int listenTech;
+        final int fReaderModeFlags;
+        final Bundle fReaderModeExtras;
+        final Binder fToken;
+        final int fPollTech;
+        final int fListenTech;
 
         synchronized (NfcActivityManager.this) {
             NfcActivityState state = findActivityState(activity);
             if (DBG) Log.d(TAG, "onActivityResumed: " + activity + " " + state);
             if (state == null) return;
             state.resumed = true;
-            token = state.token;
-            readerModeFlags = state.readerModeFlags;
-            readerModeExtras = state.readerModeExtras;
+            fToken = state.token;
+            fReaderModeFlags = state.readerModeFlags;
+            fReaderModeExtras = state.readerModeExtras;
 
-            pollTech = state.mPollTech;
-            listenTech = state.mListenTech;
+            fPollTech = state.mPollTech;
+            fListenTech = state.mListenTech;
         }
-        if (readerModeFlags != 0) {
-            setReaderMode(token, readerModeFlags, readerModeExtras);
-        } else if (listenTech != NfcAdapter.FLAG_USE_ALL_TECH
-                || pollTech != NfcAdapter.FLAG_USE_ALL_TECH) {
-            changeDiscoveryTech(token, pollTech, listenTech);
-        }
-        requestNfcServiceCallback();
+
+        sExecutor.execute(() -> {
+            if (fReaderModeFlags != 0) {
+                setReaderMode(fToken, fReaderModeFlags, fReaderModeExtras);
+            } else if (fListenTech != NfcAdapter.FLAG_USE_ALL_TECH
+                    || fPollTech != NfcAdapter.FLAG_USE_ALL_TECH) {
+                changeDiscoveryTech(fToken, fPollTech, fListenTech);
+            }
+            requestNfcServiceCallback();
+        });
     }
 
     /** Callback from Activity life-cycle, on main thread */
     @Override
     public void onActivityPaused(Activity activity) {
-        boolean readerModeFlagsSet;
-        Binder token;
-        int pollTech;
-        int listenTech;
+        final boolean fReaderModeFlagsSet;
+        final Binder fToken;
+        final int fPollTech;
+        final int fListenTech;
 
         synchronized (NfcActivityManager.this) {
             NfcActivityState state = findActivityState(activity);
             if (DBG) Log.d(TAG, "onActivityPaused: " + activity + " " + state);
             if (state == null) return;
             state.resumed = false;
-            token = state.token;
-            readerModeFlagsSet = state.readerModeFlags != 0;
+            fToken = state.token;
+            fReaderModeFlagsSet = state.readerModeFlags != 0;
 
-            pollTech = state.mPollTech;
-            listenTech = state.mListenTech;
+            fPollTech = state.mPollTech;
+            fListenTech = state.mListenTech;
         }
-        if (readerModeFlagsSet) {
-            // Restore default p2p modes
-            setReaderMode(token, 0, null);
-        } else if (listenTech != NfcAdapter.FLAG_USE_ALL_TECH
-                || pollTech != NfcAdapter.FLAG_USE_ALL_TECH) {
-            changeDiscoveryTech(token,
-                    NfcAdapter.FLAG_USE_ALL_TECH, NfcAdapter.FLAG_USE_ALL_TECH);
-        }
+        sExecutor.execute(() -> {
+            if (fReaderModeFlagsSet) {
+                // Restore default p2p modes
+                setReaderMode(fToken, 0, null);
+            } else if (fListenTech != NfcAdapter.FLAG_USE_ALL_TECH
+                    || fPollTech != NfcAdapter.FLAG_USE_ALL_TECH) {
+                changeDiscoveryTech(fToken,
+                        NfcAdapter.FLAG_USE_ALL_TECH, NfcAdapter.FLAG_USE_ALL_TECH);
+            }
+        });
     }
 
     /** Callback from Activity life-cycle, on main thread */

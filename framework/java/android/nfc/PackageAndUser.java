@@ -16,13 +16,12 @@
 
 package android.nfc;
 
+import android.annotation.Hide;
 import android.annotation.UserIdInt;
 
 import java.util.Objects;
 
-/**
- * @hide
- */
+@Hide
 public class PackageAndUser {
     @UserIdInt private final int mUserId;
     private String mPackage;
@@ -32,9 +31,7 @@ public class PackageAndUser {
         mPackage = pkg;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public int describeContents() {
         return 0;
     }

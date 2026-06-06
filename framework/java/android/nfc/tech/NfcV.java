@@ -16,7 +16,9 @@
 
 package android.nfc.tech;
 
+import android.annotation.Hide;
 import android.nfc.Tag;
+import android.nfc.TagLostException;
 import android.os.Bundle;
 import android.os.RemoteException;
 
@@ -33,10 +35,11 @@ import java.io.IOException;
  * require the {@link android.Manifest.permission#NFC} permission.
  */
 public final class NfcV extends BasicTagTechnology {
-    /** @hide */
+
+    @Hide
     public static final String EXTRA_RESP_FLAGS = "respflags";
 
-    /** @hide */
+    @Hide
     public static final String EXTRA_DSFID = "dsfid";
 
     private byte mRespFlags;
@@ -60,7 +63,7 @@ public final class NfcV extends BasicTagTechnology {
         }
     }
 
-    /** @hide */
+    @Hide
     public NfcV(Tag tag) throws RemoteException {
         super(tag, TagTechnology.NFC_V);
         Bundle extras = tag.getTechExtras(TagTechnology.NFC_V);

@@ -16,6 +16,7 @@
 package com.android.nfc.emulator;
 
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.app.role.RoleManager;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
@@ -37,6 +38,7 @@ import android.util.Log;
 import android.util.Xml;
 
 import com.android.compatibility.common.util.CommonTestUtils;
+import com.android.modules.utils.build.SdkLevel;
 import com.android.nfc.service.HceService;
 import com.android.nfc.utils.HceUtils;
 
@@ -69,7 +71,21 @@ public abstract class BaseEmulatorActivity extends Activity {
     protected RoleManager mRoleManager;
     protected boolean mShouldDisableServicesOnDestroy = true;
     private boolean mIsNfcSupported;
+    private static BaseEmulatorActivity sInstance;
+    private static java.util.concurrent.CountDownLatch sResumedLatch =
+            new java.util.concurrent.CountDownLatch(1);
 
+    public static BaseEmulatorActivity getInstance() {
+        return sInstance;
+    }
+
+    /** Waits for the activity to resume. */
+    public static boolean waitResumed(long timeout, java.util.concurrent.TimeUnit unit)
+            throws InterruptedException {
+        return sResumedLatch.await(timeout, unit);
+    }
+
+    /** Receiver for APDUs */
     final BroadcastReceiver mReceiver =
             new BroadcastReceiver() {
                 @Override
@@ -90,6 +106,15 @@ public abstract class BaseEmulatorActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        getWindow().addFlags(
+                android.view.WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
+                | android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+                | android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        setContentView(R.layout.base_emulator);
+        sInstance = this;
+
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+                .getUiAutomation().adoptShellPermissionIdentity();
 
         mAdapter = NfcAdapter.getDefaultAdapter(this);
         mCardEmulation = CardEmulation.getInstance(mAdapter);
@@ -99,8 +124,14 @@ public abstract class BaseEmulatorActivity extends Activity {
         registerReceiver(mReceiver, filter, RECEIVER_EXPORTED);
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        sResumedLatch.countDown();
+    }
+
     public void registerEventListener(CardEmulation.NfcEventCallback eventListener) {
-        if (android.nfc.Flags.nfcEventListener()) {
+        if (SdkLevel.isAtLeastB() && android.nfc.Flags.nfcEventListener()) {
             Log.d(TAG, "registering event listener...");
             mCardEmulation.registerNfcEventCallback(getMainExecutor(), eventListener);
         }
@@ -113,6 +144,10 @@ public abstract class BaseEmulatorActivity extends Activity {
         if (mShouldDisableServicesOnDestroy) {
             disableServices();
         }
+        if (sInstance == this) {
+            sInstance = null;
+        }
+        sResumedLatch = new java.util.concurrent.CountDownLatch(1);
     }
 
     public void disableServices() {
@@ -181,7 +216,7 @@ public abstract class BaseEmulatorActivity extends Activity {
                                             cardEmulation
                                                     .getDescriptionForPreferredPaymentService()
                                                     .toString()));
-        } catch (Exception|AssertionError e) {
+        } catch (Exception | AssertionError e) {
             Log.e(TAG, "Default service not updated. This may cause tests to fail", e);
         }
     }
@@ -214,7 +249,7 @@ public abstract class BaseEmulatorActivity extends Activity {
         try {
             CommonTestUtils.waitUntil("Observe mode has not been set", 6,
                     () -> mAdapter.isObserveModeEnabled() == enabled);
-        } catch (Exception|AssertionError e) {
+        } catch (Exception | AssertionError e) {
             Log.e(TAG, "Observe mode not set to " + enabled + ". This may cause tests to fail", e);
         }
     }
@@ -243,6 +278,25 @@ public abstract class BaseEmulatorActivity extends Activity {
                         PACKAGE_NAME + ".BogusService");
         mCardEmulation.isDefaultServiceForCategory(bogusComponent, CardEmulation.CATEGORY_PAYMENT);
 
+        // Wait for services to be picked up by NFC service
+        try {
+            CommonTestUtils.waitUntil(
+                    "Services were not enabled in time",
+                    20,
+                    () -> {
+                        for (ComponentName component : enableComponents) {
+                            List<String> aids = getAidsForService(component);
+                            Log.d(TAG, "AIDs for " + component + ": " + aids);
+                            if (aids.isEmpty()) {
+                                return false;
+                            }
+                        }
+                        return true;
+                    });
+        } catch (Exception | AssertionError e) {
+            Log.e(TAG, "Not all services were enabled in time. This may cause tests to fail", e);
+        }
+
         onServicesSetup();
     }
 
@@ -250,12 +304,12 @@ public abstract class BaseEmulatorActivity extends Activity {
         // Combine services from both categories into a single stream
         List<ApduServiceInfo> allServices = new ArrayList<>();
         List<ApduServiceInfo> paymentServices = mCardEmulation.getServices(
-                CardEmulation.CATEGORY_PAYMENT, 0);
+                CardEmulation.CATEGORY_PAYMENT, ActivityManager.getCurrentUser());
         if (paymentServices != null) { // Add null check for robustness
             allServices.addAll(paymentServices);
         }
         List<ApduServiceInfo> otherServices = mCardEmulation.getServices(
-                CardEmulation.CATEGORY_OTHER, 0);
+                CardEmulation.CATEGORY_OTHER, ActivityManager.getCurrentUser());
         if (otherServices != null) { // Add null check for robustness
             allServices.addAll(otherServices);
         }

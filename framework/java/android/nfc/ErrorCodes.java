@@ -16,15 +16,15 @@
 
 package android.nfc;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 
 /**
  * This class defines all the error codes that can be returned by the service
  * and producing an exception on the application level. These are needed since
  * binders does not support exceptions.
- *
- * @hide
  */
+@Hide
 public class ErrorCodes {
 
     @UnsupportedAppUsage

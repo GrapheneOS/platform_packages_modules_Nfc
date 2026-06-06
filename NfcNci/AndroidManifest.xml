@@ -14,6 +14,7 @@
      limitations under the License.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+        xmlns:tools="http://schemas.android.com/tools"
         package="com.android.nfc"
         android:sharedUserId="android.uid.nfc"
         android:sharedUserLabel="@string/nfcUserLabel"
@@ -101,6 +102,11 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <provider android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            tools:node="remove"
+        />
+
         <activity android:name=".TechListChooserActivity"
             android:theme="@*android:style/Theme.Dialog.Alert"
             android:finishOnCloseSystemDialogs="true"
@@ -149,6 +155,14 @@
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver android:name=".NfcWeblinkReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.android.nfc.ACTION_WEBLINK" />
+                <action android:name="com.android.nfc.ACTION_WEBLINK_CANCEL" />
             </intent-filter>
         </receiver>
 

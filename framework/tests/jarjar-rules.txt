@@ -1,0 +1,11 @@
+# Rename the flag package included in the CTS tests to prevent runtime collisions with the same flag
+# package included in the framework jar.
+# See https://yaqs.corp.google.com/eng/q/1929945272444518400#a3 for more info.
+
+# Nfc & permission flag libs are coming CtsNfcTestCases static copy.
+rule android.nfc.*FeatureFlags* com.android.nfc.x.@0
+rule android.nfc.FeatureFlags* com.android.nfc.x.@0
+rule android.nfc.Flags com.android.nfc.x.@0
+rule com.android.nfc.module.flags.** com.android.nfc.x.@0
+rule android.permission.flags.** com.android.nfc.x.@0
+rule com.android.internal.hidden_from_bootclasspath.** com.android.nfc.x.@1

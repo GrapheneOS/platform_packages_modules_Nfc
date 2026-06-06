@@ -26,7 +26,9 @@
     <uses-permission android:name="android.permission.NFC" />
     <uses-permission android:name="android.permission.NFC_TRANSACTION_EVENT" />
     <uses-permission android:name="android.permission.NFC_PREFERRED_PAYMENT_INFO" />
+    <uses-permission android:name="android.permission.INTERACT_ACROSS_USERS" />
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+    <uses-permission android:name="android.permission.PERFORM_GESTURE_EXCHANGE" />
 
     <application>
         <!-- Add any classes that implement the Snippet interface as meta-data, whose
@@ -35,6 +37,17 @@
         <meta-data
             android:name="mobly-snippets"
             android:value="com.android.nfc.emulator.NfcEmulatorDeviceSnippet"/>
+        <activity
+            android:name=".GestureExchangeEmulatorActivity"
+            android:label="Gesture Exchange Emulator"
+            android:exported="true">
+        </activity>
+
+        <activity
+            android:name=".GestureExchangeObserveModeEmulatorActivity"
+            android:label="Gesture Exchange Observe Mode Emulator"
+            android:exported="true">
+        </activity>
         <activity
             android:name=".AccessServiceTurnObserveModeOnProcessApduEmulatorActivity"
             android:label="Access Service Observe Mode Emulator"
@@ -134,7 +147,7 @@
         </activity>
         <service android:name="com.android.nfc.service.PollingLoopService" android:exported="true"
             android:permission="android.permission.BIND_NFC_SERVICE"
-            android:enabled="true">
+            android:enabled="false">
             <intent-filter>
                 <action android:name="android.nfc.cardemulation.action.HOST_APDU_SERVICE"/>
                 <category android:name="android.intent.category.DEFAULT"/>
@@ -143,7 +156,7 @@
         </service>
         <service android:name="com.android.nfc.service.PollingLoopService2" android:exported="true"
             android:permission="android.permission.BIND_NFC_SERVICE"
-            android:enabled="true">
+            android:enabled="false">
             <intent-filter>
                 <action android:name="android.nfc.cardemulation.action.HOST_APDU_SERVICE"/>
                 <category android:name="android.intent.category.DEFAULT"/>
@@ -158,6 +171,15 @@
                 <category android:name="android.intent.category.DEFAULT"/>
             </intent-filter>
             <meta-data android:name="android.nfc.cardemulation.host_apdu_service" android:resource="@xml/access_aid_list"/>
+        </service>
+        <service android:name="com.android.nfc.service.NdefService" android:exported="true"
+            android:permission="android.permission.BIND_NFC_SERVICE"
+            android:enabled="false">
+            <intent-filter>
+                <action android:name="android.nfc.cardemulation.action.HOST_APDU_SERVICE"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+            <meta-data android:name="android.nfc.cardemulation.host_apdu_service" android:resource="@xml/ndef_aid_list"/>
         </service>
         <service android:name="com.android.nfc.service.TransportService1" android:exported="true"
             android:permission="android.permission.BIND_NFC_SERVICE"
@@ -195,6 +217,16 @@
                 <category android:name="android.intent.category.DEFAULT"/>
             </intent-filter>
             <meta-data android:name="android.nfc.cardemulation.host_apdu_service" android:resource="@xml/payment_aid_list_1"/>
+        </service>
+        <service android:name="com.android.nfc.service.ExitFrameService" android:exported="true"
+            android:permission="android.permission.BIND_NFC_SERVICE"
+            android:enabled="false"
+            android:process="com.android.nfc.emulator.payment">
+            <intent-filter>
+                <action android:name="android.nfc.cardemulation.action.HOST_APDU_SERVICE"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+            <meta-data android:name="android.nfc.cardemulation.host_apdu_service" android:resource="@xml/exit_frame_aid_list"/>
         </service>
         <service android:name="com.android.nfc.service.PaymentServiceNoIndexReset" android:exported="true"
             android:permission="android.permission.BIND_NFC_SERVICE"
@@ -313,6 +345,31 @@
             </intent-filter>
             <meta-data android:name="android.nfc.cardemulation.off_host_apdu_service" android:resource="@xml/screen_on_only_offhost_aid_list"/>
         </service>
+        <service android:name="com.android.nfc.service.GestureExchangeService" android:exported="true"
+            android:permission="android.permission.BIND_NFC_SERVICE"
+            android:enabled="false">
+            <intent-filter>
+                <action android:name="android.nfc.cardemulation.action.HOST_APDU_SERVICE"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+            <meta-data android:name="android.nfc.cardemulation.host_apdu_service" android:resource="@xml/gesture_exchange_aid_list"/>
+        </service>
+
+        <service android:name="com.android.nfc.service.PollingLoopAnnotationService" android:exported="true"
+            android:permission="android.permission.BIND_NFC_SERVICE"
+            android:enabled="false">
+            <intent-filter>
+                <action android:name="android.nfc.cardemulation.action.HOST_APDU_SERVICE"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+            <meta-data android:name="android.nfc.cardemulation.host_apdu_service" android:resource="@xml/polling_loop_annotation_aid_list"/>
+        </service>
+
+        <activity
+            android:name=".PollingLoopAnnotationEmulatorActivity"
+            android:label="Polling Loop Annotation Emulator Activity"
+            android:exported="true">
+        </activity>
     </application>
     <instrumentation android:name="com.google.android.mobly.snippet.SnippetRunner"
         android:targetPackage="com.android.nfc.emulator"

@@ -26,6 +26,7 @@
 #include <android-base/logging.h>
 #include <android-base/stringprintf.h>
 #include <android/hardware/nfc/1.1/types.h>
+#include <log/log.h>
 #include <string.h>
 
 #include "bt_types.h"
@@ -56,6 +57,7 @@ using android::base::StringPrintf;
 using android::hardware::nfc::V1_1::NfcEvent;
 
 extern void delete_stack_non_volatile_store(bool forceDelete);
+uint16_t nfc_cmd_compl_timeout = NFC_CMD_CMPL_TIMEOUT;
 
 /****************************************************************************
 ** Declarations
@@ -669,6 +671,15 @@ static void nfc_main_hal_data_cback(uint16_t data_len, uint8_t* p_data) {
     p_msg = (NFC_HDR*)GKI_getbuf(sizeof(NFC_HDR) + NFC_RECEIVE_MSGS_OFFSET +
                                  data_len);
 #else
+    uint16_t max_len = GKI_get_pool_bufsize(NFC_NCI_POOL_ID) - sizeof(NFC_HDR) -
+                       NFC_RECEIVE_MSGS_OFFSET;
+    if (data_len > max_len) {
+      LOG(ERROR) << StringPrintf(
+          "%s: dropping oversized HAL packet (%u bytes > %u capacity)",
+          __func__, data_len, max_len);
+      android_errorWriteLog(0x534e4554, "508389591");
+      return;
+    }
     p_msg = (NFC_HDR*)GKI_getpoolbuf(NFC_NCI_POOL_ID);
 #endif
     if (p_msg != nullptr) {
@@ -783,7 +794,7 @@ void NFC_Init(tHAL_NFC_ENTRY* p_hal_entry_tbl) {
   nfc_cb.p_hal = p_hal_entry_tbl;
   nfc_cb.nfc_state = NFC_STATE_NONE;
   nfc_cb.nci_cmd_window = NCI_MAX_CMD_WINDOW;
-  nfc_cb.nci_wait_rsp_tout = NFC_CMD_CMPL_TIMEOUT;
+  nfc_cb.nci_wait_rsp_tout = nfc_cmd_compl_timeout;
   nfc_cb.p_disc_maps = nfc_interface_mapping;
   nfc_cb.num_disc_maps = NFC_NUM_INTERFACE_MAP;
   nfc_cb.nci_ctrl_size = NCI_CTRL_INIT_SIZE;

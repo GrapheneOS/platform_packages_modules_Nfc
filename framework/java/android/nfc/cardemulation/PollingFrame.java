@@ -17,6 +17,7 @@
 package android.nfc.cardemulation;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -39,9 +40,7 @@ import java.util.List;
  */
 public final class PollingFrame implements Parcelable {
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = { "POLLING_LOOP_TYPE_"},
         value = {
             POLLING_LOOP_TYPE_A,
@@ -167,9 +166,8 @@ public final class PollingFrame implements Parcelable {
      * @param timestampMicros the timestamp in microseconds
      * @param triggeredAutoTransact whether or not this frame triggered the device to start a
      * transaction automatically
-     *
-     * @hide
      */
+    @Hide
     public PollingFrame(@PollingFrameType int type, @Nullable byte[] data,
             int gain, long timestampMicros, boolean triggeredAutoTransact) {
         mType = type;
@@ -220,9 +218,7 @@ public final class PollingFrame implements Parcelable {
         return mTimestamp;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setTriggeredAutoTransact(boolean triggeredAutoTransact) {
         mTriggeredAutoTransact = triggeredAutoTransact;
     }

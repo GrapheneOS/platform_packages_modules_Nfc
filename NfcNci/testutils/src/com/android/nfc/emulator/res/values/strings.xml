@@ -24,7 +24,13 @@
     <string name="accessService">Access Service</string>
     <string name="screenOffPaymentService">Screen Off Payment Service</string>
     <string name="screenOnOnlyOffHostService">Screen On Only OffHost Service</string>
+    <string name="ndefService">NDEF Service</string>
     <string name="ppse">PPSE</string>
     <string name="mastercard">MasterCard</string>
     <string name="visa">Visa</string>
+    <string name="gesture_exchange_service">Gesture Exchange Service</string>
+    <string name="pollingLoopAnnotationService">Polling Loop Annotation Service</string>
+    <string name="accessService2">Access Service 2</string>
+    <string name="accessPrefixService">Access Prefix Service</string>
+    <string name="exitFrameService">Exit Frame Service</string>
 </resources>

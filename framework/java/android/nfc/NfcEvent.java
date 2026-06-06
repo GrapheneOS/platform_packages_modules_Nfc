@@ -16,6 +16,8 @@
 
 package android.nfc;
 
+import android.annotation.Hide;
+
 import com.android.internal.annotations.VisibleForTesting;
 
 /**
@@ -50,34 +52,26 @@ public final class NfcEvent {
      */
     public final int peerLlcpMinorVersion;
 
-    /**
-     * @hide
-     */
+    @Hide
     public NfcEvent(NfcAdapter nfcAdapter, byte peerLlcpVersion) {
         this.nfcAdapter = nfcAdapter;
         this.peerLlcpMajorVersion = (peerLlcpVersion & 0xF0) >> 4;
         this.peerLlcpMinorVersion = peerLlcpVersion & 0x0F;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public NfcAdapter getNfcAdapter() {
         return nfcAdapter;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public int getPeerLlcpMajorVersion() {
         return peerLlcpMajorVersion;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public int getPeerLlcpMinorVersion() {
         return peerLlcpMinorVersion;

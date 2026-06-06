@@ -3,6 +3,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name" msgid="6065635506543927196">"NFC సర్వీస్"</string>
     <string name="nfcUserLabel" msgid="8399413714687124782">"NFC"</string>
+    <string name="nfcWeblinkUserLabel" msgid="365306014461740589">"NFC లింక్"</string>
     <string name="accessibility_nfc_enabled" msgid="830589378553181410">"NFC ప్రారంభించబడింది."</string>
     <string name="tap_to_beam" msgid="2022424274840394451">"ప్రసారం చేయడానికి నొక్కండి"</string>
     <string name="beam_progress" msgid="1929294166633309327">"ఇన్‌కమింగ్ Beam..."</string>
@@ -24,7 +25,7 @@
     <string name="pairing_peripheral" msgid="5319926791325775305">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>ని జత చేస్తోంది"</string>
     <string name="pairing_peripheral_failed" msgid="5905500974914016272">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>ని జత చేయడం సాధ్యపడలేదు"</string>
     <string name="failed_to_enable_bt" msgid="5978409523818027926">"బ్లూటూత్‌ను ప్రారంభించడం సాధ్యపడలేదు"</string>
-    <string name="confirm_pairing" msgid="6587809107551647782">"మీరు ఖచ్చితంగా <xliff:g id="DEVICE_NAME">%1$s</xliff:g> బ్లూటూత్ పరికరాన్ని జత చేయాలనుకుంటున్నారా?"</string>
+    <string name="confirm_pairing" msgid="6587809107551647782">"మీరు ఖచ్చితంగా <xliff:g id="DEVICE_NAME">%1$s</xliff:g> బ్లూటూత్ డివైజ్‌ను జత చేయాలనుకుంటున్నారా?"</string>
     <string name="pair_yes" msgid="3624986519335168604">"అవును"</string>
     <string name="pair_no" msgid="1333098406083837138">"వద్దు"</string>
     <string name="tap_again_to_pay" msgid="4338572813931564301">"<xliff:g id="APP">%1$s</xliff:g>తో పేమెంట్ చేయడానికి మళ్లీ నొక్కండి"</string>
@@ -36,7 +37,7 @@
     <string name="pay_with" msgid="5104112137995621262">"దీనితో పేమెంట్ చేయండి"</string>
     <string name="complete_with" msgid="6624789011610610450">"దీనితో పూర్తి చేయండి"</string>
     <string name="default_pay_app_removed" msgid="4678760785647557185">"నొక్కి చెల్లించడం కోసం మీ ప్రాధాన్య సేవ తీసివేయబడింది. మరోదాన్ని ఎంచుకోవాలా?"</string>
-    <string name="ask_nfc_tap" msgid="7921925213499063051">"పూర్తి చేయడానికి మరో పరికరాన్ని నొక్కండి"</string>
+    <string name="ask_nfc_tap" msgid="7921925213499063051">"పూర్తి చేయడానికి మరో డివైజ్‌ను నొక్కండి"</string>
     <string name="wifi_connect" msgid="2726973850576310336">"కనెక్ట్ చేయండి"</string>
     <string name="status_unable_to_connect" msgid="3282224066213036023">"నెట్‌వర్క్‌కు కనెక్ట్ చేయడం సాధ్యపడలేదు"</string>
     <string name="status_wifi_connected" msgid="8878112079913521399">"కనెక్ట్ చేయబడింది"</string>
@@ -45,6 +46,7 @@
     <string name="beam_requires_nfc_enabled" msgid="1943159298389147033">"Android Beam కోసం NFC ప్రారంభించబడటం అవసరం. మీరు దాన్ని ప్రారంభించాలనుకుంటున్నారా?"</string>
     <string name="android_beam" msgid="5505991354821548221">"Android Beam"</string>
     <string name="beam_requires_external_storage_permission" msgid="1414485338750858306">"అప్లికేషన్ బాహ్య స్టోరేజ్‌ అనుమతిని కలిగి లేదు. దీనికి ఈ ఫైల్‌ని బీమ్ చేయడం అవసరమవుతుంది"</string>
+    <string name="title_confirm_nfc_url_open" msgid="8458992025569999326">"NFC ద్వారా కనుగొన్న లింక్‌ను తెరవాలా?"</string>
     <string name="title_confirm_url_open" msgid="5517813934880640232">"లింక్‌ని తెరవాలా?"</string>
     <string name="summary_confirm_url_open" msgid="7945693255033907131">"మీ ఫోన్ NFC ద్వారా లింక్‌ని పొందింది:"</string>
     <string name="summary_confirm_url_open_tablet" msgid="7988255063558403447">"మీ టాబ్లెట్ NFC ద్వారా లింక్‌ను పొందింది:"</string>
@@ -57,6 +59,9 @@
     <string name="tag_app_alert_message" msgid="5518729638341784348">"<xliff:g id="APPNAMES">%1$s</xliff:g>, NFC ట్యాగ్‌లను చదవగలదు."</string>
     <string name="tag_app_alert_message_multiple" msgid="6989858224684960030">"కింది యాప్‌లు NFC ట్యాగ్‌లను చదవగలవు:<xliff:g id="APPNAMES">%1$s</xliff:g>"</string>
     <string name="tag_app_alert_action_button" msgid="1442462487575846704">"దీన్ని ఎలా డిజేబుల్ చేయాలో తెలుసుకోవడానికి ట్యాప్ చేయండి."</string>
+    <string name="tag_app_alert_blocked_message" msgid="4364326516975030539">"<xliff:g id="APPNAMES">%1$s</xliff:g> NFC ట్యాగ్‌లను చదవాలనుకుంటోంది."</string>
+    <string name="tag_app_alert_message_blocked_multiple" msgid="4561487419346368974">"కింది యాప్‌లు NFC ట్యాగ్‌లను చదవాలనుకుంటున్నాయి:<xliff:g id="APPNAMES">%1$s</xliff:g>"</string>
+    <string name="tag_app_alert_action_blocked_button" msgid="5449814184207463110">"ప్రస్తుత సెట్టింగ్‌లను చూడటానికి ట్యాప్ చేయండి."</string>
     <string name="nfc_logging_alert_title" msgid="7355334076019926549">"NFC డేటా రికార్డ్ అవుతోంది"</string>
     <string name="nfc_logging_alert_message" msgid="3833608086332697579">"రికార్డింగ్ ఆపడానికి ట్యాప్ చేయండి."</string>
     <string name="title_package_enabling_nfc" msgid="7797373366778008307">"NFCని ఎనేబుల్ చేయడానికి <xliff:g id="PKG">%1$s</xliff:g>‌ని అనుమతించాలా?"</string>

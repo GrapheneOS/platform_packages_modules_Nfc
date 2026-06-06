@@ -19,8 +19,10 @@ import android.app.Instrumentation;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.nfc.NfcAdapter;
+import android.nfc.Tag;
 import android.nfc.cardemulation.CardEmulation;
 import android.nfc.cardemulation.PollingFrame;
+import android.os.Build;
 import android.util.Log;
 
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -31,6 +33,7 @@ import androidx.test.uiautomator.UiSelector;
 
 import com.android.compatibility.common.util.CommonTestUtils;
 import com.android.nfc.service.AccessServiceTurnObserveModeOnProcessApdu;
+import com.android.nfc.service.NdefService;
 import com.android.nfc.utils.CommandApdu;
 import com.android.nfc.utils.HceUtils;
 import com.android.nfc.utils.NfcSnippet;
@@ -45,9 +48,9 @@ import java.util.List;
 public class NfcEmulatorDeviceSnippet extends NfcSnippet {
 
     static String sRfOnAction = "com.android.nfc_extras.action.RF_FIELD_ON_DETECTED";
-    private BaseEmulatorActivity mActivity;
 
     private static final long TIMEOUT_MS = 10_000L;
+    private NfcAdapter.ReaderCallback mGestureExchangeCallback;
 
     /**
      * Starts emulator activity for simple multidevice tests
@@ -60,14 +63,14 @@ public class NfcEmulatorDeviceSnippet extends NfcSnippet {
     @Rpc(description = "Start simple emulator activity")
     public void startSimpleEmulatorActivity(
             String[] serviceClassNames, String testPassClassName,
-            boolean isPaymentActivity, boolean shouldDisableServicesOnDestroy) {
+            boolean isPaymentActivity, boolean shouldDisableServicesOnDestroy)
+            throws InterruptedException {
         Intent intent =
                 buildSimpleEmulatorActivityIntent(
-                        serviceClassNames, testPassClassName, null, isPaymentActivity,
+                        serviceClassNames, testPassClassName, testPassClassName, isPaymentActivity,
                         shouldDisableServicesOnDestroy);
-        mActivity =
-                (SimpleEmulatorActivity)
-                        InstrumentationRegistry.getInstrumentation().startActivitySync(intent);
+        mContext.startActivity(intent);
+        BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
     /**
@@ -83,7 +86,7 @@ public class NfcEmulatorDeviceSnippet extends NfcSnippet {
             String[] serviceClassNames,
             String testPassClassName,
             String preferredServiceClassName,
-            boolean isPaymentActivity) {
+            boolean isPaymentActivity) throws InterruptedException {
         Intent intent =
                 buildSimpleEmulatorActivityIntent(
                         serviceClassNames,
@@ -91,200 +94,224 @@ public class NfcEmulatorDeviceSnippet extends NfcSnippet {
                         preferredServiceClassName,
                         isPaymentActivity,
                         true);
-        mActivity =
-                (SimpleEmulatorActivity)
-                        InstrumentationRegistry.getInstrumentation().startActivitySync(intent);
+        mContext.startActivity(intent);
+        BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
-    @Rpc(description = "Opens emulator activity with Access Service that turns on observe mode")
-    public void startAccessServiceObserveModeEmulatorActivity() {
-        Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+    /** Starts emulator activity for NDEF test */
+    @Rpc(description = "Start emulator activity for NDEF test")
+    public void startNdefEmulatorActivity() throws InterruptedException {
+        startSimpleEmulatorActivity(
+                new String[] {NdefService.class.getName()},
+                NdefService.class.getName(),
+                false,
+                true);
+    }
 
+    /** Starts emulator activity for gesture exchange test */
+    @Rpc(description = "Start emulator activity for gesture exchange test")
+    public void startGestureExchangeEmulatorActivity(String aid) throws InterruptedException {
+        Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
         Intent intent = new Intent(Intent.ACTION_MAIN);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         intent.setClassName(
                 instrumentation.getTargetContext(),
+                        GestureExchangeEmulatorActivity.class.getName());
+        intent.putExtra("com.android.nfc.emulator.AID", aid);
+        mContext.startActivity(intent);
+        BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
+    }
+
+    /** Starts emulator activity for gesture exchange observe mode test */
+    @Rpc(description = "Start emulator activity for gesture exchange observe mode test")
+    public void startGestureExchangeObserveModeEmulatorActivity(
+            String customFrame, boolean autoTransact) throws InterruptedException {
+        Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+        Intent intent = new Intent(Intent.ACTION_MAIN);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        intent.setClassName(
+                instrumentation.getTargetContext(),
+                GestureExchangeObserveModeEmulatorActivity.class.getName());
+        intent.putExtra(
+                GestureExchangeObserveModeEmulatorActivity.NFC_CUSTOM_FRAME_KEY, customFrame);
+        intent.putExtra(
+                GestureExchangeObserveModeEmulatorActivity.AUTO_TRANSACT_KEY, autoTransact);
+        mContext.startActivity(intent);
+        BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
+    }
+
+    /** Opens emulator activity with Access Service that turns on observe mode. */
+    @Rpc(description = "Opens emulator activity with Access Service that turns on observe mode")
+    public void startAccessServiceObserveModeEmulatorActivity() throws InterruptedException {
+        Intent intent = new Intent(Intent.ACTION_MAIN);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        intent.setClassName(
+                mContext,
                 AccessServiceTurnObserveModeOnProcessApduEmulatorActivity.class.getName());
 
-        mActivity =
-                (AccessServiceTurnObserveModeOnProcessApduEmulatorActivity)
-                        instrumentation.startActivitySync(intent);
+        instrumentation.startActivitySync(intent);
+        BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
     /** Opens dynamic AID emulator activity */
     @Rpc(description = "Opens dynamic AID emulator activity")
-    public void startDynamicAidEmulatorActivity() {
-        Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
-
+    public void startDynamicAidEmulatorActivity() throws InterruptedException {
         Intent intent = new Intent(Intent.ACTION_MAIN);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         intent.setClassName(
-                instrumentation.getTargetContext(), DynamicAidEmulatorActivity.class.getName());
+                mContext, DynamicAidEmulatorActivity.class.getName());
 
-        mActivity = (DynamicAidEmulatorActivity) instrumentation.startActivitySync(intent);
+        mContext.startActivity(intent);
+        BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
     /** Opens prefix payment emulator activity */
     @Rpc(description = "Opens prefix payment emulator activity")
-    public void startPrefixPaymentEmulatorActivity() {
-        Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
-
+    public void startPrefixPaymentEmulatorActivity() throws InterruptedException {
         Intent intent = new Intent(Intent.ACTION_MAIN);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         intent.setClassName(
-                instrumentation.getTargetContext(), PrefixPaymentEmulatorActivity.class.getName());
+                mContext, PrefixPaymentEmulatorActivity.class.getName());
 
-        mActivity = (PrefixPaymentEmulatorActivity) instrumentation.startActivitySync(intent);
+        mContext.startActivity(intent);
+        BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
     /** Opens prefix payment emulator 2 activity */
     @Rpc(description = "Opens prefix payment emulator 2 activity")
-    public void startPrefixPaymentEmulator2Activity() {
-        Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
-
+    public void startPrefixPaymentEmulator2Activity() throws InterruptedException {
         Intent intent = new Intent(Intent.ACTION_MAIN);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         intent.setClassName(
-                instrumentation.getTargetContext(), PrefixPaymentEmulator2Activity.class.getName());
+                mContext, PrefixPaymentEmulator2Activity.class.getName());
 
-        mActivity = (PrefixPaymentEmulator2Activity) instrumentation.startActivitySync(intent);
+        mContext.startActivity(intent);
+        BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
     /** Opens dual non payment activity */
     @Rpc(description = "Opens dual non-payment prefix emulator activity")
-    public void startDualNonPaymentPrefixEmulatorActivity() {
-        Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
-
+    public void startDualNonPaymentPrefixEmulatorActivity() throws InterruptedException {
         Intent intent = new Intent(Intent.ACTION_MAIN);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         intent.setClassName(
-                instrumentation.getTargetContext(),
+                mContext,
                 DualNonPaymentPrefixEmulatorActivity.class.getName());
 
-        mActivity =
-                (DualNonPaymentPrefixEmulatorActivity) instrumentation.startActivitySync(intent);
+        instrumentation.startActivitySync(intent);
+        BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
     /** Opens off host emulator activity */
     @Rpc(description = "Open off host emulator activity")
-    public void startOffHostEmulatorActivity(boolean enableObserveMode) {
-        Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
-
+    public void startOffHostEmulatorActivity(boolean enableObserveMode)
+            throws InterruptedException {
         Intent intent = new Intent(Intent.ACTION_MAIN);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         intent.setClassName(
-                instrumentation.getTargetContext(), OffHostEmulatorActivity.class.getName());
+                mContext, OffHostEmulatorActivity.class.getName());
         intent.putExtra(OffHostEmulatorActivity.EXTRA_ENABLE_OBSERVE_MODE, enableObserveMode);
 
-        mActivity = (OffHostEmulatorActivity) instrumentation.startActivitySync(intent);
+        instrumentation.startActivitySync(intent);
+        BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
     /** Opens screen on only off host emulator activity */
     @Rpc(description = "Open screen-on only off host emulator activity")
-    public void startScreenOnOnlyOffHostEmulatorActivity() {
-        Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
-
+    public void startScreenOnOnlyOffHostEmulatorActivity() throws InterruptedException {
         Intent intent = new Intent(Intent.ACTION_MAIN);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         intent.setClassName(
-                instrumentation.getTargetContext(),
+                mContext,
                 ScreenOnOnlyOffHostEmulatorActivity.class.getName());
 
-        mActivity = (ScreenOnOnlyOffHostEmulatorActivity) instrumentation.startActivitySync(intent);
+        mContext.startActivity(intent);
+        BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
     /** Opens on and off host emulator activity */
     @Rpc(description = "Open on and off host emulator activity")
-    public void startOnAndOffHostEmulatorActivity() {
-        Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
-
+    public void startOnAndOffHostEmulatorActivity() throws InterruptedException {
         Intent intent = new Intent(Intent.ACTION_MAIN);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         intent.setClassName(
-                instrumentation.getTargetContext(), OnAndOffHostEmulatorActivity.class.getName());
+                mContext, OnAndOffHostEmulatorActivity.class.getName());
 
-        mActivity = (OnAndOffHostEmulatorActivity) instrumentation.startActivitySync(intent);
+        mContext.startActivity(intent);
+        BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
     /** Opens throughput emulator activity */
     @Rpc(description = "Opens throughput emulator activity")
-    public void startThroughputEmulatorActivity() {
-        Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
-
+    public void startThroughputEmulatorActivity() throws InterruptedException {
         Intent intent = new Intent(Intent.ACTION_MAIN);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         intent.setClassName(
-                instrumentation.getTargetContext(), ThroughputEmulatorActivity.class.getName());
+                mContext, ThroughputEmulatorActivity.class.getName());
 
-        mActivity = (ThroughputEmulatorActivity) instrumentation.startActivitySync(intent);
+        instrumentation.startActivitySync(intent);
+        BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
     /** Opens polling frame emulator activity */
     @Rpc(description = "Opens polling frame emulator activity")
-    public void startPollingFrameEmulatorActivity() {
-        Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
-
+    public void startPollingFrameEmulatorActivity() throws InterruptedException {
         Intent intent = new Intent(Intent.ACTION_MAIN);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         intent.setClassName(
-                instrumentation.getTargetContext(), PollingFrameEmulatorActivity.class.getName());
+                mContext, PollingFrameEmulatorActivity.class.getName());
 
-        mActivity = (PollingFrameEmulatorActivity) instrumentation.startActivitySync(intent);
+        instrumentation.startActivitySync(intent);
+        BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
     /** Opens large num AIDs emulator activity */
     @Rpc(description = "Opens large num AIDs emulator activity")
-    public void startLargeNumAidsEmulatorActivity() {
-        Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
-
+    public void startLargeNumAidsEmulatorActivity() throws InterruptedException {
         Intent intent = new Intent(Intent.ACTION_MAIN);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         intent.setClassName(
-                instrumentation.getTargetContext(), LargeNumAidsEmulatorActivity.class.getName());
+                mContext, LargeNumAidsEmulatorActivity.class.getName());
 
-        mActivity = (LargeNumAidsEmulatorActivity) instrumentation.startActivitySync(intent);
+        instrumentation.startActivitySync(intent);
+        BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
     /** Opens screen off emulator activity */
     @Rpc(description = "Opens screen off emulator activity")
-    public void startScreenOffPaymentEmulatorActivity() {
-        Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
-
+    public void startScreenOffPaymentEmulatorActivity() throws InterruptedException {
         Intent intent = new Intent(Intent.ACTION_MAIN);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         intent.setClassName(
-                instrumentation.getTargetContext(),
+                mContext,
                 ScreenOffPaymentEmulatorActivity.class.getName());
 
-        mActivity = (ScreenOffPaymentEmulatorActivity) instrumentation.startActivitySync(intent);
+        instrumentation.startActivitySync(intent);
+        BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
     /** Opens conflicting non-payment prefix emulator activity */
     @Rpc(description = "Opens conflicting non-payment prefix emulator activity")
-    public void startConflictingNonPaymentPrefixEmulatorActivity() {
-        Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
-
+    public void startConflictingNonPaymentPrefixEmulatorActivity() throws InterruptedException {
         Intent intent = new Intent(Intent.ACTION_MAIN);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         intent.setClassName(
-                instrumentation.getTargetContext(),
+                mContext,
                 ConflictingNonPaymentPrefixEmulatorActivity.class.getName());
-        mActivity =
-                (ConflictingNonPaymentPrefixEmulatorActivity)
-                        instrumentation.startActivitySync(intent);
+        instrumentation.startActivitySync(intent);
+        BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
     /** Opens protocol params emulator activity */
     @Rpc(description = "Opens protocol params emulator activity")
-    public void startProtocolParamsEmulatorActivity() {
-        Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
-
+    public void startProtocolParamsEmulatorActivity() throws InterruptedException {
         Intent intent = new Intent(Intent.ACTION_MAIN);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         intent.setClassName(
-                instrumentation.getTargetContext(), ProtocolParamsEmulatorActivity.class.getName());
+                mContext, ProtocolParamsEmulatorActivity.class.getName());
 
-        mActivity = (ProtocolParamsEmulatorActivity) instrumentation.startActivitySync(intent);
+        mContext.startActivity(intent);
+        BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
     /** Checks if AID prefix registration is supported */
@@ -301,6 +328,7 @@ public class NfcEmulatorDeviceSnippet extends NfcSnippet {
         return cardEmulation.supportsAidPrefixRegistration();
     }
 
+    /** Returns if observe mode is supported. */
     @Rpc(description = "Returns if observe mode is supported.")
     public boolean isObserveModeSupported() {
         NfcAdapter adapter = NfcAdapter.getDefaultAdapter(mContext);
@@ -310,124 +338,169 @@ public class NfcEmulatorDeviceSnippet extends NfcSnippet {
         return adapter.isObserveModeSupported();
     }
 
-    @Rpc(description = "Returns if observe mode is enabled.")
-    public boolean isObserveModeEnabled() {
-        return mActivity.isObserveModeEnabled();
+    /** Returns if exit frame is supported. */
+    @Rpc(description = "Returns if exit frame is supported.")
+    public boolean isExitFramesSupported() {
+        NfcAdapter adapter = NfcAdapter.getDefaultAdapter(mContext);
+        if (adapter == null) {
+            return false;
+        }
+        if (Build.VERSION.SDK_INT_FULL < Build.VERSION_CODES_FULL.BAKLAVA_1) {
+            return false;
+        }
+        return adapter.isExitFramesSupported();
     }
 
+    /** Returns if observe mode is enabled. */
+    @Rpc(description = "Returns if observe mode is enabled.")
+    public boolean isObserveModeEnabled() {
+        BaseEmulatorActivity activity = BaseEmulatorActivity.getInstance();
+        return activity != null && activity.isObserveModeEnabled();
+    }
+
+    /** Set observe mode. */
     @Rpc(description = "Set observe mode.")
     public boolean setObserveModeEnabled(boolean enable) {
-        if (mActivity != null && isObserveModeSupported()) {
-            return mActivity.setObserveModeEnabled(enable);
+        BaseEmulatorActivity activity = BaseEmulatorActivity.getInstance();
+        if (activity != null && isObserveModeSupported()) {
+            return activity.setObserveModeEnabled(enable);
         }
         return false;
     }
 
     /** Open polling and off host emulator activity */
     @Rpc(description = "Open polling and off host emulator activity")
-    public void startPollingAndOffHostEmulatorActivity() {
-        Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+    public void startPollingAndOffHostEmulatorActivity() throws InterruptedException {
         Intent intent = new Intent(Intent.ACTION_MAIN);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         intent.setClassName(
-                instrumentation.getTargetContext(),
+                mContext,
                 PollingAndOffHostEmulatorActivity.class.getName());
         intent.putExtra(PollingLoopEmulatorActivity.NFC_TECH_KEY, NfcAdapter.FLAG_READER_NFC_A);
-        mActivity = (PollingAndOffHostEmulatorActivity) instrumentation.startActivitySync(intent);
+        instrumentation.startActivitySync(intent);
+        BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
-    /** Open polling loop emulator activity for Type A */
-    @Rpc(description = "Open polling loop emulator activity for polling loop A test")
-    public void startPollingLoopAEmulatorActivity() {
+    /** Open polling loop annotation emulator activity. */
+    @Rpc(description = "Open polling loop annotation emulator activity")
+    public void startPollingLoopAnnotationEmulatorActivity() throws InterruptedException {
+        Intent intent = new Intent(Intent.ACTION_MAIN);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        intent.setClassName(
+                mContext,
+                        PollingLoopAnnotationEmulatorActivity.class.getName());
+        mContext.startActivity(intent);
+        BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
+    }
+    /** Open polling loop emulator activity for Type A. */
+    @Rpc(description = "Open polling loop emulator activity for Type A")
+    public void startPollingLoopAEmulatorActivity() throws InterruptedException {
         Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
         Intent intent =
                 buildPollingLoopEmulatorIntent(instrumentation, NfcAdapter.FLAG_READER_NFC_A);
-        mActivity = (PollingLoopEmulatorActivity) instrumentation.startActivitySync(intent);
+        instrumentation.startActivitySync(intent);
+        BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
     /** Open polling loop emulator activity for Type B */
     @Rpc(description = "Open polling loop emulator activity for polling loop B test")
-    public void startPollingLoopBEmulatorActivity() {
+    public void startPollingLoopBEmulatorActivity() throws InterruptedException {
         Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
         Intent intent =
                 buildPollingLoopEmulatorIntent(instrumentation, NfcAdapter.FLAG_READER_NFC_B);
-        mActivity = (PollingLoopEmulatorActivity) instrumentation.startActivitySync(intent);
+        instrumentation.startActivitySync(intent);
+        BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
     /** Open polling loop emulator activity for Type A and B */
     @Rpc(description = "Open polling loop emulator activity for polling loop A/B test")
-    public void startPollingLoopABEmulatorActivity() {
+    public void startPollingLoopABEmulatorActivity() throws InterruptedException {
         Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
         Intent intent =
                 buildPollingLoopEmulatorIntent(
                         instrumentation,
                         NfcAdapter.FLAG_READER_NFC_A | NfcAdapter.FLAG_READER_NFC_B);
-        mActivity = (PollingLoopEmulatorActivity) instrumentation.startActivitySync(intent);
+        instrumentation.startActivitySync(intent);
+        BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
     /** Open polling loop emulator activity for Type A and B */
     @Rpc(description = "Open polling loop emulator activity for custom polling frame test")
-    public void startCustomPollingFrameEmulatorActivity(String customFrame) {
+    public void startCustomPollingFrameEmulatorActivity(String customFrame)
+            throws InterruptedException {
         Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
         Intent intent =
                 buildPollingLoopEmulatorIntent(
                         instrumentation,
                         NfcAdapter.FLAG_READER_NFC_A | NfcAdapter.FLAG_READER_NFC_B);
         intent.putExtra(PollingLoopEmulatorActivity.NFC_CUSTOM_FRAME_KEY, customFrame);
-        mActivity = (PollingLoopEmulatorActivity) instrumentation.startActivitySync(intent);
+        instrumentation.startActivitySync(intent);
+        BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
+    /** Open two polling frame emulator activity for two readers test. */
     @Rpc(description = "Open two polling frame emulator activity for two readers test")
-    public void startTwoPollingFrameEmulatorActivity() {
-        Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
-
+    public void startTwoPollingFrameEmulatorActivity() throws InterruptedException {
         Intent intent = new Intent(Intent.ACTION_MAIN);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         intent.setClassName(
-                instrumentation.getTargetContext(),
+                mContext,
                 TwoPollingFrameEmulatorActivity.class.getName());
 
-        mActivity = (TwoPollingFrameEmulatorActivity) instrumentation.startActivitySync(intent);
+        mContext.startActivity(intent);
+        BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
+    /** Opens PN532 Activity. */
     @Rpc(description = "Opens PN532 Activity")
-    public void startPN532Activity() {
-        Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
-
+    public void startPN532Activity() throws InterruptedException {
         Intent intent = new Intent(Intent.ACTION_MAIN);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        intent.setClassName(instrumentation.getTargetContext(), PN532Activity.class.getName());
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        intent.setClassName(mContext, PN532Activity.class.getName());
 
-        mActivity = (PN532Activity) instrumentation.startActivitySync(intent);
+        instrumentation.startActivitySync(intent);
+        BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
+    /** Opens PN532 Activity with TagLoss stress loop enabled. */
+    @Rpc(description = "Opens PN532 Activity with TagLoss stress loop enabled")
+    public void startPN532ActivityForTagLoss() throws InterruptedException {
+        Intent intent = new Intent(Intent.ACTION_MAIN);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        intent.setClassName(mContext, PN532Activity.class.getName());
+        intent.putExtra("stress_test_tag_loss", true);
+
+        mContext.startActivity(intent);
+        BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
+    }
+
+    /** Opens the Event Listener Activity. */
     @Rpc(description = "Opens the Event Listener Activity")
-    public void startEventListenerActivity() {
-        Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
-
+    public void startEventListenerActivity() throws InterruptedException {
         Intent intent = new Intent(Intent.ACTION_MAIN);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        intent.setClassName(instrumentation.getTargetContext(),
-            EventListenerEmulatorActivity.class.getName());
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        intent.setClassName(mContext,
+                EventListenerEmulatorActivity.class.getName());
 
-        mActivity = (EventListenerEmulatorActivity) instrumentation.startActivitySync(intent);
+        mContext.startActivity(intent);
+        BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
+    /** Opens the Exit Frame Activity. */
     @Rpc(description = "Opens the Exit Frame Activity")
     public void startExitFrameActivity(String intendedExitFrame, String[] plpfs,
-            boolean waitForTransaction) {
-        Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
-
+            boolean waitForTransaction) throws InterruptedException {
         Intent intent = new Intent(Intent.ACTION_MAIN);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        intent.setClassName(instrumentation.getTargetContext(),
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        intent.setClassName(mContext,
                 ExitFrameEmulatorActivity.class.getName());
         intent.putExtra(ExitFrameEmulatorActivity.EXIT_FRAME_KEY, intendedExitFrame);
         intent.putStringArrayListExtra(ExitFrameEmulatorActivity.REGISTER_PATTERNS_KEY,
                 new ArrayList<>(Arrays.asList(plpfs)));
         intent.putExtra(ExitFrameEmulatorActivity.WAIT_FOR_TRANSACTION_KEY, waitForTransaction);
 
-        mActivity = (ExitFrameEmulatorActivity) instrumentation.startActivitySync(intent);
+        mContext.startActivity(intent);
+        BaseEmulatorActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
     /** Registers receiver that waits for RF field broadcast */
@@ -443,23 +516,72 @@ public class NfcEmulatorDeviceSnippet extends NfcSnippet {
                 callbackId, eventName, PN532Activity.ACTION_TAG_DISCOVERED);
     }
 
+    /** Registers receiver that waits for TagLostException broadcast from Activity. */
+    @AsyncRpc(description = "Waits for TagLostException broadcast")
+    public void asyncWaitForTagLostException(String callbackId, String eventName) {
+        registerSnippetBroadcastReceiver(
+                callbackId, eventName, PN532Activity.ACTION_TAG_LOST_CATCH);
+    }
+
+    /**
+     * Writes NDEF message to the discovered tag over a background thread and signals python
+     * client on success.
+     */
+    @AsyncRpc(description = "Writes NDEF message to the discovered tag")
+    public void asyncWriteNdefMessage(String callbackId, String eventName, String ndefMessageHex) {
+        new Thread(() -> {
+            try {
+                BaseEmulatorActivity activity = BaseEmulatorActivity.getInstance();
+                if (activity == null || !(activity instanceof PN532Activity)) {
+                    Log.e(TAG, "Activity not available or not PN532Activity");
+                    return;
+                }
+                Tag tag = ((PN532Activity) activity).getDiscoveredTag();
+                if (tag == null) {
+                    Log.e(TAG, "No tag discovered to write to");
+                    return;
+                }
+                android.nfc.tech.Ndef ndef = android.nfc.tech.Ndef.get(tag);
+                if (ndef == null) {
+                    Log.e(TAG, "Tag does not support NDEF");
+                    return;
+                }
+                ndef.connect();
+                byte[] msgBytes = HceUtils.hexStringToBytes(ndefMessageHex);
+                android.nfc.NdefMessage ndefMessage = new android.nfc.NdefMessage(msgBytes);
+                ndef.writeNdefMessage(ndefMessage);
+                ndef.close();
+
+                Log.d(TAG, "NDEF Write Success");
+                com.google.android.mobly.snippet.event.SnippetEvent event =
+                    new com.google.android.mobly.snippet.event.SnippetEvent(callbackId, eventName);
+                com.google.android.mobly.snippet.event.EventCache.getInstance().postEvent(event);
+            } catch (Exception e) {
+                Log.e(TAG, "Write NDEF failed", e);
+            }
+        }).start();
+    }
+
+    /** Enable reader mode with given flags. */
     @Rpc(description = "Enable reader mode with given flags")
     public void enableReaderMode(int flags) {
-        if (mActivity == null || !(mActivity instanceof PN532Activity)) {
+        BaseEmulatorActivity activity = BaseEmulatorActivity.getInstance();
+        if (activity == null || !(activity instanceof PN532Activity)) {
             return;
         }
-        ((PN532Activity) mActivity).enableReaderMode(flags);
+        ((PN532Activity) activity).enableReaderMode(flags);
     }
 
     /** Returns a list of collected polling frames */
     @Rpc(description = "Get polling frames")
     public PollingFrame[] getPollingFrames() {
-        if (mActivity == null || !(mActivity instanceof PollingFrameEmulatorActivity)) {
+        BaseEmulatorActivity activity = BaseEmulatorActivity.getInstance();
+        if (activity == null || !(activity instanceof PollingFrameEmulatorActivity)) {
             Log.e(TAG, "Activity is null.");
             return new PollingFrame[] {};
         }
         Log.e(TAG, "Activity is not null.");
-        return ((PollingFrameEmulatorActivity) mActivity).getPollingFrames();
+        return ((PollingFrameEmulatorActivity) activity).getPollingFrames();
     }
 
     /** Registers receiver that waits for OFF polling frame */
@@ -486,6 +608,41 @@ public class NfcEmulatorDeviceSnippet extends NfcSnippet {
                 callbackId, eventName, BaseEmulatorActivity.ACTION_TEST_PASSED);
     }
 
+    /** Registers gesture exchange callback on emulator */
+    @Rpc(description = "Registers Gesture Exchange callback on emulator")
+    public void registerGestureExchangeCallback() {
+        InstrumentationRegistry.getInstrumentation()
+                .getUiAutomation()
+                .adoptShellPermissionIdentity();
+        NfcAdapter adapter = NfcAdapter.getDefaultAdapter(mContext);
+        mGestureExchangeCallback = tag -> {
+            Intent intent = new Intent(BaseEmulatorActivity.ACTION_TEST_PASSED);
+            mContext.sendBroadcast(intent);
+        };
+        adapter.registerGestureExchangeReaderCallback(
+                mContext.getMainExecutor(), mGestureExchangeCallback);
+    }
+
+    /** Unregisters gesture exchange callback on emulator */
+    @Rpc(description = "Unregisters Gesture Exchange callback on emulator")
+    public void unregisterGestureExchangeCallback() {
+        if (mGestureExchangeCallback != null) {
+            NfcAdapter adapter = NfcAdapter.getDefaultAdapter(mContext);
+            adapter.unregisterGestureExchangeReaderCallback(mGestureExchangeCallback);
+            InstrumentationRegistry.getInstrumentation()
+                    .getUiAutomation()
+                    .dropShellPermissionIdentity();
+            mGestureExchangeCallback = null;
+        }
+    }
+
+    /** Registers receiver for GESTURE_NDEF_CONFLICT broadcast */
+    @AsyncRpc(description = "Waits for GESTURE_NDEF_CONFLICT broadcast")
+    public void asyncWaitForGestureNdefConflict(String callbackId, String eventName) {
+        registerSnippetBroadcastReceiver(
+                callbackId, eventName, "android.nfc.action.GESTURE_NDEF_CONFLICT");
+    }
+
     /** Registers receiver for Role Held event */
     @AsyncRpc(description = "Waits for Role Held event")
     public void asyncWaitForRoleHeld(String callbackId, String eventName) {
@@ -505,6 +662,7 @@ public class NfcEmulatorDeviceSnippet extends NfcSnippet {
         registerSnippetBroadcastReceiver(callbackId, eventName, Intent.ACTION_SCREEN_ON);
     }
 
+    /** Waits for Observe Mode False. */
     @AsyncRpc(description = "Waits for Observe Mode False")
     public void asyncWaitForObserveModeFalse(String callbackId, String eventName) {
         registerSnippetBroadcastReceiver(
@@ -513,6 +671,7 @@ public class NfcEmulatorDeviceSnippet extends NfcSnippet {
                 AccessServiceTurnObserveModeOnProcessApdu.OBSERVE_MODE_FALSE);
     }
 
+    /** Waits for off host aid selected event. */
     @AsyncRpc(description = "Waits for off host aid selected event")
     public void asyncWaitForOffHostAidSelected(String callbackId, String eventName) {
         registerSnippetBroadcastReceiver(
@@ -522,21 +681,23 @@ public class NfcEmulatorDeviceSnippet extends NfcSnippet {
     /** Sets the listen tech for the active emulator activity */
     @Rpc(description = "Set the listen tech for the emulator")
     public void setListenTech(Integer listenTech) {
-        if (mActivity == null) {
+        BaseEmulatorActivity activity = BaseEmulatorActivity.getInstance();
+        if (activity == null) {
             Log.e(TAG, "Activity is null.");
             return;
         }
-        mActivity.setListenTech(listenTech);
+        activity.setListenTech(listenTech);
     }
 
     /** Resets the listen tech for the active emulator activity */
     @Rpc(description = "Reset the listen tech for the emulator")
     public void resetListenTech() {
-        if (mActivity == null) {
+        BaseEmulatorActivity activity = BaseEmulatorActivity.getInstance();
+        if (activity == null) {
             Log.e(TAG, "Activity is null.");
             return;
         }
-        mActivity.resetListenTech();
+        activity.resetListenTech();
     }
 
     /** Automatically selects TransportService2 from list of services. */
@@ -562,7 +723,7 @@ public class NfcEmulatorDeviceSnippet extends NfcSnippet {
             } else {
                 Log.e(TAG, "UI Object does not exist.");
             }
-        } catch (UiObjectNotFoundException|InterruptedException e) {
+        } catch (UiObjectNotFoundException | InterruptedException e) {
             Log.e(TAG, "Ui Object not found.", e);
         }
     }
@@ -570,13 +731,14 @@ public class NfcEmulatorDeviceSnippet extends NfcSnippet {
     /** Closes emulator activity */
     @Rpc(description = "Close activity if one was opened.")
     public void closeActivity() {
-        if (mActivity != null) {
-            mActivity.finish();
+        BaseEmulatorActivity activity = BaseEmulatorActivity.getInstance();
+        if (activity != null) {
+            activity.finish();
             try {
                 CommonTestUtils.waitUntil(
                         "Activity didn't finish in 5 seconds",
                         5,
-                        () -> mActivity.isDestroyed()
+                        () -> activity.isDestroyed()
                 );
             } catch (InterruptedException | AssertionError e) {
             }
@@ -586,20 +748,23 @@ public class NfcEmulatorDeviceSnippet extends NfcSnippet {
     /** Wait for preferred service to be set */
     @Rpc(description = "Waits for preferred service to be set")
     public void waitForPreferredService() {
-        if (mActivity != null) {
-            mActivity.waitForPreferredService();
+        BaseEmulatorActivity activity = BaseEmulatorActivity.getInstance();
+        if (activity != null) {
+            activity.waitForPreferredService();
         }
     }
 
     /** Wait for preferred service to be set */
     @Rpc(description = "Waits for preferred service to be set")
     public void waitForService(String serviceName) {
-        if (mActivity != null) {
-            mActivity.waitForService(
+        BaseEmulatorActivity activity = BaseEmulatorActivity.getInstance();
+        if (activity != null) {
+            activity.waitForService(
                     new ComponentName(HceUtils.EMULATOR_PACKAGE_NAME, serviceName));
         }
     }
 
+    /** Gets command apdus. */
     @Rpc(description = "Gets command apdus")
     public String[] getCommandApdus(String serviceClassName) {
         CommandApdu[] commandApdus = HceUtils.COMMAND_APDUS_BY_SERVICE.get(serviceClassName);
@@ -608,11 +773,13 @@ public class NfcEmulatorDeviceSnippet extends NfcSnippet {
                 .toArray(String[]::new);
     }
 
+    /** Gets response apdus. */
     @Rpc(description = "Gets response apdus")
     public String[] getResponseApdus(String serviceClassName) {
         return HceUtils.RESPONSE_APDUS_BY_SERVICE.get(serviceClassName);
     }
 
+    /** Resets the wallet role holder before tests. */
     @Rpc(description = "Resets the wallet role holder before tests")
     public void resetWalletRoleHolder() {
         HceUtils.setDefaultWalletRoleHolder(mContext, null);
@@ -621,7 +788,7 @@ public class NfcEmulatorDeviceSnippet extends NfcSnippet {
     /** Builds intent to launch polling loop emulators */
     private Intent buildPollingLoopEmulatorIntent(Instrumentation instrumentation, int nfcTech) {
         Intent intent = new Intent(Intent.ACTION_MAIN);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         intent.setClassName(
                 instrumentation.getTargetContext(), PollingLoopEmulatorActivity.class.getName());
         intent.putExtra(PollingLoopEmulatorActivity.NFC_TECH_KEY, nfcTech);
@@ -636,7 +803,7 @@ public class NfcEmulatorDeviceSnippet extends NfcSnippet {
             boolean isPaymentActivity,
             boolean shouldDisableServicesOnDestroy) {
         Intent intent = new Intent(Intent.ACTION_MAIN);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         intent.setClassName(
                 InstrumentationRegistry.getInstrumentation().getTargetContext(),
                 SimpleEmulatorActivity.class.getName());

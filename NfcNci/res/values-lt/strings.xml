@@ -3,6 +3,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name" msgid="6065635506543927196">"NFC paslauga"</string>
     <string name="nfcUserLabel" msgid="8399413714687124782">"NFC"</string>
+    <string name="nfcWeblinkUserLabel" msgid="365306014461740589">"NFC nuoroda"</string>
     <string name="accessibility_nfc_enabled" msgid="830589378553181410">"ALR įgalinta."</string>
     <string name="tap_to_beam" msgid="2022424274840394451">"Palieskite, kad perduotumėte"</string>
     <string name="beam_progress" msgid="1929294166633309327">"Gaunamas perdavimas..."</string>
@@ -45,6 +46,7 @@
     <string name="beam_requires_nfc_enabled" msgid="1943159298389147033">"Norint naudoti „Android“ perdavimo funkciją, būtina įgalinti ALR. Ar norite įgalinti šią funkciją?"</string>
     <string name="android_beam" msgid="5505991354821548221">"„Android“ perdavimas"</string>
     <string name="beam_requires_external_storage_permission" msgid="1414485338750858306">"Programai nesuteiktas išorinės saugyklos leidimas. Tai būtina, kad būtų galima perduoti šį failą"</string>
+    <string name="title_confirm_nfc_url_open" msgid="8458992025569999326">"Atidaryti nuorodą, rastą naudojant NFC?"</string>
     <string name="title_confirm_url_open" msgid="5517813934880640232">"Atidaryti nuorodą?"</string>
     <string name="summary_confirm_url_open" msgid="7945693255033907131">"Telefone gauta nuoroda naudojant ALR:"</string>
     <string name="summary_confirm_url_open_tablet" msgid="7988255063558403447">"Planšetiniame kompiuteryje gauta nuoroda naudojant ALR:"</string>
@@ -57,6 +59,9 @@
     <string name="tag_app_alert_message" msgid="5518729638341784348">"„<xliff:g id="APPNAMES">%1$s</xliff:g>“ gali nuskaityti NFC žymas."</string>
     <string name="tag_app_alert_message_multiple" msgid="6989858224684960030">"Toliau nurodytos programos gali nuskaityti NFC žymas: <xliff:g id="APPNAMES">%1$s</xliff:g>"</string>
     <string name="tag_app_alert_action_button" msgid="1442462487575846704">"Palieskite, kad sužinotumėte, kaip tai išjungti."</string>
+    <string name="tag_app_alert_blocked_message" msgid="4364326516975030539">"„<xliff:g id="APPNAMES">%1$s</xliff:g>“ nori nuskaityti NFC žymas."</string>
+    <string name="tag_app_alert_message_blocked_multiple" msgid="4561487419346368974">"Toliau nurodytos programos nori nuskaityti NFC žymas: <xliff:g id="APPNAMES">%1$s</xliff:g>"</string>
+    <string name="tag_app_alert_action_blocked_button" msgid="5449814184207463110">"Palieskite, kad peržiūrėtumėte dabartinius nustatymus."</string>
     <string name="nfc_logging_alert_title" msgid="7355334076019926549">"NFC duomenys įrašomi"</string>
     <string name="nfc_logging_alert_message" msgid="3833608086332697579">"Palieskite, kad sustabdytumėte įrašymą."</string>
     <string name="title_package_enabling_nfc" msgid="7797373366778008307">"Leisti <xliff:g id="PKG">%1$s</xliff:g> norint įgalinti NFC?"</string>

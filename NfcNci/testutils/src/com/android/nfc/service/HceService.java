@@ -57,6 +57,7 @@ public abstract class HceService extends HostApduService {
     public HceService(CommandApdu[] commandApdus, String[] responseApdus) {
         mCommandApdus = commandApdus;
         mResponseApdus = responseApdus;
+        Log.d(TAG, "HceService: " + this.getClass().getName());
     }
 
     /** Called when service is deactivated */
@@ -82,8 +83,10 @@ public abstract class HceService extends HostApduService {
      */
     @Override
     public byte[] processCommandApdu(byte[] arg0, Bundle arg1) {
-        Log.d(TAG, "processCommandApdu called: " + HceUtils.getHexBytes("", arg0));
+        String hexApdu = HceUtils.getHexBytes("", arg0);
+        Log.d(TAG, "processCommandApdu called: " + hexApdu);
         if (mState == STATE_FAILED) {
+            Log.d(TAG, "State is FAILED, ignoring APDU");
             // Don't accept any more APDUs until deactivated
             return null;
         }

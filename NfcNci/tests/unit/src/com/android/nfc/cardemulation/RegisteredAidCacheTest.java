@@ -36,6 +36,7 @@ import android.app.ActivityManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.content.res.Resources;
 import android.nfc.ComponentNameAndUser;
 import android.nfc.Flags;
 import android.nfc.INfcOemExtensionCallback;
@@ -50,6 +51,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.android.dx.mockito.inline.extended.ExtendedMockito;
 import com.android.nfc.NfcService;
+import com.android.nfc.R;
 
 import org.junit.After;
 import org.junit.Assert;
@@ -104,6 +106,10 @@ public class RegisteredAidCacheTest {
             new ComponentName(
                     NFC_FOREGROUND_PACKAGE_NAME,
                     "com.android.test.foregroundnfc.ForegroundApduService");
+    private static final ComponentName FOREGROUND_SERVICE_2 =
+            new ComponentName(
+                    NFC_FOREGROUND_PACKAGE_NAME,
+                    "com.android.test.foregroundnfc.ForegroundApduService2");
     private static final ComponentName NON_PAYMENT_SERVICE =
             new ComponentName(
                     NON_PAYMENT_NFC_PACKAGE_NAME,
@@ -119,6 +125,8 @@ public class RegisteredAidCacheTest {
     RegisteredAidCache mRegisteredAidCache;
     @Mock
     private Context mContext;
+    @Mock
+    private Resources mResources;
     @Mock
     private WalletRoleObserver mWalletRoleObserver;
     @Mock
@@ -186,6 +194,7 @@ public class RegisteredAidCacheTest {
         mStaticMockSession =
                 ExtendedMockito.mockitoSession()
                         .mockStatic(ActivityManager.class)
+                        .mockStatic(com.android.nfc.module.nonexported.flags.Flags.class)
                         .mockStatic(NfcService.class)
                         .mockStatic(Flags.class)
                         .strictness(Strictness.LENIENT)
@@ -198,11 +207,15 @@ public class RegisteredAidCacheTest {
         when(mContext.createContextAsUser(any(), anyInt())).thenReturn(mContext);
         when(mContext.getSystemService(eq(UserManager.class))).thenReturn(mUserManager);
         when(mContext.getPackageManager()).thenReturn(mPackageManager);
+        when(mContext.getResources()).thenReturn(mResources);
+        when(mResources.getBoolean(R.bool.telephony_subscription_routing_enabled)).thenReturn(true);
     }
 
     @After
     public void tearDown() {
-        mStaticMockSession.finishMocking();
+        if (mStaticMockSession != null) {
+            mStaticMockSession.finishMocking();
+        }
     }
 
     @Test
@@ -1447,5 +1460,302 @@ public class RegisteredAidCacheTest {
         when(mWalletRoleObserver.isWalletRoleFeatureEnabled()).thenReturn(false);
 
         assertFalse(mRegisteredAidCache.isPreferredServicePackageNameForUser(packageName, USER_ID));
+    }
+
+    @Test
+    public void testIsForegroundPreferred_flagEnabled_matchesPackageName() {
+        // Setup: Flag for package name matching is enabled.
+        ExtendedMockito
+                .when(com.android.nfc.module.nonexported.flags.Flags
+                        .foregroundAppPackageNameMatching())
+                .thenReturn(true);
+        mRegisteredAidCache =
+                new RegisteredAidCache(mContext, mWalletRoleObserver, mAidRoutingManager);
+
+        // Set the preferred foreground service to FOREGROUND_SERVICE.
+        mRegisteredAidCache.onPreferredForegroundServiceChanged(
+                new ComponentNameAndUser(USER_ID, FOREGROUND_SERVICE));
+
+        // Create a service with a different component name but the same package name.
+        ApduServiceInfo serviceWithSamePackage = createServiceInfoForAidRouting(
+                FOREGROUND_SERVICE_2, // Different component, same package
+                true,
+                List.of(PAYMENT_AID_1),
+                List.of(CardEmulation.CATEGORY_PAYMENT),
+                false, false, USER_ID, true);
+
+        List<ApduServiceInfo> conflictingServices = new ArrayList<>();
+        conflictingServices.add(serviceWithSamePackage);
+        conflictingServices.add(createServiceInfoForAidRouting(
+                WALLET_PAYMENT_SERVICE, // A different service
+                true,
+                List.of(PAYMENT_AID_1),
+                List.of(CardEmulation.CATEGORY_PAYMENT),
+                false, false, USER_ID, true));
+
+        // Action: Resolve conflict.
+        ApduServiceInfo resolvedService =
+                mRegisteredAidCache.resolvePollingLoopFilterConflict(conflictingServices);
+
+        // Assert: The service with the matching package name is selected.
+        assertNotNull(resolvedService);
+        assertEquals(FOREGROUND_SERVICE_2, resolvedService.getComponent());
+    }
+
+    @Test
+    public void testIsForegroundPreferred_flagDisabled_matchesSameComponent() {
+        // Setup: Flag for package name matching is disabled.
+        ExtendedMockito
+                .when(com.android.nfc.module.nonexported.flags.Flags
+                        .foregroundAppPackageNameMatching())
+                .thenReturn(false);
+        mRegisteredAidCache =
+                new RegisteredAidCache(mContext, mWalletRoleObserver, mAidRoutingManager);
+
+        // Set the preferred foreground service to FOREGROUND_SERVICE.
+        mRegisteredAidCache.onPreferredForegroundServiceChanged(
+                new ComponentNameAndUser(USER_ID, FOREGROUND_SERVICE));
+
+        // Create a service with the exact same component name.
+        ApduServiceInfo serviceWithSameComponent = createServiceInfoForAidRouting(
+                FOREGROUND_SERVICE, // Exact same component
+                true,
+                List.of(PAYMENT_AID_1),
+                List.of(CardEmulation.CATEGORY_PAYMENT),
+                false, false, USER_ID, true);
+
+        List<ApduServiceInfo> conflictingServices = new ArrayList<>();
+        conflictingServices.add(serviceWithSameComponent);
+        conflictingServices.add(createServiceInfoForAidRouting(
+                WALLET_PAYMENT_SERVICE, // A different service
+                true,
+                List.of(PAYMENT_AID_1),
+                List.of(CardEmulation.CATEGORY_PAYMENT),
+                false, false, USER_ID, true));
+
+        // Action: Resolve conflict.
+        ApduServiceInfo resolvedService =
+                mRegisteredAidCache.resolvePollingLoopFilterConflict(conflictingServices);
+
+        // Assert: The service with the matching component name is selected.
+        assertNotNull(resolvedService);
+        assertEquals(FOREGROUND_SERVICE, resolvedService.getComponent());
+    }
+
+    @Test
+    public void testIsForegroundPreferred_flagDisabled_doesNotMatchDifferentComponent() {
+        // Setup: Flag for package name matching is disabled.
+        ExtendedMockito
+                .when(com.android.nfc.module.nonexported.flags.Flags
+                        .foregroundAppPackageNameMatching())
+                .thenReturn(false);
+        setWalletRoleFlag(true); // Enable wallet role to have a fallback winner
+        mRegisteredAidCache =
+                new RegisteredAidCache(mContext, mWalletRoleObserver, mAidRoutingManager);
+
+        // Set the preferred foreground service to FOREGROUND_SERVICE.
+        mRegisteredAidCache.onPreferredForegroundServiceChanged(
+                new ComponentNameAndUser(USER_ID, FOREGROUND_SERVICE));
+        // Set wallet role holder as a fallback.
+        mRegisteredAidCache.onWalletRoleHolderChanged(WALLET_HOLDER_PACKAGE_NAME, USER_ID);
+
+        // Create a service with a different component name but the same package name.
+        ApduServiceInfo serviceWithSamePackage = createServiceInfoForAidRouting(
+                FOREGROUND_SERVICE_2, // Different component, same package
+                true,
+                List.of(PAYMENT_AID_1),
+                List.of(CardEmulation.CATEGORY_PAYMENT),
+                false, false, USER_ID, true);
+        ApduServiceInfo walletService = createServiceInfoForAidRouting(
+                WALLET_PAYMENT_SERVICE, // The wallet service
+                true,
+                List.of(PAYMENT_AID_1),
+                List.of(CardEmulation.CATEGORY_PAYMENT),
+                false, false, USER_ID, true);
+
+        List<ApduServiceInfo> conflictingServices = new ArrayList<>();
+        conflictingServices.add(serviceWithSamePackage);
+        conflictingServices.add(walletService);
+
+        // Action: Resolve conflict.
+        ApduServiceInfo resolvedService =
+                mRegisteredAidCache.resolvePollingLoopFilterConflict(conflictingServices);
+
+        // Assert: The service with the different component name is NOT selected,
+        // and the wallet service is chosen instead.
+        assertNotNull(resolvedService);
+        assertEquals(WALLET_PAYMENT_SERVICE, resolvedService.getComponent());
+    }
+
+    @Test
+    public void testIsForegroundPreferred_userIdMismatch() {
+        // Setup: Flag doesn't matter here, can be either.
+        ExtendedMockito
+                .when(com.android.nfc.module.nonexported.flags.Flags
+                        .foregroundAppPackageNameMatching())
+                .thenReturn(true);
+        setWalletRoleFlag(true); // Enable wallet role to have a fallback winner
+        mRegisteredAidCache =
+                new RegisteredAidCache(mContext, mWalletRoleObserver, mAidRoutingManager);
+
+        // Set the preferred foreground service with USER_ID.
+        mRegisteredAidCache.onPreferredForegroundServiceChanged(
+                new ComponentNameAndUser(USER_ID, FOREGROUND_SERVICE));
+        // Set wallet role holder as a fallback.
+        mRegisteredAidCache.onWalletRoleHolderChanged(WALLET_HOLDER_PACKAGE_NAME, USER_ID);
+
+        // Create a service with a different user ID (UID 100000 corresponds to user 1).
+        final int otherUserUid = 100000;
+        ApduServiceInfo serviceWithDifferentUser = createServiceInfoForAidRouting(
+                FOREGROUND_SERVICE,
+                true,
+                List.of(PAYMENT_AID_1),
+                List.of(CardEmulation.CATEGORY_PAYMENT),
+                false, false, otherUserUid, true);
+        ApduServiceInfo walletService = createServiceInfoForAidRouting(
+                WALLET_PAYMENT_SERVICE, // The wallet service
+                true,
+                List.of(PAYMENT_AID_1),
+                List.of(CardEmulation.CATEGORY_PAYMENT),
+                false, false, USER_ID, true);
+
+        List<ApduServiceInfo> conflictingServices = new ArrayList<>();
+        conflictingServices.add(serviceWithDifferentUser);
+        conflictingServices.add(walletService);
+
+        // Action: Resolve conflict.
+        ApduServiceInfo resolvedService =
+                mRegisteredAidCache.resolvePollingLoopFilterConflict(conflictingServices);
+
+        // Assert: The service with the different user ID is NOT selected,
+        // and the wallet service is chosen instead.
+        assertNotNull(resolvedService);
+        assertEquals(WALLET_PAYMENT_SERVICE, resolvedService.getComponent());
+    }
+
+    @Test
+    public void testIsForegroundPreferred_nullPreferredService() {
+        // Setup: No preferred foreground service is set.
+        setWalletRoleFlag(true); // Enable wallet role to have a fallback winner
+        mRegisteredAidCache =
+                new RegisteredAidCache(mContext, mWalletRoleObserver, mAidRoutingManager);
+
+        // Set wallet role holder as a fallback.
+        mRegisteredAidCache.onWalletRoleHolderChanged(WALLET_HOLDER_PACKAGE_NAME, USER_ID);
+
+        ApduServiceInfo foregroundService = createServiceInfoForAidRouting(
+                FOREGROUND_SERVICE,
+                true,
+                List.of(PAYMENT_AID_1),
+                List.of(CardEmulation.CATEGORY_PAYMENT),
+                false, false, USER_ID, true);
+        ApduServiceInfo walletService = createServiceInfoForAidRouting(
+                WALLET_PAYMENT_SERVICE, // The wallet service
+                true,
+                List.of(PAYMENT_AID_1),
+                List.of(CardEmulation.CATEGORY_PAYMENT),
+                false, false, USER_ID, true);
+
+        List<ApduServiceInfo> conflictingServices = new ArrayList<>();
+        conflictingServices.add(foregroundService);
+        conflictingServices.add(walletService);
+
+        // Action: Resolve conflict.
+        ApduServiceInfo resolvedService =
+                mRegisteredAidCache.resolvePollingLoopFilterConflict(conflictingServices);
+
+        // Assert: Since there's no foreground preference, the wallet service is chosen.
+        assertNotNull(resolvedService);
+        assertEquals(WALLET_PAYMENT_SERVICE, resolvedService.getComponent());
+    }
+
+    @Test
+    public void testGetPreferredServiceInfo_noPreferredService() {
+        // Setup: No preferred service is set.
+        mRegisteredAidCache =
+                new RegisteredAidCache(mContext, mWalletRoleObserver, mAidRoutingManager);
+
+        // Action: Get preferred service info.
+        ApduServiceInfo result = mRegisteredAidCache.getPreferredServiceInfo();
+
+        // Assert: The result should be null as no preferred service is set.
+        assertNull(result);
+    }
+
+    @Test
+    public void testGetPreferredServiceInfo_serviceFound() {
+        // Setup: A preferred foreground service is set and its info is available.
+        mRegisteredAidCache =
+                new RegisteredAidCache(mContext, mWalletRoleObserver, mAidRoutingManager);
+        mRegisteredAidCache.onPreferredForegroundServiceChanged(
+                new ComponentNameAndUser(USER_ID, FOREGROUND_SERVICE));
+
+        ApduServiceInfo expectedServiceInfo = createServiceInfoForAidRouting(
+                FOREGROUND_SERVICE,
+                true,
+                List.of(PAYMENT_AID_1),
+                List.of(CardEmulation.CATEGORY_PAYMENT),
+                false, false, USER_ID, true);
+        List<ApduServiceInfo> userServices = new ArrayList<>();
+        userServices.add(expectedServiceInfo);
+        userServices.add(createServiceInfoForAidRouting(
+                WALLET_PAYMENT_SERVICE, // Another service for the same user
+                true,
+                List.of(PAYMENT_AID_2),
+                List.of(CardEmulation.CATEGORY_PAYMENT),
+                false, false, USER_ID, true));
+
+        mRegisteredAidCache.generateUserApduServiceInfoLocked(USER_ID, userServices);
+
+        // Action: Get preferred service info.
+        ApduServiceInfo result = mRegisteredAidCache.getPreferredServiceInfo();
+
+        // Assert: The correct service info is returned.
+        assertNotNull(result);
+        assertEquals(expectedServiceInfo, result);
+    }
+
+    @Test
+    public void testGetPreferredServiceInfo_serviceNotFoundInList() {
+        // Setup: A preferred foreground service is set, but its info is not in the user's list.
+        mRegisteredAidCache =
+                new RegisteredAidCache(mContext, mWalletRoleObserver, mAidRoutingManager);
+        mRegisteredAidCache.onPreferredForegroundServiceChanged(
+                new ComponentNameAndUser(USER_ID, FOREGROUND_SERVICE));
+
+        // Create a list of services for the user that does NOT contain the preferred service.
+        List<ApduServiceInfo> userServices = new ArrayList<>();
+        userServices.add(createServiceInfoForAidRouting(
+                WALLET_PAYMENT_SERVICE, // A different service
+                true,
+                List.of(PAYMENT_AID_2),
+                List.of(CardEmulation.CATEGORY_PAYMENT),
+                false, false, USER_ID, true));
+
+        mRegisteredAidCache.generateUserApduServiceInfoLocked(USER_ID, userServices);
+
+        // Action: Get preferred service info.
+        ApduServiceInfo result = mRegisteredAidCache.getPreferredServiceInfo();
+
+        // Assert: The result is null because the specific service info was not found.
+        assertNull(result);
+    }
+
+    @Test
+    public void testGetPreferredServiceInfo_userNotFound() {
+        // Setup: A preferred foreground service is set, but there's no service list for that user.
+        // This tests the fix for the NullPointerException.
+        mRegisteredAidCache =
+                new RegisteredAidCache(mContext, mWalletRoleObserver, mAidRoutingManager);
+        mRegisteredAidCache.onPreferredForegroundServiceChanged(
+                new ComponentNameAndUser(USER_ID, FOREGROUND_SERVICE));
+
+        // mUserApduServiceInfo is empty, so get(USER_ID) will return null.
+
+        // Action: Get preferred service info.
+        ApduServiceInfo result = mRegisteredAidCache.getPreferredServiceInfo();
+
+        // Assert: The result is null and no NullPointerException was thrown.
+        assertNull(result);
     }
 }

@@ -43,6 +43,9 @@ public class SnippetBroadcastReceiver extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         if (mAction.equals(intent.getAction())) {
             Log.d(TAG, "Received intent: " + mAction);
+            if (intent.hasExtra("apps")) {
+                mEvent.getData().putStringArrayList("apps", intent.getStringArrayListExtra("apps"));
+            }
             mEventCache.postEvent(mEvent);
             mContext.unregisterReceiver(this);
         }

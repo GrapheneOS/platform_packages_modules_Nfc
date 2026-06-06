@@ -58,6 +58,7 @@ import android.sysprop.NfcProperties;
 import android.telephony.SubscriptionInfo;
 import android.text.TextUtils;
 import android.util.Log;
+import android.util.SparseArray;
 import android.util.proto.ProtoOutputStream;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -176,6 +177,9 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
 
     private boolean mIsEuiccCapable;
     private final NfcPermissions mNfcPermissions;
+
+    private final SparseArray<List<ExitFrame>> mLastExitFramesPerUser =
+            new SparseArray<>();
 
     // TODO: Move this object instantiation and dependencies to NfcInjector.
     public CardEmulationManager(Context context, NfcInjector nfcInjector,
@@ -313,6 +317,14 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
         mHostEmulationManager.onObserveModeStateChange(enable);
     }
 
+    public void onTagDiscovered() {
+        mHostEmulationManager.onTagDiscovered();
+    }
+
+    public void onTagDisconnected() {
+        mHostEmulationManager.onTagDisconnected();
+    }
+
     public void onFieldChangeDetected(boolean fieldOn) {
         mHostEmulationManager.onFieldChangeDetected(fieldOn);
     }
@@ -341,6 +353,7 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
             mHostNfcFEmulationManager.onHostEmulationActivated();
             mNfcFServicesCache.onHostEmulationActivated();
             mEnabledNfcFServices.onHostEmulationActivated();
+            mHostEmulationManager.onNfcFHostEmulationActivated();
         }
     }
 
@@ -367,7 +380,8 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
     }
 
     public void resetToIdleState() {
-        mHostEmulationManager.returnToIdleState();
+        onHostCardEmulationDeactivated(NFC_HCE_APDU);
+        onHostCardEmulationDeactivated(NFC_HCE_NFCF);
     }
 
     public void onHostCardEmulationDeactivated(int technology) {
@@ -404,6 +418,7 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
     public void onBootCompleted() {
         mHostEmulationManager.onBootCompleted();
         mServiceCache.onBootCompleted();
+        updateForShouldDefaultToObserveMode(ActivityManager.getCurrentUser());
     }
 
     public void onUserSwitched(int userId) {
@@ -417,6 +432,8 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
         mT3tIdentifiersCache.onUserSwitched();
         mEnabledNfcFServices.onUserSwitched(userId);
         mNfcFServicesCache.onUserSwitched();
+        //clearing firmware exit frame cache.
+        mLastExitFramesPerUser.clear();
     }
 
     public void migrateSettingsFilesFromCe(Context ceContext) {
@@ -447,6 +464,7 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
         mNfcFServicesCache.onNfcDisabled();
         mT3tIdentifiersCache.onNfcDisabled();
         mEnabledNfcFServices.onNfcDisabled();
+        mLastExitFramesPerUser.clear();
     }
 
     public void onTriggerRoutingTableUpdate() {
@@ -556,13 +574,20 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
         if (!isActivated) {
             Log.d(TAG, "onEeListenActivated: Listen Mode is deactivated, "
                     + "try to recovery routing table");
+            mHostEmulationManager.onHostEmulationDeactivated();
             mPreferredServices.onHostEmulationDeactivated();
         }
     }
 
     void verifyDefaults(int userId, List<ApduServiceInfo> services, boolean validateInstalled) {
-        UserManager um = mContext.createContextAsUser(
-                UserHandle.of(userId), /*flags=*/0).getSystemService(UserManager.class);
+        Context userContext;
+        try {
+            userContext = mContext.createContextAsUser(UserHandle.of(userId), /*flags=*/0);
+        } catch (IllegalStateException e) {
+            Log.e(TAG, "verifyDefaults: Could not create user context", e);
+            return;
+        }
+        UserManager um = userContext.getSystemService(UserManager.class);
         List<UserHandle> luh = um.getEnabledProfiles();
 
         ComponentName defaultPaymentService = null;
@@ -667,8 +692,15 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
             return null;
         }
         // Load current payment default from settings
+        Context userContext;
+        try {
+            userContext = mContext.createContextAsUser(UserHandle.of(userId), 0);
+        } catch (IllegalStateException e) {
+            Log.e(TAG, "getDefaultServiceForCategory: Could not create user context", e);
+            return null;
+        }
         String name = Settings.Secure.getString(
-                mContext.createContextAsUser(UserHandle.of(userId), 0).getContentResolver(),
+                userContext.getContentResolver(),
                 Constants.SETTINGS_SECURE_NFC_PAYMENT_DEFAULT_COMPONENT);
         if (name != null) {
             ComponentName service = ComponentName.unflattenFromString(name);
@@ -697,8 +729,14 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
         // ideally we overlay our local changes over whatever is in
         // Settings.Secure
         if (service == null || mServiceCache.hasService(userId, service)) {
-            Settings.Secure.putString(mContext
-                    .createContextAsUser(UserHandle.of(userId), 0).getContentResolver(),
+            Context userContext;
+            try {
+                userContext = mContext.createContextAsUser(UserHandle.of(userId), 0);
+            } catch (IllegalStateException e) {
+                Log.e(TAG, "setDefaultServiceForCategoryChecked: Could not create user context", e);
+                return false;
+            }
+            Settings.Secure.putString(userContext.getContentResolver(),
                     Constants.SETTINGS_SECURE_NFC_PAYMENT_DEFAULT_COMPONENT,
                     service != null ? service.flattenToString() : null);
         } else {
@@ -789,7 +827,7 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
     public void onPreferredSubscriptionChanged(int subscriptionId, boolean isActive) {
         int simType = isActive ?  getSimTypeById(subscriptionId) : TelephonyUtils.SIM_TYPE_UNKNOWN;
         Log.i(TAG, "onPreferredSubscriptionChanged: subscription_" + subscriptionId
-                + "is active(" + isActive + "), type(" + simType + ")");
+                + " is active(" + isActive + "), type(" + simType + ")");
         mRoutingOptionManager.onPreferredSimChanged(simType);
         if (simType != TelephonyUtils.SIM_TYPE_UNKNOWN) {
             updateRouteBasedOnPreferredSim();
@@ -808,8 +846,15 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
                 route->mRoutingOptionManager.overrideDefaultRoute(route));
         changed |= updateRouteToPreferredSim(()->mRoutingOptionManager.getDefaultIsoDepRoute(),
                 route->mRoutingOptionManager.overrideDefaultIsoDepRoute(route));
-        changed |= updateRouteToPreferredSim(()->mRoutingOptionManager.getDefaultOffHostRoute(),
-                route->mRoutingOptionManager.overrideDefaultOffHostRoute(route));
+        if (mDeviceConfigFacade.shouldSeparateOffhostFelicaRouting()) {
+            int fRoute = mRoutingOptionManager.getDefaultFelicaRoute();
+            changed |= updateRouteToPreferredSim(
+                    ()->mRoutingOptionManager.getDefaultOffHostRoute(),
+                    route->mRoutingOptionManager.overrideDefaultTechRoute(route, fRoute));
+        } else {
+            changed |= updateRouteToPreferredSim(()->mRoutingOptionManager.getDefaultOffHostRoute(),
+                    route->mRoutingOptionManager.overrideDefaultOffHostRoute(route));
+        }
         if (changed) {
             mRoutingOptionManager.overwriteRoutingTable();
         }
@@ -1019,6 +1064,13 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
                 String pollingLoopFilter, boolean autoTransact) throws RemoteException {
             NfcPermissions.validateUserId(userId);
             NfcPermissions.enforceUserPermissions(mContext);
+            if (pollingLoopFilter.equalsIgnoreCase("6A01CF0000")
+                    && !mAidCache.isDefaultOrAssociatedWalletPackage(service.getPackageName(),
+                    userId)) {
+                Log.e(TAG, "registerPollingLoopFilterForService: " + service.getPackageName()
+                        + " isn't default wallet, can't register ignore frame");
+                return false;
+            }
             if (!isServiceRegistered(userId, service)) {
                 Log.e(TAG, "registerPollingLoopFilterForService: service (" + service
                         + ") isn't registered for user " + userId);
@@ -1101,6 +1153,13 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
                 String pollingLoopPatternFilter, boolean autoTransact) throws RemoteException {
             NfcPermissions.validateUserId(userId);
             NfcPermissions.enforceUserPermissions(mContext);
+            if (pollingLoopPatternFilter.equalsIgnoreCase("6A01CF0000")
+                    && !mAidCache.isDefaultOrAssociatedWalletPackage(service.getPackageName(),
+                    userId)) {
+                Log.e(TAG, "registerPollingLoopPatternFilterForService: " + service.getPackageName()
+                        + " isn't default wallet, can't register ignore frame");
+                return false;
+            }
             if (!isServiceRegistered(userId, service)) {
                 Log.e(TAG, "registerPollingLoopPatternFilterForService: service (" + service
                         + ") isn't registed for user " + userId);
@@ -1264,9 +1323,12 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
         }
 
         @Override
-        public boolean setPreferredService(ComponentName service)
+        public boolean setPreferredService(ComponentName service, boolean hasActivity)
                 throws RemoteException {
             NfcPermissions.enforceUserPermissions(mContext);
+            if (!NfcPermissions.checkGestureExchangePermissions(mContext) && !hasActivity) {
+                throw new NullPointerException("activity is null");
+            }
             if (!isServiceRegistered( UserHandle.getUserHandleForUid(
                     Binder.getCallingUid()).getIdentifier(), service)) {
                 Log.e(TAG, "setPreferredService: unknown component");
@@ -1277,8 +1339,11 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
         }
 
         @Override
-        public boolean unsetPreferredService() throws RemoteException {
+        public boolean unsetPreferredService(boolean hasActivity) throws RemoteException {
             NfcPermissions.enforceUserPermissions(mContext);
+            if (!NfcPermissions.checkGestureExchangePermissions(mContext) && !hasActivity) {
+                throw new NullPointerException("activity is null");
+            }
             return mPreferredServices.unregisteredPreferredForegroundService(
                     Binder.getCallingUid());
         }
@@ -1600,6 +1665,7 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
 
         @Override
         public void registerNfcEventCallback(INfcEventCallback listener) {
+            NfcPermissions.enforceUserPermissions(mContext);
             if (!android.nfc.Flags.nfcEventListener()) {
                 return;
             }
@@ -1609,6 +1675,7 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
         @Override
         public void unregisterNfcEventCallback(
                 INfcEventCallback listener) {
+            NfcPermissions.enforceUserPermissions(mContext);
             if (!android.nfc.Flags.nfcEventListener()) {
                 return;
             }
@@ -1826,9 +1893,9 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
         mHostEmulationManager.onPreferredPaymentServiceChanged(service);
         ComponentNameAndUser newPreferredService = mAidCache.getPreferredService();
 
-        NfcService.getInstance().onPreferredPaymentChanged(
-                    NfcAdapter.PREFERRED_PAYMENT_CHANGED);
         if (!Objects.equals(oldPreferredService, newPreferredService)) {
+            NfcService.getInstance().onPreferredPaymentChanged(
+                        NfcAdapter.PREFERRED_PAYMENT_CHANGED);
             updateForShouldDefaultToObserveMode(newPreferredService.getUserId());
             notifyPreferredServiceListeners(newPreferredService);
         }
@@ -1840,14 +1907,14 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
         ComponentNameAndUser oldPreferredService = mAidCache.getPreferredService();
         mHostEmulationManager.onPreferredForegroundServiceChanged(service);
         ComponentNameAndUser newPreferredService = mAidCache.getPreferredService();
-
-        NfcService.getInstance().onPreferredPaymentChanged(
-                NfcAdapter.PREFERRED_PAYMENT_CHANGED);
         if (!Objects.equals(oldPreferredService, newPreferredService)) {
+            NfcService.getInstance().onPreferredPaymentChanged(
+                    NfcAdapter.PREFERRED_PAYMENT_CHANGED);
             updateForShouldDefaultToObserveMode(newPreferredService.getUserId());
             notifyPreferredServiceListeners(newPreferredService);
         }
     }
+
 
     public void updateForDefaultSwpToEuicc() {
         if (!android.nfc.Flags.enableCardEmulationEuicc()) {
@@ -1968,6 +2035,16 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
                 .filter(Objects::nonNull)
                 .limit(nfcService.getNumberOfFirmwareExitFramesSupported())
                 .collect(Collectors.toList());
+
+        List<ExitFrame> lastFrames = mLastExitFramesPerUser.get(userId);
+        if (lastFrames != null && lastFrames.equals(exitFrames)) {
+            Log.d(TAG, "Firmware exit frames unchanged, skipping FW update");
+            return;
+        }
+
+        // Update cache BEFORE programming firmware
+        mLastExitFramesPerUser.put(userId, exitFrames);
+
         Log.d(TAG, "updateFirmwareExitFramesForWalletRole: " + exitFrames.size() + " frames");
         nfcService.setFirmwareExitFrameTable(exitFrames, FIRMWARE_EXIT_FRAME_TIMEOUT_MS);
     }
@@ -2053,9 +2130,15 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
 
             if (status == AidRoutingManager.CONFIGURE_ROUTING_SUCCESS
                     && mRoutingChangeFuture != null) {
-                if (mRoutingChangeFuture.get() == NfcOemExtension.STATUS_OK) {
-                    return AidRoutingManager.CONFIGURE_ROUTING_SUCCESS;
-                } else {
+                try {
+                    if (mRoutingChangeFuture.get(WAIT_FOR_ROUTING_CHANGE_TIMEOUT_MS,
+                            TimeUnit.MILLISECONDS) == NfcOemExtension.STATUS_OK) {
+                        return AidRoutingManager.CONFIGURE_ROUTING_SUCCESS;
+                    } else {
+                        return AidRoutingManager.CONFIGURE_ROUTING_FAILURE_UNKNOWN;
+                    }
+                } catch (Exception e) {
+                    Log.e(TAG, "mRoutingChangeFuture.get failed: " , e);
                     return AidRoutingManager.CONFIGURE_ROUTING_FAILURE_UNKNOWN;
                 }
             }
@@ -2069,9 +2152,23 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
                     .get(WAIT_FOR_ROUTING_CHANGE_TIMEOUT_MS, TimeUnit.MILLISECONDS);
         } catch (Exception e) {
             Log.e(TAG, "callRoutingOverridedOrRecovered failed: " , e);
+            if (mRoutingChangeFuture != null) {
+                mRoutingChangeFuture.completeExceptionally(e);
+            }
             return AidRoutingManager.CONFIGURE_ROUTING_FAILURE_UNKNOWN;
         } finally {
             mRoutingChangeFuture = null;
+        }
+    }
+
+    /**
+     * Forwards the request to allow a single transaction to the HostEmulationManager.
+     */
+    public void allowOneTransaction() {
+        if (mHostEmulationManager != null) {
+            mHostEmulationManager.allowOneTransaction();
+        } else {
+            Log.e("CardEmulationManager", "HostEmulationManager is not available.");
         }
     }
 }

@@ -16,6 +16,7 @@
 package android.nfc;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.SystemApi;
 import android.nfc.cardemulation.CardEmulation;
@@ -25,7 +26,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Represents a technology entry in current routing table.
- * @hide
  */
 @FlaggedApi(Flags.FLAG_NFC_OEM_EXTENSION)
 @SystemApi
@@ -62,9 +62,8 @@ public class RoutingTableTechnologyEntry extends NfcRoutingTableEntry {
     public static final int TECHNOLOGY_UNSUPPORTED = -1;
 
     /**
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "TECHNOLOGY_" }, value = {
             TECHNOLOGY_A,
             TECHNOLOGY_B,
@@ -77,7 +76,7 @@ public class RoutingTableTechnologyEntry extends NfcRoutingTableEntry {
 
     private final @TechnologyValue int mValue;
 
-    /** @hide */
+    @Hide
     public RoutingTableTechnologyEntry(int nfceeId, @TechnologyValue int value,
             @CardEmulation.ProtocolAndTechnologyRoute int routeType, int powerState) {
         super(nfceeId, TYPE_TECHNOLOGY, routeType, powerState);
@@ -94,7 +93,7 @@ public class RoutingTableTechnologyEntry extends NfcRoutingTableEntry {
         return mValue;
     }
 
-    /** @hide */
+    @Hide
     @TechnologyValue
     public static int techStringToInt(String tech) {
         return switch (tech) {

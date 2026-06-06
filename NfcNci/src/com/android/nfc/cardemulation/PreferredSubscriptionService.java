@@ -43,6 +43,7 @@ public class PreferredSubscriptionService implements TelephonyUtils.Callback {
     TelephonyUtils mTelephonyUtils;
     int mActiveSubscriptoinState = TelephonyUtils.SUBSCRIPTION_STATE_UNKNOWN;
     List<SubscriptionInfo> mActiveSubscriptions = null;
+    boolean mTelephonySubscriptionRouting = true;
 
     public interface Callback {
         void onPreferredSubscriptionChanged(int subscriptionId, boolean isActive);
@@ -76,9 +77,16 @@ public class PreferredSubscriptionService implements TelephonyUtils.Callback {
     }
 
     public void initialize() {
+        mTelephonySubscriptionRouting = mContext.getResources().getBoolean(
+                R.bool.telephony_subscription_routing_enabled);
         if (mIsUiccCapable || mIsEuiccCapable) {
             onDefaultSubscriptionChanged();
-            mTelephonyUtils.registerSubscriptionChangedCallback(this);
+            if (mTelephonySubscriptionRouting) {
+                Log.d(TAG, "initialize: Registering telephony subscription callback");
+                mTelephonyUtils.registerSubscriptionChangedCallback(this);
+            } else {
+                Log.d(TAG, "initialize: Skip registering telephony subscription callback");
+            }
         }
     }
 
@@ -110,6 +118,16 @@ public class PreferredSubscriptionService implements TelephonyUtils.Callback {
 
     @Override
     public void onActiveSubscriptionsUpdated(List<SubscriptionInfo> activeSubscriptionList) {
+        if (activeSubscriptionList != null) {
+            int eSIMId = activeSubscriptionList.stream()
+                    .filter(SubscriptionInfo::isEmbedded)
+                    .map(SubscriptionInfo::getSubscriptionId)
+                    .findFirst()
+                    .orElse(-1);
+            if (eSIMId != -1) {
+                setPreferredSubscriptionId(eSIMId, true);
+            }
+        }
         if (checkSubscriptionStateChanged(activeSubscriptionList)) {
             mCallback.onPreferredSubscriptionChanged(mDefaultSubscriptionId,
                     mActiveSubscriptoinState == TelephonyUtils.SUBSCRIPTION_STATE_ACTIVATE);
@@ -120,7 +138,7 @@ public class PreferredSubscriptionService implements TelephonyUtils.Callback {
 
     private boolean isSubscriptionActivated(int subscriptionId) {
         if (mActiveSubscriptions == null) {
-            Log.d(TAG, "Get active subscriptions because list is empty");
+            Log.d(TAG, "isSubscriptionActivated: Get active subscriptions because list is empty");
             mActiveSubscriptions = mTelephonyUtils.getActiveSubscriptions().stream()
                     .filter(TelephonyUtils.SUBSCRIPTION_ACTIVE_CONDITION_FOR_UICC
                             .or(TelephonyUtils.SUBSCRIPTION_ACTIVE_CONDITION_FOR_EUICC))
@@ -128,7 +146,8 @@ public class PreferredSubscriptionService implements TelephonyUtils.Callback {
         }
 
         if (mTelephonyUtils.isUiccSubscription(subscriptionId)) {
-            Log.d(TAG, "Check uicc subscription activated status with SWP supported physical slot");
+            Log.d(TAG, "isSubscriptionActivated: Check uicc subscription activated status"
+                    + " with SWP supported physical slot");
             return mActiveSubscriptions.stream()
                     .filter(TelephonyUtils.SUBSCRIPTION_ACTIVE_CONDITION_FOR_UICC)
                     .anyMatch(subscriptionInfo ->
@@ -153,7 +172,7 @@ public class PreferredSubscriptionService implements TelephonyUtils.Callback {
                 TelephonyUtils.SUBSCRIPTION_STATE_ACTIVATE :
                 TelephonyUtils.SUBSCRIPTION_STATE_INACTIVATE;
         if (previousActiveSubscriptionState != currentActiveSubscriptionState) {
-            Log.d(TAG, "active subscription state changed "
+            Log.d(TAG, "checkSubscriptionStateChanged: active subscription state changed "
                     + previousActiveSubscriptionState + " to " + currentActiveSubscriptionState);
             mActiveSubscriptoinState = currentActiveSubscriptionState;
             return true;
