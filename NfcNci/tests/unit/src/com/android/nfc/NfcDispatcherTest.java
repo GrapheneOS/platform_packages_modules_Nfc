@@ -25,6 +25,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -1072,7 +1073,9 @@ public final class NfcDispatcherTest {
         // Setup a pending intent that will fail by throwing CanceledException.
         PendingIntent pendingIntent = mock(PendingIntent.class);
         doThrow(new CanceledException()).when(pendingIntent)
-                .send(any(Context.class), anyInt(), any(Intent.class));
+                .send(any(Context.class), anyInt(), any(Intent.class),
+                        nullable(PendingIntent.OnFinished.class), nullable(Handler.class),
+                        nullable(String.class), any(Bundle.class));
 
         // Setup a tag with an NDEF message to trigger the NDEF dispatch path.
         NdefRecord record = NdefRecord.createMime("text/plain", "test".getBytes());
@@ -1098,7 +1101,9 @@ public final class NfcDispatcherTest {
         // Assert that the method returns false, indicating failure.
         assertFalse(result);
         // Verify that the send method was called, which then threw the mocked exception.
-        verify(pendingIntent).send(any(Context.class), eq(Activity.RESULT_OK), any(Intent.class));
+        verify(pendingIntent).send(any(Context.class), eq(Activity.RESULT_OK), any(Intent.class),
+                nullable(PendingIntent.OnFinished.class), nullable(Handler.class),
+                nullable(String.class), any(Bundle.class));
     }
 
     @Test
@@ -1107,7 +1112,9 @@ public final class NfcDispatcherTest {
         // Setup a pending intent that will fail by throwing CanceledException.
         PendingIntent pendingIntent = mock(PendingIntent.class);
         doThrow(new CanceledException()).when(pendingIntent)
-                .send(any(Context.class), anyInt(), any(Intent.class));
+                .send(any(Context.class), anyInt(), any(Intent.class),
+                        nullable(PendingIntent.OnFinished.class), nullable(Handler.class),
+                        nullable(String.class), any(Bundle.class));
 
         // Setup a tag with NfcA tech to trigger the TECH dispatch path.
         Tag tag = mock(Tag.class);
@@ -1125,7 +1132,9 @@ public final class NfcDispatcherTest {
         // Assert that the method returns false, indicating failure.
         assertFalse(result);
         // Verify that the send method was called, which then threw the mocked exception.
-        verify(pendingIntent).send(any(Context.class), eq(Activity.RESULT_OK), any(Intent.class));
+        verify(pendingIntent).send(any(Context.class), eq(Activity.RESULT_OK), any(Intent.class),
+                nullable(PendingIntent.OnFinished.class), nullable(Handler.class),
+                nullable(String.class), any(Bundle.class));
     }
 
     @Test
@@ -1134,7 +1143,9 @@ public final class NfcDispatcherTest {
         // Setup a pending intent that will fail by throwing CanceledException.
         PendingIntent pendingIntent = mock(PendingIntent.class);
         doThrow(new CanceledException()).when(pendingIntent)
-                .send(any(Context.class), anyInt(), any(Intent.class));
+                .send(any(Context.class), anyInt(), any(Intent.class),
+                        nullable(PendingIntent.OnFinished.class), nullable(Handler.class),
+                        nullable(String.class), any(Bundle.class));
 
         // Setup a generic tag to trigger the TAG dispatch path.
         Tag tag = Tag.createMockTag(new byte[]{0x01}, new int[0], new Bundle[0], 0L);
@@ -1152,7 +1163,9 @@ public final class NfcDispatcherTest {
         // Assert that the method returns false, indicating failure.
         assertFalse(result);
         // Verify that the send method was called, which then threw the mocked exception.
-        verify(pendingIntent).send(any(Context.class), eq(Activity.RESULT_OK), any(Intent.class));
+        verify(pendingIntent).send(any(Context.class), eq(Activity.RESULT_OK), any(Intent.class),
+                nullable(PendingIntent.OnFinished.class), nullable(Handler.class),
+                nullable(String.class), any(Bundle.class));
     }
 
     @Test

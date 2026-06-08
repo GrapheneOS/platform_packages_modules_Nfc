@@ -46,7 +46,7 @@ public class NfcWeblinkReceiver extends BroadcastReceiver {
                     try {
                         ActivityOptions options = ActivityOptions.makeBasic();
                         options.setPendingIntentBackgroundActivityStartMode(
-                                ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+                                ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS);
                         pendingIntent.send(context, 0, null, null, null, null, options.toBundle());
                     } catch (PendingIntent.CanceledException e) {
                         Log.e(TAG, "Failed to send PendingIntent", e);
