@@ -99,6 +99,7 @@ import org.mockito.quality.Strictness;
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
 import java.lang.reflect.Field;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
@@ -267,6 +268,56 @@ public class CardEmulationManagerTest {
     public void testGetters() {
         assertNotNull(mCardEmulationManager.getNfcCardEmulationInterface());
         assertNotNull(mCardEmulationManager.getNfcFCardEmulationInterface());
+    }
+
+    @Test
+    public void testGetReaderByPreferredSim_Uicc() throws Exception {
+        TelephonyUtils telephonyUtils = mock(TelephonyUtils.class);
+        Field field = CardEmulationManager.class.getDeclaredField("mTelephonyUtils");
+        field.setAccessible(true);
+        field.set(mCardEmulationManager, telephonyUtils);
+
+        when(mPreferredSubscriptionService.getPreferredSubscriptionId())
+                .thenReturn(TelephonyUtils.SUBSCRIPTION_ID_UICC);
+        when(telephonyUtils.isUiccSubscription(TelephonyUtils.SUBSCRIPTION_ID_UICC))
+                .thenReturn(true);
+
+        SubscriptionInfo subInfo = mock(SubscriptionInfo.class);
+        when(subInfo.isEmbedded()).thenReturn(false);
+        when(subInfo.getSimSlotIndex()).thenReturn(0);
+        when(subInfo.areUiccApplicationsEnabled()).thenReturn(true);
+
+        when(telephonyUtils.getActiveSubscriptions()).thenReturn(List.of(subInfo));
+        when(telephonyUtils.findPhysicalSlotIndex(subInfo)).thenReturn(0);
+
+        byte[] reader = mCardEmulationManager.getReaderByPreferredSim();
+        assertThat(reader).isNotNull();
+        assertEquals("SIM1", new String(reader, StandardCharsets.UTF_8));
+    }
+
+    @Test
+    public void testGetReaderByPreferredSim_Euicc() throws Exception {
+        TelephonyUtils telephonyUtils = mock(TelephonyUtils.class);
+        Field field = CardEmulationManager.class.getDeclaredField("mTelephonyUtils");
+        field.setAccessible(true);
+        field.set(mCardEmulationManager, telephonyUtils);
+
+        int targetSubId = 2;
+        when(mPreferredSubscriptionService.getPreferredSubscriptionId())
+                .thenReturn(targetSubId);
+        when(telephonyUtils.isUiccSubscription(targetSubId))
+                .thenReturn(false);
+
+        SubscriptionInfo subInfo = mock(SubscriptionInfo.class);
+        when(subInfo.isEmbedded()).thenReturn(true);
+        when(subInfo.getSimSlotIndex()).thenReturn(1);
+        when(subInfo.getSubscriptionId()).thenReturn(targetSubId);
+
+        when(telephonyUtils.getActiveSubscriptions()).thenReturn(List.of(subInfo));
+
+        byte[] reader = mCardEmulationManager.getReaderByPreferredSim();
+        assertThat(reader).isNotNull();
+        assertEquals("SIM2", new String(reader, StandardCharsets.UTF_8));
     }
 
     @Test

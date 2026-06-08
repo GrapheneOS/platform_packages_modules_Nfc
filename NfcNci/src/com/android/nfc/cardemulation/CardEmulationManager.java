@@ -1966,7 +1966,7 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
         Optional<SubscriptionInfo> optionalInfo =
                 getActiveSubscriptionInfoById(
                     mPreferredSubscriptionService.getPreferredSubscriptionId());
-        if (optionalInfo.isPresent() && optionalInfo.get().isEmbedded()) {
+        if (optionalInfo.isPresent()) {
             SubscriptionInfo info = optionalInfo.get();
             return (RoutingOptionManager.SE_PREFIX_SIM + (1 + info.getSimSlotIndex()))
                     .getBytes(StandardCharsets.UTF_8);
