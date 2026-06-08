@@ -212,7 +212,7 @@ class NativeT4tNfcee {
   ** Returns:         void
   **
   *******************************************************************************/
-  void checkAndUpdateT4TAid(uint8_t* t4tAid, uint8_t* t4tNdefAidLen);
+  void checkAndUpdateT4TAid(std::vector<uint8_t>& t4tNdefAid);
 
   /*******************************************************************************
   **

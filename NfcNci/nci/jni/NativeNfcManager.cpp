@@ -24,6 +24,8 @@
 #include <nativehelper/ScopedUtfChars.h>
 #include <semaphore.h>
 
+#include <vector>
+
 #include "HciEventManager.h"
 #include "JavaClassConstants.h"
 #include "NativeWlcManager.h"
@@ -1167,29 +1169,32 @@ static jboolean nfcManager_routeAid(JNIEnv* e, jobject, jbyteArray aid,
                                     jint route, jint aidInfo, jint power) {
   if (sIsShuttingDown || sIsRecovering || sIsDisabling || !sIsNfaEnabled)
     return false;
-  uint8_t* buf;
-  size_t bufLen;
   if (sIsDisabling || !sIsNfaEnabled) {
     return false;
   }
 
   if (aid == NULL) {
-    buf = NULL;
-    bufLen = 0;
-    return RoutingManager::getInstance().addAidRouting(buf, bufLen, route,
-                                                       aidInfo, power);
+    return RoutingManager::getInstance().addAidRouting(NULL, 0, route, aidInfo,
+                                                       power);
   }
   ScopedByteArrayRO bytes(e, aid);
-  buf = const_cast<uint8_t*>(reinterpret_cast<const uint8_t*>(&bytes[0]));
-  bufLen = bytes.size();
+  std::vector<uint8_t> aid_vec;
+  const uint8_t* jniBuf = reinterpret_cast<const uint8_t*>(&bytes[0]);
+  aid_vec.assign(jniBuf, jniBuf + bytes.size());
   if (NfcConfig::hasKey(NAME_DEFAULT_NDEF_NFCEE_ROUTE)) {
     if (route == (int)NfcConfig::getUnsigned(NAME_DEFAULT_NDEF_NFCEE_ROUTE)) {
-      NativeT4tNfcee::getInstance().checkAndUpdateT4TAid(buf,
-                                                         (uint8_t*)&bufLen);
+      NativeT4tNfcee::getInstance().checkAndUpdateT4TAid(aid_vec);
     }
   }
-  return RoutingManager::getInstance().addAidRouting(buf, bufLen, route,
-                                                     aidInfo, power);
+  // Limit the AID size to 0xFF (255 bytes) because
+  // RoutingManager::addAidRouting takes the AID length as a uint8_t. This
+  // prevents integer truncation.
+  if (aid_vec.size() > 0xFF) {
+    return false;
+  }
+  return RoutingManager::getInstance().addAidRouting(
+      aid_vec.empty() ? nullptr : aid_vec.data(), aid_vec.size(), route,
+      aidInfo, power);
 }
 
 /*******************************************************************************
