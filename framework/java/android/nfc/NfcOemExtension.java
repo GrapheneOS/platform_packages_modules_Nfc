@@ -175,6 +175,17 @@ public final class NfcOemExtension {
     public static final int NFCEE_TECH_F = 1 << 2;
 
     /**
+     * Technology Type for {@link #getActiveNfceeList()}.
+     */
+    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    public static final int NFCEE_TECH_A_ISO = 1 << 3;
+    /**
+     * Technology Type for {@link #getActiveNfceeList()}.
+     */
+    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    public static final int NFCEE_TECH_A_MIFARE = 1 << 4;
+
+    /**
      * Nfc technology flags for {@link #getActiveNfceeList()}.
      */
     @Hide
@@ -183,6 +194,8 @@ public final class NfcOemExtension {
         NFCEE_TECH_A,
         NFCEE_TECH_B,
         NFCEE_TECH_F,
+        NFCEE_TECH_A_ISO,
+        NFCEE_TECH_A_MIFARE,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface NfceeTechnology {}
@@ -693,6 +706,8 @@ public final class NfcOemExtension {
      *          NFCEE_TECH_A == 0x1
      *          NFCEE_TECH_B == 0x2
      *          NFCEE_TECH_F == 0x4
+     *          NFCEE_TECH_A_ISO == 0x8
+     *          NFCEE_TECH_A_MIFARE == 0x10
      *         and keys can contain "eSE" and "SIM" with a number,
      *         in case of failure an empty map is returned.
      *         @see Reader#getName() for the list of possible NFCEE names.

@@ -95,6 +95,8 @@ package android.nfc {
     field public static final int HCE_DATA_TRANSFERRED = 2; // 0x2
     field public static final int HCE_DEACTIVATE = 3; // 0x3
     field @FlaggedApi("android.nfc.nfc_oem_extension") public static final int NFCEE_TECH_A = 1; // 0x1
+    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final int NFCEE_TECH_A_ISO = 8; // 0x8
+    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final int NFCEE_TECH_A_MIFARE = 16; // 0x10
     field @FlaggedApi("android.nfc.nfc_oem_extension") public static final int NFCEE_TECH_B = 2; // 0x2
     field @FlaggedApi("android.nfc.nfc_oem_extension") public static final int NFCEE_TECH_F = 4; // 0x4
     field @FlaggedApi("android.nfc.nfc_oem_extension") public static final int NFCEE_TECH_NONE = 0; // 0x0
