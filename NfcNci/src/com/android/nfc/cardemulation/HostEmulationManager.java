@@ -707,14 +707,7 @@ public class HostEmulationManager {
             for (PollingFrame pollingFrame : pollingFrames) {
                 if (mUnprocessedPollingFrames != null) {
                     mUnprocessedPollingFrames.add(pollingFrame);
-                } else if (pollingFrame.getType()
-                        == PollingFrame.POLLING_LOOP_TYPE_F) {
-                    Pair<Messenger, ComponentName> serviceAndName =
-                            bindToForegroundServiceOrDefaultForPollingLoop();
-                    if (serviceAndName != null) {
-                        sendFrameToServiceLocked(serviceAndName.first, serviceAndName.second,
-                            pollingFrame);
-                    }
+
                 } else if (pollingFrame.getType()
                         == PollingFrame.POLLING_LOOP_TYPE_UNKNOWN) {
                     byte[] data = pollingFrame.getData();
