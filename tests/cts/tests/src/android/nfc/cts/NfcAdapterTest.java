@@ -32,6 +32,7 @@ import static org.mockito.Mockito.when;
 
 import android.app.Activity;
 import android.app.ActivityManager;
+import android.app.Instrumentation;
 import android.app.PendingIntent;
 import android.app.admin.DevicePolicyManager;
 import android.content.ComponentName;
@@ -1643,5 +1644,45 @@ public class NfcAdapterTest {
 
         adapter.registerWlcStateListener(Executors.newSingleThreadExecutor(), listener);
         adapter.unregisterWlcStateListener(listener);
+    }
+
+    @Test
+    public void testOverridePendingIntentBAL_notBlocked() throws Exception {
+        assumeTrue(mContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_NFC));
+        NfcAdapter adapter = getDefaultAdapter();
+        Activity activity = createAndResumeActivity();
+
+        Instrumentation.ActivityMonitor monitor = new Instrumentation.ActivityMonitor(
+                NfcFCardEmulationActivity.class.getName(), null, false);
+        InstrumentationRegistry.getInstrumentation().addMonitor(monitor);
+
+        Intent intent = new Intent(ApplicationProvider.getApplicationContext(),
+                NfcFCardEmulationActivity.class);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        PendingIntent pendingIntent = PendingIntent.getActivityAsUser(
+                ApplicationProvider.getApplicationContext(), 0, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE,
+                null, UserHandle.of(mContext.getUser().getIdentifier()));
+
+        adapter.enableForegroundDispatch(activity, pendingIntent, null, null);
+
+        InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                .adoptShellPermissionIdentity(android.Manifest.permission.WRITE_SECURE_SETTINGS);
+        try {
+            Tag tag = new Tag(new byte[]{0x00}, new int[]{TagTechnology.NFC_A},
+                    new Bundle[]{new Bundle()}, MOCK_NATIVE_HANDLE, 0L, null);
+
+            adapter.dispatch(tag);
+
+            Activity launchedActivity = monitor.waitForActivityWithTimeout(5000);
+            assertNotNull("Activity was not launched, BAL might have been blocked",
+                    launchedActivity);
+            launchedActivity.finish();
+        } finally {
+            InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                    .dropShellPermissionIdentity();
+            adapter.disableForegroundDispatch(activity);
+            activity.finish();
+        }
     }
 }
