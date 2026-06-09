@@ -233,6 +233,10 @@ public class RegisteredServicesCache {
 
     private int getProfileParentId(Context context, int userId) {
         UserManager um = context.getSystemService(UserManager.class);
+        if (um == null) {
+            Log.e(TAG, "getProfileParentId: UserManager not available");
+            return userId;
+        }
         UserHandle uh = um.getProfileParent(UserHandle.of(userId));
         return uh == null ? userId : uh.getIdentifier();
     }
@@ -431,15 +435,22 @@ public class RegisteredServicesCache {
                         + ActivityManager.getCurrentUser());
                 return;
             }
-            mUserHandles = um.getEnabledProfiles();
-            List<UserHandle> removeUserHandles = new ArrayList<UserHandle>();
+            if (um == null) {
+                Log.e(TAG, "refreshUserProfiles: UserManager not available, "
+                        + "fallback to current user");
+                mUserHandles = new ArrayList<>();
+                mUserHandles.add(UserHandle.of(ActivityManager.getCurrentUser()));
+            } else {
+                mUserHandles = um.getEnabledProfiles();
+                List<UserHandle> removeUserHandles = new ArrayList<UserHandle>();
 
-            for (UserHandle uh : mUserHandles) {
-                if (um.isQuietModeEnabled(uh)) {
-                    removeUserHandles.add(uh);
+                for (UserHandle uh : mUserHandles) {
+                    if (um.isQuietModeEnabled(uh)) {
+                        removeUserHandles.add(uh);
+                    }
                 }
+                mUserHandles.removeAll(removeUserHandles);
             }
-            mUserHandles.removeAll(removeUserHandles);
             userHandlesCopy = new ArrayList<>(mUserHandles);
         }
         if (invalidateCache) {
@@ -536,14 +547,32 @@ public class RegisteredServicesCache {
 
     ArrayList<ApduServiceInfo> getInstalledServices(int userId) {
         PackageManager pm;
-        // Handle case where package context cannot be created for user
-        // (e.g., user profile doesn't have the package installed)
+        Context userContext = null;
         try {
-            Context userContext = mContext.createContextAsUser(UserHandle.of(userId), 0);
+            userContext = mContext.createPackageContextAsUser("android", 0, UserHandle.of(userId));
+        } catch (Exception e) {
+            Log.w(TAG, "createPackageContextAsUser failed for user: " + userId
+                    + ", falling back to createContextAsUser", e);
+        }
+
+        if (userContext == null) {
+            try {
+                userContext = mContext.createContextAsUser(UserHandle.of(userId), 0);
+            } catch (IllegalStateException e) {
+                Log.e(TAG, "getInstalledServices: Cannot create context for user: " + userId
+                        + " - package not available for this user profile");
+                return new ArrayList<ApduServiceInfo>();
+            } catch (Exception e) {
+                Log.e(TAG, "getInstalledServices: Failed to create fallback context for user: "
+                        + userId, e);
+                return new ArrayList<ApduServiceInfo>();
+            }
+        }
+
+        try {
             pm = userContext.getPackageManager();
-        } catch (IllegalStateException e) {
-            Log.e(TAG, "getInstalledServices: Cannot create context for user: " + userId
-                    + " - package not available for this user profile");
+        } catch (Exception e) {
+            Log.e(TAG, "getInstalledServices: Failed to get PackageManager for user: " + userId, e);
             return new ArrayList<ApduServiceInfo>();
         }
 
@@ -616,18 +645,21 @@ public class RegisteredServicesCache {
         }
 
         // Get UserManager for checking profile type
-        // Handle case where user context cannot be created
-        UserManager um;
-        try {
-            um = mContext.createContextAsUser(UserHandle.of(userId), 0)
-                    .getSystemService(UserManager.class);
-        } catch (IllegalStateException e) {
-            Log.e(TAG, "getInstalledServices: Cannot get UserManager for user: " + userId);
-            return validServices;
+        UserManager um = userContext.getSystemService(UserManager.class);
+        boolean isManagedProfile = false;
+        boolean isCloneProfile = false;
+        boolean isPrivateProfile = false;
+        if (um != null) {
+            try {
+                isManagedProfile = um.isManagedProfile(userId);
+                isCloneProfile = um.isCloneProfile();
+                isPrivateProfile = um.isPrivateProfile();
+            } catch (Exception e) {
+                Log.e(TAG, "getInstalledServices: Error calling UserManager", e);
+            }
+        } else {
+            Log.e(TAG, "getInstalledServices: UserManager not available");
         }
-        boolean isManagedProfile = um.isManagedProfile(userId);
-        boolean isCloneProfile = um.isCloneProfile();
-        boolean isPrivateProfile = um.isPrivateProfile();
         // Add NDEF-NFCEE AID - Only if NDEF-NFCEE feature supported
         // And only for user 0 to avoid adding several times (if multiple profiles)
         if (!isManagedProfile && !isCloneProfile && !isPrivateProfile
@@ -810,7 +842,12 @@ public class RegisteredServicesCache {
                 return;
             }
             UserManager um = userContext.getSystemService(UserManager.class);
-            boolean isManagedProfile = um.isManagedProfile(userId);
+            boolean isManagedProfile = false;
+            if (um != null) {
+                isManagedProfile = um.isManagedProfile(userId);
+            } else {
+                Log.e(TAG, "invalidateOther: UserManager not available");
+            }
             Log.i(TAG, "invalidateOther: current user: " + ActivityManager.getCurrentUser()
                     + ", is managed profile : " + isManagedProfile);
             boolean isChecked = true;
@@ -1906,7 +1943,8 @@ public class RegisteredServicesCache {
                         continue;
                     }
                     UserManager um = userContext.getSystemService(UserManager.class);
-                    pw.println("User " + Utils.maskSubstring(um.getUserName(), 3));
+                    String userName = (um != null) ? um.getUserName() : "unknown";
+                    pw.println("User " + Utils.maskSubstring(userName, 3));
                     UserServices userServices = findOrCreateUserLocked(uh.getIdentifier());
                     for (ApduServiceInfo service : userServices.services.values()) {
                         service.dump(pFd, pw, args);

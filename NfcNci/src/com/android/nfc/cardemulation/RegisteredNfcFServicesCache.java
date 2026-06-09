@@ -132,6 +132,10 @@ public class RegisteredNfcFServicesCache {
 
     private int getProfileParentId(Context context, int userId) {
         UserManager um = context.getSystemService(UserManager.class);
+        if (um == null) {
+            Log.e(TAG, "getProfileParentId: UserManager not available");
+            return userId;
+        }
         UserHandle uh = um.getProfileParent(UserHandle.of(userId));
         return uh == null ? userId : uh.getIdentifier();
     }
@@ -268,14 +272,32 @@ public class RegisteredNfcFServicesCache {
     ArrayList<NfcFServiceInfo> getInstalledServices(int userId) {
         if (DBG) Log.d(TAG, "getInstalledServices");
         PackageManager pm;
-        // Handle case where package context cannot be created for user
-        // (e.g., user profile doesn't have the package installed)
+        Context userContext = null;
         try {
-            Context userContext = mContext.createContextAsUser(UserHandle.of(userId), 0);
+            userContext = mContext.createPackageContextAsUser("android", 0, UserHandle.of(userId));
+        } catch (Exception e) {
+            Log.w(TAG, "createPackageContextAsUser failed for user: " + userId
+                    + ", falling back to createContextAsUser", e);
+        }
+
+        if (userContext == null) {
+            try {
+                userContext = mContext.createContextAsUser(UserHandle.of(userId), 0);
+            } catch (IllegalStateException e) {
+                Log.e(TAG, "getInstalledServices: Cannot create context for user: " + userId
+                        + " - package not available for this user profile");
+                return new ArrayList<NfcFServiceInfo>();
+            } catch (Exception e) {
+                Log.e(TAG, "getInstalledServices: Failed to create fallback context for user: "
+                        + userId, e);
+                return new ArrayList<NfcFServiceInfo>();
+            }
+        }
+
+        try {
             pm = userContext.getPackageManager();
-        } catch (IllegalStateException e) {
-            Log.e(TAG, "getInstalledServices: Cannot create context for user: " + userId
-                    + " - package not available for this user profile");
+        } catch (Exception e) {
+            Log.e(TAG, "getInstalledServices: Failed to get PackageManager for user: " + userId, e);
             return new ArrayList<NfcFServiceInfo>();
         }
 
@@ -784,6 +806,7 @@ public class RegisteredNfcFServicesCache {
         }
     }
 
+    @GuardedBy("mLock")
     private void refreshUserProfilesLocked() {
         // Get UserManager for current user - handle case where context creation fails
         UserManager um;
@@ -796,15 +819,22 @@ public class RegisteredNfcFServicesCache {
                     + ActivityManager.getCurrentUser());
             return;
         }
-        mUserHandles = um.getEnabledProfiles();
-        List<UserHandle> removeUserHandles = new ArrayList<UserHandle>();
+        if (um == null) {
+            Log.e(TAG, "refreshUserProfilesLocked: UserManager not available, "
+                    + "fallback to current user");
+            mUserHandles = new ArrayList<>();
+            mUserHandles.add(UserHandle.of(ActivityManager.getCurrentUser()));
+        } else {
+            mUserHandles = um.getEnabledProfiles();
+            List<UserHandle> removeUserHandles = new ArrayList<UserHandle>();
 
-        for (UserHandle uh : mUserHandles) {
-            if (um.isQuietModeEnabled(uh)) {
-                removeUserHandles.add(uh);
+            for (UserHandle uh : mUserHandles) {
+                if (um.isQuietModeEnabled(uh)) {
+                    removeUserHandles.add(uh);
+                }
             }
+            mUserHandles.removeAll(removeUserHandles);
         }
-        mUserHandles.removeAll(removeUserHandles);
     }
 
     private String generateRandomNfcid2() {
@@ -833,7 +863,8 @@ public class RegisteredNfcFServicesCache {
                         continue;
                     }
                     UserManager um = userContext.getSystemService(UserManager.class);
-                    pw.println("User " + Utils.maskSubstring(um.getUserName(), 3));
+                    String userName = (um != null) ? um.getUserName() : "unknown";
+                    pw.println("User " + Utils.maskSubstring(userName, 3));
                     UserServices userServices = findOrCreateUserLocked(uh.getIdentifier());
                     for (NfcFServiceInfo service : userServices.services.values()) {
                         service.dump(pFd, pw, args);

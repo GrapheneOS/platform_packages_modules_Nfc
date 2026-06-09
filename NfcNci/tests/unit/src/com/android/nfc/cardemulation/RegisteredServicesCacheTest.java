@@ -193,6 +193,8 @@ public class RegisteredServicesCacheTest {
         when(mContext.getFilesDir()).thenReturn(DIR);
         when(mContext.createContextAsUser(
                 any(), anyInt())).thenReturn(mContext);
+        when(mContext.createPackageContextAsUser(
+                any(), anyInt(), any())).thenReturn(mContext);
         when(mContext.getPackageManager()).thenReturn(mPackageManager);
         List<UserHandle> enabledProfiles = new ArrayList<>();
         enabledProfiles.add(USER_HANDLE);
@@ -1162,5 +1164,28 @@ public class RegisteredServicesCacheTest {
     private static AidGroup createAidGroup(String category) {
         return new AidGroup(category.equals(
                 CardEmulation.CATEGORY_PAYMENT) ? PAYMENT_AIDS : NON_PAYMENT_AID, category);
+    }
+
+    @Test
+    public void testRefreshUserProfiles_NullUserManager_DefaultsToCurrentUser() {
+        when(mContext.getSystemService(eq(UserManager.class))).thenReturn(null);
+        mRegisteredServicesCache = new RegisteredServicesCache(mContext, mCallback,
+                mRoutingOptionManager);
+        synchronized (mRegisteredServicesCache.mLock) {
+            assertEquals(1, mRegisteredServicesCache.mUserHandles.size());
+            assertEquals(USER_HANDLE, mRegisteredServicesCache.mUserHandles.get(0));
+        }
+    }
+
+    @Test
+    public void testGetInstalledServices_ContextThrow_ReturnsEmptyList() {
+        mRegisteredServicesCache = new RegisteredServicesCache(mContext, mCallback,
+                mRoutingOptionManager);
+        when(mContext.createContextAsUser(any(), anyInt())).thenThrow(
+                new IllegalStateException("Mock Context creation failed"));
+        ArrayList<ApduServiceInfo> services =
+                mRegisteredServicesCache.getInstalledServices(USER_ID);
+        assertNotNull(services);
+        assertTrue(services.isEmpty());
     }
 }

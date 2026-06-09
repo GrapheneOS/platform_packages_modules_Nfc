@@ -96,6 +96,13 @@ public class RegisteredNfcFServicesCacheTest {
                 return this;
             }
 
+            @Override
+            public Context createPackageContextAsUser(
+                    String packageName, int flags, UserHandle user) {
+                Log.d(TAG, "createPackageContextAsUser called");
+                return this;
+            }
+
             public PackageManager getPackageManager() {
                 PackageManager packageManager = mock(PackageManager.class);
                 ResolveInfo resolveInfo = mock(ResolveInfo.class);
