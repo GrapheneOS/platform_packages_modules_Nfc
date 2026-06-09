@@ -657,12 +657,16 @@ TheEnd:
 **
 *******************************************************************************/
 static int reSelect(tNFA_INTF_TYPE rfInterface, bool fSwitchIfNeeded) {
-  LOG(DEBUG) << StringPrintf("%s: enter; rf intf = 0x%x, current intf = 0x%x",
-                             __func__, rfInterface, sCurrentRfInterface);
+  LOG(DEBUG) << StringPrintf(
+      "%s: enter; rf intf = 0x%x, current intf = 0x%x, "
+      "req protocol = 0x%x, active protocol = 0x%x",
+      __func__, rfInterface, sCurrentRfInterface,
+      sCurrentConnectedTargetProtocol, sCurrentActivatedProtocl);
   sRfInterfaceMutex.lock();
 
-  if (!fSwitchIfNeeded && (rfInterface == sCurrentRfInterface)) {
-    // already in the requested interface
+  if (!fSwitchIfNeeded && (rfInterface == sCurrentRfInterface) &&
+      (sCurrentConnectedTargetProtocol == sCurrentActivatedProtocl)) {
+    // already in the requested interface and protocol
     sRfInterfaceMutex.unlock();
     return 0;  // success
   }
