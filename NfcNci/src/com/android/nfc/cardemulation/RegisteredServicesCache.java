@@ -58,10 +58,11 @@ import android.util.proto.ProtoOutputStream;
 import androidx.annotation.VisibleForTesting;
 
 import com.android.internal.annotations.GuardedBy;
-import com.android.nfc.NfcStatsLog;
 import com.android.internal.util.FastXmlSerializer;
 import com.android.nfc.NfcInjector;
+import com.android.nfc.NfcPermissions;
 import com.android.nfc.NfcService;
+import com.android.nfc.NfcStatsLog;
 import com.android.nfc.R;
 import com.android.nfc.Utils;
 import com.android.nfc.cardemulation.util.NfcFileUtils;
@@ -83,6 +84,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -97,7 +99,8 @@ import java.util.regex.Pattern;
  * it's less suited.
  */
 public class RegisteredServicesCache {
-    static final String XML_INDENT_OUTPUT_FEATURE = "http://xmlpull.org/v1/doc/features.html#indent-output";
+    static final String XML_INDENT_OUTPUT_FEATURE =
+            "http://xmlpull.org/v1/doc/features.html#indent-output";
     static final String TAG = "NfcRegisteredServicesCache";
     static final String AID_XML_PATH = "dynamic_aids.xml";
     static final String OTHER_STATUS_PATH = "other_status.xml";
@@ -570,10 +573,10 @@ public class RegisteredServicesCache {
         if (service == null || targetAid == null) {
             return false;
         }
-        String target = targetAid.toUpperCase();
+        String target = targetAid.toUpperCase(Locale.ROOT);
 
         for (String registeredAid : service.getAids()) {
-            if (target.equals(registeredAid.toUpperCase())) {
+            if (target.equals(registeredAid.toUpperCase(Locale.ROOT))) {
                 return true;
             }
         }
@@ -583,7 +586,59 @@ public class RegisteredServicesCache {
                 continue;
             }
             String prefix = prefixAid.substring(0, prefixAid.length() - 1);
-            if (target.startsWith(prefix.toUpperCase())) {
+            if (target.startsWith(prefix.toUpperCase(Locale.ROOT))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isPaymentAid(String targetAid) {
+        if (targetAid == null) {
+            return false;
+        }
+        if (NfcService.getInstance() != null) {
+            return NfcService.getInstance().isPaymentAid(targetAid);
+        }
+        return false;
+    }
+
+    private boolean declaresPaymentAid(ApduServiceInfo service) {
+        if (service == null) {
+            return false;
+        }
+        List<String> aids = service.getAids();
+        if (aids != null) {
+            for (String registeredAid : aids) {
+                if (isPaymentAid(registeredAid)) {
+                    return true;
+                }
+            }
+        }
+        List<String> prefixAids = service.getPrefixAids();
+        if (prefixAids != null) {
+            for (String prefixAid : prefixAids) {
+                if (prefixAid.isEmpty()) {
+                    continue;
+                }
+                String prefix = prefixAid;
+                if (prefix.endsWith("*")) {
+                    prefix = prefix.substring(0, prefix.length() - 1);
+                }
+                if (isPaymentAid(prefix)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean containsPaymentAid(List<String> aids) {
+        if (aids == null) {
+            return false;
+        }
+        for (String aid : aids) {
+            if (isPaymentAid(aid)) {
                 return true;
             }
         }
@@ -674,6 +729,24 @@ public class RegisteredServicesCache {
                                 "getInstalledServices: Skipping application component "
                                         + componentName + ": it must request the permission "
                                         + android.Manifest.permission.PERFORM_GESTURE_EXCHANGE);
+                        continue;
+                    }
+                }
+
+                // TODO: b/537522251 Add app compat or targetSdk check to provide apps time to
+                // adjust to the new behavior.
+                // Check if the package declares payment AIDs with permission
+                if (com.android.nfc.module.flags.Flags.nfcPaymentAidPermissions()
+                        && declaresPaymentAid(service)) {
+                    if (pm.checkPermission(NfcPermissions.NFC_PAYMENT_AID_CE, si.packageName)
+                            != PackageManager.PERMISSION_GRANTED) {
+                        Log.e(
+                                TAG,
+                                "getInstalledServices: Skipping application component "
+                                        + componentName
+                                        + ": it must request the permission "
+                                        + NfcPermissions.NFC_PAYMENT_AID_CE
+                                        + " to register payment AIDs");
                         continue;
                     }
                 }
@@ -1803,6 +1876,23 @@ public class RegisteredServicesCache {
                     logDynamicAidUpdate(uid, aidGroup,
                             StatsdUtils.DYNAMIC_AID_ACTION_REGISTERED,
                             StatsdUtils.DYNAMIC_AID_STATUS_FAILURE_INVALID_AID);
+                    return false;
+                }
+            }
+            if (com.android.nfc.module.flags.Flags.nfcPaymentAidPermissions()
+                    && containsPaymentAid(aids)) {
+                if (mContext.getPackageManager()
+                                .checkPermission(
+                                        NfcPermissions.NFC_PAYMENT_AID_CE,
+                                        componentName.getPackageName())
+                        != PackageManager.PERMISSION_GRANTED) {
+                    Log.e(
+                            TAG,
+                            "registerAidGroupForService: Package "
+                                    + componentName.getPackageName()
+                                    + " requires permission "
+                                    + NfcPermissions.NFC_PAYMENT_AID_CE
+                                    + " to register payment AIDs");
                     return false;
                 }
             }

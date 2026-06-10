@@ -55,6 +55,17 @@ public class NfcPermissions {
     private static final String GESTURE_EXCHANGE_PERM_ERROR =
             "GESTURE_EXCHANGE permission required";
 
+    /** NFC PAYMENT AID CE permission */
+    public static final String NFC_PAYMENT_AID_CE = "android.permission.NFC_PAYMENT_AID_CE";
+
+    private static final String NFC_PAYMENT_AID_CE_ERROR = "NFC_PAYMENT_AID_CE permission required";
+
+    /** NFC PAYMENT AID READER permission */
+    public static final String NFC_PAYMENT_AID_READER = "android.permission.NFC_PAYMENT_AID_READER";
+
+    private static final String NFC_PAYMENT_AID_READER_ERROR =
+            "NFC_PAYMENT_AID_READER permission required";
+
     private final Context mContext;
     private final AppOpsManager mAppOpsManager;
 
@@ -128,6 +139,33 @@ public class NfcPermissions {
     public static void enforceGestureExchangePermissions(Context context) {
         context.enforceCallingOrSelfPermission(GESTURE_EXCHANGE_PERMISSION,
                 GESTURE_EXCHANGE_PERM_ERROR);
+    }
+
+    /** Enforces android.permission.NFC_PAYMENT_AID_READER */
+    public static void enforcePaymentAidReaderPermissions(Context context) {
+        context.enforceCallingOrSelfPermission(
+                NFC_PAYMENT_AID_READER, NFC_PAYMENT_AID_READER_ERROR);
+    }
+
+    /** Checks android.permission.NFC_PAYMENT_AID_READER */
+    public static boolean checkPaymentAidReaderPermissions(Context context) {
+        return context.checkCallingOrSelfPermission(NFC_PAYMENT_AID_READER) == PERMISSION_GRANTED;
+    }
+
+    /** Enforces android.permission.NFC_PAYMENT_AID_CE */
+    public static void enforcePaymentAidCePermissions(Context context) {
+        context.enforceCallingOrSelfPermission(NFC_PAYMENT_AID_CE, NFC_PAYMENT_AID_CE_ERROR);
+    }
+
+    /** Checks if a package has android.permission.NFC_PAYMENT_AID_CE */
+    public static boolean checkPaymentAidCePermissions(Context context, String pkgName) {
+        return context.getPackageManager().checkPermission(NFC_PAYMENT_AID_CE, pkgName)
+                == PERMISSION_GRANTED;
+    }
+
+    /** Checks if caller has android.permission.NFC_PAYMENT_AID_CE */
+    public static boolean checkPaymentAidCePermissions(Context context) {
+        return context.checkCallingOrSelfPermission(NFC_PAYMENT_AID_CE) == PERMISSION_GRANTED;
     }
 
     /**

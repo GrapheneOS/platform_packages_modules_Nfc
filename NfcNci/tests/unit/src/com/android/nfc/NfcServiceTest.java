@@ -122,7 +122,6 @@ import android.os.VibrationAttributes;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.test.TestLooper;
-import android.platform.test.annotations.RequiresFlagsDisabled;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
@@ -307,6 +306,8 @@ public final class NfcServiceTest {
         when(mResources.getIntArray(R.array.antenna_y)).thenReturn(new int[0]);
         when(mResources.getStringArray(R.array.tag_intent_blocked_app_list))
                 .thenReturn(new String[] {"com.android.test"});
+        when(mResources.getStringArray(R.array.payment_aid_list))
+                .thenReturn(new String[] {"325041592E5359532E4444463031", "A0000000031010"});
         when(NfcProperties.info_antpos_X()).thenReturn(List.of());
         when(NfcProperties.info_antpos_Y()).thenReturn(List.of());
         when(NfcProperties.initialized()).thenReturn(Optional.of(Boolean.TRUE));
@@ -4796,5 +4797,277 @@ public final class NfcServiceTest {
         mNfcService.applyRouting(false);
         verify(mDeviceHost, never()).enableDiscovery(any(), anyBoolean());
         assertTrue(mNfcService.mPendingDiscoveryParameters);
+    }
+
+    @Test
+    public void testExtractSelectAid() {
+        // Valid SELECT PPSE APDU (CLA=00, INS=A4, P1=04, P2=00, Lc=0E, PPSE AID)
+        byte[] ppseApdu =
+                new byte[] {
+                    (byte) 0x00, (byte) 0xA4, (byte) 0x04, (byte) 0x00, (byte) 0x0E,
+                    (byte) 0x32, (byte) 0x50, (byte) 0x41, (byte) 0x59, (byte) 0x2E,
+                    (byte) 0x53, (byte) 0x59, (byte) 0x53, (byte) 0x2E, (byte) 0x44,
+                    (byte) 0x44, (byte) 0x46, (byte) 0x30, (byte) 0x31
+                };
+        assertEquals("325041592E5359532E4444463031", NfcService.extractSelectAid(ppseApdu));
+
+        // Valid SELECT with logical channel 1 (CLA=01)
+        byte[] channel1Apdu =
+                new byte[] {
+                    (byte) 0x01, (byte) 0xA4, (byte) 0x04, (byte) 0x00, (byte) 0x07,
+                    (byte) 0xA0, (byte) 0x00, (byte) 0x00, (byte) 0x00, (byte) 0x03,
+                    (byte) 0x10, (byte) 0x10
+                };
+        assertEquals("A0000000031010", NfcService.extractSelectAid(channel1Apdu));
+
+        // Valid SELECT with logical channel 2 (CLA=02)
+        byte[] channel2Apdu =
+                new byte[] {
+                    (byte) 0x02, (byte) 0xA4, (byte) 0x04, (byte) 0x00, (byte) 0x07,
+                    (byte) 0xA0, (byte) 0x00, (byte) 0x00, (byte) 0x00, (byte) 0x04,
+                    (byte) 0x10, (byte) 0x10
+                };
+        assertEquals("A0000000041010", NfcService.extractSelectAid(channel2Apdu));
+
+        // Valid SELECT with logical channel 3 (CLA=03) and trailing Le byte (0x00)
+        byte[] channel3ApduWithLe =
+                new byte[] {
+                    (byte) 0x03, (byte) 0xA4, (byte) 0x04, (byte) 0x00, (byte) 0x07,
+                    (byte) 0xA0, (byte) 0x00, (byte) 0x00, (byte) 0x00, (byte) 0x03,
+                    (byte) 0x10, (byte) 0x10, (byte) 0x00
+                };
+        assertEquals("A0000000031010", NfcService.extractSelectAid(channel3ApduWithLe));
+
+        // Non-SELECT APDU (INS != A4, e.g. Get Processing Options INS=A8)
+        byte[] getProcessingOptions =
+                new byte[] {
+                    (byte) 0x80,
+                    (byte) 0xA8,
+                    (byte) 0x00,
+                    (byte) 0x00,
+                    (byte) 0x02,
+                    (byte) 0x83,
+                    (byte) 0x00
+                };
+        Assert.assertNull(NfcService.extractSelectAid(getProcessingOptions));
+
+        // SELECT by file ID instead of AID (P1 != 04)
+        byte[] selectFile =
+                new byte[] {
+                    (byte) 0x00,
+                    (byte) 0xA4,
+                    (byte) 0x00,
+                    (byte) 0x00,
+                    (byte) 0x02,
+                    (byte) 0x3F,
+                    (byte) 0x00
+                };
+        Assert.assertNull(NfcService.extractSelectAid(selectFile));
+
+        // Invalid CLA (CLA=04 not in logical channels 0-3 mask)
+        byte[] invalidClaApdu =
+                new byte[] {
+                    (byte) 0x04,
+                    (byte) 0xA4,
+                    (byte) 0x04,
+                    (byte) 0x00,
+                    (byte) 0x07,
+                    (byte) 0xA0,
+                    (byte) 0x00,
+                    (byte) 0x00,
+                    (byte) 0x00,
+                    (byte) 0x03,
+                    (byte) 0x10,
+                    (byte) 0x10
+                };
+        Assert.assertNull(NfcService.extractSelectAid(invalidClaApdu));
+
+        // AID length too short (< 5 bytes per ISO 7816-4)
+        byte[] shortAidLengthApdu =
+                new byte[] {
+                    (byte) 0x00,
+                    (byte) 0xA4,
+                    (byte) 0x04,
+                    (byte) 0x00,
+                    (byte) 0x04,
+                    (byte) 0xA0,
+                    (byte) 0x00,
+                    (byte) 0x00,
+                    (byte) 0x00
+                };
+        Assert.assertNull(NfcService.extractSelectAid(shortAidLengthApdu));
+
+        // Truncated APDU (header too short < 10 bytes)
+        byte[] truncatedHeader = new byte[] {(byte) 0x00, (byte) 0xA4, (byte) 0x04};
+        Assert.assertNull(NfcService.extractSelectAid(truncatedHeader));
+
+        // Truncated payload (data.length < 5 + aidLength)
+        byte[] truncatedPayload =
+                new byte[] {
+                    (byte) 0x00,
+                    (byte) 0xA4,
+                    (byte) 0x04,
+                    (byte) 0x00,
+                    (byte) 0x0E,
+                    (byte) 0x32,
+                    (byte) 0x50,
+                    (byte) 0x41,
+                    (byte) 0x59,
+                    (byte) 0x2E
+                };
+        Assert.assertNull(NfcService.extractSelectAid(truncatedPayload));
+
+        // Empty and null inputs
+        Assert.assertNull(NfcService.extractSelectAid(new byte[0]));
+        Assert.assertNull(NfcService.extractSelectAid(null));
+    }
+
+    @Test
+    public void testIsPaymentAid() {
+        // Exact matches for configured payment AIDs
+        assertTrue(mNfcService.isPaymentAid("325041592E5359532E4444463031"));
+        assertTrue(mNfcService.isPaymentAid("A0000000031010"));
+
+        // Case insensitivity
+        assertTrue(mNfcService.isPaymentAid("325041592e5359532e4444463031"));
+        assertTrue(mNfcService.isPaymentAid("a0000000031010"));
+
+        // Prefix matching for payment AIDs with extended PIX
+        assertTrue(mNfcService.isPaymentAid("A000000003101001"));
+        assertTrue(mNfcService.isPaymentAid("325041592E5359532E444446303101"));
+        assertTrue(mNfcService.isPaymentAid("a0000000031010abcd"));
+
+        // Whitespace trimming
+        assertTrue(mNfcService.isPaymentAid("  A0000000031010  "));
+        assertTrue(mNfcService.isPaymentAid("\t325041592E5359532E4444463031\n"));
+
+        // Non-payment AIDs
+        assertFalse(mNfcService.isPaymentAid("A0000000041010"));
+        assertFalse(mNfcService.isPaymentAid("F001020304"));
+        assertFalse(mNfcService.isPaymentAid("A0000000651010"));
+        assertFalse(mNfcService.isPaymentAid("D2760000850101"));
+
+        // Partial shorter AID (prefix of payment AID, but shorter than defined payment AID)
+        assertFalse(mNfcService.isPaymentAid("A000000003"));
+        assertFalse(mNfcService.isPaymentAid("32504159"));
+
+        // Empty and null inputs
+        assertFalse(mNfcService.isPaymentAid(""));
+        assertFalse(mNfcService.isPaymentAid("   "));
+        assertFalse(mNfcService.isPaymentAid(null));
+    }
+
+    @Test
+    public void testGetAidsForPaymentPermission_flagEnabled() throws RemoteException {
+        when(com.android.nfc.module.flags.Flags.nfcPaymentAidPermissions()).thenReturn(true);
+        NfcService.NfcAdapterService adapterService = mNfcService.new NfcAdapterService();
+        List<String> paymentAids = adapterService.getAidsForPaymentPermission();
+        assertThat(paymentAids).isNotNull();
+        assertThat(paymentAids).contains("325041592E5359532E4444463031");
+        assertThat(paymentAids).contains("A0000000031010");
+    }
+
+    @Test
+    public void testGetAidsForPaymentPermission_flagDisabled() throws RemoteException {
+        when(com.android.nfc.module.flags.Flags.nfcPaymentAidPermissions()).thenReturn(false);
+        NfcService.NfcAdapterService adapterService = mNfcService.new NfcAdapterService();
+        List<String> paymentAids = adapterService.getAidsForPaymentPermission();
+        assertThat(paymentAids).isEmpty();
+    }
+
+    @Test
+    public void testGetAidsForPaymentPermission_withoutPaymentPermissions() throws RemoteException {
+        when(com.android.nfc.module.flags.Flags.nfcPaymentAidPermissions()).thenReturn(true);
+        when(mApplication.checkCallingOrSelfPermission(NfcPermissions.NFC_PAYMENT_AID_READER))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+        when(mApplication.checkCallingOrSelfPermission(NfcPermissions.NFC_PAYMENT_AID_CE))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+        NfcService.NfcAdapterService adapterService = mNfcService.new NfcAdapterService();
+        List<String> paymentAids = adapterService.getAidsForPaymentPermission();
+        assertThat(paymentAids).isNotNull();
+        assertThat(paymentAids).contains("325041592E5359532E4444463031");
+        assertThat(paymentAids).contains("A0000000031010");
+    }
+
+    @Test(expected = SecurityException.class)
+    public void testTransceive_selectPaymentAid_noPermission() throws RemoteException {
+        when(com.android.nfc.module.flags.Flags.nfcPaymentAidPermissions()).thenReturn(true);
+        when(mApplication.checkCallingOrSelfPermission(NfcPermissions.NFC_PAYMENT_AID_READER))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+        doThrow(new SecurityException("NFC_PAYMENT_AID_READER permission required"))
+                .when(mApplication)
+                .enforceCallingOrSelfPermission(
+                        eq(NfcPermissions.NFC_PAYMENT_AID_READER), anyString());
+
+        NfcService.TagService tagService = mNfcService.new TagService();
+        byte[] ppseApdu =
+                new byte[] {
+                    (byte) 0x00, (byte) 0xA4, (byte) 0x04, (byte) 0x00, (byte) 0x0E,
+                    (byte) 0x32, (byte) 0x50, (byte) 0x41, (byte) 0x59, (byte) 0x2E,
+                    (byte) 0x53, (byte) 0x59, (byte) 0x53, (byte) 0x2E, (byte) 0x44,
+                    (byte) 0x44, (byte) 0x46, (byte) 0x30, (byte) 0x31
+                };
+        tagService.transceive(1, ppseApdu, false);
+    }
+
+    @Test
+    public void testTransceive_selectPaymentAid_withPermission() throws Exception {
+        when(com.android.nfc.module.flags.Flags.nfcPaymentAidPermissions()).thenReturn(true);
+        when(mApplication.checkCallingOrSelfPermission(NfcPermissions.NFC_PAYMENT_AID_READER))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+
+        NfcService.TagService tagService = mNfcService.new TagService();
+        mNfcService.mState.set(NfcAdapter.STATE_ON);
+        mNfcService.mIsReaderOptionEnabled = true;
+        mNfcService.mCookieUpToDate = 12345L;
+        mNfcService.mDispatchedUid = Process.INVALID_UID;
+
+        DeviceHost.TagEndpoint tagEndpoint = mock(DeviceHost.TagEndpoint.class);
+        when(mDeviceHost.getMaxTransceiveLength(anyInt())).thenReturn(100);
+        when(tagEndpoint.getConnectedTechnology()).thenReturn(Ndef.NDEF);
+        when(tagEndpoint.transceive(any(), anyBoolean(), any()))
+                .thenReturn(new byte[] {(byte) 0x90, 0x00});
+        mNfcService.mObjectMap.put(1, tagEndpoint);
+
+        byte[] ppseApdu =
+                new byte[] {
+                    (byte) 0x00, (byte) 0xA4, (byte) 0x04, (byte) 0x00, (byte) 0x0E,
+                    (byte) 0x32, (byte) 0x50, (byte) 0x41, (byte) 0x59, (byte) 0x2E,
+                    (byte) 0x53, (byte) 0x59, (byte) 0x53, (byte) 0x2E, (byte) 0x44,
+                    (byte) 0x44, (byte) 0x46, (byte) 0x30, (byte) 0x31
+                };
+        TransceiveResult result = tagService.transceive(1, ppseApdu, false);
+        assertThat(result).isNotNull();
+        assertThat(result.getResponseOrThrow()).isNotNull();
+    }
+
+    @Test
+    public void testTransceive_selectNonPaymentAid_noPermission() throws Exception {
+        when(com.android.nfc.module.flags.Flags.nfcPaymentAidPermissions()).thenReturn(true);
+        when(mApplication.checkCallingOrSelfPermission(NfcPermissions.NFC_PAYMENT_AID_READER))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+
+        NfcService.TagService tagService = mNfcService.new TagService();
+        mNfcService.mState.set(NfcAdapter.STATE_ON);
+        mNfcService.mIsReaderOptionEnabled = true;
+        mNfcService.mCookieUpToDate = 12345L;
+        mNfcService.mDispatchedUid = Process.INVALID_UID;
+
+        DeviceHost.TagEndpoint tagEndpoint = mock(DeviceHost.TagEndpoint.class);
+        when(mDeviceHost.getMaxTransceiveLength(anyInt())).thenReturn(100);
+        when(tagEndpoint.getConnectedTechnology()).thenReturn(Ndef.NDEF);
+        when(tagEndpoint.transceive(any(), anyBoolean(), any()))
+                .thenReturn(new byte[] {(byte) 0x90, 0x00});
+        mNfcService.mObjectMap.put(1, tagEndpoint);
+
+        // Non-payment AID (F001020304)
+        byte[] nonPaymentApdu =
+                new byte[] {
+                    (byte) 0x00, (byte) 0xA4, (byte) 0x04, (byte) 0x00, (byte) 0x05,
+                    (byte) 0xF0, (byte) 0x01, (byte) 0x02, (byte) 0x03, (byte) 0x04
+                };
+        TransceiveResult result = tagService.transceive(1, nonPaymentApdu, false);
+        assertThat(result).isNotNull();
+        assertThat(result.getResponseOrThrow()).isNotNull();
     }
 }

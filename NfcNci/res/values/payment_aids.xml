@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (C) 2026 The Android Open Source Project
+
+     Licensed under the Apache License, Version 2.0 (the "License");
+     you may not use this file except in compliance with the License.
+     You may obtain a copy of the License at
+
+          http://www.apache.org/licenses/LICENSE-2.0
+
+     Unless required by applicable law or agreed to in writing, software
+     distributed under the License is distributed on an "AS IS" BASIS,
+     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+     See the License for the specific language governing permissions and
+     limitations under the License.
+-->
+<resources>
+    <!-- List of Payment AIDs protected by NFC_PAYMENT_AID_READER and NFC_PAYMENT_AID_CE permissions -->
+    <string-array name="payment_aid_list" translatable="false">
+        <item>325041592E5359532E4444463031</item> <!-- PPSE (2PAY.SYS.DDF01) -->
+        <item>315041592E5359532E4444463031</item> <!-- PSE (1PAY.SYS.DDF01) -->
+        <item>A0000000031010</item> <!-- Visa Credit / Debit -->
+        <item>A0000000032010</item> <!-- Visa Electron -->
+        <item>A0000000033010</item> <!-- V PAY -->
+        <item>A0000000041010</item> <!-- Mastercard Credit / Debit -->
+        <item>A0000000043060</item> <!-- Maestro -->
+        <item>A00000002501</item>   <!-- American Express Contactless Payment -->
+        <item>A0000001523010</item> <!-- Discover Card -->
+        <item>A0000003241010</item> <!-- Diners Club International -->
+        <item>A0000000651010</item> <!-- JCB J/Smart -->
+        <item>A000000333010101</item> <!-- UnionPay Debit -->
+        <item>A000000333010102</item> <!-- UnionPay Credit -->
+    </string-array>
+</resources>

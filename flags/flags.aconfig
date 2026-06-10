@@ -90,5 +90,11 @@ flag {
     bug: "512101281"
 }
 
-
+flag {
+    name: "nfc_payment_aid_permissions"
+    is_exported: true
+    namespace: "nfc"
+    description: "Enables NFC payment AID permissions checks and API"
+    bug: "467069539"
+}
 

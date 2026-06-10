@@ -166,6 +166,7 @@ import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Scanner;
@@ -587,6 +588,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     private final boolean mIsAlwaysOnSupported;
     private final Set<INfcControllerAlwaysOnListener> mAlwaysOnListeners =
             Collections.synchronizedSet(new HashSet<>());
+    final List<String> mPaymentAids = new ArrayList<>();
 
     private int mAidMatchingExactOnly = 0x02;
     public static final int T4TNFCEE_STATUS_FAILED = -1;
@@ -651,7 +653,9 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
 
     public String getT4tNfceeAid() {
         byte[] t4tNfceeAid = mDeviceHost.getT4tNfceeAid();
-        return t4tNfceeAid != null ? HexFormat.of().formatHex(t4tNfceeAid).toUpperCase() : null;
+        return t4tNfceeAid != null
+                ? HexFormat.of().formatHex(t4tNfceeAid).toUpperCase(Locale.ROOT)
+                : null;
     }
 
     public String getGestureLayerPackageName() {
@@ -1516,6 +1520,20 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         TAG_APP_BLOCKLIST.addAll(
                 Arrays.asList(mContext.getResources().getStringArray(
                         R.array.tag_intent_blocked_app_list)));
+
+        // Load Payment AIDs list
+        try {
+            String[] paymentAids = mContext.getResources().getStringArray(R.array.payment_aid_list);
+            if (paymentAids != null) {
+                for (String aid : paymentAids) {
+                    if (aid != null && !aid.trim().isEmpty()) {
+                        mPaymentAids.add(aid.trim().toUpperCase(Locale.ROOT));
+                    }
+                }
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to load payment_aid_list", e);
+        }
 
         Uri uri = Settings.Global.getUriFor(Constants.SETTINGS_SATELLITE_MODE_ENABLED);
         if (uri == null) {
@@ -2680,6 +2698,45 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     public boolean isPollAOnlyDuringNdefWorkaround() {
         synchronized (NfcService.this) {
             return mPollAOnlyDuringNdefWorkaround;
+        }
+    }
+
+    /** Extracts the AID from a SELECT APDU command if present. */
+    public static String extractSelectAid(byte[] data) {
+        if (data == null || data.length < 5 + 5) {
+            return null;
+        }
+        // CLA check: logical channel 0-3 with SELECT instruction (0xA4)
+        // and P1 = 0x04 (Select by DF Name / AID)
+        if ((data[0] & 0xFC) == 0x00 && data[1] == (byte) 0xA4 && data[2] == (byte) 0x04) {
+            int aidLength = Byte.toUnsignedInt(data[4]);
+            if (aidLength >= 5 && data.length >= 5 + aidLength) {
+                return Utils.aidBytesToString(Arrays.copyOfRange(data, 5, 5 + aidLength));
+            }
+        }
+        return null;
+    }
+
+    /** Checks if the given AID matches any protected payment AID. */
+    public boolean isPaymentAid(String aid) {
+        if (aid == null) {
+            return false;
+        }
+        String normalizedAid = aid.trim().toUpperCase(Locale.ROOT);
+        synchronized (mPaymentAids) {
+            for (String paymentAid : mPaymentAids) {
+                if (normalizedAid.equals(paymentAid) || normalizedAid.startsWith(paymentAid)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Retrieves the list of protected payment AIDs. */
+    public List<String> getPaymentAidsList() {
+        synchronized (mPaymentAids) {
+            return Collections.unmodifiableList(new ArrayList<>(mPaymentAids));
         }
     }
 
@@ -4179,6 +4236,15 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         }
 
         @Override
+        public List<String> getAidsForPaymentPermission() {
+            if (DBG) Log.i(TAG, "getAidsForPaymentPermission");
+            if (!com.android.nfc.module.flags.Flags.nfcPaymentAidPermissions()) {
+                return Collections.emptyList();
+            }
+            return getPaymentAidsList();
+        }
+
+        @Override
         public void indicateDataMigration(boolean inProgress, String pkg) throws RemoteException {
             mNfcPermissions.checkPackage(Binder.getCallingUid(), pkg);
             if (DBG) Log.i(TAG, "indicateDataMigration: inProgress: " + inProgress);
@@ -4631,6 +4697,13 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         public TransceiveResult transceive(int nativeHandle, byte[] data, boolean raw)
                 throws RemoteException {
             NfcPermissions.enforceUserPermissions(mContext);
+
+            if (com.android.nfc.module.flags.Flags.nfcPaymentAidPermissions()) {
+                String selectAid = extractSelectAid(data);
+                if (selectAid != null && isPaymentAid(selectAid)) {
+                    NfcPermissions.enforcePaymentAidReaderPermissions(mContext);
+                }
+            }
 
             // Check if NFC is enabled
             if (!isNfcEnabled()

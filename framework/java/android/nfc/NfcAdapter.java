@@ -3104,4 +3104,18 @@ public final class NfcAdapter {
         }
     }
 
+    /**
+     * Retrieves the list of Application Identifiers (AIDs) configured for payment permissions.
+     *
+     * @return List of protected Payment AIDs.
+     */
+    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFC_PAYMENT_AID_PERMISSIONS)
+    @NonNull
+    public List<String> getAidsForPaymentPermission() {
+        if (!sHasNfcFeature && !sHasCeFeature) {
+            throw new UnsupportedOperationException();
+        }
+        return callServiceReturn(
+                () -> sService.getAidsForPaymentPermission(), Collections.emptyList());
+    }
 }

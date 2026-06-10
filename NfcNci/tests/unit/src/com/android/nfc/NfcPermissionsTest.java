@@ -153,6 +153,53 @@ public class NfcPermissionsTest {
     }
 
     @Test
+    public void testEnforcePaymentAidReaderPermissions() {
+        NfcPermissions.enforcePaymentAidReaderPermissions(mMockContext);
+        verify(mMockContext)
+                .enforceCallingOrSelfPermission(
+                        NfcPermissions.NFC_PAYMENT_AID_READER,
+                        "NFC_PAYMENT_AID_READER permission required");
+    }
+
+    @Test
+    public void testCheckPaymentAidReaderPermissions() {
+        when(mMockContext.checkCallingOrSelfPermission(NfcPermissions.NFC_PAYMENT_AID_READER))
+                .thenReturn(PERMISSION_GRANTED);
+
+        assertTrue(NfcPermissions.checkPaymentAidReaderPermissions(mMockContext));
+        verify(mMockContext).checkCallingOrSelfPermission(NfcPermissions.NFC_PAYMENT_AID_READER);
+    }
+
+    @Test
+    public void testEnforcePaymentAidCePermissions() {
+        NfcPermissions.enforcePaymentAidCePermissions(mMockContext);
+        verify(mMockContext)
+                .enforceCallingOrSelfPermission(
+                        NfcPermissions.NFC_PAYMENT_AID_CE,
+                        "NFC_PAYMENT_AID_CE permission required");
+    }
+
+    @Test
+    public void testCheckPaymentAidCePermissions() {
+        when(mMockContext.checkCallingOrSelfPermission(NfcPermissions.NFC_PAYMENT_AID_CE))
+                .thenReturn(PERMISSION_GRANTED);
+
+        assertTrue(NfcPermissions.checkPaymentAidCePermissions(mMockContext));
+        verify(mMockContext).checkCallingOrSelfPermission(NfcPermissions.NFC_PAYMENT_AID_CE);
+    }
+
+    @Test
+    public void testCheckPaymentAidCePermissionsForPackage() {
+        PackageManager mockPm = mock(PackageManager.class);
+        when(mMockContext.getPackageManager()).thenReturn(mockPm);
+        when(mockPm.checkPermission(NfcPermissions.NFC_PAYMENT_AID_CE, "com.example.app"))
+                .thenReturn(PERMISSION_GRANTED);
+
+        assertTrue(NfcPermissions.checkPaymentAidCePermissions(mMockContext, "com.example.app"));
+        verify(mockPm).checkPermission(NfcPermissions.NFC_PAYMENT_AID_CE, "com.example.app");
+    }
+
+    @Test
     public void testRetrieveDevicePolicyManagerFromContext() {
         DevicePolicyManager mockDevicePolicyManager = mock(DevicePolicyManager.class);
         PackageManager mockPkgMagr = mock(PackageManager.class);
