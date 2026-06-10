@@ -16,12 +16,17 @@
 
 package android.nfc.tech;
 
+import android.annotation.FlaggedApi;
 import android.annotation.Hide;
+import android.annotation.IntDef;
+import android.annotation.SystemApi;
 import android.nfc.Tag;
 import android.nfc.TagLostException;
 
 import java.io.Closeable;
 import java.io.IOException;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
 
 /**
  * {@link TagTechnology} is an interface to a technology in a {@link Tag}.
@@ -84,54 +89,77 @@ import java.io.IOException;
  */
 public interface TagTechnology extends Closeable {
 
+    @Hide
+    @IntDef(prefix = { "NFC_", "ISO_", "NDEF", "MIFARE_" }, value = {
+            NFC_A,
+            NFC_B,
+            ISO_DEP,
+            NFC_F,
+            NFC_V,
+            NDEF,
+            NDEF_FORMATABLE,
+            MIFARE_CLASSIC,
+            MIFARE_ULTRALIGHT,
+            NFC_BARCODE
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    @interface TagTech {}
+
     /**
      * This technology is an instance of {@link NfcA}.
      * <p>Support for this technology type is mandatory.
      */
-    @Hide
-    public static final int NFC_A = 1;
+    @SystemApi
+    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    int NFC_A = 1;
 
     /**
      * This technology is an instance of {@link NfcB}.
      * <p>Support for this technology type is mandatory.
      */
-    @Hide
-    public static final int NFC_B = 2;
+    @SystemApi
+    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    int NFC_B = 2;
 
     /**
      * This technology is an instance of {@link IsoDep}.
      * <p>Support for this technology type is mandatory.
      */
-    @Hide
-    public static final int ISO_DEP = 3;
+    @SystemApi
+    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    int ISO_DEP = 3;
 
     /**
      * This technology is an instance of {@link NfcF}.
      * <p>Support for this technology type is mandatory.
      */
-    @Hide
-    public static final int NFC_F = 4;
+    @SystemApi
+    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    int NFC_F = 4;
 
     /**
      * This technology is an instance of {@link NfcV}.
      * <p>Support for this technology type is mandatory.
      */
-    @Hide
-    public static final int NFC_V = 5;
+    @SystemApi
+    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    int NFC_V = 5;
 
     /**
      * This technology is an instance of {@link Ndef}.
      * <p>Support for this technology type is mandatory.
      */
-    @Hide
-    public static final int NDEF = 6;
+    @SystemApi
+    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    int NDEF = 6;
 
     /**
      * This technology is an instance of {@link NdefFormatable}.
      * <p>Support for this technology type is mandatory.
      */
-    @Hide
-    public static final int NDEF_FORMATABLE = 7;
+    @SystemApi
+    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    int NDEF_FORMATABLE = 7;
 
     /**
      * This technology is an instance of {@link MifareClassic}.
@@ -139,8 +167,9 @@ public interface TagTechnology extends Closeable {
      * type tags using it must still be discovered and present the lower level radio interface
      * technologies in use.
      */
-    @Hide
-    public static final int MIFARE_CLASSIC = 8;
+    @SystemApi
+    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    int MIFARE_CLASSIC = 8;
 
     /**
      * This technology is an instance of {@link MifareUltralight}.
@@ -148,8 +177,9 @@ public interface TagTechnology extends Closeable {
      * type tags using it must still be discovered and present the lower level radio interface
      * technologies in use.
      */
-    @Hide
-    public static final int MIFARE_ULTRALIGHT = 9;
+    @SystemApi
+    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    int MIFARE_ULTRALIGHT = 9;
 
     /**
      * This technology is an instance of {@link NfcBarcode}.
@@ -157,8 +187,9 @@ public interface TagTechnology extends Closeable {
      * type tags using it must still be discovered and present the lower level radio interface
      * technologies in use.
      */
-    @Hide
-    public static final int NFC_BARCODE = 10;
+    @SystemApi
+    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    int NFC_BARCODE = 10;
 
     /**
      * Get the {@link Tag} object backing this {@link TagTechnology} object.
