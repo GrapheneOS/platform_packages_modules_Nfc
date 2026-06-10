@@ -16,8 +16,6 @@
 
 package com.android.nfc.cardemulation;
 
-import static com.android.permission.flags.Flags.crossUserRoleEnabled;
-
 import android.app.ActivityManager;
 import android.app.role.OnRoleHoldersChangedListener;
 import android.app.role.RoleManager;
@@ -31,6 +29,7 @@ import android.sysprop.NfcProperties;
 import android.util.Log;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.modules.utils.build.SdkLevel;
 import com.android.nfc.NfcEventLog;
 import com.android.nfc.NfcInjector;
 import com.android.nfc.proto.NfcEventProto;
@@ -128,7 +127,7 @@ public class WalletRoleObserver {
                 return noRoleHolderResult;
             }
 
-            if (Flags.walletRoleCrossUserEnabled() && crossUserRoleEnabled()) {
+            if (SdkLevel.isAtLeastB() && Flags.walletRoleCrossUserEnabled()) {
                 roleUserHandle = userRoleManager.getActiveUserForRole(
                         RoleManager.ROLE_WALLET);
 
