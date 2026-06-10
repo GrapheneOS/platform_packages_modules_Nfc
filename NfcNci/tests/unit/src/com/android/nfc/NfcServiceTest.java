@@ -274,7 +274,6 @@ public final class NfcServiceTest {
         when(mApplication.getSystemService(KeyguardManager.class)).thenReturn(mKeyguardManager);
         when(mApplication.getSystemService(AlarmManager.class)).thenReturn(mAlarmManager);
         when(mApplication.getPackageManager()).thenReturn(mPackageManager);
-        when(mDeviceConfigFacade.getCheckDisplayStateForScreenState()).thenReturn(true);
         when(mApplication.getResources()).thenReturn(mResources);
         when(mApplication.createContextAsUser(any(), anyInt())).thenReturn(mApplication);
         when(mApplication.getContentResolver()).thenReturn(mContentResolver);
@@ -1265,7 +1264,7 @@ public final class NfcServiceTest {
         displayListener.onDisplayAdded(Display.DEFAULT_DISPLAY);
         displayListener.onDisplayRemoved(Display.DEFAULT_DISPLAY);
         mNfcService.mIsWlcCapable = false;
-        when(mScreenStateHelper.checkScreenState(anyBoolean()))
+        when(mScreenStateHelper.checkScreenState())
                 .thenReturn(ScreenStateHelper.SCREEN_STATE_ON_LOCKED);
         mNfcService.mScreenState = ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED;
         displayListener.onDisplayChanged(Display.DEFAULT_DISPLAY);
@@ -1869,7 +1868,7 @@ public final class NfcServiceTest {
     @Test
     public void testSendScreenMessageAfterNfcCharging() {
         mNfcService.mPendingPowerStateUpdate = true;
-        when(mScreenStateHelper.checkScreenState(anyBoolean()))
+        when(mScreenStateHelper.checkScreenState())
                 .thenReturn(ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED);
         boolean result = mNfcService.sendScreenMessageAfterNfcCharging();
         mLooper.dispatchAll();
@@ -2530,7 +2529,7 @@ public final class NfcServiceTest {
     @Test
     public void testSetScreenState() throws RemoteException {
         NfcService.NfcAdapterService adapterService = mNfcService.new NfcAdapterService();
-        when(mScreenStateHelper.checkScreenState(anyBoolean()))
+        when(mScreenStateHelper.checkScreenState())
                 .thenReturn(ScreenStateHelper.SCREEN_STATE_OFF_LOCKED);
         mNfcService.mScreenState = ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED;
         when(mDeviceHost.getNciVersion()).thenReturn(NCI_VERSION_1_0);
@@ -3133,7 +3132,7 @@ public final class NfcServiceTest {
         clearInvocations(mNfcDispatcher, mScreenStateHelper, mDeviceHost);
         mNfcService.mInProvisionMode = true;
 
-        when(mScreenStateHelper.checkScreenState(anyBoolean()))
+        when(mScreenStateHelper.checkScreenState())
                 .thenReturn(ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED);
 
         mNfcService.updateProvisioningMode(false);
@@ -3141,7 +3140,7 @@ public final class NfcServiceTest {
 
         assertFalse(mNfcService.mInProvisionMode);
         verify(mNfcDispatcher).setProvisioningMode(false);
-        verify(mScreenStateHelper).checkScreenState(anyBoolean());
+        verify(mScreenStateHelper).checkScreenState();
         verify(mDeviceHost).doSetScreenState(
                 eq(ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED
                         | ScreenStateHelper.SCREEN_POLLING_TAG_MASK),
