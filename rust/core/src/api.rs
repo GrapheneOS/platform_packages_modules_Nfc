@@ -172,6 +172,16 @@ impl NfcStack {
         self.request(|reply| Command::Transceive { data, reply })
     }
 
+    /// Read NDEF message over the active RF endpoint.
+    pub fn read_ndef(&self, handle: i32) -> Result<bytes::Bytes, NfcError> {
+        self.request(|reply| Command::ReadNdef { handle, reply })
+    }
+
+    /// Check NDEF message availability over the active RF endpoint.
+    pub fn check_ndef(&self, handle: i32) -> Result<crate::ndef::t4t::NdefInfo, NfcError> {
+        self.request(|reply| Command::CheckNdef { handle, reply })
+    }
+
     fn request<T>(
         &self,
         command: impl FnOnce(oneshot::Sender<Result<T, NfcError>>) -> Command,

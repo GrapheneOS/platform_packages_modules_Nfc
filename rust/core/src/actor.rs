@@ -105,6 +105,20 @@ pub(crate) enum Command {
         /// Reply channel.
         reply: oneshot::Sender<Result<bytes::Bytes, NfcError>>,
     },
+    /// Read NDEF message from the active RF endpoint.
+    ReadNdef {
+        /// Target handle.
+        handle: i32,
+        /// Reply channel.
+        reply: oneshot::Sender<Result<bytes::Bytes, NfcError>>,
+    },
+    /// Check NDEF message availability on the active RF endpoint.
+    CheckNdef {
+        /// Target handle.
+        handle: i32,
+        /// Reply channel.
+        reply: oneshot::Sender<Result<crate::ndef::t4t::NdefInfo, NfcError>>,
+    },
 }
 
 impl Command {
@@ -135,6 +149,12 @@ impl Command {
                 let _ = reply.send(Err(err));
             }
             Transceive { reply, .. } => {
+                let _ = reply.send(Err(err));
+            }
+            ReadNdef { reply, .. } => {
+                let _ = reply.send(Err(err));
+            }
+            CheckNdef { reply, .. } => {
                 let _ = reply.send(Err(err));
             }
         }
@@ -194,7 +214,10 @@ impl Actor {
         }
     }
 
-    async fn handle_async_message(&mut self, msg: NfcEventMsg) -> Result<(), StackError> {
+    pub(crate) async fn handle_async_message(
+        &mut self,
+        msg: NfcEventMsg,
+    ) -> Result<(), StackError> {
         log::trace!("Received async HAL message: {msg:?}");
         match msg {
             NfcEventMsg::Event(event, status) => self.handle_async_event(event, status).await,

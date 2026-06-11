@@ -46,7 +46,7 @@ bitflags::bitflags! {
 
 pub(crate) struct Active {
     discovery: DiscoveryManager,
-    connections: ConnectionManager,
+    pub(crate) connections: ConnectionManager,
     capabilities: HalCapabilities,
     policy: FrameworkPolicy,
     event_tx: mpsc::UnboundedSender<framework::Event>,
@@ -319,8 +319,62 @@ impl Actor {
             Command::Transceive { data, reply } => {
                 self.handle_transceive(data, reply).await?;
             }
+            Command::ReadNdef { handle: _, reply } => {
+                self.handle_read_ndef(reply).await?;
+            }
+            Command::CheckNdef { handle: _, reply } => {
+                self.handle_check_ndef(reply).await?;
+            }
         }
         Ok(None)
+    }
+
+    async fn handle_check_ndef(
+        &mut self,
+        reply: oneshot::Sender<Result<crate::ndef::t4t::NdefInfo, NfcError>>,
+    ) -> Result<(), StackError> {
+        match crate::ndef::t4t::check_t4t_ndef(self).await {
+            Ok(info) => {
+                let _ = reply.send(Ok(info));
+                Ok(())
+            }
+            Err(crate::ndef::t4t::NdefError::Timeout) => {
+                let _ = reply.send(Err(NfcError::NdefReadError("Timeout".into())));
+                Ok(())
+            }
+            Err(crate::ndef::t4t::NdefError::InvalidData(msg)) => {
+                let _ = reply.send(Err(NfcError::NdefReadError(msg)));
+                Ok(())
+            }
+            Err(_) => {
+                let _ = reply.send(Err(NfcError::Internal));
+                Ok(())
+            }
+        }
+    }
+
+    async fn handle_read_ndef(
+        &mut self,
+        reply: oneshot::Sender<Result<bytes::Bytes, NfcError>>,
+    ) -> Result<(), StackError> {
+        match crate::ndef::t4t::read_t4t_ndef(self).await {
+            Ok(payload) => {
+                let _ = reply.send(Ok(payload));
+                Ok(())
+            }
+            Err(crate::ndef::t4t::NdefError::Timeout) => {
+                let _ = reply.send(Err(NfcError::NdefReadError("Timeout".into())));
+                Ok(())
+            }
+            Err(crate::ndef::t4t::NdefError::InvalidData(msg)) => {
+                let _ = reply.send(Err(NfcError::NdefReadError(msg)));
+                Ok(())
+            }
+            Err(_) => {
+                let _ = reply.send(Err(NfcError::Internal));
+                Ok(())
+            }
+        }
     }
 
     async fn handle_transceive(
@@ -503,7 +557,7 @@ impl Actor {
 
     /// Wait for an expected NCI data packet to arrive. Other events or messages will be
     /// handled as though through `handle_async_message`.
-    async fn recv_data_packet(
+    pub(crate) async fn recv_data_packet(
         &mut self,
         timeout: std::time::Duration,
     ) -> Result<bytes::Bytes, StackError> {
