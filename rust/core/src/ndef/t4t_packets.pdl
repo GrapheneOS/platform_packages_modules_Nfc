@@ -1,0 +1,40 @@
+big_endian_packets
+
+// Command APDU Header (ISO/IEC 7816-4)
+packet CommandApdu {
+  cla : 8,
+  ins : 8,
+  p1 : 8,
+  p2 : 8,
+  _payload_,
+}
+
+packet SelectAidApdu : CommandApdu (cla = 0x00, ins = 0xA4, p1 = 0x04, p2 = 0x00) {
+  _size_(aid) : 8,
+  aid : 8[],
+  le : 8[],
+}
+
+packet SelectFileApdu : CommandApdu (cla = 0x00, ins = 0xA4, p1 = 0x00, p2 = 0x0C) {
+  lc : 8,
+  file_id : 16,
+}
+
+packet ReadBinaryApdu : CommandApdu (cla = 0x00, ins = 0xB0) {
+  le : 8,
+}
+
+// T4T Capability Container (CC) File Header (15 bytes)
+// Defined in NFC Forum Type 4 Tag Specification
+packet CapabilityContainer {
+  cclen : 16,
+  t4t_version : 8,
+  mle : 16,
+  mlc : 16,
+  tlv_type : 8,
+  tlv_length : 8,
+  file_id : 16,
+  max_file_size : 16,
+  read_access : 8,
+  write_access : 8,
+}

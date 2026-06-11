@@ -10,12 +10,21 @@ genrule {
     visibility: ["//visibility:private"],
 }
 
+genrule {
+    name: "t4t_packets_rust_gen",
+    defaults: ["pdl_rust_generator_defaults"],
+    srcs: ["src/ndef/t4t_packets.pdl"],
+    out: ["t4t_packets.rs"],
+    visibility: ["//visibility:private"],
+}
+
 rust_defaults {
     name: "nfc_nci_rust_defaults",
     crate_name: "nfc_nci_rust",
     srcs: [
         "src/lib.rs",
         ":nci_packets_rust_gen",
+        ":t4t_packets_rust_gen",
     ],
     rustlibs: [
         "android.hardware.nfc-V2-rust",
