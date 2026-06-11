@@ -150,21 +150,52 @@ impl TagNativeInterface for TagAPI {
         }
     }
     fn do_check_ndef<'local>(
-        _env: &mut Env<'local>,
-        _this: Tag<'local>,
-        _ndefinfo: JIntArray<'local>,
+        env: &mut Env<'local>,
+        this: Tag<'local>,
+        ndefinfo: JIntArray<'local>,
     ) -> Result<jint, Self::Error> {
-        // TODO(b/502469987): Temporary stub.
-        log::warn!("Stub do_check_ndef is unimplemented");
-        Ok(NFCSTATUS_OK)
+        log::debug!("do_check_ndef: executing through Tokio actor");
+        let Some(stack) = crate::manager::get_stack() else {
+            return Ok(NFCSTATUS_FAILED);
+        };
+
+        let handle = this.connected_handle(env)?;
+
+        match stack.check_ndef(handle) {
+            Ok(ndef_info) => {
+                let info: [jint; 2] = [ndef_info.max_size as jint, ndef_info.mode as jint];
+                ndefinfo.set_region(env, 0, &info)?;
+                Ok(NFCSTATUS_OK)
+            }
+            Err(e) => {
+                log::error!("do_check_ndef failed: {:?}", e);
+                Ok(NFCSTATUS_FAILED)
+            }
+        }
     }
     fn do_read<'local>(
-        _env: &mut Env<'local>,
-        _this: Tag<'local>,
+        env: &mut Env<'local>,
+        this: Tag<'local>,
     ) -> Result<JByteArray<'local>, Self::Error> {
-        // TODO(b/502469987): Temporary stub.
-        log::warn!("Stub do_read is unimplemented");
-        Ok(JByteArray::default())
+        let Some(stack) = crate::manager::get_stack() else {
+            return Ok(JByteArray::default());
+        };
+
+        let handle = this.connected_handle(env)?;
+
+        match stack.read_ndef(handle) {
+            Ok(resp) => {
+                let arr = env.new_byte_array(resp.len())?;
+                if !resp.is_empty() {
+                    arr.set_region(env, 0, crate::manager::as_i8_slice(resp.as_ref()))?;
+                }
+                Ok(arr)
+            }
+            Err(e) => {
+                log::error!("do_read failed: {:?}", e);
+                Ok(JByteArray::default())
+            }
+        }
     }
     fn do_write<'local>(
         _env: &mut Env<'local>,
@@ -214,11 +245,22 @@ impl TagNativeInterface for TagAPI {
     fn do_get_ndef_type<'local>(
         _env: &mut Env<'local>,
         _this: Tag<'local>,
-        _libnfctype: jint,
-        _javatype: jint,
+        libnfctype: jint,
+        javatype: jint,
     ) -> Result<jint, Self::Error> {
-        // TODO(b/502469987): Temporary stub.
-        log::warn!("Stub do_get_ndef_type is unimplemented");
-        Ok(0)
+        log::debug!("do_get_ndef_type: libnfctype={libnfctype}, javatype={javatype}");
+        // Maps NFA protocol values to NDEF tag type constants matching C++ nativeNfcTag_doGetNdefType.
+        // NFA_PROTOCOL_T1T = 0x01, NFA_PROTOCOL_T2T = 0x02, NFA_PROTOCOL_T3T = 0x03, NFA_PROTOCOL_ISO_DEP = 0x04.
+        // Mifare proprietary protocol is typically 0x80+.
+        let ndef_type = match libnfctype {
+            1 => 1,             // NDEF_TYPE1_TAG
+            2 => 2,             // NDEF_TYPE2_TAG
+            3 => 3,             // NDEF_TYPE3_TAG
+            4 => 4,             // NDEF_TYPE4_TAG
+            0x80..=0xFF => 101, // NDEF_MIFARE_CLASSIC_TAG
+            _ => -1,            // NDEF_UNKNOWN_TYPE
+        };
+        log::debug!("do_get_ndef_type: returning ndef_type={ndef_type}");
+        Ok(ndef_type)
     }
 }
