@@ -123,7 +123,7 @@ void nfa_ee_init(void) {
 **
 *******************************************************************************/
 void nfa_ee_sys_enable(void) {
-  LOG(VERBOSE) << StringPrintf("%s", __func__);
+  LOG(VERBOSE) << __func__;
 
   nfa_ee_cb.route_block_control = 0x00;
 

@@ -1790,7 +1790,7 @@ void nfa_dm_notify_activation_status(tNFA_STATUS status,
 bool nfa_dm_act_change_discovery_tech(tNFA_DM_MSG* p_data) {
   tNFA_CONN_EVT_DATA evt_data;
 
-  LOG(VERBOSE) << StringPrintf("%s", __func__);
+  LOG(VERBOSE) << __func__;
 
   if (p_data->change_discovery_tech.change_default_tech)
     nfa_dm_cb.flags |= NFA_DM_FLAGS_DEFAULT_TECH_CHANGED;
