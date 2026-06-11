@@ -224,7 +224,7 @@ void HalAidlBinderDied(void* /* cookie */) {
   LOG(ERROR) << StringPrintf("%s: INfc aidl hal died, exiting procces to restart", __func__);
   storeNfcSnoopLogs(DEFAULT_CRASH_LOGS_PATH, DEFAULT_NFCSNOOP_FILE_SIZE);
   notifyHalBinderDied();
-  exit(0);
+  _exit(0);
 }
 
 class NfcLoggerInitializer {
@@ -306,7 +306,7 @@ class NfcHalDeathRecipient : public hidl_death_recipient {
     }
     mNfcDeathHal = NULL;
     notifyHalBinderDied();
-    exit(0);
+    _exit(0);
   }
   void finalize() {
     if (mNfcDeathHal) {
