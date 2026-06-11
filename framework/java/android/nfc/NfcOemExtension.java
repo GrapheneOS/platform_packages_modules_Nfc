@@ -389,7 +389,6 @@ public final class NfcOemExtension {
          * the end of a routing change procedure.
          * @see #onRoutingChanged(Consumer<Boolean>)
          */
-        @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_OEM_EXTENSION_25Q4)
         default void onRoutingChangeCompleted() { }
 
         /**
@@ -957,7 +956,6 @@ public final class NfcOemExtension {
      * @see #overwriteRoutingTable(int protocol, int technology, int emptyAid, int systemCode)
      */
     @RequiresPermission(Manifest.permission.WRITE_SECURE_SETTINGS)
-    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_OEM_EXTENSION_25Q4)
     public void overwriteRoutingTable(
             @CardEmulation.ProtocolAndTechnologyRoute int protocol,
             @CardEmulation.ProtocolAndTechnologyRoute int technologyAB,
@@ -1041,19 +1039,16 @@ public final class NfcOemExtension {
      * Status code returned when emulateNfcTechnologyATag request succeeded.
      * @see #emulateNfcTechnologyATag(boolean, byte, byte, byte, byte[], byte, byte[])
      */
-    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_OEM_EXTENSION_25Q4)
     public static final int EMULATE_NFC_A_TAG_STATUS_OK = 0;
     /**
      * Status code returned when emulateNfcTechnologyATag request failed due to NFC is not enabled.
      * @see #emulateNfcTechnologyATag(boolean, byte, byte, byte, byte[], byte, byte[])
      */
-    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_OEM_EXTENSION_25Q4)
     public static final int EMULATE_NFC_A_TAG_STATUS_FAILED_NFC_NOT_ENABLED = 1;
     /**
      * Status code returned when switching NFC route setting failed.
      * @see #emulateNfcTechnologyATag(boolean, byte, byte, byte, byte[], byte, byte[])
      */
-    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_OEM_EXTENSION_25Q4)
     public static final int EMULATE_NFC_A_TAG_STATUS_FAILED_INTERNAL = 2;
 
     /**
@@ -1092,7 +1087,6 @@ public final class NfcOemExtension {
      */
     @EmulateNfcATagStatusCode
     @RequiresPermission(Manifest.permission.WRITE_SECURE_SETTINGS)
-    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_OEM_EXTENSION_25Q4)
     @SuppressLint("NoByteOrShort")
     public int emulateNfcTechnologyATag(boolean enable, byte bitFrameSdd, byte platformConfig,
             byte selInfo, @NonNull byte[] nfcid1, byte rats, @Nullable byte[] histBytes) {
