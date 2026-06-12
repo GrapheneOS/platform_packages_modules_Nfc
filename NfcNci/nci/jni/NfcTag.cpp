@@ -604,7 +604,7 @@ static void deleteglobaldata(JNIEnv* e) {
 *******************************************************************************/
 void NfcTag::fillNativeNfcTagMembers1(JNIEnv* e, jclass tag_cls, jobject tag) {
   static const char fn[] = "NfcTag::fillNativeNfcTagMembers1";
-  LOG(DEBUG) << StringPrintf("%s", fn);
+  LOG(DEBUG) << fn;
 
   // create objects that represent NativeNfcTag's member variables
   ScopedLocalRef<jintArray> techList(e, e->NewIntArray(mNumTechList));
@@ -656,7 +656,7 @@ void NfcTag::fillNativeNfcTagMembers1(JNIEnv* e, jclass tag_cls, jobject tag) {
 void NfcTag::fillNativeNfcTagMembers2(JNIEnv* e, jclass tag_cls, jobject tag,
                                       tNFA_ACTIVATED& /*activationData*/) {
   static const char fn[] = "NfcTag::fillNativeNfcTagMembers2";
-  LOG(DEBUG) << StringPrintf("%s", fn);
+  LOG(DEBUG) << fn;
   jfieldID f = e->GetFieldID(tag_cls, "mConnectedTechIndex", "I");
   e->SetIntField(tag, f, (jint)0);
 }
@@ -1108,7 +1108,7 @@ void NfcTag::fillNativeNfcTagMembers5(JNIEnv* e, jclass tag_cls, jobject tag,
 *******************************************************************************/
 void NfcTag::resetTechnologies() {
   static const char fn[] = "NfcTag::resetTechnologies";
-  LOG(DEBUG) << StringPrintf("%s", fn);
+  LOG(DEBUG) << fn;
   mNumTechList = 0;
   mNumDiscNtf = 0;
   mNumDiscTechList = 0;
@@ -1865,7 +1865,7 @@ void NfcTag::selectCompleteStatus(bool status) {
 *******************************************************************************/
 void selectCompleteCallBack(union sigval) {
   if (NfcTag::getInstance().mWaitingForSelect == true) {
-    LOG(DEBUG) << StringPrintf("%s", __func__);
+    LOG(DEBUG) << __func__;
     NfcTag::getInstance().mWaitingForSelect = false;
     NFA_Deactivate(false);
   }

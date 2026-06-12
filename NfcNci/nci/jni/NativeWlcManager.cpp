@@ -145,7 +145,7 @@ void NativeWlcManager::notifyWlcCompletion(uint8_t wpt_end_condition) {
     return;
   }
 
-  LOG(DEBUG) << StringPrintf("%s", __func__);
+  LOG(DEBUG) << __func__;
 
   e->CallVoidMethod(mNativeData->manager,
                     android::gCachedNfcManagerNotifyWlcStopped,
@@ -300,7 +300,7 @@ jboolean NativeWlcManager::com_android_nfc_wlc_chargeWlcListener(
 *******************************************************************************/
 int NativeWlcManager::registerJniFunctions(JNIEnv* e) {
   static const char fn[] = "NativeWlcManager::registerJniFunctions";
-  LOG(DEBUG) << StringPrintf("%s", fn);
+  LOG(DEBUG) << fn;
   return jniRegisterNativeMethods(e, "com/android/nfc/wlc/NfcCharging",
                                   sMethods, NELEM(sMethods));
 }

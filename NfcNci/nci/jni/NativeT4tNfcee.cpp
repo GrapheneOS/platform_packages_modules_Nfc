@@ -88,7 +88,7 @@ void NativeT4tNfcee::initialize(void) {
 *******************************************************************************/
 void NativeT4tNfcee::onNfccShutdown() {
   static const char fn[] = "NativeT4tNfcee:onNfccShutdown";
-  LOG(DEBUG) << StringPrintf("%s", fn);
+  LOG(DEBUG) << fn;
   sIsNfcOffTriggered = true;
   if (mBusy) {
     /* Unblock JNI APIs */
@@ -117,7 +117,7 @@ void NativeT4tNfcee::onNfccShutdown() {
 *******************************************************************************/
 jboolean NativeT4tNfcee::t4tClearData(JNIEnv* e, jobject o) {
   static const char fn[] = "NativeT4tNfcee:t4tClearData";
-  LOG(DEBUG) << StringPrintf("%s", fn);
+  LOG(DEBUG) << fn;
   /*Local variable Initialization*/
   uint8_t pFileId[] = {0xE1, 0x04};
   jbyteArray fileIdArray = e->NewByteArray(sizeof(pFileId));
@@ -233,7 +233,7 @@ jint NativeT4tNfcee::t4tWriteData(JNIEnv* e, jobject object, jbyteArray fileId,
   static const char fn[] = "NativeT4tNfcee:t4tWriteData";
   tNFA_STATUS status = NFA_STATUS_FAILED;
 
-  LOG(DEBUG) << StringPrintf("%s", fn);
+  LOG(DEBUG) << fn;
   T4TNFCEE_STATUS_t t4tNfceeStatus =
       validatePreCondition(OP_WRITE, fileId, data);
   if (t4tNfceeStatus != STATUS_SUCCESS) return t4tNfceeStatus;
@@ -307,7 +307,7 @@ jbyteArray NativeT4tNfcee::t4tReadData(JNIEnv* e, jobject object,
   static const char fn[] = "NativeT4tNfcee:t4tReadData";
   tNFA_STATUS status = NFA_STATUS_FAILED;
 
-  LOG(DEBUG) << StringPrintf("%s", fn);
+  LOG(DEBUG) << fn;
   T4TNFCEE_STATUS_t t4tNfceeStatus = validatePreCondition(OP_READ, fileId);
   if (t4tNfceeStatus != STATUS_SUCCESS) return NULL;
 
@@ -367,7 +367,7 @@ jbyteArray NativeT4tNfcee::t4tReadData(JNIEnv* e, jobject object,
 tNFA_STATUS NativeT4tNfcee::openConnection() {
   static const char fn[] = "NativeT4tNfcee:openConnection";
   tNFA_STATUS status = NFA_STATUS_FAILED;
-  LOG(DEBUG) << StringPrintf("%s", fn);
+  LOG(DEBUG) << fn;
   SyncEventGuard g(mT4tNfcEeEvent);
   status = NFA_T4tNfcEeOpenConnection();
   if (status == NFA_STATUS_OK) {
@@ -393,7 +393,7 @@ tNFA_STATUS NativeT4tNfcee::openConnection() {
 tNFA_STATUS NativeT4tNfcee::closeConnection() {
   static const char fn[] = "NativeT4tNfcee:closeConnection";
   tNFA_STATUS status = NFA_STATUS_FAILED;
-  LOG(DEBUG) << StringPrintf("%s", fn);
+  LOG(DEBUG) << fn;
   {
     SyncEventGuard g(mT4tNfcEeEvent);
     status = NFA_T4tNfcEeCloseConnection();
@@ -421,7 +421,7 @@ tNFA_STATUS NativeT4tNfcee::closeConnection() {
 *******************************************************************************/
 tNFA_STATUS NativeT4tNfcee::setup(void) {
   static const char fn[] = "NativeT4tNfcee:setup";
-  LOG(DEBUG) << StringPrintf("%s", fn);
+  LOG(DEBUG) << fn;
   tNFA_STATUS status = NFA_STATUS_FAILED;
   setBusy();
   if (android::isDiscoveryStarted()) {
@@ -448,7 +448,7 @@ tNFA_STATUS NativeT4tNfcee::setup(void) {
 *******************************************************************************/
 void NativeT4tNfcee::cleanup(void) {
   static const char fn[] = "NativeT4tNfcee:cleanup";
-  LOG(DEBUG) << StringPrintf("%s", fn);
+  LOG(DEBUG) << fn;
   if (sIsNfcOffTriggered) {
     SyncEventGuard g(mT4tNfcOffEvent);
     mT4tNfcOffEvent.notifyOne();
@@ -517,7 +517,7 @@ T4TNFCEE_STATUS_t NativeT4tNfcee::validatePreCondition(T4TNFCEE_OPERATIONS_t op,
 *******************************************************************************/
 void NativeT4tNfcee::t4tReadComplete(tNFA_STATUS status, tNFA_RX_DATA data) {
   static const char fn[] = "NativeT4tNfcee:t4tReadComplete";
-  LOG(DEBUG) << StringPrintf("%s", fn);
+  LOG(DEBUG) << fn;
   mT4tOpStatus = status;
   if (status == NFA_STATUS_OK) {
     if (data.len > 0) {
@@ -542,7 +542,7 @@ void NativeT4tNfcee::t4tReadComplete(tNFA_STATUS status, tNFA_RX_DATA data) {
 void NativeT4tNfcee::t4tWriteComplete(tNFA_STATUS status, tNFA_RX_DATA data) {
   static const char fn[] = "NativeT4tNfcee:t4tWriteComplete";
   mReadData.len = 0x00;
-  LOG(DEBUG) << StringPrintf("%s", fn);
+  LOG(DEBUG) << fn;
   if (status == NFA_STATUS_OK) mReadData.len = data.len;
   mT4tOpStatus = status;
   SyncEventGuard g(mT4tNfcEeRWCEvent);
@@ -559,7 +559,7 @@ void NativeT4tNfcee::t4tWriteComplete(tNFA_STATUS status, tNFA_RX_DATA data) {
  *******************************************************************************/
 void NativeT4tNfcee::t4tClearComplete(tNFA_STATUS status) {
   static const char fn[] = "NativeT4tNfcee:t4tClearComplete";
-  LOG(DEBUG) << StringPrintf("%s", fn);
+  LOG(DEBUG) << fn;
   mT4tOpStatus = status;
   SyncEventGuard g(mT4tNfcEeRWCEvent);
   mT4tNfcEeRWCEvent.notifyOne();
@@ -655,7 +655,7 @@ void NativeT4tNfcee::resetBusy() { mBusy = false; }
 *******************************************************************************/
 vector<uint8_t> NativeT4tNfcee::getT4TNfceeAid() {
   static const char fn[] = "NativeT4tNfcee:getT4TNfceeAid";
-  LOG(DEBUG) << StringPrintf("%s", fn);
+  LOG(DEBUG) << fn;
   std::vector<uint8_t> t4tNfceeAidBuf;
   if (NfcConfig::hasKey(NAME_T4T_NDEF_NFCEE_AID)) {
     t4tNfceeAidBuf = NfcConfig::getBytes(NAME_T4T_NDEF_NFCEE_AID);
