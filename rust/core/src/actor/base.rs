@@ -32,6 +32,7 @@ pub(crate) struct Base {
     pub(crate) hw_rx: mpsc::Receiver<NfcEventMsg>,
     pub(crate) event_tx: mpsc::UnboundedSender<framework::Event>,
     pub(crate) callback: Strong<dyn INfcClientCallback>,
+    pub(crate) config: crate::config::Config,
 }
 
 impl Base {

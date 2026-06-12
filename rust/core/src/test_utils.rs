@@ -15,6 +15,7 @@
 //! Test utilities and mocks.
 
 use crate::actor::{Actor, Command};
+use crate::config::Config;
 use crate::framework;
 pub use crate::framework::MockCallbacks;
 use crate::packets::nci;
@@ -198,7 +199,7 @@ pub(crate) async fn setup_actor()
     let (mock_sync, mock_async) = setup_hal();
     let (fw_tx, fw_rx) = mpsc::channel(32);
     let (event_tx, event_rx) = mpsc::unbounded_channel();
-    let actor = Actor::new(mock_async, fw_rx, event_tx);
+    let actor = Actor::new(mock_async, fw_rx, event_tx, Config::default());
     (actor, mock_sync, fw_tx, event_rx)
 }
 

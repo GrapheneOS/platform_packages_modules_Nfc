@@ -15,6 +15,7 @@
 //! NFC Stack in a live state
 
 use crate::capabilities::HalCapabilities;
+use crate::config::Config;
 use crate::connection::{ConnectionEvent, ConnectionManager};
 use crate::discovery::{
     DiscoveryEvent, DiscoveryManager, DiscoveryOutcome, EnableDiscoveryAction, RfState,
@@ -24,6 +25,7 @@ use crate::framework;
 use crate::message::NfcEventMsg;
 use crate::packets::nci;
 use crate::policy::FrameworkPolicy;
+use crate::routing::RoutingManager;
 use tokio::sync::mpsc;
 use tokio::sync::oneshot;
 
@@ -49,6 +51,7 @@ pub(crate) struct Active {
     pub(crate) connections: ConnectionManager,
     capabilities: HalCapabilities,
     policy: FrameworkPolicy,
+    routing: RoutingManager,
     event_tx: mpsc::UnboundedSender<framework::Event>,
 }
 
@@ -112,11 +115,13 @@ impl Active {
     pub(crate) fn new(
         capabilities: HalCapabilities,
         event_tx: mpsc::UnboundedSender<framework::Event>,
+        config: Config,
     ) -> Self {
         Self {
             capabilities,
             discovery: DiscoveryManager::new(),
             connections: ConnectionManager::new(),
+            routing: RoutingManager::new(&config),
             policy: FrameworkPolicy::default(),
             event_tx,
         }
@@ -325,6 +330,38 @@ impl Actor {
             Command::CheckNdef { handle: _, reply } => {
                 self.handle_check_ndef(reply).await?;
             }
+            Command::AddAidRouting { aid, route, aid_info, power_state, reply } => {
+                active.routing.add_aid_routing(
+                    aid,
+                    crate::routing::Route::from(route),
+                    crate::routing::AidInfo::from(aid_info),
+                    crate::routing::PowerState::from_bits_truncate(power_state),
+                );
+                let _ = reply.send(Ok(()));
+            }
+            Command::RemoveAidRouting { aid, reply } => {
+                active.routing.remove_aid_routing(&aid);
+                let _ = reply.send(Ok(()));
+            }
+            Command::ClearAidRouting(reply) => {
+                active.routing.clear_aid_routing();
+                let _ = reply.send(Ok(()));
+            }
+            Command::CommitRouting(reply) => {
+                self.handle_commit_routing(reply).await?;
+            }
+            Command::SetIsoDepProtocolRoute { route, reply } => {
+                active.routing.set_iso_dep_protocol_route(route);
+                let _ = reply.send(Ok(()));
+            }
+            Command::SetTechnologyAbfRoute { route, felica_route, reply } => {
+                active.routing.set_technology_abf_route(route, felica_route);
+                let _ = reply.send(Ok(()));
+            }
+            Command::SetSystemCodeRoute { route, reply } => {
+                active.routing.set_system_code_route(route);
+                let _ = reply.send(Ok(()));
+            }
         }
         Ok(None)
     }
@@ -420,6 +457,28 @@ impl Actor {
             }
         }
     }
+
+    async fn handle_commit_routing(
+        &mut self,
+        reply: oneshot::Sender<Result<(), NfcError>>,
+    ) -> Result<(), StackError> {
+        let entries = self.assume_active().routing.compile_routing_table();
+
+        // TODO: Implement logical chunking for large routing tables (more_to_follow = 1)
+        let command = nci::RfSetListenModeRoutingCommand {
+            pbf: nci::PacketBoundaryFlag::CompleteOrFinal,
+            more_to_follow: 0,
+            routing_entries: entries,
+        };
+
+        log::info!("Sending RfSetListenModeRoutingCommand");
+        self.send_control(command).await?;
+        self.check_rf_response::<nci::RfSetListenModeRoutingResponse>().await?;
+
+        let _ = reply.send(Ok(()));
+        Ok(())
+    }
+
     async fn handle_enable_discovery(
         &mut self,
         tech_mask: i32,

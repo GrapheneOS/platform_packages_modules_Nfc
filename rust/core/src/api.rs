@@ -57,7 +57,7 @@ impl NfcStack {
 
         let config = rt.block_on(async { Config::load(&*nfc_hal).await });
 
-        let actor = crate::actor::Actor::new(nfc_hal, rx, event_tx);
+        let actor = crate::actor::Actor::new(nfc_hal, rx, event_tx, config.clone());
         rt.spawn(actor.run());
 
         let mut notifier = Notifier::new(callbacks, event_rx);
@@ -180,6 +180,47 @@ impl NfcStack {
     /// Check NDEF message availability over the active RF endpoint.
     pub fn check_ndef(&self, handle: i32) -> Result<crate::ndef::t4t::NdefInfo, NfcError> {
         self.request(|reply| Command::CheckNdef { handle, reply })
+    }
+
+    /// Add an AID routing entry.
+    pub fn add_aid_routing(
+        &self,
+        aid: Vec<u8>,
+        route: u8,
+        aid_info: u8,
+        power_state: u8,
+    ) -> Result<(), NfcError> {
+        self.request(|reply| Command::AddAidRouting { aid, route, aid_info, power_state, reply })
+    }
+
+    /// Remove an AID routing entry.
+    pub fn remove_aid_routing(&self, aid: Vec<u8>) -> Result<(), NfcError> {
+        self.request(|reply| Command::RemoveAidRouting { aid, reply })
+    }
+
+    /// Clear all AID routing rules.
+    pub fn clear_aid_routing(&self) -> Result<(), NfcError> {
+        self.request(Command::ClearAidRouting)
+    }
+
+    /// Commit current routing table to NFCC.
+    pub fn commit_routing(&self) -> Result<(), NfcError> {
+        self.request(Command::CommitRouting)
+    }
+
+    /// Set ISO-DEP Protocol route.
+    pub fn set_iso_dep_protocol_route(&self, route: u8) -> Result<(), NfcError> {
+        self.request(|reply| Command::SetIsoDepProtocolRoute { route, reply })
+    }
+
+    /// Set Technology AB and F routes.
+    pub fn set_technology_abf_route(&self, route: u8, felica_route: u8) -> Result<(), NfcError> {
+        self.request(|reply| Command::SetTechnologyAbfRoute { route, felica_route, reply })
+    }
+
+    /// Set System Code route.
+    pub fn set_system_code_route(&self, route: u8) -> Result<(), NfcError> {
+        self.request(|reply| Command::SetSystemCodeRoute { route, reply })
     }
 
     fn request<T>(

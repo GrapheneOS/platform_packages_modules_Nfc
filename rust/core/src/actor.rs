@@ -119,6 +119,30 @@ pub(crate) enum Command {
         /// Reply channel.
         reply: oneshot::Sender<Result<crate::ndef::t4t::NdefInfo, NfcError>>,
     },
+    /// Add an AID routing entry.
+    AddAidRouting {
+        aid: Vec<u8>,
+        route: u8,
+        aid_info: u8,
+        power_state: u8,
+        reply: oneshot::Sender<Result<(), NfcError>>,
+    },
+    /// Remove an AID routing entry.
+    RemoveAidRouting { aid: Vec<u8>, reply: oneshot::Sender<Result<(), NfcError>> },
+    /// Clear all AID routing rules.
+    ClearAidRouting(oneshot::Sender<Result<(), NfcError>>),
+    /// Commit current routing table to the NFCC.
+    CommitRouting(oneshot::Sender<Result<(), NfcError>>),
+    /// Set ISO-DEP Protocol route.
+    SetIsoDepProtocolRoute { route: u8, reply: oneshot::Sender<Result<(), NfcError>> },
+    /// Set Technology AB and F routes.
+    SetTechnologyAbfRoute {
+        route: u8,
+        felica_route: u8,
+        reply: oneshot::Sender<Result<(), NfcError>>,
+    },
+    /// Set System Code route.
+    SetSystemCodeRoute { route: u8, reply: oneshot::Sender<Result<(), NfcError>> },
 }
 
 impl Command {
@@ -130,7 +154,16 @@ impl Command {
             | SetScreenState { reply, .. }
             | SetDiscoveryTech { reply, .. }
             | ResetDiscoveryTech(reply)
-            | EnableDiscovery { reply, .. } => {
+            | AddAidRouting { reply, .. }
+            | RemoveAidRouting { reply, .. }
+            | ClearAidRouting(reply)
+            | SetIsoDepProtocolRoute { reply, .. }
+            | SetTechnologyAbfRoute { reply, .. }
+            | SetSystemCodeRoute { reply, .. }
+            | CommitRouting(reply) => {
+                let _ = reply.send(Err(err));
+            }
+            EnableDiscovery { reply, .. } => {
                 let _ = reply.send(Err(err));
             }
             GetNciVersion(reply) => {
@@ -175,10 +208,11 @@ impl Actor {
         hal: Strong<dyn INfcAsync<Tokio>>,
         fw_rx: mpsc::Receiver<Command>,
         event_tx: mpsc::UnboundedSender<framework::Event>,
+        config: crate::config::Config,
     ) -> Self {
         let (hw_tx, hw_rx) = mpsc::channel(32);
         let callback = crate::hal::callback::create_callback(hw_tx);
-        Self { base: base::Base { fw_rx, hal, hw_rx, event_tx, callback }, active: None }
+        Self { base: base::Base { fw_rx, hal, hw_rx, event_tx, callback, config }, active: None }
     }
 
     /// Runs the actor loop.
