@@ -159,6 +159,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CyclicBarrier;
 
 @RunWith(AndroidJUnit4.class)
 public final class NfcServiceTest {
@@ -751,7 +752,7 @@ public final class NfcServiceTest {
         userlist.add("com.android.nfc");
         mNfcService.mNfcEventInstalledPackages.put(1, userlist);
         mNfcService.mIsSecureNfcEnabled = true;
-        mNfcService.mIsRequestUnlockShowed = false;
+        mNfcService.mIsRequestUnlockShowed.set(false);
         when(mNfcInjector.isDeviceLocked()).thenReturn(true);
         handler.handleMessage(msg);
         mLooper.dispatchAll();
@@ -766,6 +767,38 @@ public final class NfcServiceTest {
         verify(mApplication).sendBroadcast(mIntentArgumentCaptor.capture());
         intent = mIntentArgumentCaptor.getValue();
         Assert.assertEquals(NfcAdapter.ACTION_REQUIRE_UNLOCK_FOR_NFC, intent.getAction());
+    }
+
+    @Test
+    public void testSendRequireUnlockIntent_Concurrent() throws InterruptedException {
+        mNfcService.mIsSecureNfcEnabled = true;
+        mNfcService.mIsRequestUnlockShowed.set(false);
+        when(mNfcInjector.isDeviceLocked()).thenReturn(true);
+
+        int numThreads = 10;
+        Thread[] threads = new Thread[numThreads];
+        CyclicBarrier barrier = new CyclicBarrier(numThreads);
+
+        for (int i = 0; i < numThreads; i++) {
+            threads[i] = new Thread(() -> {
+                try {
+                    barrier.await(); // Wait for all threads to be ready
+                    mNfcService.sendRequireUnlockIntent();
+                } catch (Exception e) {
+                    // Ignore
+                }
+            });
+            threads[i].start();
+        }
+
+        for (int i = 0; i < numThreads; i++) {
+            threads[i].join(); // Wait for all threads to finish
+        }
+
+        // Verify that the broadcast was sent exactly once
+        verify(mApplication, times(1)).sendBroadcast(mIntentArgumentCaptor.capture());
+        Assert.assertEquals(NfcAdapter.ACTION_REQUIRE_UNLOCK_FOR_NFC,
+                mIntentArgumentCaptor.getValue().getAction());
     }
 
     @Test
@@ -804,6 +837,7 @@ public final class NfcServiceTest {
         Message msg = handler.obtainMessage(NfcService.MSG_APPLY_SCREEN_STATE);
         msg.obj = ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED;
         handler.handleMessage(msg);
+        mLooper.dispatchAll();
         verify(mDeviceHost).doSetScreenState(anyInt(), anyBoolean());
     }
 
@@ -1271,7 +1305,7 @@ public final class NfcServiceTest {
         displayListener.onDisplayChanged(Display.DEFAULT_DISPLAY);
         mLooper.dispatchAll();
         Assert.assertFalse(handler.hasMessages(NfcService.MSG_DELAY_POLLING));
-        Assert.assertFalse(mNfcService.mIsRequestUnlockShowed);
+        Assert.assertFalse(mNfcService.mIsRequestUnlockShowed.get());
         verify(mDeviceHost).doSetScreenState(anyInt(), anyBoolean());
     }
 
@@ -1573,7 +1607,7 @@ public final class NfcServiceTest {
         List<String> userlist = new ArrayList<>();
         userlist.add("com.android.nfc");
         mNfcService.mIsSecureNfcEnabled = true;
-        mNfcService.mIsRequestUnlockShowed = false;
+        mNfcService.mIsRequestUnlockShowed.set(false);
         when(mNfcInjector.isDeviceLocked()).thenReturn(true);
         mNfcService.mNfcEventInstalledPackages.put(1, userlist);
         INfcOemExtensionCallback callback = mock(INfcOemExtensionCallback.class);
@@ -1596,7 +1630,7 @@ public final class NfcServiceTest {
         List<String> userlist = new ArrayList<>();
         userlist.add("com.android.nfc");
         mNfcService.mIsSecureNfcEnabled = true;
-        mNfcService.mIsRequestUnlockShowed = false;
+        mNfcService.mIsRequestUnlockShowed.set(false);
         when(mKeyguardManager.isKeyguardLocked()).thenReturn(true);
         mNfcService.mNfcEventInstalledPackages.put(1, userlist);
         INfcOemExtensionCallback callback = mock(INfcOemExtensionCallback.class);
@@ -1620,7 +1654,7 @@ public final class NfcServiceTest {
         List<String> userlist = new ArrayList<>();
         userlist.add("com.android.nfc");
         mNfcService.mIsSecureNfcEnabled = true;
-        mNfcService.mIsRequestUnlockShowed = false;
+        mNfcService.mIsRequestUnlockShowed.set(false);
         when(mKeyguardManager.isKeyguardLocked()).thenReturn(true);
         mNfcService.mNfcEventInstalledPackages.put(1, userlist);
         when(android.nfc.Flags.nfcPersistLog()).thenReturn(true);
@@ -1873,7 +1907,7 @@ public final class NfcServiceTest {
                 .thenReturn(ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED);
         boolean result = mNfcService.sendScreenMessageAfterNfcCharging();
         mLooper.dispatchAll();
-        assertThat(mNfcService.mIsRequestUnlockShowed).isFalse();
+        assertThat(mNfcService.mIsRequestUnlockShowed.get()).isFalse();
         assertThat(result).isTrue();
         assertThat(mNfcService.mPendingPowerStateUpdate).isFalse();
         verify(mDeviceHost).doSetScreenState(anyInt(), anyBoolean());

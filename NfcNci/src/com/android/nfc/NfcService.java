@@ -183,6 +183,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
@@ -515,18 +516,18 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     boolean mIsHceCapable;
     boolean mIsHceFCapable;
     boolean mIsSecureNfcCapable;
-    boolean mIsRequestUnlockShowed;
+    final AtomicBoolean mIsRequestUnlockShowed = new AtomicBoolean(false);
     boolean mIsRecovering;
     boolean mIsNfcUserRestricted;
     boolean mIsWatchType;
     boolean mPendingPowerStateUpdate;
     boolean mIsWlcCapable;
-    boolean mIsWlcEnabled;
+    volatile boolean mIsWlcEnabled;
     boolean mIsRWCapable;
     boolean mIsRDCapable;
     private boolean mIsEndPointRemovalDetectionSupported = true;
     boolean mIsEuiccCapable;
-    boolean mIsKeyguardLocked;
+    volatile boolean mIsKeyguardLocked;
     WlcListenerDeviceInfo mWlcListenerDeviceInfo;
     public NfcDiagnostics  mNfcDiagnostics;
 
@@ -2082,21 +2083,21 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
             } else {
                 mScreenState = mScreenStateHelper.checkScreenState(mCheckDisplayStateForScreenState);
             }
-            int screen_state_mask = mScreenState;
+            int screenStateMask = mScreenState;
 
             if (mNfcUnlockManager.isLockscreenPollingEnabled()) {
-                screen_state_mask |= ScreenStateHelper.SCREEN_POLLING_TAG_MASK;
+                screenStateMask |= ScreenStateHelper.SCREEN_POLLING_TAG_MASK;
             }
             if (mScreenState == ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED) {
                 if (android.app.Flags.deviceUnlockListener()
                         && mIsKeyguardLocked) {
                     Log.d(TAG, "enableInternal: Don't start polling when KeyguardLocked");
                 } else {
-                    screen_state_mask |= ScreenStateHelper.SCREEN_POLLING_TAG_MASK;
+                    screenStateMask |= ScreenStateHelper.SCREEN_POLLING_TAG_MASK;
                 }
             }
 
-            mDeviceHost.doSetScreenState(screen_state_mask, mIsWlcEnabled);
+            mDeviceHost.doSetScreenState(screenStateMask, mIsWlcEnabled);
 
             sToast_debounce = false;
 
@@ -5535,9 +5536,8 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
      * Send require device unlock for NFC intent to system UI.
      */
     public void sendRequireUnlockIntent() {
-        if (!mIsRequestUnlockShowed && mNfcInjector.isDeviceLocked()) {
+        if (mNfcInjector.isDeviceLocked() && mIsRequestUnlockShowed.compareAndSet(false, true)) {
             if (DBG) Log.d(TAG, "sendRequireUnlockIntent");
-            mIsRequestUnlockShowed = true;
             mRequireUnlockWakeLock.acquire();
             Intent requireUnlockIntent =
                     new Intent(NfcAdapter.ACTION_REQUIRE_UNLOCK_FOR_NFC);
@@ -5984,7 +5984,8 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                     break;
 
                 case MSG_APPLY_SCREEN_STATE:
-                    mScreenState = (Integer)msg.obj;
+                    final int screenState = (Integer) msg.obj;
+                    mScreenState = screenState;
                     Log.d(TAG, "handleMessage: MSG_APPLY_SCREEN_STATE "
                             + ScreenStateHelper.screenStateToString(mScreenState));
 
@@ -6002,31 +6003,33 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                             new OemLogItems.Builder(OemLogItems.LOG_ACTION_SCREEN_STATE_CHANGED)
                                     .build());
 
-                    mRoutingWakeLock.acquire();
-                    try {
-                        int screen_state_mask = mScreenState;
-                        if (mNfcUnlockManager.isLockscreenPollingEnabled()) {
-                            screen_state_mask |= ScreenStateHelper.SCREEN_POLLING_TAG_MASK;
-                        }
-                        if (mScreenState == ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED) {
-                            mIsRequestUnlockShowed = false;
-                            if (android.app.Flags.deviceUnlockListener()
-                                    && mIsKeyguardLocked) {
-                                Log.d(TAG, "Don't start polling when KeyguardLocked");
-                            } else {
-                                screen_state_mask |= ScreenStateHelper.SCREEN_POLLING_TAG_MASK;
+                    mNfcBroadcastHandler.post(() -> {
+                        mRoutingWakeLock.acquire();
+                        try {
+                            int screenStateMask = screenState;
+                            if (mNfcUnlockManager.isLockscreenPollingEnabled()) {
+                                screenStateMask |= ScreenStateHelper.SCREEN_POLLING_TAG_MASK;
+                            }
+                            if (screenState == ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED) {
+                                mIsRequestUnlockShowed.set(false);
+                                if (android.app.Flags.deviceUnlockListener()
+                                        && mIsKeyguardLocked) {
+                                    Log.d(TAG, "Don't start polling when KeyguardLocked");
+                                } else {
+                                    screenStateMask |= ScreenStateHelper.SCREEN_POLLING_TAG_MASK;
+                                }
+                            }
+                            if (mNfcUnlockManager.isLockscreenPollingEnabled()
+                                    || screenState == ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED) {
+                                applyRouting(false);
+                            }
+                            mDeviceHost.doSetScreenState(screenStateMask, mIsWlcEnabled);
+                        } finally {
+                            if (mRoutingWakeLock.isHeld()) {
+                                mRoutingWakeLock.release();
                             }
                         }
-                        if (mNfcUnlockManager.isLockscreenPollingEnabled()
-                                || mScreenState == ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED) {
-                            applyRouting(false);
-                        }
-                        mDeviceHost.doSetScreenState(screen_state_mask, mIsWlcEnabled);
-                    } finally {
-                        if (mRoutingWakeLock.isHeld()) {
-                            mRoutingWakeLock.release();
-                        }
-                    }
+                    });
                     break;
 
                 case MSG_TRANSACTION_EVENT:
