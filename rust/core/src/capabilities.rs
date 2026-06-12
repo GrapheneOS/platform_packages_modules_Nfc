@@ -40,6 +40,10 @@ impl HalCapabilities {
         self.max_routing_table_size
     }
 
+    pub(crate) fn max_control_packet_payload_size(&self) -> u8 {
+        self.max_control_packet_payload_size
+    }
+
     pub(crate) fn aid_table_size(&self) -> u16 {
         self.max_routing_table_size.saturating_sub(NFA_EE_MAX_PROTO_TECH_EXT_ROUTE_LEN)
     }

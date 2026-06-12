@@ -512,32 +512,35 @@ impl ManagerNativeInterface for ManagerAPI {
         Ok(true)
     }
     fn route_aid<'local>(
-        _env: &mut Env<'local>,
-        _this: Manager<'local>,
-        _aid: JByteArray<'local>,
-        _route: jint,
-        _aid_info: jint,
-        _power: jint,
+        env: &mut Env<'local>,
+        this: Manager<'local>,
+        aid: JByteArray<'local>,
+        route: jint,
+        aid_info: jint,
+        power: jint,
     ) -> Result<bool, Self::Error> {
-        // TODO(b/502469987): Temporary stub.
-        log::warn!("Stub route_aid is unimplemented");
+        let aid_bytes = env.convert_byte_array(&aid)?;
+        this.nfc_stack(env)?
+            .add_aid_routing(aid_bytes, route as u8, aid_info as u8, power as u8)
+            .map_err(|e| nfc_error_to_jni("route_aid", e))?;
         Ok(true)
     }
     fn unroute_aid<'local>(
-        _env: &mut Env<'local>,
-        _this: Manager<'local>,
-        _aid: JByteArray<'local>,
+        env: &mut Env<'local>,
+        this: Manager<'local>,
+        aid: JByteArray<'local>,
     ) -> Result<bool, Self::Error> {
-        // TODO(b/502469987): Temporary stub.
-        log::warn!("Stub unroute_aid is unimplemented");
+        let aid_bytes = env.convert_byte_array(&aid)?;
+        this.nfc_stack(env)?
+            .remove_aid_routing(aid_bytes)
+            .map_err(|e| nfc_error_to_jni("unroute_aid", e))?;
         Ok(true)
     }
     fn commit_routing<'local>(
-        _env: &mut Env<'local>,
-        _this: Manager<'local>,
+        env: &mut Env<'local>,
+        this: Manager<'local>,
     ) -> Result<jint, Self::Error> {
-        // TODO(b/502469987): Temporary stub.
-        log::warn!("Stub commit_routing is unimplemented");
+        this.nfc_stack(env)?.commit_routing().map_err(|e| nfc_error_to_jni("commit_routing", e))?;
         Ok(0)
     }
     fn do_register_t3t_identifier<'local>(
@@ -817,40 +820,44 @@ impl ManagerNativeInterface for ManagerAPI {
             .map_err(|e| nfc_error_to_jni("reset_discovery_tech", e))
     }
     fn clear_routing_entry<'local>(
-        _env: &mut Env<'local>,
-        _this: Manager<'local>,
+        env: &mut Env<'local>,
+        this: Manager<'local>,
         _clear_flags: jint,
     ) -> Result<(), Self::Error> {
-        // TODO(b/502469987): Temporary stub.
-        log::warn!("Stub clear_routing_entry is unimplemented");
+        this.nfc_stack(env)?
+            .clear_aid_routing()
+            .map_err(|e| nfc_error_to_jni("clear_routing_entry", e))?;
         Ok(())
     }
     fn set_iso_dep_protocol_route<'local>(
-        _env: &mut Env<'local>,
-        _this: Manager<'local>,
-        _route: jint,
+        env: &mut Env<'local>,
+        this: Manager<'local>,
+        route: jint,
     ) -> Result<(), Self::Error> {
-        // TODO(b/502469987): Temporary stub.
-        log::warn!("Stub set_iso_dep_protocol_route is unimplemented");
+        this.nfc_stack(env)?
+            .set_iso_dep_protocol_route(route as u8)
+            .map_err(|e| nfc_error_to_jni("set_iso_dep_protocol_route", e))?;
         Ok(())
     }
     fn set_technology_abf_route<'local>(
-        _env: &mut Env<'local>,
-        _this: Manager<'local>,
-        _route: jint,
-        _felica_route: jint,
+        env: &mut Env<'local>,
+        this: Manager<'local>,
+        route: jint,
+        felica_route: jint,
     ) -> Result<(), Self::Error> {
-        // TODO(b/502469987): Temporary stub.
-        log::warn!("Stub set_technology_abf_route is unimplemented");
+        this.nfc_stack(env)?
+            .set_technology_abf_route(route as u8, felica_route as u8)
+            .map_err(|e| nfc_error_to_jni("set_technology_abf_route", e))?;
         Ok(())
     }
     fn set_system_code_route<'local>(
-        _env: &mut Env<'local>,
-        _this: Manager<'local>,
-        _route: jint,
+        env: &mut Env<'local>,
+        this: Manager<'local>,
+        route: jint,
     ) -> Result<(), Self::Error> {
-        // TODO(b/502469987): Temporary stub.
-        log::warn!("Stub set_system_code_route is unimplemented");
+        this.nfc_stack(env)?
+            .set_system_code_route(route as u8)
+            .map_err(|e| nfc_error_to_jni("set_system_code_route", e))?;
         Ok(())
     }
     fn get_proprietary_caps<'local>(
