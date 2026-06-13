@@ -673,12 +673,9 @@ vector<uint8_t> NativeT4tNfcee::getT4TNfceeAid() {
 ** Returns:         void
 **
 *******************************************************************************/
-void NativeT4tNfcee::checkAndUpdateT4TAid(uint8_t* t4tNdefAid,
-                                          uint8_t* t4tNdefAidLen) {
+void NativeT4tNfcee::checkAndUpdateT4TAid(std::vector<uint8_t>& t4tNdefAid) {
   vector<uint8_t> t4tNfceeAidBuf = getT4TNfceeAid();
   if (t4tNfceeAidBuf.size() != 0) {
-    uint8_t* t4tAidBuf = t4tNfceeAidBuf.data();
-    *t4tNdefAidLen = t4tNfceeAidBuf.size();
-    memcpy(t4tNdefAid, t4tAidBuf, *t4tNdefAidLen);
+    t4tNdefAid = t4tNfceeAidBuf;
   }
 }
