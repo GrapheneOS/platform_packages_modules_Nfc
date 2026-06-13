@@ -783,6 +783,7 @@ static void nfa_hci_conn_cback(uint8_t conn_id, tNFC_CONN_EVT event,
         nfa_hci_set_receive_buf(pipe);
         nfa_hci_assemble_msg(p, pkt_len);
         p = nfa_hci_cb.p_msg_data;
+        pkt_len = nfa_hci_cb.msg_len;
       }
     }
   } else {
