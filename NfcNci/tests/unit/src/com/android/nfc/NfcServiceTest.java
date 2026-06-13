@@ -1489,7 +1489,6 @@ public final class NfcServiceTest {
         when(callback.asBinder()).thenReturn(mock(IBinder.class));
         mNfcService.mNfcAdapter.registerOemExtensionCallback(callback);
         verify(callback).onCardEmulationActivated(anyBoolean());
-        when(android.nfc.Flags.nfcPersistLog()).thenReturn(true);
         mNfcService.onHostCardEmulationActivated(1);
         verify(mCardEmulationManager).onHostCardEmulationActivated(anyInt());
         verify(mNfcEventLog, times(2)).logEvent(any());
@@ -1502,7 +1501,6 @@ public final class NfcServiceTest {
         when(callback.asBinder()).thenReturn(mock(IBinder.class));
         mNfcService.mNfcAdapter.registerOemExtensionCallback(callback);
         verify(callback).onCardEmulationActivated(false);
-        when(android.nfc.Flags.nfcPersistLog()).thenReturn(true);
         mNfcService.onHostCardEmulationDeactivated(1);
         verify(mCardEmulationManager).onHostCardEmulationDeactivated(anyInt());
         verify(mNfcEventLog, times(2)).logEvent(any());
@@ -1579,7 +1577,6 @@ public final class NfcServiceTest {
         INfcOemExtensionCallback callback = mock(INfcOemExtensionCallback.class);
         when(callback.asBinder()).thenReturn(mock(IBinder.class));
         mNfcService.mNfcAdapter.registerOemExtensionCallback(callback);
-        when(android.nfc.Flags.nfcPersistLog()).thenReturn(true);
         mNfcService.onRemoteFieldActivated();
         verify(callback, atLeastOnce()).onRfFieldDetected(anyBoolean());
         mLooper.dispatchAll();
@@ -1602,7 +1599,6 @@ public final class NfcServiceTest {
         INfcOemExtensionCallback callback = mock(INfcOemExtensionCallback.class);
         when(callback.asBinder()).thenReturn(mock(IBinder.class));
         mNfcService.mNfcAdapter.registerOemExtensionCallback(callback);
-        when(android.nfc.Flags.nfcPersistLog()).thenReturn(true);
         mNfcService.onRemoteFieldDeactivated();
         verify(callback, atLeastOnce()).onRfFieldDetected(anyBoolean());
         mClock.mOffset += 60;
@@ -1623,7 +1619,6 @@ public final class NfcServiceTest {
         mNfcService.mIsRequestUnlockShowed = false;
         when(mKeyguardManager.isKeyguardLocked()).thenReturn(true);
         mNfcService.mNfcEventInstalledPackages.put(1, userlist);
-        when(android.nfc.Flags.nfcPersistLog()).thenReturn(true);
         mNfcService.onRemoteFieldActivated();
         mNfcService.onRemoteFieldDeactivated();
         mNfcService.onRemoteFieldActivated();
@@ -2034,7 +2029,6 @@ public final class NfcServiceTest {
 
     @Test
     public void testClearPreference() throws RemoteException {
-        when(android.nfc.Flags.nfcPersistLog()).thenReturn(true);
         mNfcService.mNfcAdapter.clearPreference();
         verify(mNfcEventLog, times(2)).logEvent(any());
     }
@@ -2083,7 +2077,6 @@ public final class NfcServiceTest {
         when(callback.asBinder()).thenReturn(mock(IBinder.class));
         mNfcService.mNfcAdapter.registerOemExtensionCallback(callback);
         mNfcService.mReaderOptionCapable = true;
-        when(android.nfc.Flags.nfcPersistLog()).thenReturn(true);
         boolean result = mNfcService.mNfcAdapter
                 .enableReaderOption(true, "com.android.test");
         assertThat(mNfcService.mIsReaderOptionEnabled).isTrue();
@@ -2481,7 +2474,6 @@ public final class NfcServiceTest {
     public void testNotifyTestHceData() {
         NfcService.NfcAdapterService adapterService = mNfcService.new NfcAdapterService();
         doNothing().when(mCardEmulationManager).onHostCardEmulationData(anyInt(), any());
-        when(android.nfc.Flags.nfcPersistLog()).thenReturn(true);
         adapterService.notifyTestHceData(Ndef.NDEF, "test".getBytes());
         verify(mCardEmulationManager).onHostCardEmulationData(anyInt(), any());
         verify(mNfcEventLog, atLeastOnce()).logEvent(any());
@@ -2516,7 +2508,6 @@ public final class NfcServiceTest {
         NfcService.NfcAdapterService adapterService = mNfcService.new NfcAdapterService();
         when(mKeyguardManager.isKeyguardLocked()).thenReturn(false);
         mNfcService.mIsSecureNfcEnabled = false;
-        when(android.nfc.Flags.nfcPersistLog()).thenReturn(true);
         mNfcService.mIsHceCapable = true;
         adapterService.setNfcSecure(true);
         verify(mPreferencesEditor).putBoolean(anyString(), anyBoolean());
@@ -2547,7 +2538,6 @@ public final class NfcServiceTest {
         NfcService.NfcAdapterService adapterService = mNfcService.new NfcAdapterService();
         mNfcService.mIsWlcCapable = true;
         mNfcService.mState.set(NfcAdapter.STATE_ON);
-        when(android.nfc.Flags.nfcPersistLog()).thenReturn(true);
         adapterService.setWlcEnabled(true);
         verify(mPreferencesEditor).putBoolean(anyString(), anyBoolean());
         verify(mPreferencesEditor, atLeastOnce()).apply();
