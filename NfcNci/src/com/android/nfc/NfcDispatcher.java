@@ -1383,7 +1383,8 @@ class NfcDispatcher {
     boolean showWebLinkConfirmation(DispatchInfo dispatch) {
         if (ndefWeblinkNotification()) {
             PendingIntent pIntent = PendingIntent.getActivity(mContext, 0, dispatch.rootIntent,
-                    PendingIntent.FLAG_ONE_SHOT | PendingIntent.FLAG_IMMUTABLE);
+                    PendingIntent.FLAG_ONE_SHOT | PendingIntent.FLAG_IMMUTABLE
+                            | PendingIntent.FLAG_UPDATE_CURRENT);
             mNfcInjector.createNfcWeblinkNotification(mContext, dispatch.getUri(), pIntent)
                     .startNotification();
             return true;
