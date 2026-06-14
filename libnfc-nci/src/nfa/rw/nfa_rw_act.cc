@@ -655,8 +655,9 @@ static void nfa_rw_handle_t1t_evt(tRW_EVENT event, tRW_DATA* p_rw_data) {
       nfa_rw_cb.tlv_st = NFA_RW_TLV_DETECT_ST_COMPLETE;
       if (p_rw_data->status == NFC_STATUS_OK) {
         /* Process the ndef record */
+        nfa_rw_cb.ndef_rd_offset = nfa_rw_cb.ndef_cur_size;
         nfa_dm_ndef_handle_message(NFA_STATUS_OK, nfa_rw_cb.p_ndef_buf,
-                                   nfa_rw_cb.ndef_cur_size);
+                                   nfa_rw_cb.ndef_rd_offset);
       } else {
         /* Notify app of failure */
         if (nfa_rw_cb.cur_op == NFA_RW_OP_READ_NDEF) {
@@ -823,8 +824,9 @@ static void nfa_rw_handle_t2t_evt(tRW_EVENT event, tRW_DATA* p_rw_data) {
     case RW_T2T_NDEF_READ_EVT: /* NDEF read completed     */
       if (p_rw_data->status == NFC_STATUS_OK) {
         /* Process the ndef record */
+        nfa_rw_cb.ndef_rd_offset = nfa_rw_cb.ndef_cur_size;
         nfa_dm_ndef_handle_message(NFA_STATUS_OK, nfa_rw_cb.p_ndef_buf,
-                                   nfa_rw_cb.ndef_cur_size);
+                                   nfa_rw_cb.ndef_rd_offset);
       } else {
         /* Notify app of failure */
         if (nfa_rw_cb.cur_op == NFA_RW_OP_READ_NDEF) {
@@ -936,7 +938,7 @@ static void nfa_rw_handle_t3t_evt(tRW_EVENT event, tRW_DATA* p_rw_data) {
       if (p_rw_data->status == NFC_STATUS_OK) {
         /* Process the ndef record */
         nfa_dm_ndef_handle_message(NFA_STATUS_OK, nfa_rw_cb.p_ndef_buf,
-                                   nfa_rw_cb.ndef_cur_size);
+                                   nfa_rw_cb.ndef_rd_offset);
       } else {
         /* Notify app of failure */
         if (nfa_rw_cb.cur_op == NFA_RW_OP_READ_NDEF) {
@@ -1071,7 +1073,7 @@ static void nfa_rw_handle_t4t_evt(tRW_EVENT event, tRW_DATA* p_rw_data) {
 
         /* Process the ndef record */
         nfa_dm_ndef_handle_message(NFA_STATUS_OK, nfa_rw_cb.p_ndef_buf,
-                                   nfa_rw_cb.ndef_cur_size);
+                                   nfa_rw_cb.ndef_rd_offset);
 
         /* Free ndef buffer */
         nfa_rw_free_ndef_rx_buf();
@@ -1192,7 +1194,7 @@ static void nfa_rw_handle_i93_evt(tRW_EVENT event, tRW_DATA* p_rw_data) {
 
         /* Process the ndef record */
         nfa_dm_ndef_handle_message(NFA_STATUS_OK, nfa_rw_cb.p_ndef_buf,
-                                   nfa_rw_cb.ndef_cur_size);
+                                   nfa_rw_cb.ndef_rd_offset);
 
         /* Free ndef buffer */
         nfa_rw_free_ndef_rx_buf();
@@ -1467,8 +1469,9 @@ static void nfa_rw_handle_mfc_evt(tRW_EVENT event, tRW_DATA* p_rw_data) {
     case RW_MFC_NDEF_READ_EVT:
       if (p_rw_data->status == NFC_STATUS_OK) {
         /* Process the ndef record */
+        nfa_rw_cb.ndef_rd_offset = nfa_rw_cb.ndef_cur_size;
         nfa_dm_ndef_handle_message(NFA_STATUS_OK, nfa_rw_cb.p_ndef_buf,
-                                   nfa_rw_cb.ndef_cur_size);
+                                   nfa_rw_cb.ndef_rd_offset);
       } else {
         /* Notify app of failure */
         if (nfa_rw_cb.cur_op == NFA_RW_OP_READ_NDEF) {
