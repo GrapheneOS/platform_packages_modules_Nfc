@@ -427,6 +427,13 @@ public class HostEmulationManager {
         if (preferredServiceInfo == null || !preferredServiceInfo.isOnHost()) {
             return null;
         }
+        if ((preferredServiceInfo.requiresUnlock()
+                || NfcService.getInstance().isSecureNfcEnabled())
+                && NfcInjector.getInstance().isDeviceLocked()) {
+            Log.d(TAG, "bindToForegroundServiceOrDefaultForPollingLoop: dropping polling frame, "
+                    + "requires unlock");
+            return null;
+        }
         return new Pair<>(bindServiceIfNeededLocked(preferredServiceUserId, preferredServiceName),
             preferredServiceName);
     }
@@ -789,11 +796,18 @@ public class HostEmulationManager {
                         }
                         UserHandle user = UserHandle.getUserHandleForUid(serviceInfo.getUid());
                         if (serviceInfo.isOnHost()) {
-                            Messenger service = bindServiceIfNeededLocked(user.getIdentifier(),
-                                    serviceInfo.getComponent());
-                            setPollingLoopStateLocked(PollingLoopState.FILTER_MATCHED);
-                            sendFrameToServiceLocked(service, serviceInfo.getComponent(),
-                                pollingFrame);
+                            if ((serviceInfo.requiresUnlock()
+                                    || NfcService.getInstance().isSecureNfcEnabled())
+                                    && NfcInjector.getInstance().isDeviceLocked()) {
+                                Log.d(TAG, "onPollingLoopDetected: dropping polling frame, "
+                                        + "requires unlock");
+                            } else {
+                                Messenger service = bindServiceIfNeededLocked(user.getIdentifier(),
+                                        serviceInfo.getComponent());
+                                setPollingLoopStateLocked(PollingLoopState.FILTER_MATCHED);
+                                sendFrameToServiceLocked(service, serviceInfo.getComponent(),
+                                    pollingFrame);
+                            }
                         }
                     } else {
                         Pair<Messenger, ComponentName> serviceAndName =
@@ -1122,46 +1136,6 @@ public class HostEmulationManager {
                         mStatsdUtils.setCardEmulationEventCategory(resolveInfo.category);
                         mStatsdUtils.setCardEmulationEventUid(defaultServiceInfo.getUid());
                     }
-                    if ((defaultServiceInfo.requiresUnlock()
-                            || NfcService.getInstance().isSecureNfcEnabled())
-                          && NfcInjector.getInstance().isDeviceLocked()) {
-                        if (defaultServiceInfo.getAids()
-                                .contains(NfcService.GESTURE_EXCHANGE_AID)) {
-                            if (DBG) {
-                                Log.d(TAG, "onHostEmulationData: GESTURE_EXCHANGE_AID "
-                                        + "requires unlock, returning AID_NOT_FOUND");
-                            }
-                            NfcService.getInstance().sendData(AID_NOT_FOUND);
-                            return;
-                        }
-                        NfcService.getInstance().sendRequireUnlockIntent();
-                        NfcService.getInstance().sendData(AID_NOT_FOUND);
-                        if (DBG) Log.d(TAG, "onHostEmulationData: requiresUnlock()! show toast");
-                        if (mStatsdUtils != null) {
-                            mStatsdUtils.logCardEmulationWrongSettingEvent();
-                        }
-                        launchTapAgain(resolveInfo.defaultService, resolveInfo.category);
-                        return;
-                    }
-                    if (defaultServiceInfo.requiresScreenOn() && !isScreenOn()) {
-                        NfcService.getInstance().sendData(AID_NOT_FOUND);
-                        if (DBG) Log.d(TAG, "onHostEmulationData: requiresScreenOn()!");
-                        if (mStatsdUtils != null) {
-                            mStatsdUtils.logCardEmulationWrongSettingEvent();
-                        }
-                        return;
-                    }
-                    // In no circumstance should this be an OffHostService -
-                    // we should never get this AID on the host in the first place
-                    if (!defaultServiceInfo.isOnHost()) {
-                        Log.e(TAG, "onHostEmulationData: AID that was meant to go off-host was "
-                                + "routed to host. Check routing table configuration.");
-                        NfcService.getInstance().sendData(AID_NOT_FOUND);
-                        if (mStatsdUtils != null) {
-                            mStatsdUtils.logCardEmulationNoRoutingEvent();
-                        }
-                        return;
-                    }
                     resolvedService = defaultServiceInfo.getComponent();
                     resolvedServiceInfo = defaultServiceInfo;
                 } else if (mActiveServiceName != null) {
@@ -1189,6 +1163,46 @@ public class HostEmulationManager {
                     if (DBG) Log.d(TAG, "onHostEmulationData: AID conflict, launch resolver");
                     launchResolver(selectAid, (ArrayList<ApduServiceInfo>)resolveInfo.services,
                         null, resolveInfo.category);
+                    return;
+                }
+                if ((resolvedServiceInfo.requiresUnlock()
+                        || NfcService.getInstance().isSecureNfcEnabled())
+                      && NfcInjector.getInstance().isDeviceLocked()) {
+                    if (resolvedServiceInfo.getAids()
+                            .contains(NfcService.GESTURE_EXCHANGE_AID)) {
+                        if (DBG) {
+                            Log.d(TAG, "onHostEmulationData: GESTURE_EXCHANGE_AID "
+                                    + "requires unlock, returning AID_NOT_FOUND");
+                        }
+                        NfcService.getInstance().sendData(AID_NOT_FOUND);
+                        return;
+                    }
+                    NfcService.getInstance().sendRequireUnlockIntent();
+                    NfcService.getInstance().sendData(AID_NOT_FOUND);
+                    if (DBG) Log.d(TAG, "onHostEmulationData: requiresUnlock()! show toast");
+                    if (mStatsdUtils != null) {
+                        mStatsdUtils.logCardEmulationWrongSettingEvent();
+                    }
+                    launchTapAgain(resolvedServiceInfo, resolveInfo.category);
+                    return;
+                }
+                if (resolvedServiceInfo.requiresScreenOn() && !isScreenOn()) {
+                    NfcService.getInstance().sendData(AID_NOT_FOUND);
+                    if (DBG) Log.d(TAG, "onHostEmulationData: requiresScreenOn()!");
+                    if (mStatsdUtils != null) {
+                        mStatsdUtils.logCardEmulationWrongSettingEvent();
+                    }
+                    return;
+                }
+                // In no circumstance should this be an OffHostService -
+                // we should never get this AID on the host in the first place
+                if (!resolvedServiceInfo.isOnHost()) {
+                    Log.e(TAG, "onHostEmulationData: AID that was meant to go off-host was "
+                            + "routed to host. Check routing table configuration.");
+                    NfcService.getInstance().sendData(AID_NOT_FOUND);
+                    if (mStatsdUtils != null) {
+                        mStatsdUtils.logCardEmulationNoRoutingEvent();
+                    }
                     return;
                 }
             }
