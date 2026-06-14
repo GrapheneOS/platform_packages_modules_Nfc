@@ -226,7 +226,8 @@ void nfa_t4tnfcee_handle_t4t_evt(tRW_EVENT event, tRW_DATA* p_rwData) {
       break;
     case RW_T4T_INTF_ERROR_EVT:
       LOG(DEBUG) << StringPrintf("%s: RW_T4T_INTF_ERROR_EVT", __func__);
-      nfa_t4tnfcee_handle_file_operations(p_rwData);
+      nfa_t4tnfcee_cb.status = NFC_STATUS_FAILED;
+      nfa_t4tnfcee_notify_rx_evt();
       break;
     default:
       LOG(DEBUG) << StringPrintf("%s: UNKNOWN EVENT", __func__);
