@@ -1485,7 +1485,15 @@ public class RegisteredAidCache {
             return;
         }
 
-        PackageManager pm = mContext.getPackageManager();
+        Context userContext = mContext;
+        try {
+            userContext = mContext.createContextAsUser(
+                    UserHandle.of(mUserIdDefaultWalletHolder), /*flags=*/0);
+        } catch (IllegalStateException e) {
+            Log.e(TAG, "generateAssociatedRoleServicesLocked: Could not create user context", e);
+            return;
+        }
+        PackageManager pm = userContext.getPackageManager();
         String shareRolePriorityPackageName = null;
         Boolean shareRolePriority = null;
         // Try reading the app level property first.
