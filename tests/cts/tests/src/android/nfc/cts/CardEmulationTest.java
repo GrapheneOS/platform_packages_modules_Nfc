@@ -2716,7 +2716,6 @@ public class CardEmulationTest {
         assertEquals(SUBSCRIPTION_ID_UICC, instance.getDefaultNfcSubscriptionId());
     }
 
-    @RequiresFlagsEnabled(Flags.FLAG_NFC_APDU_SERVICE_INFO_CONSTRUCTOR)
     @Test
     public void testApduServiceInfoConstructor() {
         ResolveInfo ndefNfceeAppInfo = new ResolveInfo();
