@@ -2608,9 +2608,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                                     .setEnabled(true)
                                     .build())
                             .build());
-            if (android.nfc.Flags.nfcStateChangeSecurityLogEventEnabled()) {
-                SecurityLog.writeEvent(SecurityLog.TAG_NFC_ENABLED);
-            }
+            SecurityLog.writeEvent(SecurityLog.TAG_NFC_ENABLED);
             enableNfc();
             return true;
         }
@@ -2649,9 +2647,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                                     .setEnabled(false)
                                     .build())
                             .build());
-            if (android.nfc.Flags.nfcStateChangeSecurityLogEventEnabled()) {
-                SecurityLog.writeEvent(SecurityLog.TAG_NFC_DISABLED);
-            }
+            SecurityLog.writeEvent(SecurityLog.TAG_NFC_DISABLED);
             new EnableDisableTask().execute(TASK_DISABLE);
 
             return true;
