@@ -20,7 +20,6 @@ import static android.content.pm.PackageManager.MATCH_CLONE_PROFILE;
 import static android.content.pm.PackageManager.MATCH_DEFAULT_ONLY;
 import static android.nfc.Flags.enableNfcMainline;
 
-import static com.android.nfc.module.flags.Flags.nfcstack26q2Updates;
 import static com.android.nfc.module.nonexported.flags.Flags.ndefWeblinkNotification;
 import static com.android.nfc.NfcService.WAIT_FOR_OEM_CALLBACK_TIMEOUT_MS;
 
@@ -414,9 +413,8 @@ class NfcDispatcher {
                         if (DBG) Log.d(TAG, "checkPrefList: allow:" + pkgName);
                     }
                 } else {
-                    if (nfcstack26q2Updates()
-                            && (intent.getAction() != NfcAdapter.ACTION_NDEF_DISCOVERED
-                            && intent.getAction() != Intent.ACTION_VIEW)) {
+                    if (intent.getAction() != NfcAdapter.ACTION_NDEF_DISCOVERED
+                            && intent.getAction() != Intent.ACTION_VIEW) {
                         if (DBG) Log.d(TAG, "checkPrefList: mute:" + pkgName);
                         muteAppCount++;
                         filtered.remove(resolveInfo);
@@ -446,7 +444,7 @@ class NfcDispatcher {
                 boolean allowed = true;
                 if (intent.getAction() != NfcAdapter.ACTION_NDEF_DISCOVERED
                         && intent.getAction() != Intent.ACTION_VIEW) {
-                    allowed = !nfcstack26q2Updates();
+                    allowed = false;
                 }
                 mInjector.createNfcTagAllowNotification(context, notifyAppNames, allowed)
                         .startNotification();
@@ -1170,16 +1168,11 @@ class NfcDispatcher {
                                     mNfcAdapter.getTagIntentAppPreferenceForUser(userId);
                             if (preflist.getOrDefault(pkgName, true)) {
                                 if (!preflist.containsKey(pkgName)) {
-                                    if (!nfcstack26q2Updates()) {
-                                        matches.add(info.resolveInfo);
-                                    }
                                     if (DBG) {
-                                        Log.d(TAG, "tryTech: "
-                                                + (nfcstack26q2Updates() ? "mute: " : "allow: ")
-                                                + pkgName);
+                                        Log.d(TAG, "tryTech: mute: " + pkgName);
                                     }
                                     mNfcAdapter.setTagIntentAppPreferenceForUser(userId,
-                                            pkgName, !nfcstack26q2Updates());
+                                            pkgName, false);
                                     notifyAppNames.add(appName);
                                 } else {
                                     matches.add(info.resolveInfo);
@@ -1196,7 +1189,7 @@ class NfcDispatcher {
 
         if (notifyAppNames.size() > 0) {
             mNfcInjector.createNfcTagAllowNotification(mContext, notifyAppNames,
-                    !nfcstack26q2Updates()).startNotification();
+                    false).startNotification();
         }
 
         if (matches.size() == 1) {

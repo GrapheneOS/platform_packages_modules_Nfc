@@ -610,10 +610,7 @@ public class NfcAdapterTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({
-            com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q2_UPDATES,
-            android.nfc.Flags.FLAG_NFC_OBSERVE_MODE
-    })
+    @RequiresFlagsEnabled(android.nfc.Flags.FLAG_NFC_OBSERVE_MODE)
     public void testAllowOneTransaction() throws Exception {
         assumeTrue(getVendorApiLevel() > 202404);
         NfcAdapter adapter = getDefaultAdapter();
@@ -1238,7 +1235,6 @@ public class NfcAdapterTest {
 
     @Test
     @RequiresDevice
-    @RequiresFlagsEnabled(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q2_UPDATES)
     public void testOemExtensionGetRfDiscoverConfigurations()
             throws InterruptedException, RemoteException {
         NfcAdapter nfcAdapter = getDefaultAdapter();

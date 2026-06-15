@@ -174,7 +174,6 @@ public final class NfcAdapter {
      * types of tags), use {@link #ACTION_TECH_DISCOVERED} and include all available
      * NFC technologies in the meta-data.
      */
-    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q2_UPDATES)
     @Deprecated
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
     public static final String ACTION_TAG_DISCOVERED = "android.nfc.action.TAG_DISCOVERED";
@@ -210,7 +209,6 @@ public final class NfcAdapter {
      * @deprecated this is no longer used.
      */
     @Hide
-    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q2_UPDATES)
     @Deprecated
     public static final String ACTION_TAG_LEFT_FIELD = "android.nfc.action.TAG_LOST";
 
@@ -1914,7 +1912,6 @@ public final class NfcAdapter {
      *       Please use with care.
      */
 
-    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q2_UPDATES)
     public void setDiscoveryTechnology(@Nullable Activity activity,
             @PollTechnology int pollTechnology, @ListenTechnology int listenTechnology) {
 
@@ -1948,7 +1945,6 @@ public final class NfcAdapter {
      * @param activity The Activity that requested to change technologies.
      */
 
-    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q2_UPDATES)
     public void resetDiscoveryTechnology(@Nullable Activity activity) {
         // Allow priv apps to pass null in activity.
         if (activity == null) {
@@ -3084,7 +3080,6 @@ public final class NfcAdapter {
      * after the transaction is complete or if the NFC field is lost.
      *
      */
-    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q2_UPDATES)
     public void allowOneTransaction() {
         try {
             INfcAdapter service = getService();

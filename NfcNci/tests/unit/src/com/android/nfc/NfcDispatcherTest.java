@@ -186,7 +186,6 @@ public final class NfcDispatcherTest {
                 .thenReturn(mNfcTagAllowNotification);
         when(mNfcInjector.createNfcWeblinkNotification(any(), any(), any()))
                 .thenReturn(mNfcWeblinkNotification);
-        when(com.android.nfc.module.flags.Flags.nfcstack26q2Updates()).thenReturn(false);
 
         mNfcDispatcher = new NfcDispatcher(mockContext,
                 new HandoverDataParser(), mNfcInjector, true, mDeviceConfigFacade);
@@ -1172,7 +1171,6 @@ public final class NfcDispatcherTest {
     public void testCheckPrefList_withActionView_doesNotMuteNewApp() {
         // This test verifies that when nfcstack26q2Updates is enabled,
         // an app that handles an ACTION_VIEW intent is not muted by default.
-        when(com.android.nfc.module.flags.Flags.nfcstack26q2Updates()).thenReturn(true);
         when(mNfcInjector.createNfcTagAllowNotification(any(), any(), eq(false)))
                 .thenReturn(mNfcTagAllowNotification);
 
@@ -1211,7 +1209,6 @@ public final class NfcDispatcherTest {
     public void testCheckPrefList_withTechDiscovered_mutesNewApp() {
         // This test verifies that when nfcstack26q2Updates is enabled,
         // an app that handles an ACTION_TECH_DISCOVERED intent is muted by default.
-        when(com.android.nfc.module.flags.Flags.nfcstack26q2Updates()).thenReturn(true);
         when(mNfcInjector.createNfcTagAllowNotification(any(), any(), eq(false)))
                 .thenReturn(mNfcTagAllowNotification);
 

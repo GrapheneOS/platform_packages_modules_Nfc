@@ -26,7 +26,6 @@ import static android.nfc.OemLogItems.EVENT_ENABLE;
 
 import static com.android.nfc.ScreenStateHelper.SCREEN_STATE_ON_LOCKED;
 import static com.android.nfc.ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED;
-import static com.android.nfc.module.flags.Flags.nfcstack26q2Updates;
 
 import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
@@ -198,8 +197,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     private static final String SYSTEM_UI = "com.android.systemui";
 
     public static final String PREF = "NfcServicePrefs";
-    public static final String PREF_TAG_APP_LIST = nfcstack26q2Updates()
-                ? "TagIntentAppPreferenceListPrefsV2" : "TagIntentAppPreferenceListPrefs";
+    public static final String PREF_TAG_APP_LIST = "TagIntentAppPreferenceListPrefsV2";
     public static final String GESTURE_EXCHANGE_AID = "A00000047609";
     public static final String GESTURE_EXCHANGE_SECONDARY_AID_SETTINGS_KEY =
             "nfc.gesture_exchange_secondary_aid";
