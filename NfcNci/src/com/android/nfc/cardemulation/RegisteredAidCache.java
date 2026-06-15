@@ -1473,12 +1473,13 @@ public class RegisteredAidCache {
         if (!Flags.nfcAssociatedRoleServices()) {
             return;
         }
-        mAssociatedRoleServices.clear();
-        mAssociatedRolePackageNames.clear();
 
         if (mDefaultWalletHolderPackageName == null || userId != mUserIdDefaultWalletHolder) {
             return;
         }
+
+        mAssociatedRoleServices.clear();
+        mAssociatedRolePackageNames.clear();
 
         List<ApduServiceInfo> apduServices = mUserApduServiceInfo.get(userId);
         if (apduServices == null) {
