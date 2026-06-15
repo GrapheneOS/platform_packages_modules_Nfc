@@ -1264,12 +1264,14 @@ public class HostEmulationManagerTest {
         IBinder service = mock(IBinder.class);
         mHostEmulationManager.mState.set(HostEmulationManager.STATE_W4_SELECT);
         mHostEmulationManager.mSelectApdu = new byte[3];
+        int currentUserId = UserHandle.CURRENT.getIdentifier();
+        mHostEmulationManager.mSelectApduTarget = new ComponentNameAndUser(
+                currentUserId, WALLET_PAYMENT_SERVICE);
 
         mHostEmulationManager
                 .getServiceConnection()
                 .onServiceConnected(WALLET_PAYMENT_SERVICE, service);
 
-        int currentUserId = UserHandle.CURRENT.getIdentifier();
         assertTrue(mHostEmulationManager.isServiceBounded(currentUserId, WALLET_PAYMENT_SERVICE));
         verify(mStatsdUtils).notifyCardEmulationEventServiceBound();
         assertEquals(HostEmulationManager.STATE_XFER, mHostEmulationManager.getState());
