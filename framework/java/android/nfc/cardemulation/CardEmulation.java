@@ -1246,7 +1246,6 @@ public final class CardEmulation {
      *
      * @return true if the device supports EUICC for off host card emulation, false otherwise.
      */
-    @FlaggedApi(android.nfc.Flags.FLAG_ENABLE_CARD_EMULATION_EUICC)
     public boolean isEuiccSupported() {
         return callServiceReturn(() -> sService.isEuiccSupported(), false);
     }
@@ -1255,14 +1254,12 @@ public final class CardEmulation {
      * Setting the default subscription ID succeeded.
      */
     @SystemApi
-    @FlaggedApi(android.nfc.Flags.FLAG_ENABLE_CARD_EMULATION_EUICC)
     public static final int SET_SUBSCRIPTION_ID_STATUS_SUCCESS = 0;
 
     /**
      * Setting the default subscription ID failed because the subscription ID is invalid.
      */
     @SystemApi
-    @FlaggedApi(android.nfc.Flags.FLAG_ENABLE_CARD_EMULATION_EUICC)
     public static final int SET_SUBSCRIPTION_ID_STATUS_FAILED_INVALID_SUBSCRIPTION_ID = 1;
 
     /**
@@ -1270,7 +1267,6 @@ public final class CardEmulation {
      * the request. For ex: NFC service died in the middle of handling the API.
      */
     @SystemApi
-    @FlaggedApi(android.nfc.Flags.FLAG_ENABLE_CARD_EMULATION_EUICC)
     public static final int SET_SUBSCRIPTION_ID_STATUS_FAILED_INTERNAL_ERROR = 2;
 
     /**
@@ -1278,14 +1274,12 @@ public final class CardEmulation {
      * device.
      */
     @SystemApi
-    @FlaggedApi(android.nfc.Flags.FLAG_ENABLE_CARD_EMULATION_EUICC)
     public static final int SET_SUBSCRIPTION_ID_STATUS_FAILED_NOT_SUPPORTED = 3;
 
     /**
      * Setting the default subscription ID failed because of unknown error.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_ENABLE_CARD_EMULATION_EUICC)
     public static final int SET_SUBSCRIPTION_ID_STATUS_UNKNOWN = -1;
 
     @Hide
@@ -1316,7 +1310,6 @@ public final class CardEmulation {
     @SystemApi
     @RequiresFeature(PackageManager.FEATURE_TELEPHONY_SUBSCRIPTION)
     @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS)
-    @FlaggedApi(android.nfc.Flags.FLAG_ENABLE_CARD_EMULATION_EUICC)
     public @SetSubscriptionIdStatus int setDefaultNfcSubscriptionId(int subscriptionId) {
         return callServiceReturn(() ->
                         sService.setDefaultNfcSubscriptionId(
@@ -1339,7 +1332,6 @@ public final class CardEmulation {
      * {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
      */
     @RequiresFeature(PackageManager.FEATURE_TELEPHONY_SUBSCRIPTION)
-    @FlaggedApi(android.nfc.Flags.FLAG_ENABLE_CARD_EMULATION_EUICC)
     public int getDefaultNfcSubscriptionId() {
         return callServiceReturn(() ->
                 sService.getDefaultNfcSubscriptionId(mContext.getPackageName()),

@@ -1661,10 +1661,6 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
         @Override
         public int setDefaultNfcSubscriptionId(int subscriptionId, String pkgName) {
             NfcPermissions.enforceAdminPermissions(mContext);
-            if (!android.nfc.Flags.enableCardEmulationEuicc()) {
-                Log.d(TAG, "setDefaultNfcSubscriptionId: Euicc CardEmulation isn't enabled");
-                return CardEmulation.SET_SUBSCRIPTION_ID_STATUS_FAILED_NOT_SUPPORTED;
-            }
             enforceTelephonySubscriptionFeatureWithException(pkgName, "setDefaultNfcSubscriptionId");
             mPreferredSubscriptionService.setPreferredSubscriptionId(subscriptionId, true);
             // TODO(b/321314635): Write to NFC persistent setting.
@@ -1937,11 +1933,6 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
 
 
     public void updateForDefaultSwpToEuicc() {
-        if (!android.nfc.Flags.enableCardEmulationEuicc()) {
-            Log.d(TAG, "updateForDefaultSwpToEuicc: Euicc CardEmulation isn't  enabled");
-            return;
-        }
-
         if (!mContext.getResources().getBoolean(R.bool.enable_euicc_support)
                 || !NfcInjector.NfcProperties.isEuiccSupported()) {
             Log.d(TAG, "updateForDefaultSwpToEuicc: Euicc CardEmulation is not support");
