@@ -885,7 +885,6 @@ public class NfcAdapterTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_NFC_OEM_EXTENSION)
     public void testOemExtension() throws InterruptedException {
         CountDownLatch tagDetectedCountDownLatch = new CountDownLatch(3);
         NfcAdapter nfcAdapter = getDefaultAdapter();
@@ -1034,7 +1033,6 @@ public class NfcAdapterTest {
     @Test
     @RequiresDevice
     @Ignore("b/404565741")
-    @RequiresFlagsEnabled(Flags.FLAG_NFC_OEM_EXTENSION)
     public void testOemExtensionMaybeTriggerFirmwareUpdateWhenEnabled()
             throws InterruptedException, RemoteException {
         NfcAdapter nfcAdapter = getDefaultAdapter();
@@ -1047,7 +1045,6 @@ public class NfcAdapterTest {
     @Test
     @RequiresDevice
     @Ignore("b/404565741")
-    @RequiresFlagsEnabled(Flags.FLAG_NFC_OEM_EXTENSION)
     public void testOemExtensionMaybeTriggerFirmwareUpdateWhenDisabled()
             throws InterruptedException, RemoteException {
         NfcAdapter nfcAdapter = getDefaultAdapter();
@@ -1061,7 +1058,6 @@ public class NfcAdapterTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_NFC_OEM_EXTENSION)
     public void testOemExtensionTriggerInitialization()
             throws InterruptedException, RemoteException {
         NfcAdapter nfcAdapter = getDefaultAdapter();
@@ -1072,7 +1068,6 @@ public class NfcAdapterTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_NFC_OEM_EXTENSION)
     public void testOemExtensionCallback()
             throws RemoteException, InterruptedException {
         CountDownLatch tagDetectedCountDownLatch = new CountDownLatch(5);
@@ -1198,7 +1193,6 @@ public class NfcAdapterTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_NFC_OEM_EXTENSION)
     public void testOemExtensionSetControllerAlwaysOn() throws InterruptedException {
         NfcAdapter nfcAdapter = getDefaultAdapter();
         assertNotNull(nfcAdapter);
