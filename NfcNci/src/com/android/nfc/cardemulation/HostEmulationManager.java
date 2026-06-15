@@ -1405,8 +1405,7 @@ public class HostEmulationManager {
                     + "payment service but is not, binding now");
             bindPaymentServiceLocked(userId, preferredPaymentServiceName);
             return null;
-        } else if (mComponentNameToConnectionsMap.containsKey(newServiceAndUser)
-                && mComponentNameToConnectionsMap.get(newServiceAndUser).mMessenger != null) {
+        } else if (mComponentNameToConnectionsMap.containsKey(newServiceAndUser)) {
             if (VDBG) {
                 Log.d(TAG, "bindServiceIfNeededLocked: Service" + service
                         + " already bound as regular service");
