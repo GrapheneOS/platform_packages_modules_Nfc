@@ -67,5 +67,5 @@
     <string name="title_package_enabling_nfc" msgid="7797373366778008307">"Vols permetre que <xliff:g id="PKG">%1$s</xliff:g> activi l\'NFC?"</string>
     <string name="enable_nfc_yes" msgid="3514504441883079276">"Sí"</string>
     <string name="enable_nfc_no" msgid="4272144216339787073">"No"</string>
-    <string name="device_ndef_nfcee_service_name" msgid="1035872251333915624">"Etiqueta inserida"</string>
+    <string name="device_ndef_nfcee_service_name" msgid="1035872251333915624">"Etiqueta incrustada"</string>
 </resources>
