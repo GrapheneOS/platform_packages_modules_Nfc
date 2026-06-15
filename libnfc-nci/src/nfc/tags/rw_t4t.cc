@@ -1322,9 +1322,10 @@ static bool rw_t4t_validate_cc_file(void) {
 
   LOG(VERBOSE) << __func__;
 
-  if (p_t4t->cc_file.cclen < T4T_CC_FILE_MIN_LEN) {
-    LOG(ERROR) << StringPrintf("%s: CCLEN (%d) is too short", __func__,
-                               p_t4t->cc_file.cclen);
+  if ((p_t4t->cc_file.cclen < T4T_CC_FILE_MIN_LEN) ||
+      (p_t4t->cc_file.cclen > T4T_CC_FILE_MAX_LEN)) {
+    LOG(ERROR) << StringPrintf("%s: CCLEN (%d) is not in range of %d to %d", __func__,
+                               p_t4t->cc_file.cclen, T4T_CC_FILE_MIN_LEN, T4T_CC_FILE_MAX_LEN);
     return false;
   }
 
