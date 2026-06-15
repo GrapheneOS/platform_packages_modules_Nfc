@@ -417,6 +417,17 @@ public class NfcInjector {
                 .getSystemService(KeyguardManager.class);
     }
 
+    /**
+     * Refresh context when preferred payment service changed
+     *
+     * @param userId The user id of the preferred payment service
+     */
+    public void updateKeyguardManagerForUser(int userId) {
+        mKeyguardManager = mContext
+                .createContextAsUser(UserHandle.of(userId), 0)
+                .getSystemService(KeyguardManager.class);
+    }
+
     /** Creates a NfcTagAllowNotification object */
     public NfcTagAllowNotification createNfcTagAllowNotification(
             Context context, List<String> appNames, boolean allow) {

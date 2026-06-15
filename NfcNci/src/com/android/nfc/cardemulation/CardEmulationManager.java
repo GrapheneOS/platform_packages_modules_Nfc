@@ -1936,6 +1936,7 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
             NfcService.getInstance().onPreferredPaymentChanged(
                         NfcAdapter.PREFERRED_PAYMENT_CHANGED);
             updateForShouldDefaultToObserveMode(newPreferredService.getUserId());
+            mNfcInjector.updateKeyguardManagerForUser(newPreferredService.getUserId());
             notifyPreferredServiceListeners(newPreferredService);
         }
     }
@@ -1950,6 +1951,7 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
             NfcService.getInstance().onPreferredPaymentChanged(
                     NfcAdapter.PREFERRED_PAYMENT_CHANGED);
             updateForShouldDefaultToObserveMode(newPreferredService.getUserId());
+            mNfcInjector.updateKeyguardManagerForUser(newPreferredService.getUserId());
             notifyPreferredServiceListeners(newPreferredService);
         }
     }
