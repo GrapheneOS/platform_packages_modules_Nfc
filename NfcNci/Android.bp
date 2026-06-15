@@ -3,12 +3,18 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
-genrule {
-    name: "statslog-Nfc-java-gen",
-    tools: ["stats-log-api-gen"],
-    cmd: "$(location stats-log-api-gen) --java $(out) --module nfc --javaPackage com.android.nfc" +
-        " --javaClass NfcStatsLog",
-    out: ["com/android/nfc/NfcStatsLog.java"],
+java_stats_log_library {
+    name: "statslog-Nfc",
+    module_name: "nfc",
+    package_name: "com.android.nfc",
+    class_name: "NfcStatsLog",
+    sdk_version: "module_current",
+    libs: ["framework-statsd.stubs.module_lib"],
+    min_sdk_version: "36",
+    apex_available: [
+        "com.android.nfcservices",
+        "//apex_available:platform",
+    ],
 }
 
 java_library {
@@ -67,6 +73,9 @@ java_defaults {
 // This version compiles against platform.
 android_app {
     name: "NfcNci",
+    static_libs: [
+        "statslog-Nfc",
+    ],
     defaults: ["NfcNciDefaults"],
     certificate: "platform",
     sdk_version: "core_platform",
@@ -104,6 +113,9 @@ android_app {
 // This version compiles against SDK API's.
 android_app {
     name: "NfcNciApex",
+    static_libs: [
+        "statslog-Nfc",
+    ],
     defaults: ["NfcNciDefaults"],
     min_sdk_version: "36",
     updatable: true,
@@ -152,7 +164,6 @@ filegroup {
         "src/**/*.java",
         "nci/**/*.java",
         ":framework-nfc-javastream-protos",
-        ":statslog-Nfc-java-gen",
     ],
     visibility: [
         "//packages/modules/Nfc/NfcNci/tests/unit",
