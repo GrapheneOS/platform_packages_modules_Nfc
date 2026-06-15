@@ -614,7 +614,11 @@ class NfcDispatcher {
 
         private void logMuteApp(int uid) {
             int muteType;
-            switch (intent.getAction()) {
+            String action = intent.getAction();
+            if (action == null) {
+                action = "";
+            }
+            switch (action) {
                 case NfcAdapter.ACTION_NDEF_DISCOVERED:
                     muteType = NfcStatsLog.NFC_TAG_OCCURRED__TYPE__APP_LAUNCH_NDEF_MUTE;
                     break;
