@@ -124,6 +124,30 @@ public class ForegroundUtilsTest {
         Assert.assertNull(callbacks);
     }
 
+    @Test
+    public void testOnUidImportanceGoneWithCallback() {
+        mForegroundUtils.onUidImportance(0,
+                ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND);
+        List<Integer> uids = mForegroundUtils.getForegroundUids();
+        Assert.assertNotNull(uids);
+        Assert.assertTrue(uids.size() > 0);
+
+        final boolean[] callbackFired = {false};
+        ForegroundUtils.Callback callback = uid -> {
+            callbackFired[0] = true;
+        };
+        mForegroundUtils.registerUidToBackgroundCallback(callback, 0);
+
+        mForegroundUtils.onUidImportance(0,
+                ActivityManager.RunningAppProcessInfo.IMPORTANCE_GONE);
+
+        Assert.assertTrue(callbackFired[0]);
+        SparseArray<List<ForegroundUtils.Callback>>
+                backGroundCallbacks = mForegroundUtils.getBackgroundCallbacks();
+        List<ForegroundUtils.Callback> callbacks = backGroundCallbacks.get(0);
+        Assert.assertNull(callbacks);
+    }
+
    @Test
     public void testGetForegroundUids() {
         mForegroundUtils.onUidImportance(0,

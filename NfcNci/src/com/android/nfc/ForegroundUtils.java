@@ -155,16 +155,18 @@ public class ForegroundUtils implements ActivityManager.OnUidImportanceListener 
     @Override
     public void onUidImportance(int uid, int importance) {
         boolean uidToBackground = false;
+        boolean isGone = false;
         synchronized (mLock) {
             if (importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_GONE) {
+                if (mForegroundUids.get(uid)) {
+                    uidToBackground = true;
+                }
                 mForegroundUids.delete(uid);
-                mBackgroundCallbacks.remove(uid);
+                isGone = true;
                 if (VDBG) {
                     Log.d(TAG, "onUidImportance: UID: " + Integer.toString(uid) + " deleted");
                 }
-                return;
-            }
-            if (importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND) {
+            } else if (importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND) {
                 mForegroundUids.put(uid, true);
             } else {
                 if (mForegroundUids.get(uid)) {
@@ -175,6 +177,12 @@ public class ForegroundUtils implements ActivityManager.OnUidImportanceListener 
         }
         if (uidToBackground) {
             handleUidToBackground(uid);
+        }
+        if (isGone) {
+            synchronized (mLock) {
+                mBackgroundCallbacks.remove(uid);
+            }
+            return;
         }
         if (VDBG) {
             Log.d(TAG, "onUidImportance: Foreground UID status");
