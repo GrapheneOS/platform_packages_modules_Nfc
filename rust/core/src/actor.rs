@@ -40,6 +40,8 @@ pub(crate) enum Command {
     Deinitialize(oneshot::Sender<Result<(), NfcError>>),
     /// Get the active NCI protocol version reported by the NFCC.
     GetNciVersion(oneshot::Sender<Result<u8, NfcError>>),
+    /// Get the maximum index of `LF_T3T_IDENTIFIERS` supported by the NFCC.
+    GetLfT3tMax(oneshot::Sender<Result<u8, NfcError>>),
     /// Get the maximum listen-mode routing table size reported by the NFCC.
     GetMaxRoutingTableSize(oneshot::Sender<Result<u16, NfcError>>),
     /// Get the maximum AID routing table size available after reserved routing entries.
@@ -167,6 +169,9 @@ impl Command {
                 let _ = reply.send(Err(err));
             }
             GetNciVersion(reply) => {
+                let _ = reply.send(Err(err));
+            }
+            GetLfT3tMax(reply) => {
                 let _ = reply.send(Err(err));
             }
             GetMaxRoutingTableSize(reply) | GetAidTableSize(reply) => {

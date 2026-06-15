@@ -15,11 +15,13 @@
 //! NFC Startup + Shutdown
 
 use crate::capabilities::HalCapabilities;
+use crate::config::{NfaTechnologyMask, keys::HOST_LISTEN_TECH_MASK};
 use crate::error::{NfcError, StackError};
-use crate::packets::nci;
+use crate::packets::nci::{self, ConfigParameterId};
 use android_hardware_nfc::aidl::android::hardware::nfc::{
     NfcCloseType::NfcCloseType, NfcEvent::NfcEvent,
 };
+use log::error;
 use std::time::Duration;
 use tokio::sync::oneshot;
 
@@ -85,6 +87,35 @@ impl Actor {
         self.base.hal.coreInitialized().await.map_err(|_| StackError::HalDesync)?;
         self.recv_ok_hal_event(NfcEvent::POST_INIT_CPLT, HAL_POST_INIT_TIMEOUT).await?;
 
+        // Get LF_T3T_MAX.
+        let host_listen_tech_mask = self
+            .base
+            .config
+            .get_bitflags(HOST_LISTEN_TECH_MASK)
+            .unwrap_or(NfaTechnologyMask::A | NfaTechnologyMask::F);
+        if host_listen_tech_mask.contains(NfaTechnologyMask::F) {
+            let config_parameters = self.get_config(&[ConfigParameterId::LfT3tMax]).await?;
+            if config_parameters.len() != 1 {
+                error!("Requested 1 config parameter but got {}", config_parameters.len());
+                return Err(StackError::ProtocolError);
+            }
+            if config_parameters[0].id != ConfigParameterId::LfT3tMax {
+                error!(
+                    "Requested LF_T3T_MAX config parameter but got {:?}",
+                    config_parameters[0].id
+                );
+                return Err(StackError::ProtocolError);
+            }
+            if config_parameters[0].value.len() != 1 {
+                error!(
+                    "Expected LF_T3T_MAX to be one byte but was {}",
+                    config_parameters[0].value.len()
+                );
+                return Err(StackError::ProtocolError);
+            }
+            capabilities.lf_t3t_max = config_parameters[0].value[0];
+        }
+
         log::trace!("Actor boot sequence complete");
         Ok(capabilities)
     }
@@ -130,14 +161,17 @@ impl Actor {
 mod tests {
     use super::*;
     use crate::actor::Command;
-    use crate::packets::nci;
+    use crate::packets::nci::{
+        self, ConfigParameter, ConfigParameterId, CoreGetConfigCommand, CoreGetConfigResponse,
+        PacketBoundaryFlag, Status,
+    };
     use crate::test_utils::{MockEvent, initialize_actor, setup_actor, to_bytes};
     use android_hardware_nfc::aidl::android::hardware::nfc::{
         NfcEvent::NfcEvent, NfcStatus::NfcStatus,
     };
     use pdl_runtime::Packet;
     use std::time::Duration;
-    use tokio::sync::oneshot;
+    use tokio::{sync::oneshot, time::timeout};
 
     #[tokio::test]
     async fn test_initialize_success() {
@@ -219,7 +253,31 @@ mod tests {
         // 9. Simulate NfcEvent::POST_INIT_CPLT
         callback.sendEvent(NfcEvent::POST_INIT_CPLT, NfcStatus::OK).unwrap();
 
-        // 10. Verify Initialize reply is Ok(())
+        // 10. Wait for CORE_GET_CONFIG_COMMAND for LF_T3T_MAX.
+        let get_config_command_bytes =
+            match timeout(Duration::from_secs(5), event_rx.recv()).await.unwrap() {
+                Some(MockEvent::Write(bytes)) => bytes,
+                other => {
+                    panic!("Expected Write (CORE_GET_CONFIG_CMD) event, got {:?}", other);
+                }
+            };
+        let (get_config_command, _) =
+            CoreGetConfigCommand::decode(&get_config_command_bytes).unwrap();
+        assert_eq!(get_config_command.parameters, [ConfigParameterId::LfT3tMax]);
+
+        // 11. Simulate CORE_GET_CONFIG_RESPONSE for LF_T3T_MAX.
+        callback
+            .sendData(&to_bytes(CoreGetConfigResponse {
+                parameters: vec![ConfigParameter {
+                    id: ConfigParameterId::LfT3tMax,
+                    value: vec![4],
+                }],
+                pbf: PacketBoundaryFlag::CompleteOrFinal,
+                status: Status::Ok,
+            }))
+            .unwrap();
+
+        // 12. Verify Initialize reply is Ok(())
         tokio::time::timeout(Duration::from_secs(1), reply_rx)
             .await
             .expect("Timeout waiting for reply")

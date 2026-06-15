@@ -17,7 +17,10 @@
 use crate::actor::Actor;
 use crate::error::StackError;
 use crate::message::NfcEventMsg;
-use crate::packets::nci;
+use crate::packets::nci::{
+    self, ConfigParameter, ConfigParameterId, CoreGetConfigCommand, CoreGetConfigResponse,
+    PacketBoundaryFlag,
+};
 use android_hardware_nfc::aidl::android::hardware::nfc::{
     NfcEvent::NfcEvent, NfcStatus::NfcStatus,
 };
@@ -158,6 +161,20 @@ impl Actor {
         }
         log::trace!("Verified {rsp:?}");
         Ok(rsp)
+    }
+
+    /// Sends a `CoreGetConfigCommand` and then waits for the corresponding `CoreGetConfigResponse`.
+    pub async fn get_config(
+        &mut self,
+        param_ids: &[ConfigParameterId],
+    ) -> Result<Vec<ConfigParameter>, StackError> {
+        self.send_control(CoreGetConfigCommand {
+            parameters: param_ids.to_owned(),
+            pbf: PacketBoundaryFlag::CompleteOrFinal,
+        })
+        .await?;
+        let response = self.recv_control_packet::<CoreGetConfigResponse>().await?;
+        Ok(response.parameters)
     }
 
     pub(crate) async fn send_apdu(
