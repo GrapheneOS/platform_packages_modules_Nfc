@@ -18,6 +18,7 @@ package com.android.nfc.emulator;
 import android.app.Instrumentation;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.nfc.NfcAdapter;
 import android.nfc.Tag;
 import android.nfc.cardemulation.CardEmulation;
@@ -326,6 +327,23 @@ public class NfcEmulatorDeviceSnippet extends NfcSnippet {
             return false;
         }
         return cardEmulation.supportsAidPrefixRegistration();
+    }
+
+    /** Returns a list of supported off-host secure elements */
+    @Rpc(description = "Returns a list of supported off-host secure elements")
+    public List<String> getSupportedOffHostSecureElements() {
+        List<String> offHostSE = new ArrayList<>();
+        PackageManager pm = mContext.getPackageManager();
+        if (pm == null) {
+            return offHostSE;
+        }
+        if (pm.hasSystemFeature(PackageManager.FEATURE_NFC_OFF_HOST_CARD_EMULATION_UICC)) {
+            offHostSE.add("SIM");
+        }
+        if (pm.hasSystemFeature(PackageManager.FEATURE_NFC_OFF_HOST_CARD_EMULATION_ESE)) {
+            offHostSE.add("eSE");
+        }
+        return offHostSE;
     }
 
     /** Returns if observe mode is supported. */
