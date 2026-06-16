@@ -278,19 +278,15 @@ public class HostEmulationManager {
             if (preferredNameAndUser == null || !preferredNameAndUser.equals(key)) {
                 HostEmulationConnection connection =
                         mComponentNameToConnectionsMap.get(key);
-                if (connection.mMessenger != null) {
-                    Log.d(TAG, "unbindServiceInactiveServicesLocked: service "
-                            + connection.mServiceConnection);
-                    try {
-                        mContext.unbindService(connection.mServiceConnection);
-                    } catch (IllegalArgumentException iae) {
-                        Log.wtf(TAG,
-                                "unbindInactiveServicesLocked: "
-                                        + "Exception while unbinding "
-                                        + key.getComponentName()
-                                        + " service connection",
-                                iae);
-                    }
+                try {
+                    mContext.unbindService(connection.mServiceConnection);
+                } catch (IllegalArgumentException iae) {
+                    Log.wtf(TAG,
+                            "unbindInactiveServicesLocked: "
+                                    + "Exception while unbinding "
+                                    + key.getComponentName()
+                                    + " service connection",
+                            iae);
                 }
             } else {
                 retainedConnections.put(key, mComponentNameToConnectionsMap.get(key));
