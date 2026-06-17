@@ -2290,6 +2290,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                 if (mAlwaysOnState != NfcAdapter.STATE_TURNING_ON && !isPowerSavingModeChanging()) {
                     Intent intent = new Intent(NfcAdapter.ACTION_ADAPTER_STATE_CHANGED);
                     intent.setFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY_BEFORE_BOOT);
+                    intent.addFlags(Intent.FLAG_RECEIVER_INCLUDE_BACKGROUND);
                     intent.putExtra(NfcAdapter.EXTRA_ADAPTER_STATE, mState.get());
                     mContext.sendBroadcastAsUser(intent, UserHandle.CURRENT);
                     if (mNfcOemExtensionCallback != null) {

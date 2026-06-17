@@ -357,6 +357,33 @@ public final class NfcServiceTest {
         clearInvocations(mDeviceHost, mPreferencesEditor, mNfcDispatcher);
     }
 
+    @Test
+    public void testUpdateState_broadcastsStateChangeWithCorrectFlags() throws Exception {
+        // Arrange
+        when(mDeviceHost.initialize()).thenReturn(true);
+        when(mPreferences.getBoolean(eq(PREF_NFC_ON), anyBoolean())).thenReturn(true);
+
+        // Act
+        mNfcService.mNfcAdapter.enable(PKG_NAME);
+        mLooper.dispatchAll();
+
+        // Assert
+        verify(mApplication, atLeastOnce()).sendBroadcastAsUser(
+                mIntentArgumentCaptor.capture(), eq(UserHandle.CURRENT));
+
+        boolean foundStateChangeIntent = false;
+        for (Intent intent : mIntentArgumentCaptor.getAllValues()) {
+            if (NfcAdapter.ACTION_ADAPTER_STATE_CHANGED.equals(intent.getAction())) {
+                foundStateChangeIntent = true;
+                int flags = intent.getFlags();
+                assertTrue("Intent should have FLAG_RECEIVER_INCLUDE_BACKGROUND",
+                        (flags & Intent.FLAG_RECEIVER_INCLUDE_BACKGROUND) != 0);
+                assertTrue("Intent should have FLAG_RECEIVER_REGISTERED_ONLY_BEFORE_BOOT",
+                        (flags & Intent.FLAG_RECEIVER_REGISTERED_ONLY_BEFORE_BOOT) != 0);
+            }
+        }
+        assertTrue("Should have broadcasted ACTION_ADAPTER_STATE_CHANGED", foundStateChangeIntent);
+    }
 
     @Test
     public void testEnable() throws Exception {
