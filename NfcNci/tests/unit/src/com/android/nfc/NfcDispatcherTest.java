@@ -22,6 +22,7 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -182,11 +183,10 @@ public final class NfcDispatcherTest {
         when(mockContext.getResources()).thenReturn(mResources);
         when(NfcAdapter.getDefaultAdapter(mockContext)).thenReturn(mNfcAdapter);
         when(mNfcInjector.createAtomicBoolean()).thenReturn(mAtomicBoolean);
-        when(mNfcInjector.createNfcTagAllowNotification(any(), any(), eq(true)))
+        when(mNfcInjector.createNfcTagAllowNotification(any(), any(), anyBoolean()))
                 .thenReturn(mNfcTagAllowNotification);
         when(mNfcInjector.createNfcWeblinkNotification(any(), any(), any()))
                 .thenReturn(mNfcWeblinkNotification);
-        when(com.android.nfc.module.flags.Flags.nfcstack26q2Updates()).thenReturn(false);
 
         mNfcDispatcher = new NfcDispatcher(mockContext,
                 new HandoverDataParser(), mNfcInjector, true, mDeviceConfigFacade);
@@ -307,6 +307,7 @@ public final class NfcDispatcherTest {
         activities.add(activity2);
         Map<String, Boolean> prefList = new HashMap<>();
         prefList.put("com.android.nfc", false);
+        prefList.put("com.android.nfc2", true);
         when(mNfcAdapter.getTagIntentAppPreferenceForUser(0)).thenReturn(prefList);
         Assert.assertNotNull(dispatchInfo.intent);
         dispatchInfo.intent.setAction(NfcAdapter.ACTION_TECH_DISCOVERED);
@@ -507,6 +508,7 @@ public final class NfcDispatcherTest {
         when(ndefMessage.getRecords()).thenReturn(new NdefRecord[]{ndefRecord});
         NfcDispatcher.DispatchInfo dispatchInfo = new NfcDispatcher
                 .DispatchInfo(mockContext, mNfcInjector, tag, ndefMessage);
+        dispatchInfo.setNdefIntent();
         ResolveInfo ri = mock(ResolveInfo.class);
         ActivityInfo ai = mock(ActivityInfo.class);
         ApplicationInfo applicationInfo = mock(ApplicationInfo.class);
@@ -540,6 +542,7 @@ public final class NfcDispatcherTest {
         when(ndefMessage.getRecords()).thenReturn(new NdefRecord[]{ndefRecord});
         NfcDispatcher.DispatchInfo dispatchInfo = new NfcDispatcher
                 .DispatchInfo(mockContext, mNfcInjector, tag, ndefMessage);
+        dispatchInfo.setNdefIntent();
         ResolveInfo ri = mock(ResolveInfo.class);
         ActivityInfo ai = mock(ActivityInfo.class);
         ApplicationInfo applicationInfo = mock(ApplicationInfo.class);
@@ -568,6 +571,7 @@ public final class NfcDispatcherTest {
         when(ndefMessage.getRecords()).thenReturn(new NdefRecord[]{ndefRecord});
         NfcDispatcher.DispatchInfo dispatchInfo = new NfcDispatcher
                 .DispatchInfo(mockContext, mNfcInjector, tag, ndefMessage);
+        dispatchInfo.setNdefIntent();
         ResolveInfo ri = mock(ResolveInfo.class);
         ActivityInfo ai = mock(ActivityInfo.class);
         ApplicationInfo applicationInfo = mock(ApplicationInfo.class);
@@ -595,6 +599,7 @@ public final class NfcDispatcherTest {
         when(ndefMessage.getRecords()).thenReturn(new NdefRecord[]{ndefRecord});
         NfcDispatcher.DispatchInfo dispatchInfo = new NfcDispatcher
                 .DispatchInfo(mockContext, mNfcInjector, tag, ndefMessage);
+        dispatchInfo.setNdefIntent();
         ResolveInfo ri = mock(ResolveInfo.class);
         ActivityInfo ai = mock(ActivityInfo.class);
         ApplicationInfo applicationInfo = mock(ApplicationInfo.class);
@@ -622,6 +627,7 @@ public final class NfcDispatcherTest {
         when(ndefMessage.getRecords()).thenReturn(new NdefRecord[]{ndefRecord});
         NfcDispatcher.DispatchInfo dispatchInfo = new NfcDispatcher
                 .DispatchInfo(mockContext, mNfcInjector, tag, ndefMessage);
+        dispatchInfo.setNdefIntent();
         ResolveInfo ri = mock(ResolveInfo.class);
         ActivityInfo ai = mock(ActivityInfo.class);
         ApplicationInfo applicationInfo = mock(ApplicationInfo.class);
@@ -927,8 +933,8 @@ public final class NfcDispatcherTest {
         when(mNfcAdapter.getTagIntentAppPreferenceForUser(0)).thenReturn(prefList);
         when(dispatch.tryStartActivity()).thenReturn(true);
 
-        assertTrue(mNfcDispatcher.tryTech(dispatch, tag));
-        verify(mNfcAdapter).setTagIntentAppPreferenceForUser(0, packageName, true);
+        assertFalse(mNfcDispatcher.tryTech(dispatch, tag));
+        verify(mNfcAdapter).setTagIntentAppPreferenceForUser(0, packageName, false);
     }
 
     @Test
@@ -995,8 +1001,8 @@ public final class NfcDispatcherTest {
         when(mNfcAdapter.getTagIntentAppPreferenceForUser(0)).thenReturn(prefList);
         when(dispatch.tryStartActivity()).thenReturn(true);
 
-        assertTrue(mNfcDispatcher.tryTech(dispatch, tag));
-        verify(mNfcAdapter).setTagIntentAppPreferenceForUser(0, packageName, true);
+        assertFalse(mNfcDispatcher.tryTech(dispatch, tag));
+        verify(mNfcAdapter).setTagIntentAppPreferenceForUser(0, packageName, false);
     }
 
 
@@ -1172,7 +1178,6 @@ public final class NfcDispatcherTest {
     public void testCheckPrefList_withActionView_doesNotMuteNewApp() {
         // This test verifies that when nfcstack26q2Updates is enabled,
         // an app that handles an ACTION_VIEW intent is not muted by default.
-        when(com.android.nfc.module.flags.Flags.nfcstack26q2Updates()).thenReturn(true);
         when(mNfcInjector.createNfcTagAllowNotification(any(), any(), eq(false)))
                 .thenReturn(mNfcTagAllowNotification);
 
@@ -1211,7 +1216,6 @@ public final class NfcDispatcherTest {
     public void testCheckPrefList_withTechDiscovered_mutesNewApp() {
         // This test verifies that when nfcstack26q2Updates is enabled,
         // an app that handles an ACTION_TECH_DISCOVERED intent is muted by default.
-        when(com.android.nfc.module.flags.Flags.nfcstack26q2Updates()).thenReturn(true);
         when(mNfcInjector.createNfcTagAllowNotification(any(), any(), eq(false)))
                 .thenReturn(mNfcTagAllowNotification);
 

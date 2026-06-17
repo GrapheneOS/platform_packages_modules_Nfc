@@ -993,7 +993,6 @@ public final class CardEmulation {
      * @return true if the default was successfully set.
      */
     @SystemApi
-    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q2_UPDATES)
     @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS)
     public boolean setDefaultForNextTap(@NonNull ComponentName service) {
         return callServiceReturn(() ->
@@ -1012,7 +1011,6 @@ public final class CardEmulation {
      * @return true if the default was successfully set.
      */
     @SystemApi
-    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q2_UPDATES)
     @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS)
     public boolean setDefaultForNextTap(@UserIdInt int userId, @NonNull ComponentName service) {
         return callServiceReturn(() ->
