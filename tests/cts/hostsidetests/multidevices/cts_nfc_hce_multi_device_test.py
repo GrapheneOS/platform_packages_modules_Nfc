@@ -679,6 +679,8 @@ class CtsNfcHceMultiDeviceTestCases(base_test.BaseTestClass):
         Verifies:
         1. Verifies a successful APDU exchange.
         """
+        asserts.skip_if("eSE" not in self.emulator.nfc_emulator.getSupportedOffHostSecureElements(),
+                        "Skipping offhost service test, eSE not supported")
         self._set_up_emulator(
             False, start_emulator_fun=self.emulator.nfc_emulator.startOffHostEmulatorActivity)
         self._set_up_reader_and_assert_transaction(expected_service=_OFFHOST_SERVICE)
@@ -701,6 +703,8 @@ class CtsNfcHceMultiDeviceTestCases(base_test.BaseTestClass):
         asserts.skip_if(int(self.emulator.build_info[
                             android_device.BuildInfoConstants.BUILD_VERSION_SDK.build_info_key]) <= 36,
                         "Skipping aid selected tests on SDK < 36")
+        asserts.skip_if("eSE" not in self.emulator.nfc_emulator.getSupportedOffHostSecureElements(),
+                        "Skipping offhost aid selected test, eSE not supported")
         offhost_aid_selected_handler = self.emulator.nfc_emulator.asyncWaitForOffHostAidSelected(
             'OffHostAidSelected')
         self._set_up_emulator(
@@ -722,6 +726,8 @@ class CtsNfcHceMultiDeviceTestCases(base_test.BaseTestClass):
         Verifies:
         1. Verifies a successful APDU exchange.
         """
+        asserts.skip_if("eSE" not in self.emulator.nfc_emulator.getSupportedOffHostSecureElements(),
+                        "Skipping on and offhost service test, eSE not supported")
         self._set_up_emulator(
             start_emulator_fun=self.emulator.nfc_emulator.startOnAndOffHostEmulatorActivity)
 
@@ -1040,6 +1046,8 @@ class CtsNfcHceMultiDeviceTestCases(base_test.BaseTestClass):
         2. Verifies correct APDU response between reader and off-host service
         when screen is on.
         """
+        asserts.skip_if("eSE" not in self.emulator.nfc_emulator.getSupportedOffHostSecureElements(),
+                        "Skipping screen on only offhost service test, eSE not supported")
         #Tests APDU exchange with screen off.
         self._set_up_emulator(
             start_emulator_fun=self.emulator.nfc_emulator.startScreenOnOnlyOffHostEmulatorActivity

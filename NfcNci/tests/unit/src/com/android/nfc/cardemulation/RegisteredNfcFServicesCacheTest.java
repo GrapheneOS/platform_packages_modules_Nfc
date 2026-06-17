@@ -161,6 +161,7 @@ public class RegisteredNfcFServicesCacheTest {
     MockitoAnnotations.initMocks(this);
     when(mContext.getSystemService(eq(UserManager.class))).thenReturn(mUserManager);
     when(mContext.createContextAsUser(any(), anyInt())).thenReturn(mContext);
+        when(mContext.createPackageContextAsUser(any(), anyInt(), any())).thenReturn(mContext);
     when(mContext.getFilesDir()).thenReturn(DIR);
     when(mContext.getPackageManager()).thenReturn(mPackageManager);
     ArrayList<UserHandle> userHandles = new ArrayList<UserHandle>();
@@ -825,4 +826,30 @@ public class RegisteredNfcFServicesCacheTest {
     intent.setData(Uri.EMPTY);
     return intent;
   }
+
+    @Test
+    public void testRefreshUserProfiles_NullUserManager_DefaultsToCurrentUser() {
+        when(mContext.getSystemService(eq(UserManager.class))).thenReturn(null);
+        when(ActivityManager.getCurrentUser()).thenReturn(USER_ID);
+        when(UserHandle.of(eq(USER_ID))).thenReturn(USER_HANDLE);
+
+        cache = new RegisteredNfcFServicesCache(mContext, mCallback);
+
+        synchronized (cache.mLock) {
+            assertEquals(1, cache.mUserHandles.size());
+            assertEquals(USER_HANDLE, cache.mUserHandles.get(0));
+        }
+    }
+
+    @Test
+    public void testGetInstalledServices_ContextThrow_ReturnsEmptyList() {
+        cache = new RegisteredNfcFServicesCache(mContext, mCallback);
+        when(mContext.createContextAsUser(any(), anyInt())).thenThrow(
+                new IllegalStateException("Mock Context creation failed"));
+
+        ArrayList<NfcFServiceInfo> services = cache.getInstalledServices(USER_ID);
+
+        assertNotNull(services);
+        assertTrue(services.isEmpty());
+    }
 }
