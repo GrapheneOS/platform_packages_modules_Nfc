@@ -2,3 +2,6 @@
 georgekgchang@google.com
 jackcwyu@google.com
 rpius@google.com
+
+# For the rust codebase
+per-file *.rs = royhuang@google.com
