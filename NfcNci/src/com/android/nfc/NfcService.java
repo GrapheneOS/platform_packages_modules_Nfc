@@ -590,7 +590,6 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
             Collections.synchronizedSet(new HashSet<>());
     @Nullable
     private final StatsdUtils mStatsdUtils;
-    private final boolean mCheckDisplayStateForScreenState;
     private boolean mSecureNfcStateChanged;
 
     private INfcVendorNciCallback mNfcVendorNciCallBack = null;
@@ -1332,12 +1331,9 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
 
         mAlarmManager = mContext.getSystemService(AlarmManager.class);
 
-        mCheckDisplayStateForScreenState = mDeviceConfigFacade.getCheckDisplayStateForScreenState();
         mScreenState = computeScreenState(mInProvisionMode);
-        if (mCheckDisplayStateForScreenState) {
-            DisplayManager displayManager = mContext.getSystemService(DisplayManager.class);
-            displayManager.registerDisplayListener(mDisplayListener, mHandler);
-        }
+        DisplayManager displayManager = mContext.getSystemService(DisplayManager.class);
+        displayManager.registerDisplayListener(mDisplayListener, mHandler);
 
         mBackupManager = mNfcInjector.getBackupManager();
 
@@ -2081,7 +2077,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
             if (mInProvisionMode) {
                 mScreenState = mScreenStateHelper.checkScreenStateProvisionMode();
             } else {
-                mScreenState = mScreenStateHelper.checkScreenState(mCheckDisplayStateForScreenState);
+                mScreenState = mScreenStateHelper.checkScreenState();
             }
             int screenStateMask = mScreenState;
 
@@ -3948,7 +3944,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         public void setScreenState() throws RemoteException {
             if (DBG) Log.i(TAG, "setScreenState");
             NfcPermissions.enforceAdminPermissions(mContext);
-            applyScreenState(mScreenStateHelper.checkScreenState(mCheckDisplayStateForScreenState));
+            applyScreenState(mScreenStateHelper.checkScreenState());
         }
 
         @Override
@@ -5018,8 +5014,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                     }
 
                     if (android.app.Flags.deviceUnlockListener()) {
-                        int screenState = mScreenStateHelper.checkScreenState(
-                                mCheckDisplayStateForScreenState);
+                        int screenState = mScreenStateHelper.checkScreenState();
                         // Update screen state when keyguard unlocked/locked
                         sendMessage(NfcService.MSG_APPLY_SCREEN_STATE, screenState);
                     }
@@ -5031,13 +5026,12 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
      */
     private DeviceLockedStateListener mDeviceLockedStateListener =
             new DeviceLockedStateListener() {
-        @Override
-        public void onDeviceLockedStateChanged(boolean isDeviceLocked) {
-            if (!mIsWlcCapable || !mNfcCharging.NfcChargingOnGoing) {
-                applyScreenState(mScreenStateHelper.checkScreenState(
-                                     mCheckDisplayStateForScreenState));
-            }
-        }
+                @Override
+                public void onDeviceLockedStateChanged(boolean isDeviceLocked) {
+                    if (!mIsWlcCapable || !mNfcCharging.NfcChargingOnGoing) {
+                        applyScreenState(mScreenStateHelper.checkScreenState());
+                    }
+                }
     };
 
     private void addThermalStatusListener() {
@@ -5208,7 +5202,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         if (inProvisionMode) {
             return mScreenStateHelper.checkScreenStateProvisionMode();
         } else {
-            return mScreenStateHelper.checkScreenState(mCheckDisplayStateForScreenState);
+            return mScreenStateHelper.checkScreenState();
         }
     }
 
@@ -5437,7 +5431,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         if (DBG) Log.d(TAG, "sendScreenMessageAfterNfcCharging");
 
         if (mPendingPowerStateUpdate == true) {
-            int screenState = mScreenStateHelper.checkScreenState(mCheckDisplayStateForScreenState);
+            int screenState = mScreenStateHelper.checkScreenState();
             if (DBG) {
                 Log.d(TAG, "sendScreenMessageAfterNfcCharging: applying postponed screen state "
                         + screenState);
@@ -6678,7 +6672,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
             mPendingPowerStateUpdate = true;
             return;
         }
-        int screenState = mScreenStateHelper.checkScreenState(mCheckDisplayStateForScreenState);
+        int screenState = mScreenStateHelper.checkScreenState();
         if (screenState == SCREEN_STATE_ON_LOCKED || screenState == SCREEN_STATE_ON_UNLOCKED) {
             synchronized (NfcService.this) {
                 mPollDelayCount = 0;
@@ -6788,7 +6782,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                 }
 
                 mNfcInjector.onUserSwitched();
-                applyScreenState(mScreenStateHelper.checkScreenState(mCheckDisplayStateForScreenState));
+                applyScreenState(mScreenStateHelper.checkScreenState());
 
                 if ((NFC_SNOOP_LOG_MODE.equals(NfcProperties.snoop_log_mode_values.FULL) ||
                         NFC_VENDOR_DEBUG_ENABLED) &&

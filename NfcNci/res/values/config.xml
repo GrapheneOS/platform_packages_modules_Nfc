@@ -60,8 +60,6 @@
       <item>com.google.android.tag</item>
       <item>com.android.apps.tag</item>
     </string-array>
-    <!-- Use display state callbacks along with screen on/off intent in determining SCREEN_STATE -->
-    <bool name="check_display_state_for_screen_state">false</bool>
     <!-- Enable EUICC support for offhost card emulation -->
     <bool name="enable_euicc_support">false</bool>
     <!-- Whether to indicate user activity using PowerManager.userActivity for HCE activation -->
