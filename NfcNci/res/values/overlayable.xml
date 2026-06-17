@@ -93,6 +93,11 @@
           <item type="drawable" name="nfc_icon" />
           <!-- Params from drawable/ that can be overlaid -->
 
+          <!-- Params from raw/ that can be overlaid -->
+          <item type="raw" name="end" />
+          <item type="raw" name="error" />
+          <!-- Params from raw/ that can be overlaid -->
+
           <!-- Params from layout/ that can be overlaid -->
           <!-- Params from layout/ that can be overlaid -->
         </policy>
