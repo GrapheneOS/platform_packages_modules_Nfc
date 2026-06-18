@@ -1585,9 +1585,11 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         boolean force = mTagAppBlockListHash != TAG_APP_BLOCKLIST.hashCode();
         if (force) {
             mTagAppBlockListHash = TAG_APP_BLOCKLIST.hashCode();
-            mPrefsEditor.putInt(PREF_TAG_APP_BLOCK_LIST_HASH,
-                    mTagAppBlockListHash);
-            mPrefsEditor.apply();
+            if (mPrefs.getBoolean(PREF_MIGRATE_TO_DE_COMPLETE, false)) {
+                mPrefsEditor.putInt(PREF_TAG_APP_BLOCK_LIST_HASH,
+                        mTagAppBlockListHash);
+                mPrefsEditor.apply();
+            }
         }
         mTagAppPrefList.clear();
         mTagAppPrefListPrefs = mContext.getSharedPreferences(PREF_TAG_APP_LIST,
@@ -1897,8 +1899,10 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                     boolean initialized;
                     if (mPrefs.getBoolean(PREF_FIRST_BOOT, true)) {
                         Log.i(TAG, "First Boot");
-                        mPrefsEditor.putBoolean(PREF_FIRST_BOOT, false);
-                        mPrefsEditor.apply();
+                        if (mPrefs.getBoolean(PREF_MIGRATE_TO_DE_COMPLETE, false)) {
+                            mPrefsEditor.putBoolean(PREF_FIRST_BOOT, false);
+                            mPrefsEditor.apply();
+                        }
                         mDeviceHost.factoryReset();
                         setPaymentForegroundPreference(mUserId);
                     }
