@@ -139,7 +139,6 @@ public class HostEmulationManagerTest {
     public void setUp() {
         mStaticMockSession =
                 ExtendedMockito.mockitoSession()
-                        .mockStatic(com.android.nfc.module.flags.Flags.class)
                         .mockStatic(com.android.nfc.flags.Flags.class)
                         .mockStatic(NfcStatsLog.class)
                         .mockStatic(UserHandle.class)
@@ -1549,8 +1548,6 @@ public class HostEmulationManagerTest {
 
     @Test
     public void testSlowTapTrace() {
-        when(com.android.nfc.module.flags.Flags.nfcHceLatencyEvents()).thenReturn(true);
-
         mHostEmulationManager.onFieldChangeDetected(true);
         mHostEmulationManager.onHostEmulationActivated();
 
