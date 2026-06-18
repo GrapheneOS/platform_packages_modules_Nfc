@@ -99,6 +99,18 @@ class NfceeManager {
   *******************************************************************************/
   bool getNFCEeInfo();
 
+  /*******************************************************************************
+  **
+  ** Function:        addNfcee
+  **
+  ** Description:     Discover and enable available NFCEE's by triggering NFCEE
+  **                  recovery sequence
+  **
+  ** Returns:         void
+  **
+  *******************************************************************************/
+  void addNfcee();
+
  private:
   static NfceeManager sNfceeManager;
   string eseName;

@@ -80,6 +80,8 @@ import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -171,6 +173,10 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
     private final StatsdUtils mStatsdUtils;
     private final DeviceConfigFacade mDeviceConfigFacade;
     private final NfcInjector mNfcInjector;
+    final Object mLock = new Object();
+    boolean mNfcEnabled = false;
+    private static final AtomicInteger mLastSimType = new AtomicInteger(-1);
+    private static final AtomicBoolean mIsLastSimActive = new AtomicBoolean(false);
 
     private CompletableFuture<Integer> mRoutingChangeFuture = null;
     private final ExecutorService mCommitRoutingExecutor = Executors.newSingleThreadExecutor();
@@ -449,6 +455,9 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
 
     public void onNfcEnabled() {
         if (DBG) Log.d(TAG, "onNfcEnabled");
+        synchronized (mLock) {
+            mNfcEnabled = true;
+        }
         // for HCE
         mAidCache.onNfcEnabled();
         // for HCE-F
@@ -457,6 +466,9 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
 
     public void onNfcDisabled() {
         if (DBG) Log.d(TAG, "onNfcDisabled");
+        synchronized (mLock) {
+            mNfcEnabled = false;
+        }
         // for HCE
         mAidCache.onNfcDisabled();
         // for HCE-F
@@ -828,6 +840,17 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
         int simType = isActive ?  getSimTypeById(subscriptionId) : TelephonyUtils.SIM_TYPE_UNKNOWN;
         Log.i(TAG, "onPreferredSubscriptionChanged: subscription_" + subscriptionId
                 + " is active(" + isActive + "), type(" + simType + ")");
+        boolean isLightweightDiscoveryEnabled = mContext.getResources().getBoolean(
+                        R.bool.light_weight_external_sim_discovery);
+        if (isLightweightDiscoveryEnabled && mNfcEnabled) {
+            if ((mLastSimType.get() == simType) && (mIsLastSimActive.get() == isActive)) {
+                Log.i(TAG, "onPreferredSubscriptionChanged: Duplicate simType update, "
+                            + "ignoring...");
+                return;
+            }
+            mLastSimType.set(simType);
+            mIsLastSimActive.set(isActive);
+        }
         mRoutingOptionManager.onPreferredSimChanged(simType);
         if (simType != TelephonyUtils.SIM_TYPE_UNKNOWN) {
             updateRouteBasedOnPreferredSim();
@@ -837,7 +860,7 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
         }
         mAidCache.onPreferredSimChanged(simType);
         // try to nfc turned off and on to swp initialize
-        NfcService.getInstance().onPreferredSimChanged();
+        NfcService.getInstance().onPreferredSimChanged(simType);
     }
 
     private void updateRouteBasedOnPreferredSim() {

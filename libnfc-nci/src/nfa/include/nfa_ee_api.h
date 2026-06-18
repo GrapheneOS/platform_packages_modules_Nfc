@@ -635,4 +635,14 @@ extern tNFA_STATUS NFA_EePowerAndLinkCtrl(tNFA_HANDLE ee_handle,
 extern tNFA_STATUS NFA_EeClearRoutingTable(bool clear_tech, bool clear_proto,
                                            bool clear_sc);
 
+/*******************************************************************************
+**
+** Function         NFA_EeAdd
+**
+** Description      This function discovers and enables the available NFCEE's
+**
+** Returns          void
+**
+*******************************************************************************/
+extern void NFA_EeAdd();
 #endif /* NFA_EE_API_H */

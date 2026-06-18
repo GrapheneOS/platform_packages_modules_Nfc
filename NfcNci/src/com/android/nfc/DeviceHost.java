@@ -75,6 +75,8 @@ public interface DeviceHost {
          * On Restart Rf Discovery
          */
         void onRestartRfDiscovery();
+
+        public void onDisabledNfcee();
     }
 
     public interface TagEndpoint {
@@ -364,6 +366,16 @@ public interface DeviceHost {
     * Get the committed rf discover configuration
     */
     byte[] getRfDiscoverConfig();
+
+    /**
+     * Trigger EE recovery process
+     */
+    void addNfcee();
+
+    /**
+     * MODE_SET disable for input simType.
+     */
+    void disableNfcee(int simType);
 
     /**
      * Set the default frame for tech A polling loop.
