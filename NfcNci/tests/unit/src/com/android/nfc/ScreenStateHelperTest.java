@@ -136,7 +136,7 @@ public class ScreenStateHelperTest {
         when((mockDisplay.getState())).thenReturn(Display.STATE_OFF);
         when(mMockNfcInjector.isDeviceLocked()).thenReturn(true);
 
-        assertEquals(SCREEN_STATE_OFF_LOCKED, mScreenStateHelper.checkScreenState(true));
+        assertEquals(SCREEN_STATE_OFF_LOCKED, mScreenStateHelper.checkScreenState());
     }
 
     @Test
@@ -148,23 +148,31 @@ public class ScreenStateHelperTest {
         when((mockDisplay.getState())).thenReturn(Display.STATE_OFF);
         when(mMockNfcInjector.isDeviceLocked()).thenReturn(false);
 
-        assertEquals(SCREEN_STATE_OFF_UNLOCKED, mScreenStateHelper.checkScreenState(true));
+        assertEquals(SCREEN_STATE_OFF_UNLOCKED, mScreenStateHelper.checkScreenState());
     }
 
     @Test
     public void testCheckScreenStateOnLocked() {
+        Display mockDisplay = mock(Display.class);
         when(mMockPowerMngr.isInteractive()).thenReturn(true);
+        when(mMockDisplayMngr.getDisplay(anyInt())).thenReturn(mockDisplay);
+        when(mMockDisplayMngr.getDisplays(anyString())).thenReturn(new Display[0]);
+        when((mockDisplay.getState())).thenReturn(Display.STATE_ON);
         when(mMockNfcInjector.isDeviceLocked()).thenReturn(true);
 
-        assertEquals(SCREEN_STATE_ON_LOCKED, mScreenStateHelper.checkScreenState(false));
+        assertEquals(SCREEN_STATE_ON_LOCKED, mScreenStateHelper.checkScreenState());
     }
 
     @Test
     public void testCheckScreenStateOnUnlocked() {
+        Display mockDisplay = mock(Display.class);
         when(mMockPowerMngr.isInteractive()).thenReturn(true);
+        when(mMockDisplayMngr.getDisplay(anyInt())).thenReturn(mockDisplay);
+        when(mMockDisplayMngr.getDisplays(anyString())).thenReturn(new Display[0]);
+        when((mockDisplay.getState())).thenReturn(Display.STATE_ON);
         when(mMockNfcInjector.isDeviceLocked()).thenReturn(false);
 
-        assertEquals(SCREEN_STATE_ON_UNLOCKED, mScreenStateHelper.checkScreenState(false));
+        assertEquals(SCREEN_STATE_ON_UNLOCKED, mScreenStateHelper.checkScreenState());
     }
 
     @Test
@@ -178,7 +186,7 @@ public class ScreenStateHelperTest {
         when((mockDisplay.getState())).thenReturn(Display.STATE_OFF);
         when(mMockNfcInjector.isDeviceLocked()).thenReturn(false);
 
-        assertEquals(SCREEN_STATE_OFF_UNLOCKED, mScreenStateHelper.checkScreenState(true));
+        assertEquals(SCREEN_STATE_OFF_UNLOCKED, mScreenStateHelper.checkScreenState());
     }
 
     @Test
@@ -192,7 +200,7 @@ public class ScreenStateHelperTest {
         when((mockDisplay.getState())).thenReturn(Display.STATE_ON);
         when(mMockNfcInjector.isDeviceLocked()).thenReturn(false);
 
-        assertEquals(SCREEN_STATE_ON_UNLOCKED, mScreenStateHelper.checkScreenState(true));
+        assertEquals(SCREEN_STATE_ON_UNLOCKED, mScreenStateHelper.checkScreenState());
     }
 
     @Test
@@ -220,7 +228,7 @@ public class ScreenStateHelperTest {
         when(mMockNfcInjector.isDeviceLocked()).thenReturn(false);
 
         // The screen should be considered ON and UNLOCKED because one built-in display is ON.
-        assertEquals(SCREEN_STATE_ON_UNLOCKED, mScreenStateHelper.checkScreenState(true));
+        assertEquals(SCREEN_STATE_ON_UNLOCKED, mScreenStateHelper.checkScreenState());
     }
 
     @Test
@@ -248,7 +256,7 @@ public class ScreenStateHelperTest {
         when(mMockNfcInjector.isDeviceLocked()).thenReturn(true);
 
         // The screen should be considered OFF and LOCKED because all displays are OFF.
-        assertEquals(SCREEN_STATE_OFF_LOCKED, mScreenStateHelper.checkScreenState(true));
+        assertEquals(SCREEN_STATE_OFF_LOCKED, mScreenStateHelper.checkScreenState());
     }
 
     @Test

@@ -871,7 +871,6 @@ public final class NfcOemExtension {
      * @return List of {@link RfDiscoverConfig} representing current RF dicover configuration.
      */
     @NonNull
-    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q2_UPDATES)
     @RequiresPermission(Manifest.permission.WRITE_SECURE_SETTINGS)
     @SystemApi
     public List<RfDiscoverConfig> getRfDiscoverConfigurations() {

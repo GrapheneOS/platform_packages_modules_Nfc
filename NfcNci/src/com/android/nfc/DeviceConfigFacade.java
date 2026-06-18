@@ -57,7 +57,6 @@ public class DeviceConfigFacade {
     private boolean mProprietaryGetcapsSupported;
     private boolean mEnableOemExtension;
     private boolean mEnableDeveloperNotification;
-    private boolean mCheckDisplayStateForScreenState;
     private boolean mIndicateUserActivityForHce;
     private String mDefaultRoute;
     private String mDefaultIsoDepRoute;
@@ -151,10 +150,6 @@ public class DeviceConfigFacade {
         mEnableDeveloperNotification = DeviceConfig.getBoolean(DeviceConfig.NAMESPACE_NFC,
                 "enable_developer_option_notification",
                 mContext.getResources().getBoolean(R.bool.enable_developer_option_notification));
-
-        mCheckDisplayStateForScreenState = DeviceConfig.getBoolean(DeviceConfig.NAMESPACE_NFC,
-                "check_display_state_for_screen_state",
-                mContext.getResources().getBoolean(R.bool.check_display_state_for_screen_state));
 
         mIndicateUserActivityForHce = DeviceConfig.getBoolean(DeviceConfig.NAMESPACE_NFC,
                 "indicate_user_activity_for_hce",
@@ -259,7 +254,6 @@ public class DeviceConfigFacade {
     public boolean getProprietaryGetcapsSupported() { return mProprietaryGetcapsSupported; }
     public boolean getEnableOemExtension() { return mEnableOemExtension; }
     public boolean getEnableDeveloperNotification() { return mEnableDeveloperNotification; }
-    public boolean getCheckDisplayStateForScreenState() { return mCheckDisplayStateForScreenState; }
     public boolean getIndicateUserActivityForHce() { return mIndicateUserActivityForHce; }
     public boolean shouldDefaultPreferredSubscriptionToUicc() {
         return mDefaultPreferredSubscriptionToUicc;

@@ -58,6 +58,7 @@ rust_library_host {
     visibility: [
         ":__subpackages__",
         "//device/google/cuttlefish:__subpackages__",
+        "//tools/netsim:__subpackages__",
     ],
 }
 

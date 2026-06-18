@@ -24,6 +24,7 @@ import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.RequiresPermission;
 import android.annotation.SdkConstant;
 import android.annotation.SdkConstant.SdkConstantType;
@@ -174,7 +175,6 @@ public final class NfcAdapter {
      * types of tags), use {@link #ACTION_TECH_DISCOVERED} and include all available
      * NFC technologies in the meta-data.
      */
-    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q2_UPDATES)
     @Deprecated
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
     public static final String ACTION_TAG_DISCOVERED = "android.nfc.action.TAG_DISCOVERED";
@@ -210,7 +210,6 @@ public final class NfcAdapter {
      * @deprecated this is no longer used.
      */
     @Hide
-    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q2_UPDATES)
     @Deprecated
     public static final String ACTION_TAG_LEFT_FIELD = "android.nfc.action.TAG_LOST";
 
@@ -502,9 +501,7 @@ public final class NfcAdapter {
     @RequiresPermission(Manifest.permission.WRITE_SECURE_SETTINGS)
     public static final int FLAG_SET_DEFAULT_TECH = 0x40000000;
 
-    /**
-     * @removed
-     */
+    @RemovedFromApi
     @SystemApi
     @UnsupportedAppUsage
     public static final int FLAG_NDEF_PUSH_NO_CONFIRM = 0x1;
@@ -1406,9 +1403,9 @@ public final class NfcAdapter {
      * @param uris an array of Uri(s) to push over Android Beam
      * @param activity activity for which the Uri(s) will be pushed
      * @throws UnsupportedOperationException if FEATURE_NFC is unavailable.
-     * @removed this feature is removed. File sharing can work using other technology like
      * Bluetooth.
      */
+    @RemovedFromApi
     @java.lang.Deprecated
     @UnsupportedAppUsage
     public void setBeamPushUris(Uri[] uris, Activity activity) {
@@ -1476,9 +1473,9 @@ public final class NfcAdapter {
      * @param callback callback, or null to disable
      * @param activity activity for which the Uri(s) will be pushed
      * @throws UnsupportedOperationException if FEATURE_NFC is unavailable.
-     * @removed this feature is removed. File sharing can work using other technology like
      * Bluetooth.
      */
+    @RemovedFromApi
     @java.lang.Deprecated
     @UnsupportedAppUsage
     public void setBeamPushUrisCallback(CreateBeamUrisCallback callback, Activity activity) {
@@ -1560,9 +1557,9 @@ public final class NfcAdapter {
      *        to only register one at a time, and to do so in that activity's
      *        {@link Activity#onCreate}
      * @throws UnsupportedOperationException if FEATURE_NFC is unavailable.
-     * @removed this feature is removed. File sharing can work using other technology like
      * Bluetooth.
      */
+    @RemovedFromApi
     @java.lang.Deprecated
     @UnsupportedAppUsage
     public void setNdefPushMessage(NdefMessage message, Activity activity,
@@ -1574,9 +1571,7 @@ public final class NfcAdapter {
         }
     }
 
-    /**
-     * @removed
-     */
+    @RemovedFromApi
     @SystemApi
     @UnsupportedAppUsage
     public void setNdefPushMessage(NdefMessage message, Activity activity, int flags) {
@@ -1652,9 +1647,9 @@ public final class NfcAdapter {
      *        to only register one at a time, and to do so in that activity's
      *        {@link Activity#onCreate}
      * @throws UnsupportedOperationException if FEATURE_NFC is unavailable.
-     * @removed this feature is removed. File sharing can work using other technology like
      * Bluetooth.
      */
+    @RemovedFromApi
     @java.lang.Deprecated
     @UnsupportedAppUsage
     public void setNdefPushMessageCallback(CreateNdefMessageCallback callback, Activity activity,
@@ -1703,9 +1698,9 @@ public final class NfcAdapter {
      *        to only register one at a time, and to do so in that activity's
      *        {@link Activity#onCreate}
      * @throws UnsupportedOperationException if FEATURE_NFC is unavailable.
-     * @removed this feature is removed. File sharing can work using other technology like
      * Bluetooth.
      */
+    @RemovedFromApi
     @java.lang.Deprecated
     @UnsupportedAppUsage
     public void setOnNdefPushCompleteCallback(OnNdefPushCompleteCallback callback,
@@ -1914,7 +1909,6 @@ public final class NfcAdapter {
      *       Please use with care.
      */
 
-    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q2_UPDATES)
     public void setDiscoveryTechnology(@Nullable Activity activity,
             @PollTechnology int pollTechnology, @ListenTechnology int listenTechnology) {
 
@@ -1948,7 +1942,6 @@ public final class NfcAdapter {
      * @param activity The Activity that requested to change technologies.
      */
 
-    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q2_UPDATES)
     public void resetDiscoveryTechnology(@Nullable Activity activity) {
         // Allow priv apps to pass null in activity.
         if (activity == null) {
@@ -1991,9 +1984,9 @@ public final class NfcAdapter {
      * @param activity the current foreground Activity that has registered data to share
      * @return whether the Beam animation was successfully invoked
      * @throws UnsupportedOperationException if FEATURE_NFC is unavailable.
-     * @removed this feature is removed. File sharing can work using other technology like
      * Bluetooth.
      */
+    @RemovedFromApi
     @java.lang.Deprecated
     @UnsupportedAppUsage
     public boolean invokeBeam(Activity activity) {
@@ -2029,9 +2022,9 @@ public final class NfcAdapter {
      * @param activity foreground activity
      * @param message a NDEF Message to push over NFC
      * @throws UnsupportedOperationException if FEATURE_NFC is unavailable
-     * @removed this feature is removed. File sharing can work using other technology like
      * Bluetooth.
      */
+    @RemovedFromApi
     @Deprecated
     @UnsupportedAppUsage
     public void enableForegroundNdefPush(Activity activity, NdefMessage message) {
@@ -2059,9 +2052,9 @@ public final class NfcAdapter {
      *
      * @param activity the Foreground activity
      * @throws UnsupportedOperationException if FEATURE_NFC is unavailable
-     * @removed this feature is removed. File sharing can work using other technology like
      * Bluetooth.
      */
+    @RemovedFromApi
     @Deprecated
     @UnsupportedAppUsage
     public void disableForegroundNdefPush(Activity activity) {
@@ -2194,8 +2187,8 @@ public final class NfcAdapter {
     /**
      * Enable NDEF Push feature.
      * <p>This API is for the Settings application.
-     * @removed
      */
+    @RemovedFromApi
     @SystemApi
     @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS)
     @UnsupportedAppUsage
@@ -2206,8 +2199,8 @@ public final class NfcAdapter {
     /**
      * Disable NDEF Push feature.
      * <p>This API is for the Settings application.
-     * @removed
      */
+    @RemovedFromApi
     @SystemApi
     @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS)
     @UnsupportedAppUsage
@@ -2238,9 +2231,9 @@ public final class NfcAdapter {
      * @see android.provider.Settings#ACTION_NFCSHARING_SETTINGS
      * @return true if NDEF Push feature is enabled
      * @throws UnsupportedOperationException if FEATURE_NFC is unavailable.
-     * @removed this feature is removed. File sharing can work using other technology like
      * Bluetooth.
      */
+    @RemovedFromApi
     @java.lang.Deprecated
     @UnsupportedAppUsage
     public boolean isNdefPushEnabled() {
@@ -3084,7 +3077,6 @@ public final class NfcAdapter {
      * after the transaction is complete or if the NFC field is lost.
      *
      */
-    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q2_UPDATES)
     public void allowOneTransaction() {
         try {
             INfcAdapter service = getService();

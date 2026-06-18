@@ -613,15 +613,13 @@ public class HostEmulationManager {
     }
 
     private boolean isScreenOn() {
-        boolean checkDisplayState = mDeviceConfig.getCheckDisplayStateForScreenState();
-        int screenState = mScreenStateHelper.checkScreenState(checkDisplayState);
+        int screenState = mScreenStateHelper.checkScreenState();
         return screenState == ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED
                 || screenState == ScreenStateHelper.SCREEN_STATE_ON_LOCKED;
     }
 
     private boolean isScreenOnAndUnlocked() {
-        boolean checkDisplayState = mDeviceConfig.getCheckDisplayStateForScreenState();
-        int screenState = mScreenStateHelper.checkScreenState(checkDisplayState);
+        int screenState = mScreenStateHelper.checkScreenState();
         return screenState == ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED;
     }
 

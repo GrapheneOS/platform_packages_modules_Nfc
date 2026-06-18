@@ -60,9 +60,8 @@ public class ScreenStateHelper {
                 || (displayBuiltIn != null && displayBuiltIn.getState() == Display.STATE_ON);
     }
 
-    public int checkScreenState(boolean checkDisplayState) {
-        if ((!checkDisplayState && mPowerManager.isInteractive())
-                || (checkDisplayState && isDisplayOn())) {
+    public int checkScreenState() {
+        if (isDisplayOn()) {
             if (NfcInjector.getInstance().isDeviceLocked()) {
                 return SCREEN_STATE_ON_LOCKED;
             } else {
