@@ -23,7 +23,10 @@ import android.app.backup.BackupDataOutput;
 import android.app.backup.BackupManager;
 import android.app.backup.BackupRestoreEventLogger;
 import android.app.backup.SharedPreferencesBackupHelper;
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.nfc.NfcAdapter;
 import android.os.ParcelFileDescriptor;
@@ -170,10 +173,35 @@ public class NfcBackupAgent extends BackupAgentHelper {
             }
 
             int userId = ActivityManager.getCurrentUser();
-            if (prefs.getBoolean(NfcService.PREF_SECURE_NFC_ON + "_" + userId,
-                    deviceConfigFacade.getDefaultSecureNfcState())
-                    && nfcAdapter.isSecureNfcSupported()) {
-                nfcAdapter.enableSecureNfc(true);
+            final boolean isSecureNfcEnabled = prefs.getBoolean(
+                    NfcService.PREF_SECURE_NFC_ON + "_" + userId,
+                    deviceConfigFacade.getDefaultSecureNfcState());
+            final boolean shouldEnableSecureNfc =
+                    isSecureNfcEnabled && nfcAdapter.isSecureNfcSupported();
+
+            if (nfcAdapter.isEnabled()) {
+                nfcAdapter.enableSecureNfc(shouldEnableSecureNfc);
+            } else if (prefs.getBoolean(
+                    NfcService.PREF_NFC_ON, deviceConfigFacade.getNfcDefaultState())) {
+                // Wait for NFC to turn on before setting secure NFC
+                BroadcastReceiver receiver = new BroadcastReceiver() {
+                    @Override
+                    public void onReceive(Context context, Intent intent) {
+                        if (NfcAdapter.ACTION_ADAPTER_STATE_CHANGED.equals(intent.getAction())) {
+                            int state = intent.getIntExtra(
+                                    NfcAdapter.EXTRA_ADAPTER_STATE, NfcAdapter.STATE_OFF);
+                            if (state == NfcAdapter.STATE_ON) {
+                                nfcAdapter.enableSecureNfc(shouldEnableSecureNfc);
+                                context.unregisterReceiver(this);
+                            } else if (state == NfcAdapter.STATE_OFF) {
+                                nfcAdapter.enableSecureNfc(false);
+                                context.unregisterReceiver(this);
+                            }
+                        }
+                    }
+                };
+                registerReceiver(receiver,
+                        new IntentFilter(NfcAdapter.ACTION_ADAPTER_STATE_CHANGED));
             } else {
                 nfcAdapter.enableSecureNfc(false);
             }
