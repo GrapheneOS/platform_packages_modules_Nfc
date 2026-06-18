@@ -354,10 +354,25 @@ public class AidRoutingManager {
 
         if (mRoutingOptionManager.isRoutingTableOverrided()) {
             mDefaultRoute = mRoutingOptionManager.getOverrideDefaultRoute();
+            if (mDefaultRoute == RoutingOptionManager.ROUTE_UNKNOWN) {
+                mDefaultRoute = mRoutingOptionManager.getDefaultRoute();
+            }
             mDefaultIsoDepRoute = mRoutingOptionManager.getOverrideDefaultIsoDepRoute();
+            if (mDefaultIsoDepRoute == RoutingOptionManager.ROUTE_UNKNOWN) {
+                mDefaultIsoDepRoute = mRoutingOptionManager.getDefaultIsoDepRoute();
+            }
             mDefaultOffHostRoute = mRoutingOptionManager.getOverrideDefaultOffHostRoute();
+            if (mDefaultOffHostRoute == RoutingOptionManager.ROUTE_UNKNOWN) {
+                mDefaultOffHostRoute = mRoutingOptionManager.getDefaultOffHostRoute();
+            }
             mDefaultFelicaRoute = mRoutingOptionManager.getOverrideDefaultFelicaRoute();
+            if (mDefaultFelicaRoute == RoutingOptionManager.ROUTE_UNKNOWN) {
+                mDefaultFelicaRoute = mRoutingOptionManager.getDefaultFelicaRoute();
+            }
             mDefaultSysCodeRoute = mRoutingOptionManager.getOverrideDefaultScRoute();
+            if (mDefaultSysCodeRoute == RoutingOptionManager.ROUTE_UNKNOWN) {
+                mDefaultSysCodeRoute = mRoutingOptionManager.getDefaultScRoute();
+            }
         } else {
             mDefaultRoute = mRoutingOptionManager.getDefaultRoute();
             mDefaultIsoDepRoute = mRoutingOptionManager.getDefaultIsoDepRoute();
