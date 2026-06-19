@@ -2306,6 +2306,29 @@ void nfa_ee_nci_nfcee_status_ntf(tNFA_EE_MSG* p_data) {
 
 /*******************************************************************************
 **
+** Function         nfa_ee_add_nfcee
+**
+** Description      Changes the RF state to Idle, HCI state to recovery and
+**                  discovers the NFCEE's
+**
+** Returns          void
+**
+*******************************************************************************/
+void nfa_ee_add_nfcee(tNFA_EE_MSG* /*p_data*/) {
+  if (nfa_hci_cb.hci_state != NFA_HCI_STATE_EE_RECOVERY) {
+    if (nfa_ee_cb.p_enable_cback) {
+      (*nfa_ee_cb.p_enable_cback)(NFA_EE_RECOVERY_INIT);
+      NFC_NfceeDiscover(true);
+    } else {
+      LOG(ERROR) << StringPrintf("%s: callback is empty", __func__);
+    }
+  } else {
+    LOG(VERBOSE) << StringPrintf("%s: Previous NFCEE INIT is going on",
+                                 __func__);
+  }
+}
+/*******************************************************************************
+**
 ** Function         nfa_ee_check_restore_complete
 **
 ** Description      Check if restore the NFA-EE related configuration to the

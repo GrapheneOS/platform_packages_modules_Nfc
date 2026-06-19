@@ -652,6 +652,31 @@ public class CardEmulationManagerTest {
     }
 
     @Test
+    public void testCardEmulationIsDefaultServiceForCategory_serviceExistsWalletEnabledFallback()
+            throws RemoteException {
+        when(mRegisteredServicesCache.hasService(eq(USER_ID), any())).thenReturn(true);
+        when(mWalletRoleObserver.isWalletRoleFeatureEnabled()).thenReturn(true);
+        when(mWalletRoleObserver.getDefaultWalletRoleHolder(eq(USER_ID)))
+                .thenReturn(new PackageAndUser(USER_ID, WALLET_HOLDER_PACKAGE_NAME));
+        ComponentName nonRoleService =
+                new ComponentName("com.nonrole.wallet", "com.nonrole.wallet.Service");
+        when(Settings.Secure.getString(
+                        any(), eq(Constants.SETTINGS_SECURE_NFC_PAYMENT_DEFAULT_COMPONENT)))
+                .thenReturn(nonRoleService.flattenToString());
+
+        assertFalse(
+                mCardEmulationManager
+                        .getNfcCardEmulationInterface()
+                        .isDefaultServiceForCategory(
+                                USER_ID, WALLET_PAYMENT_SERVICE, CardEmulation.CATEGORY_PAYMENT));
+        assertTrue(
+                mCardEmulationManager
+                        .getNfcCardEmulationInterface()
+                        .isDefaultServiceForCategory(
+                                USER_ID, nonRoleService, CardEmulation.CATEGORY_PAYMENT));
+    }
+
+    @Test
     public void testCardEmulationIsDefaultServiceForCategory_serviceDoesNotExists()
             throws RemoteException {
         when(mRegisteredServicesCache.hasService(eq(USER_ID), any())).thenReturn(false);
@@ -2245,6 +2270,16 @@ public class CardEmulationManagerTest {
                 .onPreferredPaymentChanged(eq(NfcAdapter.PREFERRED_PAYMENT_CHANGED));
     }
 
+    @Test
+    public void testOnPreferredPaymentServiceChanged_walletRoleEnabled() {
+        ComponentNameAndUser componentNameAndUser =
+                new ComponentNameAndUser(USER_ID, WALLET_PAYMENT_SERVICE);
+        when(mWalletRoleObserver.isWalletRoleFeatureEnabled()).thenReturn(true);
+
+        mCardEmulationManager.onPreferredPaymentServiceChanged(componentNameAndUser);
+
+        verify(mRegisteredAidCache).onPreferredPaymentServiceChanged(eq(componentNameAndUser));
+    }
 
     @Test
     public void testOnPreferredForegroundServiceChanged_observeModeEnabled() {

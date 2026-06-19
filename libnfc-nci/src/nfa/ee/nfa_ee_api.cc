@@ -254,6 +254,33 @@ tNFA_STATUS NFA_EeRegister(tNFA_EE_CBACK* p_cback) {
 
 /*******************************************************************************
 **
+** Function         NFA_EeAdd
+**
+** Description      This function discovers and enables the available NFCEE's
+**
+** Returns          void
+**
+*******************************************************************************/
+void NFA_EeAdd(void) {
+  tNFA_EE_API_ADD_EE* p_msg;
+
+  LOG(VERBOSE) << StringPrintf("%s Enter", __func__);
+
+  if (gki_utils == nullptr) {
+    gki_utils = new GkiUtils();
+  }
+
+  p_msg = (tNFA_EE_API_ADD_EE*)gki_utils->getbuf(sizeof(tNFA_EE_API_ADD_EE));
+  if (p_msg != nullptr) {
+    p_msg->hdr.event = NFA_EE_API_ADD_EE_EVT;
+
+    nfa_sys_sendmsg(p_msg);
+  } else {
+    LOG(ERROR) << StringPrintf("%s p_msg is null", __func__);
+  }
+}
+/*******************************************************************************
+**
 ** Function         NFA_EeDeregister
 **
 ** Description      This function de-registers the callback function

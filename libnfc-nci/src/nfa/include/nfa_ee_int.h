@@ -79,6 +79,7 @@ enum {
   NFA_EE_CFG_TO_NFCC_EVT,
   NFA_EE_NCI_NFCEE_STATUS_NTF_EVT,
   NFA_EE_PWR_CONTROL_EVT,
+  NFA_EE_API_ADD_EE_EVT,
   NFA_EE_MAX_EVT
 };
 
@@ -108,7 +109,7 @@ enum {
 };
 typedef uint8_t tNFA_EE_CONN_ST;
 
-#define NFA_EE_MAX_AID_CFG_LEN (920)
+#define NFA_EE_MAX_AID_CFG_LEN (944)
 // Technology A/B/F reserved: 5*3 = 15
 // Protocol ISODEP reserved: 5
 // Extends (default SC)reserved: 6
@@ -246,6 +247,11 @@ typedef struct {
   NFC_HDR hdr;
   tNFA_EE_CBACK* p_cback;
 } tNFA_EE_API_REGISTER;
+
+/* data type for NFA_EE_API_ADD_EE_EVT */
+typedef struct {
+  NFC_HDR hdr;
+} tNFA_EE_API_ADD_EE;
 
 /* data type for NFA_EE_API_DEREGISTER_EVT */
 typedef struct {
@@ -618,4 +624,5 @@ void nfa_ee_check_disable(void);
 bool nfa_ee_restore_ntf_done(void);
 void nfa_ee_check_restore_complete(void);
 int nfa_ee_find_max_aid_cfg_len(void);
+void nfa_ee_add_nfcee(tNFA_EE_MSG* /*p_data*/);
 #endif /* NFA_P2P_INT_H */

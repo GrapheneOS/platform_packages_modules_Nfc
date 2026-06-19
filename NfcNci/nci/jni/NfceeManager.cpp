@@ -176,3 +176,18 @@ bool NfceeManager::getNFCEeInfo() {
   mNfceeData_t.mNfceePresent = mNumEePresent;
   return (mActualNumEe != 0);
 }
+
+/*******************************************************************************
+**
+** Function:        addNfcee
+**
+** Description:     Discover and enable available NFCEE's by triggering NFCEE
+**                  recovery sequence
+**
+** Returns:         void
+**
+*******************************************************************************/
+void NfceeManager::addNfcee() {
+  LOG(INFO) << StringPrintf("%s: Enter", __func__);
+  return NFA_EeAdd();
+}

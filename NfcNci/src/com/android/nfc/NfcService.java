@@ -481,6 +481,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     private final Object mOemExtensionCallbackLock = new Object();
     private final Object mNfcVendorNciCallbackLock = new Object();
     private final Object mPowerSavingModeLock = new Object();
+    private final Object mPreferredSimChangedObj = new Object();
     @GuardedBy("mPowerSavingModeLock")
     private @NfcAdapter.AdapterState int mPowerSavingState = NfcAdapter.STATE_OFF;
 
@@ -863,6 +864,9 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                     },
                     50,
                     TimeUnit.MILLISECONDS);
+        synchronized (mPreferredSimChangedObj) {
+            mPreferredSimChangedObj.notify();
+        }
     }
 
     private void restartStack() {
@@ -1585,9 +1589,11 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         boolean force = mTagAppBlockListHash != TAG_APP_BLOCKLIST.hashCode();
         if (force) {
             mTagAppBlockListHash = TAG_APP_BLOCKLIST.hashCode();
-            mPrefsEditor.putInt(PREF_TAG_APP_BLOCK_LIST_HASH,
-                    mTagAppBlockListHash);
-            mPrefsEditor.apply();
+            if (mPrefs.getBoolean(PREF_MIGRATE_TO_DE_COMPLETE, false)) {
+                mPrefsEditor.putInt(PREF_TAG_APP_BLOCK_LIST_HASH,
+                        mTagAppBlockListHash);
+                mPrefsEditor.apply();
+            }
         }
         mTagAppPrefList.clear();
         mTagAppPrefListPrefs = mContext.getSharedPreferences(PREF_TAG_APP_LIST,
@@ -1897,8 +1903,10 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                     boolean initialized;
                     if (mPrefs.getBoolean(PREF_FIRST_BOOT, true)) {
                         Log.i(TAG, "First Boot");
-                        mPrefsEditor.putBoolean(PREF_FIRST_BOOT, false);
-                        mPrefsEditor.apply();
+                        if (mPrefs.getBoolean(PREF_MIGRATE_TO_DE_COMPLETE, false)) {
+                            mPrefsEditor.putBoolean(PREF_FIRST_BOOT, false);
+                            mPrefsEditor.apply();
+                        }
                         mDeviceHost.factoryReset();
                         setPaymentForegroundPreference(mUserId);
                     }
@@ -2603,9 +2611,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                                     .setEnabled(true)
                                     .build())
                             .build());
-            if (android.nfc.Flags.nfcStateChangeSecurityLogEventEnabled()) {
-                SecurityLog.writeEvent(SecurityLog.TAG_NFC_ENABLED);
-            }
+            SecurityLog.writeEvent(SecurityLog.TAG_NFC_ENABLED);
             enableNfc();
             return true;
         }
@@ -2644,9 +2650,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                                     .setEnabled(false)
                                     .build())
                             .build());
-            if (android.nfc.Flags.nfcStateChangeSecurityLogEventEnabled()) {
-                SecurityLog.writeEvent(SecurityLog.TAG_NFC_DISABLED);
-            }
+            SecurityLog.writeEvent(SecurityLog.TAG_NFC_DISABLED);
             new EnableDisableTask().execute(TASK_DISABLE);
 
             return true;
@@ -5474,8 +5478,11 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         sendMessage(MSG_PREFERRED_PAYMENT_CHANGED, reason);
     }
 
-    public void onPreferredSimChanged() {
-        mHandler.sendEmptyMessage(MSG_PREFERRED_SIM_CHANGED);
+    public void onPreferredSimChanged(int simType) {
+        Message msg = mHandler.obtainMessage();
+        msg.what = MSG_PREFERRED_SIM_CHANGED;
+        msg.arg1 = simType;
+        mHandler.sendMessage(msg);
     }
 
     public void clearRoutingTable(int clearFlags) {
@@ -6118,7 +6125,21 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                     if (!isNfcEnabled()) break;
                     if (!mPrefs.getBoolean(PREF_MIGRATE_TO_DE_COMPLETE, false)) break;
                     Log.d(TAG, "handleMessage: MSG_PREFERRED_SIM_CHANGED");
-                    restartStack();
+                    if (mContext.getResources().getBoolean(
+                            R.bool.light_weight_external_sim_discovery)) {
+                        int simType = msg.arg1;
+                        mDeviceHost.disableNfcee(simType);
+                        try {
+                            synchronized (mPreferredSimChangedObj) {
+                                mPreferredSimChangedObj.wait(1000);
+                            }
+                        } catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
+                            e.printStackTrace();
+                        }
+                    } else {
+                        restartStack();
+                    }
                     break;
                 case MSG_RESTART_DISCOVERY:
                     Log.d(TAG, "handleMessage: MSG_RESTART_DISCOVERY");
@@ -7273,6 +7294,18 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         }
 
         return result;
+    }
+
+    /**
+     * Trigger EE_RECOVERY process once NFCEE disabled. Note:- This flow will execute in case of
+     * preferred SIM changed.
+     */
+    public void onDisabledNfcee() {
+        Log.d(TAG, "onDisabledNfcee");
+        if (mIsHceCapable) {
+            mCardEmulationManager.updateForDefaultSwpToEuicc();
+        }
+        mDeviceHost.addNfcee();
     }
 
     private final class GesturePollFrameObserver extends ContentObserver {

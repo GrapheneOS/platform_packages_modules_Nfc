@@ -1108,6 +1108,82 @@ public final class NfcServiceTest {
     }
 
     @Test
+    public void testDirectBootAware_migrationForUser0_NfcOffInCE() throws Exception {
+        // Initial boot: NFC is ON
+        when(mPreferences.getBoolean(eq(PREF_NFC_ON), anyBoolean())).thenReturn(true);
+        when(mPreferences.getBoolean(eq(NfcService.PREF_MIGRATE_TO_DE_COMPLETE), anyBoolean()))
+                .thenReturn(false);
+        when(mPreferences.getBoolean(eq(NfcService.PREF_FIRST_BOOT), anyBoolean()))
+                .thenReturn(true);
+        when(mDeviceHost.initialize()).thenReturn(true);
+
+        // We need to control getSharedPreferences return values.
+        SharedPreferences dePreferences = mock(SharedPreferences.class);
+        SharedPreferences.Editor deEditor = mock(SharedPreferences.Editor.class);
+        when(dePreferences.edit()).thenReturn(deEditor);
+        when(dePreferences.getBoolean(eq(PREF_NFC_ON), anyBoolean())).thenReturn(false);
+        when(dePreferences.getBoolean(eq(NfcService.PREF_MIGRATE_TO_DE_COMPLETE), anyBoolean()))
+                .thenReturn(true);
+
+        // Override stubbing for Instance 2 boot
+        when(mApplication.getSharedPreferences(eq(NfcService.PREF), anyInt()))
+                .thenReturn(mPreferences);
+
+        mNfcService = new NfcService(mApplication, mNfcInjector);
+        mLooper.dispatchAll();
+
+        // Override stubbing again for post-migration
+        when(mApplication.getSharedPreferences(eq(NfcService.PREF), anyInt()))
+                .thenReturn(dePreferences);
+        verify(mNfcInjector).makeDeviceHost(mDeviceHostListener.capture());
+        verify(mApplication).registerReceiverForAllUsers(
+                mGlobalReceiver.capture(),
+                argThat(intent -> intent.hasAction(Intent.ACTION_USER_UNLOCKED)), any(), any());
+        verify(mDeviceHost).initialize();
+
+        // Verify that boot-time writes to prefs were skipped because migration wasn't complete
+        verify(mPreferencesEditor, never()).putBoolean(eq(NfcService.PREF_FIRST_BOOT),
+                anyBoolean());
+        verify(mPreferencesEditor, never()).putInt(eq(NfcService.PREF_TAG_APP_BLOCK_LIST_HASH),
+                anyInt());
+
+        clearInvocations(mApplication, mPreferences, mPreferencesEditor, mDeviceHost);
+
+        Context ceContext = mock(Context.class);
+        SharedPreferences cePreferences = mock(SharedPreferences.class);
+        SharedPreferences ceTagPreferences = mock(SharedPreferences.class);
+        when(mApplication.createCredentialProtectedStorageContext()).thenReturn(ceContext);
+        when(ceContext.getSharedPreferences(eq(NfcService.PREF), anyInt()))
+                .thenReturn(cePreferences);
+        when(ceContext.getSharedPreferences(eq(NfcService.PREF_TAG_APP_LIST), anyInt()))
+                .thenReturn(ceTagPreferences);
+        doAnswer((Answer<Map<String, ?>>) invocation -> {
+            Map<String, Object> prefMap = Map.of(PREF_NFC_ON, false);
+            return prefMap;
+        }).when(cePreferences).getAll();
+        doAnswer((Answer<Map<String, ?>>) invocation -> {
+            return Map.of();
+        }).when(ceTagPreferences).getAll();
+
+        when(mApplication.moveSharedPreferencesFrom(ceContext, NfcService.PREF)).thenReturn(true);
+        when(mApplication.moveSharedPreferencesFrom(ceContext, NfcService.PREF_TAG_APP_LIST))
+                .thenReturn(true);
+
+        // Trigger unlock
+        Intent intent = new Intent(Intent.ACTION_USER_UNLOCKED);
+        intent.putExtra(Intent.EXTRA_USER_HANDLE, 0);
+        mGlobalReceiver.getValue().onReceive(mApplication, intent);
+        mLooper.dispatchAll(); // Run the queued EnableDisableTask(TASK_DISABLE)
+
+        // Verify migration occurred
+        verify(mApplication).moveSharedPreferencesFrom(ceContext, NfcService.PREF);
+        verify(mApplication).getSharedPreferences(eq(NfcService.PREF), anyInt());
+
+        // Verify NFC was disabled
+        verify(mDeviceHost).deinitialize();
+    }
+
+    @Test
     public void testAllowOemOnTagDispatchCallback() throws Exception {
         when(mPreferences.getBoolean(eq(PREF_NFC_ON), anyBoolean())).thenReturn(true);
         INfcOemExtensionCallback callback = mock(INfcOemExtensionCallback.class);

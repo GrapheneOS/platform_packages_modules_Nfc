@@ -470,6 +470,91 @@ tNFA_STATUS RoutingManager::commitRouting() {
 
 /*******************************************************************************
 **
+** Function:        disableNfcees
+**
+** Description:     Disables the given NFCEE by sending the mode set disable NCI
+**                  command.
+**
+** Returns:         void
+**
+*******************************************************************************/
+void RoutingManager::disableNfcee(uint8_t simType) {
+  static const char fn[] = "RoutingManager:disableNfcee";
+  tNFA_STATUS nfaStat = NFA_STATUS_FAILED;
+  uint8_t actualNumEe = NFA_EE_MAX_EE_SUPPORTED;
+  std::vector<uint8_t> offHostRouteUicc = getInstance().mOffHostRouteUicc;
+
+  if (offHostRouteUicc.size() == 0) {
+    LOG(ERROR) << StringPrintf("%s: offHostRouteUicc is empty", fn);
+    return;
+  }
+
+  int index = -1;
+  if (simType == 1) {          // TelephonyUtils.SIM_TYPE_UICC
+    index = 0;
+  } else if (simType == 2) {   // TelephonyUtils.SIM_TYPE_EUICC_1
+    index = 1;
+  } else if (simType == 3) {   // TelephonyUtils.SIM_TYPE_EUICC_2
+    index = 2;
+  }
+
+  if (index < 0 || (size_t)index >= offHostRouteUicc.size()) {
+    LOG(ERROR) << StringPrintf("%s: Invalid simType %d (mapped index %d)", fn,
+                               simType, index);
+    return;
+  }
+
+  uint8_t nfceeid = offHostRouteUicc[index];
+
+  tNFA_EE_INFO eeInfo[NFA_EE_MAX_EE_SUPPORTED] = {};
+  nfaStat = NFA_EeGetInfo(&actualNumEe, eeInfo);
+  if (nfaStat != NFA_STATUS_OK) {
+    LOG(ERROR) << StringPrintf("%s: fail get info; error=0x%X", fn, nfaStat);
+    return;
+  }
+
+  if (actualNumEe == 0) {
+    LOG(DEBUG) << fn << ": No active EEs found";
+    return;
+  }
+
+  const uint16_t targetHandle = (NFA_HANDLE_GROUP_EE | nfceeid);
+  for (uint8_t i = 0; i < actualNumEe; i++) {
+    tNFA_EE_INFO ee = eeInfo[i];
+    if (targetHandle != ee.ee_handle) continue;
+
+    bool bIsOffHostEEPresent = false;
+    if (NFC_GetNCIVersion() < NCI_VERSION_2_0) {
+      bIsOffHostEEPresent = (ee.num_interface != 0);
+    } else {
+      bIsOffHostEEPresent =
+          ((ee.ee_interface[0] != NCI_NFCEE_INTERFACE_HCI_ACCESS) &&
+           (ee.ee_status == NFA_EE_STATUS_ACTIVE));
+    }
+
+    if (bIsOffHostEEPresent) {
+      LOG(DEBUG) << StringPrintf(
+          "%s: nfceeid=0x%x (handle=0x%x) Change Status Active to Inactive", fn,
+          nfceeid, ee.ee_handle);
+      SyncEventGuard guard(mEeSetModeEvent);
+      if (NFA_STATUS_OK ==
+          NFA_EeModeSet(ee.ee_handle, NFA_EE_MD_DEACTIVATE)) {
+        if (!mEeSetModeEvent.wait(mMaxPollingWaitTime)) {
+          LOG(ERROR) << fn << ": timeout waiting for NFA_EE_MODE_SET_EVT";
+        }
+      } else {
+        LOG(ERROR) << fn << ": Failed to set EE inactive";
+      }
+    } else {
+      LOG(DEBUG) << StringPrintf("%s: nfceeid=0x%x already in deactivate state",
+                                 fn, nfceeid);
+    }
+    break;
+  }
+}
+
+/*******************************************************************************
+**
 ** Function:        onNfccShutdown
 **
 ** Description:     performs tasks for NFC shutdown
