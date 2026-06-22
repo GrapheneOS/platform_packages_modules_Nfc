@@ -1981,7 +1981,11 @@ public class HostEmulationManager {
         public void onNullBinding(ComponentName name) {
             Log.i(TAG, "onNullBinding: " + name);
             synchronized (mLock) {
-                mContext.unbindService(this);
+                try {
+                    mContext.unbindService(this);
+                } catch (IllegalArgumentException e) {
+                    Log.w(TAG, "Failed to unbind service on null binding", e);
+                }
             }
         }
     };
