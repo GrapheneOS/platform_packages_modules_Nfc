@@ -3589,9 +3589,6 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
 
         @Override
         public boolean isTagIntentAllowed(String pkg, int userId) throws RemoteException {
-            if (!android.nfc.Flags.nfcCheckTagIntentPreference()) {
-                return true;
-            }
             if (!mIsTagAppPrefSupported) {
                 return true;
             }
