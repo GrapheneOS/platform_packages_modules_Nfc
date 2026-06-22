@@ -87,6 +87,7 @@ public class ForegroundUtils implements ActivityManager.OnUidImportanceListener 
             if (!isInForegroundLocked(uid)) {
                 return false;
             }
+            mForegroundUids.put(uid, true);
             // This uid is in the foreground; register callback for when it moves
             // into the background.
             List<Callback> callbacks = mBackgroundCallbacks.get(uid, new ArrayList<Callback>());
