@@ -2017,6 +2017,26 @@ public final class NfcServiceTest {
     }
 
     @Test
+    public void testSetPowerSavingMode_RequiresPermission() {
+        doThrow(new SecurityException("NFC_SET_CONTROLLER_ALWAYS_ON permission required"))
+                .when(mApplication).enforceCallingOrSelfPermission(
+                        eq(android.Manifest.permission.NFC_SET_CONTROLLER_ALWAYS_ON), anyString());
+
+        assertThrows(SecurityException.class,
+                () -> mNfcService.mNfcAdapter.setPowerSavingMode(true));
+    }
+
+    @Test
+    public void testIsPowerSavingModeEnabled_RequiresPermission() {
+        doThrow(new SecurityException("NFC permission required"))
+                .when(mApplication).enforceCallingOrSelfPermission(
+                        eq(android.Manifest.permission.NFC), anyString());
+
+        assertThrows(SecurityException.class,
+                () -> mNfcService.mNfcAdapter.isPowerSavingModeEnabled());
+    }
+
+    @Test
     public void testSetSystemCodeRoute() throws Exception {
         enableAndVerify();
 
