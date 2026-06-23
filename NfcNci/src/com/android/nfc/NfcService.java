@@ -2462,12 +2462,17 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
             }
             if (mDiscoveryTechParams != null && mDiscoveryTechParams.uid == uid) {
                 try {
-                    mDiscoveryTechParams.binder.unlinkToDeath(mDiscoveryTechDeathRecipient, 0);
+                    if (mDiscoveryTechParams.binder != null) {
+                        mDiscoveryTechParams.binder.unlinkToDeath(mDiscoveryTechDeathRecipient, 0);
+                    } else {
+                        Log.e(TAG, "onUidToBackground: mDiscoveryTechParams.binder is null");
+                    }
                 } catch (NoSuchElementException e) {
                     // ignore
+                } finally {
+                    mDeviceHost.resetDiscoveryTech();
+                    mDiscoveryTechParams = null;
                 }
-                mDeviceHost.resetDiscoveryTech();
-                mDiscoveryTechParams = null;
                 if (isNfcEnabled()) {
                   applyRouting(true);
                 }
@@ -3140,17 +3145,21 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                     if ((listenTech & NfcAdapter.FLAG_LISTEN_KEEP) != 0) {
                         listenTech = getNfcListenTech();
                     }
+                    if (binder == null) {
+                        Log.e(TAG, "handleTemporaryTechnologyUpdate: binder is null");
+                        return;
+                    }
                     try {
-                        setDiscoveryTech(pollTech, listenTech);
-                        mDiscoveryTechParams = new DiscoveryTechParams();
-                        mDiscoveryTechParams.uid = callingUid;
-                        mDiscoveryTechParams.binder = binder;
                         binder.linkToDeath(mDiscoveryTechDeathRecipient, 0);
                     } catch (RemoteException e) {
                         Log.e(TAG, "handleTemporaryTechnologyUpdate: "
                                 + "Remote binder has already died");
                         return;
                     }
+                    setDiscoveryTech(pollTech, listenTech);
+                    mDiscoveryTechParams = new DiscoveryTechParams();
+                    mDiscoveryTechParams.uid = callingUid;
+                    mDiscoveryTechParams.binder = binder;
                 } else {
                     return;
                 }
