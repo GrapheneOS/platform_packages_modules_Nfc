@@ -671,7 +671,7 @@ class NfcDispatcher {
         boolean screenUnlocked = false;
         if (!provisioningOnly &&
                 mScreenStateHelper.checkScreenState()
-                        == ScreenStateHelper.SCREEN_STATE_ON_LOCKED) {
+                        != ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED) {
             screenUnlocked = handleNfcUnlock(tag);
             if (!screenUnlocked)
                 return DISPATCH_FAIL;
