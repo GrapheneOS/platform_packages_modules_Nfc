@@ -669,16 +669,14 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         }
         if (mCardEmulationManager != null) {
             mCardEmulationManager.onHostCardEmulationActivated(technology);
-            if (android.nfc.Flags.nfcPersistLog()) {
-                mNfcEventLog.logEvent(
-                        NfcEventProto.EventType.newBuilder()
-                                .setHostCardEmulationStateChange(
-                                        NfcEventProto.NfcHostCardEmulationStateChange.newBuilder()
-                                                .setTechnology(technology)
-                                                .setEnable(true)
-                                                .build())
-                                .build());
-            }
+            mNfcEventLog.logEvent(
+                    NfcEventProto.EventType.newBuilder()
+                            .setHostCardEmulationStateChange(
+                                    NfcEventProto.NfcHostCardEmulationStateChange.newBuilder()
+                                            .setTechnology(technology)
+                                            .setEnable(true)
+                                            .build())
+                            .build());
         }
     }
 
@@ -686,7 +684,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     public void onHostCardEmulationData(int technology, byte[] data) {
         if (mCardEmulationManager != null) {
             mCardEmulationManager.onHostCardEmulationData(technology, data);
-            if (android.nfc.Flags.nfcPersistLog() && NFC_VENDOR_DEBUG_ENABLED) {
+            if (NFC_VENDOR_DEBUG_ENABLED) {
                 mNfcEventLog.logEvent(
                         NfcEventProto.EventType.newBuilder()
                                 .setHostCardEmulationData(
@@ -711,16 +709,14 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         }
         if (mCardEmulationManager != null) {
             mCardEmulationManager.onHostCardEmulationDeactivated(technology);
-            if (android.nfc.Flags.nfcPersistLog()) {
-                mNfcEventLog.logEvent(
-                        NfcEventProto.EventType.newBuilder()
-                                .setHostCardEmulationStateChange(
-                                        NfcEventProto.NfcHostCardEmulationStateChange.newBuilder()
-                                                .setTechnology(technology)
-                                                .setEnable(false)
-                                                .build())
-                                .build());
-            }
+            mNfcEventLog.logEvent(
+                    NfcEventProto.EventType.newBuilder()
+                            .setHostCardEmulationStateChange(
+                                    NfcEventProto.NfcHostCardEmulationStateChange.newBuilder()
+                                            .setTechnology(technology)
+                                            .setEnable(false)
+                                            .build())
+                            .build());
         }
     }
 
@@ -759,7 +755,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         if (mStatsdUtils != null) {
             mStatsdUtils.logFieldChanged(true, 0);
         }
-        if (android.nfc.Flags.nfcPersistLog() && NFC_VENDOR_DEBUG_ENABLED) {
+        if (NFC_VENDOR_DEBUG_ENABLED) {
             mNfcEventLog.logEvent(
                     NfcEventProto.EventType.newBuilder()
                             .setRemoteFieldStateChange(
@@ -793,7 +789,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         if (mStatsdUtils != null) {
             mStatsdUtils.logFieldChanged(false, 0);
         }
-        if (android.nfc.Flags.nfcPersistLog() && NFC_VENDOR_DEBUG_ENABLED) {
+        if (NFC_VENDOR_DEBUG_ENABLED) {
             mNfcEventLog.logEvent(
                     NfcEventProto.EventType.newBuilder()
                             .setRemoteFieldStateChange(
@@ -2868,15 +2864,13 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                 mIsSecureNfcEnabled = enable;
                 mBackupManager.dataChanged();
                 mDeviceHost.setNfcSecure(enable);
-                if (android.nfc.Flags.nfcPersistLog()) {
-                    mNfcEventLog.logEvent(
-                            NfcEventProto.EventType.newBuilder()
-                                    .setSecureChange(
-                                            NfcEventProto.NfcSecureChange.newBuilder()
-                                                    .setEnable(enable)
-                                                    .build())
-                                    .build());
-                }
+                mNfcEventLog.logEvent(
+                        NfcEventProto.EventType.newBuilder()
+                                .setSecureChange(
+                                        NfcEventProto.NfcSecureChange.newBuilder()
+                                                .setEnable(enable)
+                                                .build())
+                                .build());
                 if (mIsHceCapable) {
                     // update HCE/HCEF routing and commitRouting if Nfc is enabled
                     mCardEmulationManager.onTriggerRoutingTableUpdate();
@@ -3410,15 +3404,13 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                 mIsWlcEnabled = enable;
                 mBackupManager.dataChanged();
             }
-            if (android.nfc.Flags.nfcPersistLog()) {
-                mNfcEventLog.logEvent(
-                        NfcEventProto.EventType.newBuilder()
-                                .setWlcStateChange(
-                                        NfcEventProto.NfcWlcStateChange.newBuilder()
-                                                .setEnable(enable)
-                                                .build())
-                                .build());
-            }
+            mNfcEventLog.logEvent(
+                    NfcEventProto.EventType.newBuilder()
+                            .setWlcStateChange(
+                                    NfcEventProto.NfcWlcStateChange.newBuilder()
+                                            .setEnable(enable)
+                                            .build())
+                            .build());
             return true;
         }
 
@@ -3626,20 +3618,18 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                 }
             }
 
-            if (android.nfc.Flags.nfcPersistLog()) {
-                mNfcEventLog.logEvent(
-                        NfcEventProto.EventType.newBuilder()
-                                .setReaderOptionChange(
-                                        NfcEventProto.NfcReaderOptionChange.newBuilder()
-                                                .setEnable(enable)
-                                                .setAppInfo(
-                                                        NfcEventProto.NfcAppInfo.newBuilder()
-                                                    .setPackageName(pkg)
-                                                    .setUid(Binder.getCallingUid())
-                                                    .build())
+            mNfcEventLog.logEvent(
+                    NfcEventProto.EventType.newBuilder()
+                            .setReaderOptionChange(
+                                    NfcEventProto.NfcReaderOptionChange.newBuilder()
+                                            .setEnable(enable)
+                                            .setAppInfo(
+                                                    NfcEventProto.NfcAppInfo.newBuilder()
+                                                .setPackageName(pkg)
+                                                .setUid(Binder.getCallingUid())
                                                 .build())
-                                .build());
-            }
+                                            .build())
+                            .build());
             return true;
         }
 
@@ -3926,13 +3916,11 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         public void clearPreference() throws RemoteException {
             if (DBG) Log.i(TAG, "clearPreference");
             NfcPermissions.enforceAdminPermissions(mContext);
-            if (android.nfc.Flags.nfcPersistLog()) {
-                mNfcEventLog.logEvent(NfcEventProto.EventType.newBuilder()
-                                .setClearPreference(
-                                        NfcEventProto.NfcClearPreference.newBuilder()
-                                                .build())
-                                .build());
-            }
+            mNfcEventLog.logEvent(NfcEventProto.EventType.newBuilder()
+                            .setClearPreference(
+                                    NfcEventProto.NfcClearPreference.newBuilder()
+                                            .build())
+                            .build());
             mPrefsEditor.clear();
             if (isNfcUserChangeRestricted()) {
                 mPrefsEditor.putBoolean(PREF_NFC_ON, getNfcOnSetting());

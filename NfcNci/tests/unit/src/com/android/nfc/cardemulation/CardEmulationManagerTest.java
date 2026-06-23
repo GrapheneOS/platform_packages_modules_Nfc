@@ -236,7 +236,6 @@ public class CardEmulationManagerTest {
         when(mContext.getSystemService(eq(UserManager.class))).thenReturn(mUserManager);
         when(mDeviceConfigFacade.getIndicateUserActivityForHce()).thenReturn(true);
         when(android.nfc.Flags.nfcEventListener()).thenReturn(true);
-        when(android.nfc.Flags.enableCardEmulationEuicc()).thenReturn(true);
         mLooper = new TestLooper();
         mCardEmulationManager = createInstanceWithMockParams();
     }
@@ -3067,7 +3066,6 @@ public class CardEmulationManagerTest {
     public void testUpdateForDefaultSwpToEuicc() throws NoSuchFieldException,
             IllegalAccessException {
         int subscriptionId = 1;
-        when(android.nfc.Flags.enableCardEmulationEuicc()).thenReturn(true);
         Resources resources = mock(Resources.class);
         when(mContext.getResources()).thenReturn(resources);
         when(resources.getBoolean(anyInt())).thenReturn(true);
@@ -3095,7 +3093,6 @@ public class CardEmulationManagerTest {
     public void testUpdateForDefaultSwpToEuiccWithCmdFail() throws NoSuchFieldException,
             IllegalAccessException {
         int subscriptionId = 3;
-        when(android.nfc.Flags.enableCardEmulationEuicc()).thenReturn(true);
         Resources resources = mock(Resources.class);
         when(mContext.getResources()).thenReturn(resources);
         when(resources.getBoolean(anyInt())).thenReturn(true);
@@ -3124,7 +3121,6 @@ public class CardEmulationManagerTest {
     public void testUpdateForDefaultSwpToEuiccWithWrongLength() throws NoSuchFieldException,
             IllegalAccessException {
         int subscriptionId = 3;
-        when(android.nfc.Flags.enableCardEmulationEuicc()).thenReturn(true);
         Resources resources = mock(Resources.class);
         when(mContext.getResources()).thenReturn(resources);
         when(resources.getBoolean(anyInt())).thenReturn(true);
@@ -3150,16 +3146,7 @@ public class CardEmulationManagerTest {
     }
 
     @Test
-    public void testUpdateForDefaultSwpToEuiccWithEmulationDisabled() {
-        when(android.nfc.Flags.enableCardEmulationEuicc()).thenReturn(false);
-
-        mCardEmulationManager.updateForDefaultSwpToEuicc();
-        verify(mContext, never()).getResources();
-    }
-
-    @Test
     public void testUpdateForDefaultSwpToEuiccWithEmulationNotSupport() {
-        when(android.nfc.Flags.enableCardEmulationEuicc()).thenReturn(true);
         Resources resources = mock(Resources.class);
         when(mContext.getResources()).thenReturn(resources);
         when(resources.getBoolean(anyInt())).thenReturn(false);

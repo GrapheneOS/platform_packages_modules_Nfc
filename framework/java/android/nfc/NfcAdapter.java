@@ -503,7 +503,6 @@ public final class NfcAdapter {
 
     @RemovedFromApi
     @SystemApi
-    @UnsupportedAppUsage
     public static final int FLAG_NDEF_PUSH_NO_CONFIRM = 0x1;
 
     @Hide
@@ -1407,7 +1406,6 @@ public final class NfcAdapter {
      */
     @RemovedFromApi
     @java.lang.Deprecated
-    @UnsupportedAppUsage
     public void setBeamPushUris(Uri[] uris, Activity activity) {
         synchronized (sLock) {
             if (!sHasNfcFeature) {
@@ -1477,7 +1475,6 @@ public final class NfcAdapter {
      */
     @RemovedFromApi
     @java.lang.Deprecated
-    @UnsupportedAppUsage
     public void setBeamPushUrisCallback(CreateBeamUrisCallback callback, Activity activity) {
         synchronized (sLock) {
             if (!sHasNfcFeature) {
@@ -1561,7 +1558,6 @@ public final class NfcAdapter {
      */
     @RemovedFromApi
     @java.lang.Deprecated
-    @UnsupportedAppUsage
     public void setNdefPushMessage(NdefMessage message, Activity activity,
             Activity ... activities) {
         synchronized (sLock) {
@@ -1573,7 +1569,6 @@ public final class NfcAdapter {
 
     @RemovedFromApi
     @SystemApi
-    @UnsupportedAppUsage
     public void setNdefPushMessage(NdefMessage message, Activity activity, int flags) {
         synchronized (sLock) {
             if (!sHasNfcFeature) {
@@ -1651,7 +1646,6 @@ public final class NfcAdapter {
      */
     @RemovedFromApi
     @java.lang.Deprecated
-    @UnsupportedAppUsage
     public void setNdefPushMessageCallback(CreateNdefMessageCallback callback, Activity activity,
             Activity ... activities) {
         synchronized (sLock) {
@@ -1702,7 +1696,6 @@ public final class NfcAdapter {
      */
     @RemovedFromApi
     @java.lang.Deprecated
-    @UnsupportedAppUsage
     public void setOnNdefPushCompleteCallback(OnNdefPushCompleteCallback callback,
             Activity activity, Activity ... activities) {
         synchronized (sLock) {
@@ -1988,7 +1981,6 @@ public final class NfcAdapter {
      */
     @RemovedFromApi
     @java.lang.Deprecated
-    @UnsupportedAppUsage
     public boolean invokeBeam(Activity activity) {
         synchronized (sLock) {
             if (!sHasNfcFeature) {
@@ -2026,7 +2018,6 @@ public final class NfcAdapter {
      */
     @RemovedFromApi
     @Deprecated
-    @UnsupportedAppUsage
     public void enableForegroundNdefPush(Activity activity, NdefMessage message) {
         synchronized (sLock) {
             if (!sHasNfcFeature) {
@@ -2056,7 +2047,6 @@ public final class NfcAdapter {
      */
     @RemovedFromApi
     @Deprecated
-    @UnsupportedAppUsage
     public void disableForegroundNdefPush(Activity activity) {
         synchronized (sLock) {
             if (!sHasNfcFeature) {
@@ -2191,7 +2181,6 @@ public final class NfcAdapter {
     @RemovedFromApi
     @SystemApi
     @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS)
-    @UnsupportedAppUsage
     public boolean enableNdefPush() {
         return false;
     }
@@ -2203,7 +2192,6 @@ public final class NfcAdapter {
     @RemovedFromApi
     @SystemApi
     @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS)
-    @UnsupportedAppUsage
     public boolean disableNdefPush() {
         return false;
     }
@@ -2235,7 +2223,6 @@ public final class NfcAdapter {
      */
     @RemovedFromApi
     @java.lang.Deprecated
-    @UnsupportedAppUsage
     public boolean isNdefPushEnabled() {
         synchronized (sLock) {
             if (!sHasNfcFeature) {

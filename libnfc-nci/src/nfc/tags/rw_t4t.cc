@@ -2374,7 +2374,7 @@ static void rw_t4t_data_cback(__attribute__((unused)) uint8_t conn_id,
                               tNFC_CONN_EVT event, tNFC_CONN* p_data) {
   tRW_T4T_CB* p_t4t = &rw_cb.tcb.t4t;
   NFC_HDR* p_r_apdu;
-  tRW_DATA rw_data;
+  tRW_DATA rw_data = {};
 
   uint8_t begin_state = p_t4t->state;
 
