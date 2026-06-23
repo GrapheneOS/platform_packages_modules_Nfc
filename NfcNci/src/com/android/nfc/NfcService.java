@@ -110,6 +110,7 @@ import android.os.Process;
 import android.os.RemoteException;
 import android.os.ResultReceiver;
 import android.os.SystemClock;
+import android.os.SystemProperties;
 import android.os.Trace;
 import android.os.UserHandle;
 import android.os.UserManager;
@@ -187,6 +188,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
 public class NfcService implements DeviceHostListener, ForegroundUtils.Callback {
+    static final boolean IS_DEBUGGABLE =
+            SystemProperties.getInt("ro.debuggable", 0) == 1;
     static final boolean DBG = NfcProperties.debug_enabled().orElse(true);
     static final boolean VDBG = NfcProperties.verbose_debug_enabled().orElse(false);
     static final String TAG = "NfcService";
@@ -3678,6 +3681,11 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
 
         @Override
         public void notifyPollingLoop(PollingFrame frame) {
+            NfcPermissions.enforceAdminPermissions(mContext);
+            if (!IS_DEBUGGABLE && !ActivityManager.isRunningInTestHarness()) {
+                Log.e(TAG, "notifyPollingLoop: only allowed in debuggable builds");
+                return;
+            }
             try {
                 byte[] data;
                 int type = frame.getType();
@@ -3729,11 +3737,21 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
 
         @Override
         public void notifyTestHceData(int technology, byte[] data) {
+            NfcPermissions.enforceAdminPermissions(mContext);
+            if (!IS_DEBUGGABLE && !ActivityManager.isRunningInTestHarness()) {
+                Log.e(TAG, "notifyTestHceData: only allowed in debuggable builds");
+                return;
+            }
             onHostCardEmulationData(technology, data);
         }
 
         @Override
         public void notifyHceDeactivated() {
+            NfcPermissions.enforceAdminPermissions(mContext);
+            if (!IS_DEBUGGABLE && !ActivityManager.isRunningInTestHarness()) {
+                Log.e(TAG, "notifyHceDeactivated: only allowed in debuggable builds");
+                return;
+            }
             try {
                 mCardEmulationManager.onHostCardEmulationDeactivated(1);
             } catch (Exception ex) {
