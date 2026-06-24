@@ -21,3 +21,11 @@ pub mod nci {
 
     include!(concat!(env!("OUT_DIR"), "/nci_packets.rs"));
 }
+
+pub mod t4t {
+    #![allow(clippy::all)]
+    #![allow(unused)]
+    #![allow(missing_docs)]
+
+    include!(concat!(env!("OUT_DIR"), "/t4t_packets.rs"));
+}

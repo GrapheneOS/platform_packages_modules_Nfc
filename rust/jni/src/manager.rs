@@ -40,6 +40,10 @@ pub fn with_config<R>(f: impl FnOnce(&Config) -> R) -> Option<R> {
     Some(f(stack.config()))
 }
 
+pub fn get_stack() -> Option<Arc<NfcStack>> {
+    STACK.read().unwrap().clone()
+}
+
 fn nfc_error_to_jni(context: &str, error: nfc_nci_rust::error::NfcError) -> jni::errors::Error {
     log::error!("{} failed: {:?}", context, error);
     jni::errors::Error::JniCall(jni::errors::JniError::Unknown)
@@ -934,6 +938,6 @@ where
 }
 
 /// Casts a `&[u8]` slice to a `&[i8]` slice without copying.
-fn as_i8_slice(bytes: &[u8]) -> &[i8] {
+pub(crate) fn as_i8_slice(bytes: &[u8]) -> &[i8] {
     zerocopy::transmute_ref!(bytes)
 }
