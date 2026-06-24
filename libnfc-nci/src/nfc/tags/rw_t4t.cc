@@ -1376,6 +1376,13 @@ static bool rw_t4t_validate_cc_file(void) {
     return false;
   }
 
+  if (p_t4t->cc_file.ndef_fc.max_file_size < p_t4t->cc_file.ndef_fc.nlen_size) {
+    LOG(ERROR) << StringPrintf(
+        "%s: max_file_size (%u) is too small for nlen_size (%d)", __func__,
+        p_t4t->cc_file.ndef_fc.max_file_size, p_t4t->cc_file.ndef_fc.nlen_size);
+    return false;
+  }
+
   if (((p_t4t->cc_file.ndef_fc.read_access > T4T_FC_READ_ACCESS) &&
        (p_t4t->cc_file.ndef_fc.read_access < T4T_FC_READ_ACCESS_PROP_START)) ||
       (p_t4t->cc_file.ndef_fc.read_access == T4T_FC_NO_READ_ACCESS)) {
@@ -1759,11 +1766,11 @@ static void rw_t4t_sm_detect_ndef(NFC_HDR* p_r_apdu) {
           LOG(VERBOSE) << StringPrintf("%s:    WriteAccess=0x%02X", __func__,
                                        p_t4t->cc_file.ndef_fc.write_access);
 
+          p_t4t->cc_file.ndef_fc.nlen_size = T4T_FILE_LENGTH_SIZE;
           if (rw_t4t_validate_cc_file()) {
             if (!rw_t4t_select_file(p_t4t->cc_file.ndef_fc.file_id)) {
               rw_t4t_handle_error(NFC_STATUS_FAILED, 0, 0);
             } else {
-              p_t4t->cc_file.ndef_fc.nlen_size = T4T_FILE_LENGTH_SIZE;
               p_t4t->sub_state = RW_T4T_SUBSTATE_WAIT_SELECT_NDEF_FILE;
             }
             break;
@@ -1823,11 +1830,11 @@ static void rw_t4t_sm_detect_ndef(NFC_HDR* p_r_apdu) {
         LOG(VERBOSE) << StringPrintf("%s:    WriteAccess=0x%02X", __func__,
                                      p_t4t->cc_file.ndef_fc.write_access);
 
+        p_t4t->cc_file.ndef_fc.nlen_size = T4T_EFILE_LENGTH_SIZE;
         if (rw_t4t_validate_cc_file()) {
           if (!rw_t4t_select_file(p_t4t->cc_file.ndef_fc.file_id)) {
             rw_t4t_handle_error(NFC_STATUS_FAILED, 0, 0);
           } else {
-            p_t4t->cc_file.ndef_fc.nlen_size = T4T_EFILE_LENGTH_SIZE;
             p_t4t->sub_state = RW_T4T_SUBSTATE_WAIT_SELECT_NDEF_FILE;
           }
           break;
@@ -2906,12 +2913,13 @@ tNFC_STATUS RW_T4tUpdateNDef(uint32_t length, uint8_t* p_data) {
       return NFC_STATUS_FAILED;
     }
 
-    if (rw_cb.tcb.t4t.cc_file.ndef_fc.max_file_size <
-        length + rw_cb.tcb.t4t.cc_file.ndef_fc.nlen_size) {
+    if (length > rw_cb.tcb.t4t.cc_file.ndef_fc.max_file_size -
+                    rw_cb.tcb.t4t.cc_file.ndef_fc.nlen_size) {
       LOG(ERROR) << StringPrintf(
-          "%s: data (%d bytes) plus NLEN is more than max file "
+          "%s: data (%d bytes) plus NLEN (%d bytes) is more than max file "
           "size (%d)",
-          __func__, length, rw_cb.tcb.t4t.cc_file.ndef_fc.max_file_size);
+          __func__, length, rw_cb.tcb.t4t.cc_file.ndef_fc.nlen_size,
+          rw_cb.tcb.t4t.cc_file.ndef_fc.max_file_size);
       return NFC_STATUS_FAILED;
     }
 
