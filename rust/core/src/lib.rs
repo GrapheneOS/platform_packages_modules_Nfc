@@ -21,6 +21,8 @@ pub mod config;
 pub mod error;
 pub mod framework;
 pub mod message;
+/// NDEF Protocol handling.
+pub(crate) mod ndef;
 pub mod packets;
 
 pub(crate) mod capabilities;
@@ -28,6 +30,7 @@ pub(crate) mod connection;
 pub(crate) mod discovery;
 pub(crate) mod hal;
 pub(crate) mod policy;
+pub(crate) mod routing;
 
 #[cfg(test)]
 pub mod test_utils;

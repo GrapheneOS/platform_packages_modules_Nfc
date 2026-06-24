@@ -57,7 +57,7 @@ impl NfcStack {
 
         let config = rt.block_on(async { Config::load(&*nfc_hal).await });
 
-        let actor = crate::actor::Actor::new(nfc_hal, rx, event_tx);
+        let actor = crate::actor::Actor::new(nfc_hal, rx, event_tx, config.clone());
         rt.spawn(actor.run());
 
         let mut notifier = Notifier::new(callbacks, event_rx);
@@ -155,6 +155,72 @@ impl NfcStack {
             restart,
             reply,
         })
+    }
+
+    /// Connect to the active RF endpoint.
+    pub fn connect(&self, handle: i32) -> Result<i32, NfcError> {
+        self.request(|reply| Command::Connect { handle, reply })
+    }
+
+    /// Disconnect from the active RF endpoint.
+    pub fn disconnect(&self) -> Result<bool, NfcError> {
+        self.request(|reply| Command::Disconnect { reply })
+    }
+
+    /// Transceive data over the active RF endpoint.
+    pub fn transceive(&self, data: bytes::Bytes) -> Result<bytes::Bytes, NfcError> {
+        self.request(|reply| Command::Transceive { data, reply })
+    }
+
+    /// Read NDEF message over the active RF endpoint.
+    pub fn read_ndef(&self, handle: i32) -> Result<bytes::Bytes, NfcError> {
+        self.request(|reply| Command::ReadNdef { handle, reply })
+    }
+
+    /// Check NDEF message availability over the active RF endpoint.
+    pub fn check_ndef(&self, handle: i32) -> Result<crate::ndef::t4t::NdefInfo, NfcError> {
+        self.request(|reply| Command::CheckNdef { handle, reply })
+    }
+
+    /// Add an AID routing entry.
+    pub fn add_aid_routing(
+        &self,
+        aid: Vec<u8>,
+        route: u8,
+        aid_info: u8,
+        power_state: u8,
+    ) -> Result<(), NfcError> {
+        self.request(|reply| Command::AddAidRouting { aid, route, aid_info, power_state, reply })
+    }
+
+    /// Remove an AID routing entry.
+    pub fn remove_aid_routing(&self, aid: Vec<u8>) -> Result<(), NfcError> {
+        self.request(|reply| Command::RemoveAidRouting { aid, reply })
+    }
+
+    /// Clear all AID routing rules.
+    pub fn clear_aid_routing(&self) -> Result<(), NfcError> {
+        self.request(Command::ClearAidRouting)
+    }
+
+    /// Commit current routing table to NFCC.
+    pub fn commit_routing(&self) -> Result<(), NfcError> {
+        self.request(Command::CommitRouting)
+    }
+
+    /// Set ISO-DEP Protocol route.
+    pub fn set_iso_dep_protocol_route(&self, route: u8) -> Result<(), NfcError> {
+        self.request(|reply| Command::SetIsoDepProtocolRoute { route, reply })
+    }
+
+    /// Set Technology AB and F routes.
+    pub fn set_technology_abf_route(&self, route: u8, felica_route: u8) -> Result<(), NfcError> {
+        self.request(|reply| Command::SetTechnologyAbfRoute { route, felica_route, reply })
+    }
+
+    /// Set System Code route.
+    pub fn set_system_code_route(&self, route: u8) -> Result<(), NfcError> {
+        self.request(|reply| Command::SetSystemCodeRoute { route, reply })
     }
 
     fn request<T>(
@@ -297,13 +363,13 @@ mod tests {
         callback: &Strong<dyn INfcClientCallback>,
         stack: Arc<NfcStack>,
     ) {
-        let deinit_handle = std::thread::spawn(move || stack.deinitialize());
+        let deinit_handle = rt.spawn_blocking(move || stack.deinitialize());
         match recv_event(rt, event_rx) {
             MockEvent::Close => {}
             other => panic!("Expected Close event, got {:?}", other),
         };
         callback.sendEvent(NfcEvent::CLOSE_CPLT, NfcStatus::OK).unwrap();
-        assert!(deinit_handle.join().unwrap());
+        assert!(rt.block_on(deinit_handle).unwrap());
     }
 
     #[test]
@@ -323,11 +389,11 @@ mod tests {
         // 2. Initialize in a separate thread
         let stack_shared = Arc::new(stack);
         let stack_clone = stack_shared.clone();
-        let init_handle = std::thread::spawn(move || stack_clone.initialize());
+        let init_handle = rt.spawn_blocking(move || stack_clone.initialize());
 
         // Drive HAL during initialization
         let callback = perform_init_handshake(&rt, &mut event_rx);
-        let init_result = init_handle.join().unwrap();
+        let init_result = rt.block_on(init_handle).unwrap();
         assert!(init_result.is_ok());
 
         // 3. Call get_nci_version
@@ -359,7 +425,7 @@ mod tests {
 
         // 6.6 Call enable_discovery
         let stack_clone3 = stack_shared.clone();
-        let discovery_handle = std::thread::spawn(move || {
+        let discovery_handle = rt.spawn_blocking(move || {
             stack_clone3.enable_discovery(
                 1, /* enable_low_power_polling= */ true, /* enable_reader_mode= */ false,
                 /* enable_host_routing= */ true, /* restart= */ false,
@@ -368,7 +434,7 @@ mod tests {
 
         // Drive HAL during discovery
         perform_discovery_handshake(&rt, &mut event_rx, &callback);
-        assert!(discovery_handle.join().unwrap().is_ok());
+        assert!(rt.block_on(discovery_handle).unwrap().is_ok());
 
         // 7. Deinitialize
         perform_deinit_handshake(&rt, &mut event_rx, &callback, stack_shared);
@@ -414,24 +480,23 @@ mod tests {
 
         // 1. Initialize Stack
         let stack_clone = stack_shared.clone();
-        let init_handle = std::thread::spawn(move || stack_clone.initialize());
+        let init_handle = rt.spawn_blocking(move || stack_clone.initialize());
 
         // Drive HAL during initialization
         let callback = perform_init_handshake(&rt, &mut event_rx);
-        assert!(init_handle.join().unwrap().is_ok()); // Initialization complete!
+        assert!(rt.block_on(init_handle).unwrap().is_ok()); // Initialization complete!
 
         // Clear writes cached during init
         mock.state.lock().unwrap().writes.clear();
 
         // 2. Enable Discovery
         let stack_clone = stack_shared.clone();
-        let disc_handle = std::thread::spawn(move || {
-            stack_clone.enable_discovery(0x01, false, false, false, false)
-        });
+        let disc_handle = rt
+            .spawn_blocking(move || stack_clone.enable_discovery(0x01, false, false, false, false));
 
         // Drive HAL during discovery
         perform_discovery_handshake(&rt, &mut event_rx, &callback);
-        assert!(disc_handle.join().unwrap().is_ok()); // Discovery enabled!
+        assert!(rt.block_on(disc_handle).unwrap().is_ok()); // Discovery enabled!
 
         // 3. Simulate Target Discovery (RF_DISCOVER_NTF)
         // Tech A Poll params:
@@ -481,21 +546,27 @@ mod tests {
         // 5. Wait for callback notification in test thread
         rx.recv_timeout(Duration::from_secs(2)).expect("Timeout waiting for callback");
 
-        // Expect the automatic RfDeactivateCommand(Discovery) from M2 scaffolding
-        let auto_deactivate_cmd = match recv_event(&rt, &mut event_rx) {
+        // 5.1 Host explicitly disconnects
+        let stack_clone_disc = stack_shared.clone();
+        let disc_handle = rt.spawn_blocking(move || stack_clone_disc.disconnect());
+
+        // Expect the RfDeactivateCommand(Discovery)
+        let deactivate_cmd = match recv_event(&rt, &mut event_rx) {
             MockEvent::Write(bytes) => bytes,
             other => panic!("Expected Write (RfDeactivateCommand) event, got {:?}", other),
         };
-        let (cmd_packet, _) = nci::ControlPacket::decode(&auto_deactivate_cmd).unwrap();
-        let auto_deactivate_packet = nci::RfDeactivateCommand::try_from(cmd_packet).unwrap();
-        assert_eq!(auto_deactivate_packet.deactivation_type(), nci::DeactivationType::Discovery);
+        let (cmd_packet, _) = nci::ControlPacket::decode(&deactivate_cmd).unwrap();
+        let deactivate_packet = nci::RfDeactivateCommand::try_from(cmd_packet).unwrap();
+        assert_eq!(deactivate_packet.deactivation_type(), nci::DeactivationType::Discovery);
 
-        // Respond to the automatic deactivation
+        // Respond to the deactivation
         let deactivate_rsp = nci::RfDeactivateResponse {
             status: nci::Status::Ok,
             pbf: nci::PacketBoundaryFlag::CompleteOrFinal,
         };
         callback.sendData(&to_bytes(deactivate_rsp)).unwrap();
+
+        assert!(rt.block_on(disc_handle).unwrap().is_ok());
 
         // 6. Simulate Deactivation (RF_DEACTIVATE_NTF)
         callback
@@ -510,6 +581,108 @@ mod tests {
         rx2.recv_timeout(Duration::from_secs(2)).expect("Timeout waiting for tag lost");
 
         // 8. Deinitialize explicitly to avoid drop timeout
+        perform_deinit_handshake(&rt, &mut event_rx, &callback, stack_shared);
+    }
+
+    #[test]
+    fn test_integration_transceive() {
+        let (mock, mock_async) = setup_hal();
+        let (event_tx, mut event_rx) = tokio::sync::mpsc::unbounded_channel();
+        mock.state.lock().unwrap().event_tx = Some(event_tx);
+
+        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+
+        let mut callbacks = MockCallbacks::new();
+        let (tx, rx) = std::sync::mpsc::channel();
+
+        callbacks
+            .expect_notify_tag_discovered()
+            .with(mockall::predicate::eq(true))
+            .times(1..=2)
+            .return_const(());
+
+        callbacks.expect_notify_ndef_message_listeners().times(1).returning(move |_| {
+            tx.send(()).unwrap();
+        });
+
+        callbacks
+            .expect_notify_tag_discovered()
+            .with(mockall::predicate::eq(false))
+            .times(0..=1)
+            .return_const(());
+
+        let stack = NfcStack::new(Some(mock_async), Box::new(callbacks)).unwrap();
+        let stack_shared = Arc::new(stack);
+
+        // 1. Initialize Stack
+        let stack_clone = stack_shared.clone();
+        let init_handle = rt.spawn_blocking(move || stack_clone.initialize());
+
+        let callback = perform_init_handshake(&rt, &mut event_rx);
+        assert!(rt.block_on(init_handle).unwrap().is_ok());
+
+        mock.state.lock().unwrap().writes.clear();
+
+        // 2. Enable Discovery
+        let stack_clone = stack_shared.clone();
+        let disc_handle = rt
+            .spawn_blocking(move || stack_clone.enable_discovery(0x01, false, false, false, false));
+
+        perform_discovery_handshake(&rt, &mut event_rx, &callback);
+        assert!(rt.block_on(disc_handle).unwrap().is_ok());
+
+        // 3. Simulate Target Discovery & Activation
+        let tech_data = vec![0x01, 0x02, 4, 0x01, 0x02, 0x03, 0x04, 1, 0x08, 0];
+        callback
+            .sendData(&to_bytes(nci::RfDiscoverNotification {
+                rf_discovery_id: nci::RfDiscoveryId::try_from(1).unwrap(),
+                rf_protocol: nci::RfProtocolType::T2t,
+                rf_technology_and_mode: nci::RfTechnologyAndMode::NfcAPassivePollMode,
+                rf_technology_specific_parameters: tech_data.clone(),
+                notification_type: nci::DiscoverNotificationType::LastNotification,
+                pbf: nci::PacketBoundaryFlag::CompleteOrFinal,
+            }))
+            .unwrap();
+
+        callback
+            .sendData(&to_bytes(nci::RfIntfActivatedNotification {
+                rf_discovery_id: nci::RfDiscoveryId::try_from(1).unwrap(),
+                rf_interface: nci::RfInterfaceType::Frame,
+                rf_protocol: nci::RfProtocolType::T2t,
+                activation_rf_technology_and_mode: nci::RfTechnologyAndMode::NfcAPassivePollMode,
+                max_data_packet_payload_size: 255,
+                initial_number_of_credits: 1,
+                rf_technology_specific_parameters: tech_data,
+                data_exchange_rf_technology_and_mode: nci::RfTechnologyAndMode::NfcAPassivePollMode,
+                data_exchange_transmit_bit_rate: nci::BitRate::BitRate106KbitS,
+                data_exchange_receive_bit_rate: nci::BitRate::BitRate106KbitS,
+                activation_parameters: vec![],
+                pbf: nci::PacketBoundaryFlag::CompleteOrFinal,
+            }))
+            .unwrap();
+
+        rx.recv_timeout(Duration::from_secs(2)).expect("Timeout waiting for callback");
+
+        // 4. Perform Transceive
+        let stack_clone_tx = stack_shared.clone();
+        let tx_handle = rt.spawn_blocking(move || {
+            stack_clone_tx.transceive(bytes::Bytes::from_static(b"\x00\xA4\x04\x00"))
+        });
+
+        // Expect Outbound DataPacket
+        let outbound_data = match recv_event(&rt, &mut event_rx) {
+            MockEvent::Write(bytes) => bytes,
+            other => panic!("Expected Write (DataPacket) event, got {:?}", other),
+        };
+        assert_eq!(&outbound_data[3..], b"\x00\xA4\x04\x00");
+
+        // Simulate Inbound DataPacket (conn_id=0, pbf=0, len=2, payload=90 00)
+        callback.sendData(b"\x00\x00\x02\x90\x00").unwrap();
+
+        let res = rt.block_on(tx_handle).unwrap().expect("Transceive success");
+        assert_eq!(res.as_ref(), b"\x90\x00");
+
+        // 5. Deinitialize
         perform_deinit_handshake(&rt, &mut event_rx, &callback, stack_shared);
     }
 }

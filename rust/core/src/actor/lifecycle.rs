@@ -13,6 +13,7 @@
 // limitations under the License.
 
 //! NFC Startup + Shutdown
+
 use crate::capabilities::HalCapabilities;
 use crate::error::{NfcError, StackError};
 use crate::packets::nci;
@@ -43,7 +44,11 @@ impl Actor {
         // the boot sequence, we must call close() to clean up.
         match self.do_initialize_sequence().await {
             Ok(capabilities) => {
-                self.active = Some(Active::new(capabilities, self.base.event_tx.clone()));
+                self.active = Some(Active::new(
+                    capabilities,
+                    self.base.event_tx.clone(),
+                    self.base.config.clone(),
+                ));
                 let _ = reply.send(Ok(()));
                 Ok(())
             }

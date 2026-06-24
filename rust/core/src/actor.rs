@@ -32,6 +32,7 @@ mod comms;
 mod lifecycle;
 
 /// Commands that can be sent to the NFC Actor.
+#[allow(dead_code)]
 pub(crate) enum Command {
     /// Initialize the NFC NCI stack and HAL.
     Initialize(oneshot::Sender<Result<(), NfcError>>),
@@ -85,6 +86,63 @@ pub(crate) enum Command {
         /// Reply channel used to complete the framework request.
         reply: oneshot::Sender<Result<(), NfcError>>,
     },
+    /// Connect to the active RF endpoint.
+    Connect {
+        /// Target handle.
+        handle: i32,
+        /// Reply channel.
+        reply: oneshot::Sender<Result<i32, NfcError>>,
+    },
+    /// Disconnect from the active RF endpoint.
+    Disconnect {
+        /// Reply channel.
+        reply: oneshot::Sender<Result<bool, NfcError>>,
+    },
+    /// Transceive data over the active RF endpoint.
+    Transceive {
+        /// Outbound data payload.
+        data: bytes::Bytes,
+        /// Reply channel.
+        reply: oneshot::Sender<Result<bytes::Bytes, NfcError>>,
+    },
+    /// Read NDEF message from the active RF endpoint.
+    ReadNdef {
+        /// Target handle.
+        handle: i32,
+        /// Reply channel.
+        reply: oneshot::Sender<Result<bytes::Bytes, NfcError>>,
+    },
+    /// Check NDEF message availability on the active RF endpoint.
+    CheckNdef {
+        /// Target handle.
+        handle: i32,
+        /// Reply channel.
+        reply: oneshot::Sender<Result<crate::ndef::t4t::NdefInfo, NfcError>>,
+    },
+    /// Add an AID routing entry.
+    AddAidRouting {
+        aid: Vec<u8>,
+        route: u8,
+        aid_info: u8,
+        power_state: u8,
+        reply: oneshot::Sender<Result<(), NfcError>>,
+    },
+    /// Remove an AID routing entry.
+    RemoveAidRouting { aid: Vec<u8>, reply: oneshot::Sender<Result<(), NfcError>> },
+    /// Clear all AID routing rules.
+    ClearAidRouting(oneshot::Sender<Result<(), NfcError>>),
+    /// Commit current routing table to the NFCC.
+    CommitRouting(oneshot::Sender<Result<(), NfcError>>),
+    /// Set ISO-DEP Protocol route.
+    SetIsoDepProtocolRoute { route: u8, reply: oneshot::Sender<Result<(), NfcError>> },
+    /// Set Technology AB and F routes.
+    SetTechnologyAbfRoute {
+        route: u8,
+        felica_route: u8,
+        reply: oneshot::Sender<Result<(), NfcError>>,
+    },
+    /// Set System Code route.
+    SetSystemCodeRoute { route: u8, reply: oneshot::Sender<Result<(), NfcError>> },
 }
 
 impl Command {
@@ -96,7 +154,16 @@ impl Command {
             | SetScreenState { reply, .. }
             | SetDiscoveryTech { reply, .. }
             | ResetDiscoveryTech(reply)
-            | EnableDiscovery { reply, .. } => {
+            | AddAidRouting { reply, .. }
+            | RemoveAidRouting { reply, .. }
+            | ClearAidRouting(reply)
+            | SetIsoDepProtocolRoute { reply, .. }
+            | SetTechnologyAbfRoute { reply, .. }
+            | SetSystemCodeRoute { reply, .. }
+            | CommitRouting(reply) => {
+                let _ = reply.send(Err(err));
+            }
+            EnableDiscovery { reply, .. } => {
                 let _ = reply.send(Err(err));
             }
             GetNciVersion(reply) => {
@@ -108,6 +175,21 @@ impl Command {
             SetNfcSecure { reply, .. } => {
                 let _ = reply.send(Err(err));
             }
+            Connect { reply, .. } => {
+                let _ = reply.send(Err(err));
+            }
+            Disconnect { reply } => {
+                let _ = reply.send(Err(err));
+            }
+            Transceive { reply, .. } => {
+                let _ = reply.send(Err(err));
+            }
+            ReadNdef { reply, .. } => {
+                let _ = reply.send(Err(err));
+            }
+            CheckNdef { reply, .. } => {
+                let _ = reply.send(Err(err));
+            }
         }
     }
 }
@@ -117,7 +199,7 @@ pub(crate) struct Actor {
     /// Uninitialized state - has communication channels for the world and HAL, but nothing else
     base: base::Base,
     /// Active state - the NFC interface is initialized and available for use if Some
-    active: Option<active::Active>,
+    pub(crate) active: Option<active::Active>,
 }
 
 impl Actor {
@@ -126,10 +208,11 @@ impl Actor {
         hal: Strong<dyn INfcAsync<Tokio>>,
         fw_rx: mpsc::Receiver<Command>,
         event_tx: mpsc::UnboundedSender<framework::Event>,
+        config: crate::config::Config,
     ) -> Self {
         let (hw_tx, hw_rx) = mpsc::channel(32);
         let callback = crate::hal::callback::create_callback(hw_tx);
-        Self { base: base::Base { fw_rx, hal, hw_rx, event_tx, callback }, active: None }
+        Self { base: base::Base { fw_rx, hal, hw_rx, event_tx, callback, config }, active: None }
     }
 
     /// Runs the actor loop.
@@ -165,7 +248,10 @@ impl Actor {
         }
     }
 
-    async fn handle_async_message(&mut self, msg: NfcEventMsg) -> Result<(), StackError> {
+    pub(crate) async fn handle_async_message(
+        &mut self,
+        msg: NfcEventMsg,
+    ) -> Result<(), StackError> {
         log::trace!("Received async HAL message: {msg:?}");
         match msg {
             NfcEventMsg::Event(event, status) => self.handle_async_event(event, status).await,
@@ -237,14 +323,14 @@ impl Actor {
         self.base.handle_async_control_packet(packet)
     }
 
-    fn handle_connection_events(&self, events: Vec<ConnectionEvent>) -> Result<(), StackError> {
+    fn handle_connection_events(&mut self, events: Vec<ConnectionEvent>) -> Result<(), StackError> {
         for event in events {
             self.handle_connection_event(event)?;
         }
         Ok(())
     }
 
-    fn handle_connection_event(&self, event: ConnectionEvent) -> Result<(), StackError> {
+    fn handle_connection_event(&mut self, event: ConnectionEvent) -> Result<(), StackError> {
         match event {
             ConnectionEvent::StaticRfData { payload } => {
                 log::debug!("Static RF DATA available: payload_len={}", payload.len());

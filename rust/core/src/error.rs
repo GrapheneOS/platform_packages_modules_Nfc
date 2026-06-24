@@ -66,6 +66,9 @@ pub enum NfcError {
     /// The stack has crashed
     #[error("Stack died")]
     StackGone,
+    /// NDEF read failed.
+    #[error("NDEF read failed: {0}")]
+    NdefReadError(String),
 }
 
 #[derive(Debug, Error)]

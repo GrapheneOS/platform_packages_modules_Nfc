@@ -15,14 +15,17 @@
 //! NFC Stack in a live state
 
 use crate::capabilities::HalCapabilities;
+use crate::config::Config;
 use crate::connection::{ConnectionEvent, ConnectionManager};
 use crate::discovery::{
     DiscoveryEvent, DiscoveryManager, DiscoveryOutcome, EnableDiscoveryAction, RfState,
 };
 use crate::error::{NfcError, StackError};
 use crate::framework;
+use crate::message::NfcEventMsg;
 use crate::packets::nci;
 use crate::policy::FrameworkPolicy;
+use crate::routing::RoutingManager;
 use tokio::sync::mpsc;
 use tokio::sync::oneshot;
 
@@ -45,9 +48,10 @@ bitflags::bitflags! {
 
 pub(crate) struct Active {
     discovery: DiscoveryManager,
-    connections: ConnectionManager,
+    pub(crate) connections: ConnectionManager,
     capabilities: HalCapabilities,
     policy: FrameworkPolicy,
+    routing: RoutingManager,
     event_tx: mpsc::UnboundedSender<framework::Event>,
 }
 
@@ -111,11 +115,13 @@ impl Active {
     pub(crate) fn new(
         capabilities: HalCapabilities,
         event_tx: mpsc::UnboundedSender<framework::Event>,
+        config: Config,
     ) -> Self {
         Self {
             capabilities,
             discovery: DiscoveryManager::new(),
             connections: ConnectionManager::new(),
+            routing: RoutingManager::new(&config),
             policy: FrameworkPolicy::default(),
             event_tx,
         }
@@ -301,9 +307,247 @@ impl Actor {
                 )
                 .await?;
             }
+            Command::Connect { handle, reply } => {
+                // NCI 2.0 maintains persistent logical tag connections in RfstPollActive.
+                // No explicit NCI connect control command is required at the HAL level.
+                let _ = reply.send(Ok(handle));
+            }
+            Command::Disconnect { reply } => {
+                let deactivate = nci::RfDeactivateCommand {
+                    deactivation_type: nci::DeactivationType::Discovery,
+                };
+                if let Err(e) = self.send_control(deactivate).await {
+                    log::warn!("Failed to request RF deactivation on disconnect: {:?}", e);
+                }
+                let _ = reply.send(Ok(true));
+            }
+            Command::Transceive { data, reply } => {
+                self.handle_transceive(data, reply).await?;
+            }
+            Command::ReadNdef { handle: _, reply } => {
+                self.handle_read_ndef(reply).await?;
+            }
+            Command::CheckNdef { handle: _, reply } => {
+                self.handle_check_ndef(reply).await?;
+            }
+            Command::AddAidRouting { aid, route, aid_info, power_state, reply } => {
+                active.routing.add_aid_routing(
+                    aid,
+                    crate::routing::Route::from(route),
+                    crate::routing::AidInfo::from(aid_info),
+                    crate::routing::PowerState::from_bits_truncate(power_state),
+                );
+                let _ = reply.send(Ok(()));
+            }
+            Command::RemoveAidRouting { aid, reply } => {
+                active.routing.remove_aid_routing(&aid);
+                let _ = reply.send(Ok(()));
+            }
+            Command::ClearAidRouting(reply) => {
+                active.routing.clear_aid_routing();
+                let _ = reply.send(Ok(()));
+            }
+            Command::CommitRouting(reply) => {
+                self.handle_commit_routing(reply).await?;
+            }
+            Command::SetIsoDepProtocolRoute { route, reply } => {
+                active.routing.set_iso_dep_protocol_route(route);
+                let _ = reply.send(Ok(()));
+            }
+            Command::SetTechnologyAbfRoute { route, felica_route, reply } => {
+                active.routing.set_technology_abf_route(route, felica_route);
+                let _ = reply.send(Ok(()));
+            }
+            Command::SetSystemCodeRoute { route, reply } => {
+                active.routing.set_system_code_route(route);
+                let _ = reply.send(Ok(()));
+            }
         }
         Ok(None)
     }
+
+    async fn handle_check_ndef(
+        &mut self,
+        reply: oneshot::Sender<Result<crate::ndef::t4t::NdefInfo, NfcError>>,
+    ) -> Result<(), StackError> {
+        match crate::ndef::t4t::check_t4t_ndef(self).await {
+            Ok(info) => {
+                let _ = reply.send(Ok(info));
+                Ok(())
+            }
+            Err(crate::ndef::t4t::NdefError::Timeout) => {
+                let _ = reply.send(Err(NfcError::NdefReadError("Timeout".into())));
+                Ok(())
+            }
+            Err(crate::ndef::t4t::NdefError::InvalidData(msg)) => {
+                let _ = reply.send(Err(NfcError::NdefReadError(msg)));
+                Ok(())
+            }
+            Err(_) => {
+                let _ = reply.send(Err(NfcError::Internal));
+                Ok(())
+            }
+        }
+    }
+
+    async fn handle_read_ndef(
+        &mut self,
+        reply: oneshot::Sender<Result<bytes::Bytes, NfcError>>,
+    ) -> Result<(), StackError> {
+        match crate::ndef::t4t::read_t4t_ndef(self).await {
+            Ok(payload) => {
+                let _ = reply.send(Ok(payload));
+                Ok(())
+            }
+            Err(crate::ndef::t4t::NdefError::Timeout) => {
+                let _ = reply.send(Err(NfcError::NdefReadError("Timeout".into())));
+                Ok(())
+            }
+            Err(crate::ndef::t4t::NdefError::InvalidData(msg)) => {
+                let _ = reply.send(Err(NfcError::NdefReadError(msg)));
+                Ok(())
+            }
+            Err(_) => {
+                let _ = reply.send(Err(NfcError::Internal));
+                Ok(())
+            }
+        }
+    }
+
+    async fn handle_transceive(
+        &mut self,
+        data: bytes::Bytes,
+        reply: oneshot::Sender<Result<bytes::Bytes, NfcError>>,
+    ) -> Result<(), StackError> {
+        let Some(active) = self.active.as_mut() else {
+            let _ = reply.send(Err(NfcError::NotInitialized));
+            return Ok(());
+        };
+        match active.connections.prepare_static_rf_data_packets(data) {
+            Ok(packets) => {
+                for packet in packets {
+                    self.send_data(&packet).await?;
+                }
+                match self.recv_data_packet(std::time::Duration::from_secs(2)).await {
+                    Ok(payload) => {
+                        let _ = reply.send(Ok(payload));
+                        Ok(())
+                    }
+                    Err(StackError::Timeout(elapsed)) => {
+                        let _ = reply.send(Err(NfcError::Timeout(elapsed)));
+                        Ok(())
+                    }
+                    Err(e) => {
+                        let _ = reply.send(Err(NfcError::Internal));
+                        Err(e)
+                    }
+                }
+            }
+            Err(StackError::InsufficientCredits { required, available }) => {
+                let _ = reply.send(Err(NfcError::InsufficientCredits { required, available }));
+                Ok(())
+            }
+            Err(StackError::NoActiveRfConnection) => {
+                let _ = reply.send(Err(NfcError::NoActiveRfConnection));
+                Ok(())
+            }
+            Err(e) => {
+                let _ = reply.send(Err(NfcError::Internal));
+                Err(e)
+            }
+        }
+    }
+
+    async fn handle_commit_routing(
+        &mut self,
+        reply: oneshot::Sender<Result<(), NfcError>>,
+    ) -> Result<(), StackError> {
+        let entries = self.assume_active().routing.compile_routing_table();
+        let max_payload =
+            self.assume_active().capabilities.max_control_packet_payload_size() as usize;
+
+        if entries.iter().any(|entry| 2 + entry.value.len() > max_payload) {
+            log::error!("Routing entry too large for NCI packet!");
+            let _ = reply.send(Err(NfcError::CommandFailed));
+            return Ok(());
+        }
+
+        // NCI 2.0 Specification Section 7.1: The NFCC MUST be in the RFST_IDLE state
+        // to accept the CORE_SET_LISTEN_MODE_ROUTING_CMD. If sent in RFST_DISCOVERY,
+        // the NFCC will reject it with a SemanticError. We must pause polling here.
+        let discovery_restart = self.deactivate_to_idle().await?;
+        if discovery_restart {
+            log::info!("Deactivated to IDLE for routing update");
+        }
+
+        let mut current_chunk = Vec::new();
+        let mut current_size = 2; // 1 byte for more_to_follow, 1 byte for count
+        let mut entry_iter = entries.into_iter().peekable();
+
+        // If the table is completely empty, send a single empty packet to clear routing
+        if entry_iter.peek().is_none() {
+            let command = nci::RfSetListenModeRoutingCommand {
+                pbf: nci::PacketBoundaryFlag::CompleteOrFinal,
+                more_to_follow: 0,
+                routing_entries: Vec::new(),
+            };
+            self.send_control(command).await?;
+            self.check_rf_response::<nci::RfSetListenModeRoutingResponse>().await?;
+        }
+
+        let mut chunk_count = 1;
+        while let Some(entry) = entry_iter.next() {
+            let entry_len = 2 + entry.value.len();
+            current_chunk.push(entry);
+            current_size += entry_len;
+
+            let is_last_entry = entry_iter.peek().is_none();
+            let next_too_large = entry_iter
+                .peek()
+                .is_some_and(|next| current_size + 2 + next.value.len() > max_payload);
+
+            if is_last_entry || next_too_large {
+                let more_to_follow = if is_last_entry { 0 } else { 1 };
+                let command = nci::RfSetListenModeRoutingCommand {
+                    pbf: nci::PacketBoundaryFlag::CompleteOrFinal,
+                    more_to_follow,
+                    routing_entries: std::mem::take(&mut current_chunk),
+                };
+
+                log::info!("Sending RfSetListenModeRoutingCommand chunk {}", chunk_count);
+                self.send_control(command).await?;
+                self.check_rf_response::<nci::RfSetListenModeRoutingResponse>().await?;
+
+                current_size = 2;
+                chunk_count += 1;
+            }
+        }
+
+        if discovery_restart {
+            log::info!("Restarting discovery after routing update");
+
+            let poll_tech =
+                self.assume_active().policy.discovery_tech().map(|t| t.poll_tech).unwrap_or(0);
+
+            let (tx, rx) = oneshot::channel();
+            self.handle_enable_discovery(
+                poll_tech, false, // enable_low_power_polling
+                false, // enable_reader_mode
+                false, // enable_host_routing
+                false, // restart is false since we are already in IDLE
+                tx,
+            )
+            .await?;
+
+            if let Ok(Err(e)) = rx.await {
+                log::error!("Failed to restart discovery after routing update: {:?}", e);
+            }
+        }
+
+        let _ = reply.send(Ok(()));
+        Ok(())
+    }
+
     async fn handle_enable_discovery(
         &mut self,
         tech_mask: i32,
@@ -324,16 +568,11 @@ impl Actor {
         );
 
         let mut discovery_restart = false;
-        if restart && self.assume_active().discovery.state() != RfState::RfstIdle {
-            log::info!("Restarting discovery: deactivating first");
-            let deactivate =
-                nci::RfDeactivateCommand { deactivation_type: nci::DeactivationType::IdleMode };
-            self.send_control(deactivate).await?;
-            self.check_rf_response::<nci::RfDeactivateResponse>().await?;
-            self.assume_active().discovery.deactivate_to_idle();
-
-            self.wait_for_idle().await?;
-            discovery_restart = true;
+        if restart {
+            discovery_restart = self.deactivate_to_idle().await?;
+            if discovery_restart {
+                log::info!("Restarting discovery: deactivated to IDLE first");
+            }
         }
 
         // If we performed manual restart, the state is now RfstIdle, so we pass restart=false to begin_enable
@@ -417,14 +656,6 @@ impl Actor {
             );
         }
         active.handle_discovery_outcome(outcome)?;
-
-        // Temporary M2 scaffolding: until tag dispatch/transceive/deactivation
-        // is implemented, release the activated endpoint so polling can continue.
-        let deactivate =
-            nci::RfDeactivateCommand { deactivation_type: nci::DeactivationType::Discovery };
-        if let Err(e) = self.send_control(deactivate).await {
-            log::warn!("Failed to request RF discovery after activation: {:?}", e);
-        }
         Ok(())
     }
 
@@ -443,6 +674,55 @@ impl Actor {
                 self.handle_async_message(msg).await?;
             }
             Ok(())
+        })
+        .await?
+    }
+
+    /// Deactivates the RF discovery state to `RfstIdle` if it isn't already.
+    /// Returns `true` if a deactivation was actually performed.
+    async fn deactivate_to_idle(&mut self) -> Result<bool, StackError> {
+        if self.assume_active().discovery.state() != RfState::RfstIdle {
+            let deactivate =
+                nci::RfDeactivateCommand { deactivation_type: nci::DeactivationType::IdleMode };
+            self.send_control(deactivate).await?;
+            self.check_rf_response::<nci::RfDeactivateResponse>().await?;
+            self.assume_active().discovery.deactivate_to_idle();
+
+            self.wait_for_idle().await?;
+            Ok(true)
+        } else {
+            Ok(false)
+        }
+    }
+
+    /// Wait for an expected NCI data packet to arrive. Other events or messages will be
+    /// handled as though through `handle_async_message`.
+    pub(crate) async fn recv_data_packet(
+        &mut self,
+        timeout: std::time::Duration,
+    ) -> Result<bytes::Bytes, StackError> {
+        tokio::time::timeout(timeout, async {
+            loop {
+                let msg = self.base.hw_rx.recv().await.ok_or(StackError::ChannelClosed)?;
+                match msg {
+                    NfcEventMsg::DataPacket(packet) => {
+                        if let Some(active) = self.active.as_mut() {
+                            let events = active.connections.handle_data(&packet);
+                            for event in events {
+                                match event {
+                                    ConnectionEvent::StaticRfData { payload } => {
+                                        return Ok(payload);
+                                    }
+                                    other => self.handle_connection_event(other)?,
+                                }
+                            }
+                        }
+                    }
+                    other => {
+                        self.handle_async_message(other).await?;
+                    }
+                }
+            }
         })
         .await?
     }
@@ -786,16 +1066,6 @@ mod tests {
         });
         callback.sendData(&activated_ntf).unwrap();
 
-        // Expect the automatic RfDeactivateCommand(Discovery) from M2 scaffolding
-        let auto_deactivate_cmd =
-            match tokio::time::timeout(Duration::from_secs(1), event_rx.recv()).await {
-                Ok(Some(MockEvent::Write(bytes))) => bytes,
-                _ => panic!("Expected automatic RfDeactivateCommand"),
-            };
-        let (cmd_packet, _) = nci::ControlPacket::decode(&auto_deactivate_cmd).unwrap();
-        let auto_deactivate_packet = nci::RfDeactivateCommand::try_from(cmd_packet).unwrap();
-        assert_eq!(auto_deactivate_packet.deactivation_type(), nci::DeactivationType::Discovery);
-
         // Clear writes history in mock to make verification easier
         mock.state.lock().unwrap().writes.clear();
 
@@ -859,6 +1129,58 @@ mod tests {
         // Wait for reply
         let result = tokio::time::timeout(Duration::from_secs(1), reply_rx).await.unwrap().unwrap();
         assert!(result.is_ok());
+
+        // Cleanup
+        drop(fw_tx);
+        let _ = actor_task.await;
+    }
+
+    #[tokio::test]
+    async fn test_commit_routing() {
+        let (actor, mock, fw_tx, _event_rx) = setup_actor().await;
+        let actor_task = tokio::spawn(actor.run());
+        let _callback = initialize_actor(&fw_tx, &mock).await;
+
+        // Set up new channel for the rest of the test to intercept mock HAL writes
+        let (event_tx, mut event_rx) = tokio::sync::mpsc::unbounded_channel();
+        mock.state.lock().unwrap().event_tx = Some(event_tx);
+
+        // 1. Add an AID route (AID: 0xA0 0x00 0x00 0x00 0x03, Route: 0x01, Info: 0x00, Power: 0x01)
+        let (reply_tx, reply_rx) = tokio::sync::oneshot::channel();
+        let aid = vec![0xA0, 0x00, 0x00, 0x00, 0x03];
+        fw_tx
+            .send(crate::actor::Command::AddAidRouting {
+                aid,
+                route: 0x01,
+                aid_info: 0x00,
+                power_state: 0x01,
+                reply: reply_tx,
+            })
+            .await
+            .unwrap();
+        reply_rx.await.unwrap().unwrap();
+
+        // 2. Commit the routing table
+        let (reply_tx, reply_rx) = tokio::sync::oneshot::channel();
+        fw_tx.send(crate::actor::Command::CommitRouting(reply_tx)).await.unwrap();
+
+        // 3. Intercept the RfSetListenModeRoutingCommand from the mock HAL
+        let _outing_cmd_bytes =
+            match tokio::time::timeout(std::time::Duration::from_secs(1), event_rx.recv()).await {
+                Ok(Some(crate::test_utils::MockEvent::Write(bytes))) => bytes,
+                _ => panic!("Expected Write (RfSetListenModeRoutingCommand) event"),
+            };
+
+        // 4. Simulate the NFCC hardware responding with a success packet
+        _callback
+            .sendData(&crate::test_utils::to_bytes(nci::RfSetListenModeRoutingResponse {
+                status: nci::Status::Ok,
+                pbf: nci::PacketBoundaryFlag::CompleteOrFinal,
+            }))
+            .unwrap();
+
+        // 5. Now the commit command should successfully complete!
+        reply_rx.await.unwrap().unwrap();
 
         // Cleanup
         drop(fw_tx);

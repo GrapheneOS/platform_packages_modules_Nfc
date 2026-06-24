@@ -2309,6 +2309,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                 if (mAlwaysOnState != NfcAdapter.STATE_TURNING_ON && !isPowerSavingModeChanging()) {
                     Intent intent = new Intent(NfcAdapter.ACTION_ADAPTER_STATE_CHANGED);
                     intent.setFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY_BEFORE_BOOT);
+                    intent.addFlags(Intent.FLAG_RECEIVER_INCLUDE_BACKGROUND);
                     intent.putExtra(NfcAdapter.EXTRA_ADAPTER_STATE, mState.get());
                     mContext.sendBroadcastAsUser(intent, UserHandle.CURRENT);
                     if (mNfcOemExtensionCallback != null) {
@@ -2753,6 +2754,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         @Override
         public boolean isPowerSavingModeEnabled() {
             synchronized (NfcService.this) {
+                NfcPermissions.enforceUserPermissions(mContext);
                 return NfcService.this.isPowerSavingModeEnabled();
             }
         }
@@ -2760,6 +2762,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         @Override
         public void setPowerSavingMode(boolean enabled) {
             synchronized (NfcService.this) {
+                NfcPermissions.enforceSetControllerAlwaysOnPermissions(mContext);
                 NfcService.this.setPowerSavingModeInternal(enabled);
             }
         }
@@ -3581,9 +3584,6 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
 
         @Override
         public boolean isTagIntentAllowed(String pkg, int userId) throws RemoteException {
-            if (!android.nfc.Flags.nfcCheckTagIntentPreference()) {
-                return true;
-            }
             if (!mIsTagAppPrefSupported) {
                 return true;
             }

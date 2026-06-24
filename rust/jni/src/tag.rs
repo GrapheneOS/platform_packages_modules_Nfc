@@ -16,6 +16,9 @@ use jni::Env;
 use jni::objects::{JByteArray, JIntArray};
 use jni::sys::jint;
 
+const NFCSTATUS_OK: jint = 0;
+const NFCSTATUS_FAILED: jint = 1;
+
 jni::bind_java_type! {
     pub Tag => com.android.nfc.dhimpl.NativeNfcTag,
 
@@ -83,56 +86,116 @@ impl TagNativeInterface for TagAPI {
     fn do_connect<'local>(
         _env: &mut Env<'local>,
         _this: Tag<'local>,
-        _handle: jint,
+        handle: jint,
         _force: bool,
     ) -> Result<jint, Self::Error> {
-        // TODO(b/502469987): Temporary stub.
-        log::warn!("Stub do_connect is unimplemented");
-        Ok(0)
+        let Some(stack) = crate::manager::get_stack() else {
+            return Ok(NFCSTATUS_FAILED);
+        };
+        match stack.connect(handle) {
+            Ok(_) => Ok(NFCSTATUS_OK),
+            Err(e) => {
+                log::error!("do_connect failed: {:?}", e);
+                Ok(NFCSTATUS_FAILED)
+            }
+        }
     }
     fn do_disconnect<'local>(
         _env: &mut Env<'local>,
         _this: Tag<'local>,
     ) -> Result<bool, Self::Error> {
-        // TODO(b/502469987): Temporary stub.
-        log::warn!("Stub do_disconnect is unimplemented");
-        Ok(true)
+        let Some(stack) = crate::manager::get_stack() else {
+            return Ok(false);
+        };
+        match stack.disconnect() {
+            Ok(_) => Ok(true),
+            Err(e) => {
+                log::error!("do_disconnect failed: {:?}", e);
+                Ok(false)
+            }
+        }
     }
     fn do_reconnect<'local>(
         _env: &mut Env<'local>,
         _this: Tag<'local>,
     ) -> Result<jint, Self::Error> {
-        // TODO(b/502469987): Temporary stub.
         log::warn!("Stub do_reconnect is unimplemented");
-        Ok(0)
+        Ok(NFCSTATUS_OK)
     }
     fn do_transceive<'local>(
         env: &mut Env<'local>,
         _this: Tag<'local>,
-        _data: JByteArray<'local>,
+        data: JByteArray<'local>,
         _raw: bool,
         _return_code: JIntArray<'local>,
     ) -> Result<JByteArray<'local>, Self::Error> {
-        // TODO(b/502469987): Temporary stub.
-        log::warn!("Stub do_transceive is unimplemented");
-        env.new_byte_array(0)
+        let Some(stack) = crate::manager::get_stack() else {
+            return Ok(JByteArray::default());
+        };
+        let bytes_vec = env.convert_byte_array(data)?;
+        let bytes = bytes::Bytes::from(bytes_vec);
+
+        match stack.transceive(bytes) {
+            Ok(resp) => {
+                let arr = env.new_byte_array(resp.len())?;
+                if !resp.is_empty() {
+                    arr.set_region(env, 0, crate::manager::as_i8_slice(resp.as_ref()))?;
+                }
+                Ok(arr)
+            }
+            Err(e) => {
+                log::error!("do_transceive failed: {:?}", e);
+                Ok(JByteArray::default())
+            }
+        }
     }
     fn do_check_ndef<'local>(
-        _env: &mut Env<'local>,
-        _this: Tag<'local>,
-        _ndefinfo: JIntArray<'local>,
+        env: &mut Env<'local>,
+        this: Tag<'local>,
+        ndefinfo: JIntArray<'local>,
     ) -> Result<jint, Self::Error> {
-        // TODO(b/502469987): Temporary stub.
-        log::warn!("Stub do_check_ndef is unimplemented");
-        Ok(0)
+        log::debug!("do_check_ndef: executing through Tokio actor");
+        let Some(stack) = crate::manager::get_stack() else {
+            return Ok(NFCSTATUS_FAILED);
+        };
+
+        let handle = this.connected_handle(env)?;
+
+        match stack.check_ndef(handle) {
+            Ok(ndef_info) => {
+                let info: [jint; 2] = [ndef_info.max_size as jint, ndef_info.mode as jint];
+                ndefinfo.set_region(env, 0, &info)?;
+                Ok(NFCSTATUS_OK)
+            }
+            Err(e) => {
+                log::error!("do_check_ndef failed: {:?}", e);
+                Ok(NFCSTATUS_FAILED)
+            }
+        }
     }
     fn do_read<'local>(
         env: &mut Env<'local>,
-        _this: Tag<'local>,
+        this: Tag<'local>,
     ) -> Result<JByteArray<'local>, Self::Error> {
-        // TODO(b/502469987): Temporary stub.
-        log::warn!("Stub do_read is unimplemented");
-        env.new_byte_array(0)
+        let Some(stack) = crate::manager::get_stack() else {
+            return Ok(JByteArray::default());
+        };
+
+        let handle = this.connected_handle(env)?;
+
+        match stack.read_ndef(handle) {
+            Ok(resp) => {
+                let arr = env.new_byte_array(resp.len())?;
+                if !resp.is_empty() {
+                    arr.set_region(env, 0, crate::manager::as_i8_slice(resp.as_ref()))?;
+                }
+                Ok(arr)
+            }
+            Err(e) => {
+                log::error!("do_read failed: {:?}", e);
+                Ok(JByteArray::default())
+            }
+        }
     }
     fn do_write<'local>(
         _env: &mut Env<'local>,
@@ -182,11 +245,22 @@ impl TagNativeInterface for TagAPI {
     fn do_get_ndef_type<'local>(
         _env: &mut Env<'local>,
         _this: Tag<'local>,
-        _libnfctype: jint,
-        _javatype: jint,
+        libnfctype: jint,
+        javatype: jint,
     ) -> Result<jint, Self::Error> {
-        // TODO(b/502469987): Temporary stub.
-        log::warn!("Stub do_get_ndef_type is unimplemented");
-        Ok(0)
+        log::debug!("do_get_ndef_type: libnfctype={libnfctype}, javatype={javatype}");
+        // Maps NFA protocol values to NDEF tag type constants matching C++ nativeNfcTag_doGetNdefType.
+        // NFA_PROTOCOL_T1T = 0x01, NFA_PROTOCOL_T2T = 0x02, NFA_PROTOCOL_T3T = 0x03, NFA_PROTOCOL_ISO_DEP = 0x04.
+        // Mifare proprietary protocol is typically 0x80+.
+        let ndef_type = match libnfctype {
+            1 => 1,             // NDEF_TYPE1_TAG
+            2 => 2,             // NDEF_TYPE2_TAG
+            3 => 3,             // NDEF_TYPE3_TAG
+            4 => 4,             // NDEF_TYPE4_TAG
+            0x80..=0xFF => 101, // NDEF_MIFARE_CLASSIC_TAG
+            _ => -1,            // NDEF_UNKNOWN_TYPE
+        };
+        log::debug!("do_get_ndef_type: returning ndef_type={ndef_type}");
+        Ok(ndef_type)
     }
 }

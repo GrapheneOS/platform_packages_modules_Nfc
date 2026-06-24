@@ -24,6 +24,38 @@ use thiserror::Error;
 use android_hardware_nfc::aidl::android::hardware::nfc::INfc::INfcAsync;
 use binder_tokio::Tokio;
 
+/// Configuration keys for `libnfc-nci.conf`
+pub mod keys {
+    /// Default route destination
+    pub const NAME_DEFAULT_ROUTE: &str = "DEFAULT_ROUTE";
+    /// Default ISO-DEP (ISO 14443-4) route destination
+    pub const NAME_DEFAULT_ISODEP_ROUTE: &str = "DEFAULT_ISODEP_ROUTE";
+    /// Default off-host route destination
+    pub const NAME_DEFAULT_OFFHOST_ROUTE: &str = "DEFAULT_OFFHOST_ROUTE";
+    /// Default NFC-F route destination
+    pub const NAME_DEFAULT_NFCF_ROUTE: &str = "DEFAULT_NFCF_ROUTE";
+    /// Default System Code route destination
+    pub const NAME_DEFAULT_SYS_CODE_ROUTE: &str = "DEFAULT_SYS_CODE_ROUTE";
+    /// Default System Code power state
+    pub const NAME_DEFAULT_SYS_CODE_PWR_STATE: &str = "DEFAULT_SYS_CODE_PWR_STATE";
+    /// UICC off-host route name
+    pub const NAME_OFFHOST_ROUTE_UICC: &str = "OFFHOST_ROUTE_UICC";
+    /// eSE off-host route name
+    pub const NAME_OFFHOST_ROUTE_ESE: &str = "OFFHOST_ROUTE_ESE";
+    /// AID matching mode
+    pub const NAME_AID_MATCHING_MODE: &str = "AID_MATCHING_MODE";
+    /// eUICC MEP mode
+    pub const NAME_EUICC_MEP_MODE: &str = "EUICC_MEP_MODE";
+}
+
+/// Default fallback values for configuration keys
+pub mod defaults {
+    /// Route destination for the Device Host (Android AP)
+    pub const ROUTE_DEVICE_HOST: u8 = 0x00;
+    /// Typical Route destination for the embedded Secure Element (eSE)
+    pub const ROUTE_ESE: u8 = 0xC0;
+}
+
 #[derive(Error, Debug)]
 /// Config parsing errors
 pub enum Error {
@@ -335,6 +367,17 @@ impl Config {
         self.get(key)
             .and_then(|v| match v {
                 Value::Unsigned(u) => Some(*u as u32),
+                _ => None,
+            })
+            .unwrap_or(default)
+    }
+
+    /// Fetches a config value as u8, with a default if not present or wrong type.
+    /// Gracefully falls back to the default if the value exceeds 255.
+    pub fn get_u8(&self, key: &str, default: u8) -> u8 {
+        self.get(key)
+            .and_then(|v| match v {
+                Value::Unsigned(u) => (*u).try_into().ok(),
                 _ => None,
             })
             .unwrap_or(default)

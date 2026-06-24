@@ -29,9 +29,9 @@ struct ScreenStatePolicy {
 }
 
 #[derive(Debug)]
-struct DiscoveryTechPolicy {
-    poll_tech: i32,
-    listen_tech: i32,
+pub(crate) struct DiscoveryTechPolicy {
+    pub(crate) poll_tech: i32,
+    pub(crate) listen_tech: i32,
 }
 
 impl FrameworkPolicy {
@@ -41,6 +41,10 @@ impl FrameworkPolicy {
 
     pub(crate) fn set_discovery_tech(&mut self, poll_tech: i32, listen_tech: i32) {
         self.discovery_tech = Some(DiscoveryTechPolicy { poll_tech, listen_tech });
+    }
+
+    pub(crate) fn discovery_tech(&self) -> Option<&DiscoveryTechPolicy> {
+        self.discovery_tech.as_ref()
     }
 
     pub(crate) fn reset_discovery_tech(&mut self) {
