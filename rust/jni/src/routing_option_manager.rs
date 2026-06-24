@@ -16,16 +16,8 @@ use crate::manager::with_config;
 use jni::Env;
 use jni::objects::JByteArray;
 use jni::sys::jint;
-
-const NAME_DEFAULT_ROUTE: &str = "DEFAULT_ROUTE";
-const NAME_DEFAULT_ISODEP_ROUTE: &str = "DEFAULT_ISODEP_ROUTE";
-const NAME_DEFAULT_OFFHOST_ROUTE: &str = "DEFAULT_OFFHOST_ROUTE";
-const NAME_DEFAULT_NFCF_ROUTE: &str = "DEFAULT_NFCF_ROUTE";
-const NAME_DEFAULT_SYS_CODE_ROUTE: &str = "DEFAULT_SYS_CODE_ROUTE";
-const NAME_OFFHOST_ROUTE_UICC: &str = "OFFHOST_ROUTE_UICC";
-const NAME_OFFHOST_ROUTE_ESE: &str = "OFFHOST_ROUTE_ESE";
-const NAME_AID_MATCHING_MODE: &str = "AID_MATCHING_MODE";
-const NAME_EUICC_MEP_MODE: &str = "EUICC_MEP_MODE";
+use nfc_nci_rust::config::defaults::*;
+use nfc_nci_rust::config::keys::*;
 
 jni::bind_java_type! {
     pub RoutingOptionManager => com.android.nfc.cardemulation.RoutingOptionManager,
@@ -53,35 +45,40 @@ impl RoutingOptionManagerNativeInterface for RoutingOptionManagerAPI {
         _env: &mut Env<'local>,
         _this: RoutingOptionManager<'local>,
     ) -> Result<jint, Self::Error> {
-        Ok(with_config(|c| c.get_u32(NAME_DEFAULT_ROUTE, 0x00)).unwrap_or(0x00) as jint)
+        Ok(with_config(|c| c.get_u8(NAME_DEFAULT_ROUTE, ROUTE_DEVICE_HOST))
+            .unwrap_or(ROUTE_DEVICE_HOST) as jint)
     }
 
     fn do_get_default_iso_dep_route_destination<'local>(
         _env: &mut Env<'local>,
         _this: RoutingOptionManager<'local>,
     ) -> Result<jint, Self::Error> {
-        Ok(with_config(|c| c.get_u32(NAME_DEFAULT_ISODEP_ROUTE, 0x00)).unwrap_or(0x00) as jint)
+        Ok(with_config(|c| c.get_u8(NAME_DEFAULT_ISODEP_ROUTE, ROUTE_DEVICE_HOST))
+            .unwrap_or(ROUTE_DEVICE_HOST) as jint)
     }
 
     fn do_get_default_off_host_route_destination<'local>(
         _env: &mut Env<'local>,
         _this: RoutingOptionManager<'local>,
     ) -> Result<jint, Self::Error> {
-        Ok(with_config(|c| c.get_u32(NAME_DEFAULT_OFFHOST_ROUTE, 0x00)).unwrap_or(0x00) as jint)
+        Ok(with_config(|c| c.get_u8(NAME_DEFAULT_OFFHOST_ROUTE, ROUTE_DEVICE_HOST))
+            .unwrap_or(ROUTE_DEVICE_HOST) as jint)
     }
 
     fn do_get_default_felica_route_destination<'local>(
         _env: &mut Env<'local>,
         _this: RoutingOptionManager<'local>,
     ) -> Result<jint, Self::Error> {
-        Ok(with_config(|c| c.get_u32(NAME_DEFAULT_NFCF_ROUTE, 0x00)).unwrap_or(0x00) as jint)
+        Ok(with_config(|c| c.get_u8(NAME_DEFAULT_NFCF_ROUTE, ROUTE_DEVICE_HOST))
+            .unwrap_or(ROUTE_DEVICE_HOST) as jint)
     }
 
     fn do_get_default_sc_route_destination<'local>(
         _env: &mut Env<'local>,
         _this: RoutingOptionManager<'local>,
     ) -> Result<jint, Self::Error> {
-        Ok(with_config(|c| c.get_u32(NAME_DEFAULT_SYS_CODE_ROUTE, 0xC0)).unwrap_or(0xC0) as jint)
+        Ok(with_config(|c| c.get_u8(NAME_DEFAULT_SYS_CODE_ROUTE, ROUTE_ESE)).unwrap_or(ROUTE_ESE)
+            as jint)
     }
 
     fn do_get_off_host_uicc_destination<'local>(

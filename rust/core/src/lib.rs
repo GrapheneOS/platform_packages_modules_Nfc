@@ -30,6 +30,7 @@ pub(crate) mod connection;
 pub(crate) mod discovery;
 pub(crate) mod hal;
 pub(crate) mod policy;
+pub(crate) mod routing;
 
 #[cfg(test)]
 pub mod test_utils;
