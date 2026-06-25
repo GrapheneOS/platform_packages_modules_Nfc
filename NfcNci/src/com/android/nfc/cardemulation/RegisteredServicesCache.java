@@ -1777,7 +1777,7 @@ public class RegisteredServicesCache {
     }
 
     public int registerOtherForService(int userId,
-            ComponentName componentName, boolean checked) {
+            ComponentName componentName, boolean checked, int uid) {
         if (DEBUG) {
             Log.d(TAG, "registerOtherForService: checked:" + checked + ", " + componentName);
         }
@@ -1793,6 +1793,11 @@ public class RegisteredServicesCache {
             if (serviceInfo == null) {
                 Log.e(TAG, "registerOtherForService: Service " + componentName + "does not exist");
                 return SET_SERVICE_ENABLED_STATUS_FAILURE_INVALID_SERVICE;
+            }
+
+            if (!NfcInjector.isPrivileged(uid) && serviceInfo.getUid() != uid) {
+                Log.e(TAG, "registerOtherForService: UID mismatch");
+                return SET_SERVICE_ENABLED_STATUS_FAILURE_UNKNOWN_ERROR;
             }
 
             success = updateOtherServiceStatus(userId, serviceInfo, checked)
