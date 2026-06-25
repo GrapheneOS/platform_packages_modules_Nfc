@@ -1358,10 +1358,13 @@ static void rw_mfc_handle_read_op(uint8_t* data) {
       if (p_mfc->work_offset == 0) {
         uint16_t saved_len = p_mfc->ndef_length;
         uint8_t saved_pos = p_mfc->ndef_start_pos;
-        if (!rw_nfc_decodeTlv(data) || p_mfc->ndef_length > saved_len) {
+        if (!rw_nfc_decodeTlv(data) || p_mfc->ndef_length != saved_len) {
           LOG(VERBOSE) << __func__ << " FAILED finding TLV";
           if (p_mfc->ndef_length > saved_len) {
             android_errorWriteLog(0x534e4554, "178725766");
+          }
+          if (p_mfc->ndef_length != saved_len) {
+            android_errorWriteLog(0x534e4554, "522375626");
           }
           p_mfc->ndef_length = saved_len; /* roll back */
           p_mfc->ndef_start_pos = saved_pos;
