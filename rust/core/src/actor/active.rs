@@ -46,6 +46,15 @@ bitflags::bitflags! {
     }
 }
 
+bitflags::bitflags! {
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+    pub struct ListenTech: i32 {
+        const A = 0x40;
+        const B = 0x80;
+        const F = 0x100;
+    }
+}
+
 pub(crate) struct Active {
     discovery: DiscoveryManager,
     pub(crate) connections: ConnectionManager,
@@ -149,19 +158,34 @@ impl Active {
         self.capabilities.aid_table_size()
     }
 
-    fn discovery_configurations(tech: PollTech) -> Vec<nci::DiscoverConfiguration> {
-        tech.iter()
-            .filter_map(|flag| {
-                let technology_and_mode = match flag {
-                    PollTech::A => nci::RfTechnologyAndMode::NfcAPassivePollMode,
-                    PollTech::B => nci::RfTechnologyAndMode::NfcBPassivePollMode,
-                    PollTech::F => nci::RfTechnologyAndMode::NfcFPassivePollMode,
-                    PollTech::V => nci::RfTechnologyAndMode::NfcVPassivePollMode,
-                    _ => return None,
-                };
-                Some(nci::DiscoverConfiguration { technology_and_mode, discovery_frequency: 1 })
-            })
-            .collect()
+    fn discovery_configurations(
+        poll_tech: PollTech,
+        listen_tech: ListenTech,
+    ) -> Vec<nci::DiscoverConfiguration> {
+        let mut configs = Vec::new();
+
+        configs.extend(poll_tech.iter().filter_map(|flag| {
+            let technology_and_mode = match flag {
+                PollTech::A => nci::RfTechnologyAndMode::NfcAPassivePollMode,
+                PollTech::B => nci::RfTechnologyAndMode::NfcBPassivePollMode,
+                PollTech::F => nci::RfTechnologyAndMode::NfcFPassivePollMode,
+                PollTech::V => nci::RfTechnologyAndMode::NfcVPassivePollMode,
+                _ => return None,
+            };
+            Some(nci::DiscoverConfiguration { technology_and_mode, discovery_frequency: 1 })
+        }));
+
+        configs.extend(listen_tech.iter().filter_map(|flag| {
+            let technology_and_mode = match flag {
+                ListenTech::A => nci::RfTechnologyAndMode::NfcAPassiveListenMode,
+                ListenTech::B => nci::RfTechnologyAndMode::NfcBPassiveListenMode,
+                ListenTech::F => nci::RfTechnologyAndMode::NfcFPassiveListenMode,
+                _ => return None,
+            };
+            Some(nci::DiscoverConfiguration { technology_and_mode, discovery_frequency: 1 })
+        }));
+
+        configs
     }
 
     fn mapping_configurations() -> Vec<nci::MappingConfiguration> {
@@ -596,7 +620,8 @@ impl Actor {
         }
 
         let poll_tech = PollTech::from_bits_truncate(tech_mask);
-        let configurations = Active::discovery_configurations(poll_tech);
+        let listen_tech = ListenTech::from_bits_truncate(tech_mask);
+        let configurations = Active::discovery_configurations(poll_tech, listen_tech);
         if configurations.is_empty() {
             log::warn!("No polling technologies requested; leaving RF discovery disabled");
             let _ = reply.send(Ok(()));

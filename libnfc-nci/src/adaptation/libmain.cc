@@ -47,7 +47,7 @@ std::string getFilenameForBlock(const unsigned block) {
 **                  NULL otherwise
 **
 *******************************************************************************/
-extern void* nfa_mem_co_alloc(uint32_t num_bytes) { return malloc(num_bytes); }
+extern void* nfa_mem_co_alloc(uint32_t num_bytes) { return calloc(1, num_bytes); }
 
 /*******************************************************************************
 **
