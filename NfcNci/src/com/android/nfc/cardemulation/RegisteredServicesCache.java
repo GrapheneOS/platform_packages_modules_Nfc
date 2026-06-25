@@ -80,8 +80,10 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.regex.Pattern;
 
 /**
  * This class is inspired by android.content.pm.RegisteredServicesCache
@@ -319,6 +321,25 @@ public class RegisteredServicesCache {
                         Uri uri = intent.getData();
                         String pkg = uri != null ? uri.getSchemeSpecificPart() : null;
                         Log.d(TAG, "onReceive: action=" + action + ", pkg=" + pkg);
+                    }
+                    if (Intent.ACTION_PACKAGE_CHANGED.equals(action)
+                            || Intent.ACTION_PACKAGE_ADDED.equals(action)
+                            || Intent.ACTION_PACKAGE_REPLACED.equals(action)) {
+
+                        // Get old + new services for this user
+                        List<ApduServiceInfo> oldList = getServices(userId);
+                        List<ApduServiceInfo> newList =
+                                getInstalledServices(userId /* existing method */);
+
+                        if (oldList != null && newList != null
+                                && isSameServices(oldList, newList)) {
+                            if (DEBUG) {
+                                Log.d(TAG,
+                                        "onReceive: CE services unchanged "
+                                        + "→ skipping invalidateCache()");
+                            }
+                            return;
+                        }
                     }
                     if (Intent.ACTION_PACKAGE_REMOVED.equals(action)) {
                         invalidateCache(UserHandle.
@@ -1980,5 +2001,93 @@ public class RegisteredServicesCache {
             service.dumpDebug(proto);
             proto.end(token);
         }
+    }
+
+    private boolean isSameServices(List<ApduServiceInfo> oldList, List<ApduServiceInfo> newList) {
+        if (oldList == null || newList == null) return false;
+        if (oldList.size() != newList.size()) return false;
+
+        for (ApduServiceInfo newService : newList) {
+            ApduServiceInfo oldService = findService(
+                    oldList, newService.getComponent(), newService.getUid());
+            if (oldService == null) {
+                return false;
+            }
+            if (!isServiceConfigEqual(oldService, newService)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private ApduServiceInfo findService(
+            List<ApduServiceInfo> list, ComponentName component, int uid) {
+        for (ApduServiceInfo service : list) {
+            if (service.getComponent().equals(component) && service.getUid() == uid) {
+                return service;
+            }
+        }
+        return null;
+    }
+
+    private boolean isServiceConfigEqual(ApduServiceInfo s1, ApduServiceInfo s2) {
+        if (s1 == s2) return true;
+        if (s1 == null || s2 == null) return false;
+
+        if (s1.isOnHost() != s2.isOnHost()) return false;
+        if (!Objects.equals(s1.getDescription(), s2.getDescription())) return false;
+        if (!Objects.equals(s1.getOffHostSecureElement(),
+                s2.getOffHostSecureElement())) {
+            return false;
+        }
+        if (!isAidGroupsEqual(s1.getAidGroups(), s2.getAidGroups())) return false;
+        if (s1.shouldDefaultToObserveMode() != s2.shouldDefaultToObserveMode()) return false;
+        if (s1.requiresScreenOn() != s2.requiresScreenOn()) return false;
+        if (s1.requiresUnlock() != s2.requiresUnlock()) return false;
+        if (!Objects.equals(s1.getPollingLoopFilters(), s2.getPollingLoopFilters())) return false;
+        if (!isPatternListEqual(s1.getPollingLoopPatternFilters(),
+                s2.getPollingLoopPatternFilters())) {
+            return false;
+        }
+
+        return true;
+    }
+
+    private static boolean isAidGroupsEqual(List<AidGroup> l1, List<AidGroup> l2) {
+        if (l1 == l2) return true;
+        if (l1 == null || l2 == null) return false;
+        if (l1.size() != l2.size()) return false;
+
+        for (AidGroup g1 : l1) {
+            AidGroup g2 = findAidGroupByCategory(l2, g1.getCategory());
+            if (g2 == null) return false;
+            if (!Objects.equals(g1.getAids(), g2.getAids())) return false;
+        }
+        return true;
+    }
+
+    private static AidGroup findAidGroupByCategory(List<AidGroup> list, String category) {
+        for (AidGroup group : list) {
+            if (Objects.equals(group.getCategory(), category)) {
+                return group;
+            }
+        }
+        return null;
+    }
+
+    private static boolean isPatternListEqual(List<Pattern> l1, List<Pattern> l2) {
+        if (l1 == l2) return true;
+        if (l1 == null || l2 == null) return false;
+        if (l1.size() != l2.size()) return false;
+
+        for (int i = 0; i < l1.size(); i++) {
+            if (!Objects.equals(l1.get(i).pattern(), l2.get(i).pattern())) {
+                return false;
+            }
+            if (l1.get(i).flags() != l2.get(i).flags()) {
+                return false;
+            }
+        }
+        return true;
     }
 }
