@@ -47,7 +47,7 @@ public class ForegroundUtils implements ActivityManager.OnUidImportanceListener 
         mActivityManager = am;
         try {
             mActivityManager.addOnUidImportanceListener(this,
-                    ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND_SERVICE);
+                    ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND);
         } catch (Exception e) {
             // Should not happen!
             Log.e(TAG, "ForegroundUtils: could not register UidImportanceListener");
@@ -93,7 +93,6 @@ public class ForegroundUtils implements ActivityManager.OnUidImportanceListener 
             List<Callback> callbacks = mBackgroundCallbacks.get(uid, new ArrayList<Callback>());
             callbacks.add(callback);
             mBackgroundCallbacks.put(uid, callbacks);
-            mForegroundUids.put(uid, true);
             return true;
         }
     }
