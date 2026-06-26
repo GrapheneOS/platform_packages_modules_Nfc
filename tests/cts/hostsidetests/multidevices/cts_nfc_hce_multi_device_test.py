@@ -322,7 +322,7 @@ class CtsNfcHceMultiDeviceTestCases(base_test.BaseTestClass):
                 _LOG.info("casimir_id = %s", casimir_id)
                 self.pn532 = pn532.Casimir(casimir_id)
             else:
-                self._setup_failure_reason = 'Failed to connect to PN532 board.'
+                self._setup_failure_reason = f"Failed to connect to PN532 board '{pn532_serial_path}'"
                 _LOG.info(
                     '[PN532_DEBUG] Attempting to initialize PN532 at: %s', pn532_serial_path
                 )
