@@ -1367,8 +1367,7 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
                 ComponentName app, boolean status) throws RemoteException {
             if (!mDeviceConfigFacade.getEnableServiceOther())
               return SET_SERVICE_ENABLED_STATUS_FAILURE_FEATURE_UNSUPPORTED;
-            NfcPermissions.enforceAdminPermissions(mContext);
-            NfcPermissions.validateProfileId(mContext, userId);
+            NfcPermissions.enforceUserPermissions(mContext);
             mNfcEventLog.logEvent(
                     NfcEventProto.EventType.newBuilder()
                             .setServiceOtherStateChange(
@@ -1386,8 +1385,7 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
                                     .setEnabled(status)
                                     .build())
                             .build());
-            return mServiceCache.registerOtherForService(
-                userId, app, status, Binder.getCallingUid());
+            return mServiceCache.registerOtherForService(userId, app, status);
         }
 
         @Override

@@ -1615,8 +1615,7 @@ public class CardEmulationManagerTest {
     public void testCardEmulationSetServiceEnabledForCategoryOther_resourceTrue()
             throws RemoteException {
         when(mDeviceConfigFacade.getEnableServiceOther()).thenReturn(true);
-        when(mRegisteredServicesCache.registerOtherForService(
-                anyInt(), any(), anyBoolean(), anyInt()))
+        when(mRegisteredServicesCache.registerOtherForService(anyInt(), any(), anyBoolean()))
                 .thenReturn(SET_SERVICE_ENABLED_STATUS_OK);
 
         assertEquals(SET_SERVICE_ENABLED_STATUS_OK,
@@ -1631,8 +1630,7 @@ public class CardEmulationManagerTest {
                 });
         verify(mRegisteredServicesCache).initialize();
         verify(mRegisteredServicesCache)
-                .registerOtherForService(
-                        eq(USER_ID), eq(WALLET_PAYMENT_SERVICE), eq(true), anyInt());
+                .registerOtherForService(eq(USER_ID), eq(WALLET_PAYMENT_SERVICE), eq(true));
         verifyNoMoreInteractions(mRegisteredServicesCache);
     }
 
@@ -1640,8 +1638,7 @@ public class CardEmulationManagerTest {
     public void testCardEmulationSetServiceEnabledForCategoryOther_resourceFalse()
             throws RemoteException {
         when(mDeviceConfigFacade.getEnableServiceOther()).thenReturn(false);
-        when(mRegisteredServicesCache.registerOtherForService(
-                anyInt(), any(), anyBoolean(), anyInt()))
+        when(mRegisteredServicesCache.registerOtherForService(anyInt(), any(), anyBoolean()))
                 .thenReturn(SET_SERVICE_ENABLED_STATUS_OK);
 
         assertEquals(SET_SERVICE_ENABLED_STATUS_FAILURE_FEATURE_UNSUPPORTED,
@@ -2640,13 +2637,13 @@ public class CardEmulationManagerTest {
         ComponentName componentName = ComponentName
                 .unflattenFromString("com.android.test.component/.Component");
         when(mDeviceConfigFacade.getEnableServiceOther()).thenReturn(true);
-        when(mRegisteredServicesCache.registerOtherForService(eq(1),
-                eq(componentName), eq(true), anyInt())).thenReturn(1);
+        when(mRegisteredServicesCache.registerOtherForService(1,
+                componentName, true)).thenReturn(1);
         int result = iNfcCardEmulation
                 .setServiceEnabledForCategoryOther(1, componentName, true);
         assertThat(result).isEqualTo(1);
         verify(mRegisteredServicesCache)
-                .registerOtherForService(eq(1), eq(componentName), eq(true), anyInt());
+                .registerOtherForService(1, componentName, true);
     }
 
     @Test
