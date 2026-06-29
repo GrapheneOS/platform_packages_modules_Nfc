@@ -385,7 +385,7 @@ public class HandoverDataParser {
             result.device = mBluetoothAdapter.getRemoteDevice(address);
             result.valid = true;
             payload.position(14);
-            int nameLength = payload.get();
+            int nameLength = payload.get() & 0xFF;
             byte[] nameBytes = new byte[nameLength];
             payload.get(nameBytes);
             result.name = new String(nameBytes, StandardCharsets.UTF_8);
@@ -411,8 +411,9 @@ public class HandoverDataParser {
             while (payload.remaining() > 0) {
                 boolean success = false;
                 byte[] nameBytes;
-                int len = payload.get();
-                int type = payload.get();
+                int len = payload.get() & 0xFF;
+                if (len == 0) break;
+                int type = payload.get() & 0xFF;
                 switch (type) {
                     case BT_HANDOVER_TYPE_SHORT_LOCAL_NAME:
                         nameBytes = new byte[len - 1];
@@ -477,8 +478,9 @@ public class HandoverDataParser {
             byte[] nameBytes = null;
             byte[] securityManagerTK = null;
             while (payload.remaining() > 0) {
-                int len = payload.get();
-                int type = payload.get();
+                int len = payload.get() & 0xFF;
+                if (len == 0) break;
+                int type = payload.get() & 0xFF;
                 switch (type) {
                     case BT_HANDOVER_TYPE_MAC: // mac address
                         int startpos = payload.position();
