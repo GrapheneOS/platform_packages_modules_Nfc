@@ -19,6 +19,7 @@
  */
 
 #include <time.h>
+#include <mutex>
 
 class IntervalTimer {
  public:
@@ -33,4 +34,5 @@ class IntervalTimer {
  private:
   timer_t mTimerId;
   TIMER_FUNC mCb;
+  std::mutex mMutex;
 };
