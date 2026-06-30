@@ -20,13 +20,11 @@ import static android.content.pm.PackageManager.MATCH_CLONE_PROFILE;
 import static android.content.pm.PackageManager.MATCH_DEFAULT_ONLY;
 import static android.nfc.Flags.enableNfcMainline;
 
-import static com.android.nfc.module.nonexported.flags.Flags.ndefWeblinkNotification;
 import static com.android.nfc.NfcService.WAIT_FOR_OEM_CALLBACK_TIMEOUT_MS;
 
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.ActivityOptions;
-import android.app.AlertDialog;
 import android.app.PendingIntent;
 import android.app.PendingIntent.CanceledException;
 import android.bluetooth.BluetoothAdapter;
@@ -63,17 +61,12 @@ import android.os.Messenger;
 import android.os.Process;
 import android.os.RemoteException;
 import android.os.ResultReceiver;
-import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.sysprop.NfcProperties;
 import android.text.TextUtils;
 import android.util.Log;
 import android.util.proto.ProtoOutputStream;
-import android.view.LayoutInflater;
-import android.view.View;
-import android.view.WindowManager;
-import android.widget.TextView;
 
 import androidx.annotation.VisibleForTesting;
 
@@ -1371,46 +1364,12 @@ class NfcDispatcher {
         return enabled;
     }
 
-    private boolean isTablet() {
-        return Arrays.asList(SystemProperties.get("ro.build.characteristics").split(","))
-                .contains("tablet");
-    }
-
     boolean showWebLinkConfirmation(DispatchInfo dispatch) {
-        if (ndefWeblinkNotification()) {
-            PendingIntent pIntent = PendingIntent.getActivity(mContext, 0, dispatch.rootIntent,
-                    PendingIntent.FLAG_ONE_SHOT | PendingIntent.FLAG_IMMUTABLE
-                            | PendingIntent.FLAG_UPDATE_CURRENT);
-            mNfcInjector.createNfcWeblinkNotification(mContext, dispatch.getUri(), pIntent)
-                    .startNotification();
-            return true;
-        }
-        // TODO(b/487776769): Remove all of the following code when the flag is fully ramped up.
-        if (!mContext.getResources().getBoolean(R.bool.enable_nfc_url_open_dialog)) {
-            return dispatch.tryStartActivity();
-        }
-        AlertDialog.Builder builder = new AlertDialog.Builder(
-                mContext.getApplicationContext(),
-                R.style.DialogAlertDayNight);
-        builder.setTitle(R.string.title_confirm_url_open);
-        LayoutInflater inflater = LayoutInflater.from(mContext);
-        View view = inflater.inflate(
-            isTablet() ? R.layout.url_open_confirmation_tablet : R.layout.url_open_confirmation,
-            null);
-        if (view != null) {
-            TextView url = view.findViewById(R.id.url_open_confirmation_link);
-            if (url != null) {
-                url.setText(dispatch.getUri());
-            }
-            builder.setView(view);
-        }
-        builder.setNegativeButton(R.string.cancel, (dialog, which) -> {});
-        builder.setPositiveButton(R.string.action_confirm_url_open, (dialog, which) -> {
-            dispatch.tryStartActivity();
-        });
-        AlertDialog dialog = builder.create();
-        dialog.getWindow().setType(WindowManager.LayoutParams.TYPE_SYSTEM_DIALOG);
-        dialog.show();
+        PendingIntent pIntent = PendingIntent.getActivity(mContext, 0, dispatch.rootIntent,
+                PendingIntent.FLAG_ONE_SHOT | PendingIntent.FLAG_IMMUTABLE
+                        | PendingIntent.FLAG_UPDATE_CURRENT);
+        mNfcInjector.createNfcWeblinkNotification(mContext, dispatch.getUri(), pIntent)
+                .startNotification();
         return true;
     }
 

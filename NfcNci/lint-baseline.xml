@@ -3029,28 +3029,6 @@
     </issue>
 
     <issue
-        id="ContentDescription"
-        message="Missing `contentDescription` attribute on image"
-        errorLine1="        &lt;ImageView"
-        errorLine2="         ~~~~~~~~~">
-        <location
-            file="packages/modules/Nfc/NfcNci/res/layout/url_open_confirmation.xml"
-            line="28"
-            column="10"/>
-    </issue>
-
-    <issue
-        id="ContentDescription"
-        message="Missing `contentDescription` attribute on image"
-        errorLine1="        &lt;ImageView"
-        errorLine2="         ~~~~~~~~~">
-        <location
-            file="packages/modules/Nfc/NfcNci/res/layout/url_open_confirmation_tablet.xml"
-            line="28"
-            column="10"/>
-    </issue>
-
-    <issue
         id="RtlHardcoded"
         message="Consider replacing `android:layout_marginRight` with `android:layout_marginEnd=&quot;16dp&quot;` to better support right-to-left layouts"
         errorLine1="            android:layout_marginRight=&quot;16dp&quot;"
