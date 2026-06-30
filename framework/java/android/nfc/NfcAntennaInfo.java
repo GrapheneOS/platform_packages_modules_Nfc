@@ -16,7 +16,6 @@
 
 package android.nfc;
 
-import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -71,7 +70,6 @@ public final class NfcAntennaInfo implements Parcelable {
      *
      * @deprecated This method is deprecated and no longer maintained.
      */
-    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_DEPRECATE_ANTENNA_INFO)
     @Deprecated
     public boolean isDeviceFoldable() {
         return mDeviceFoldable;
