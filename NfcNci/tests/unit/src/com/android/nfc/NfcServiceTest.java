@@ -324,10 +324,11 @@ public final class NfcServiceTest {
         verify(mApplication).registerReceiverForAllUsers(
                 mManagedProfileReceiver.capture(),
                 argThat(intent -> intent.hasAction(Intent.ACTION_MANAGED_PROFILE_ADDED)),
-                isNull(),
-                isNull());
+                any(),
+                any());
         verify(mApplication).registerReceiver(mBroadcastReceiverArgumentCaptor.capture(),
-                argThat(intent -> intent.hasAction(UserManager.ACTION_USER_RESTRICTIONS_CHANGED)));
+                argThat(intent -> intent.hasAction(UserManager.ACTION_USER_RESTRICTIONS_CHANGED)),
+                any(), any());
         clearInvocations(mDeviceHost, mNfcInjector, mApplication);
     }
 

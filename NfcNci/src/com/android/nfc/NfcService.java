@@ -1266,7 +1266,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         filter.addAction(ACTION_BOOT_COMPLETED);
         filter.addAction(ACTION_LOCKED_BOOT_COMPLETED);
         filter.addAction(Intent.ACTION_USER_UNLOCKED);
-        mContext.registerReceiverForAllUsers(mReceiver, filter, null, null);
+        mContext.registerReceiverForAllUsers(mReceiver, filter, null, mNfcBroadcastHandler);
     }
 
     public NfcService(Application nfcApplication, NfcInjector nfcInjector) {
@@ -1337,6 +1337,8 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
 
         mStatsdUtils = mNfcInjector.getStatsdUtils();
 
+        mNfcBroadcastHandler = new Handler(mNfcInjector.getNfcBroadcastLooper());
+
         // Intents for all users
         registerGlobalBroadcastsReceiver();
 
@@ -1347,18 +1349,20 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         managedProfileFilter.addAction(Intent.ACTION_MANAGED_PROFILE_AVAILABLE);
         managedProfileFilter.addAction(Intent.ACTION_MANAGED_PROFILE_UNAVAILABLE);
         mContext.registerReceiverForAllUsers(mManagedProfileReceiver,
-                managedProfileFilter, null, null);
+                managedProfileFilter, null, mNfcBroadcastHandler);
 
         IntentFilter ownerFilter = new IntentFilter(Intent.ACTION_EXTERNAL_APPLICATIONS_AVAILABLE);
         ownerFilter.addAction(Intent.ACTION_EXTERNAL_APPLICATIONS_UNAVAILABLE);
         ownerFilter.addAction(Intent.ACTION_SHUTDOWN);
-        mContext.registerReceiverForAllUsers(mOwnerReceiver, ownerFilter, null, null);
+        mContext.registerReceiverForAllUsers(mOwnerReceiver, ownerFilter, null,
+                mNfcBroadcastHandler);
 
         ownerFilter = new IntentFilter();
         ownerFilter.addAction(Intent.ACTION_PACKAGE_ADDED);
         ownerFilter.addAction(Intent.ACTION_PACKAGE_REMOVED);
         ownerFilter.addDataScheme("package");
-        mContext.registerReceiverForAllUsers(mOwnerReceiver, ownerFilter, null, null);
+        mContext.registerReceiverForAllUsers(mOwnerReceiver, ownerFilter, null,
+                mNfcBroadcastHandler);
 
         addDeviceLockedStateListener();
         addKeyguardLockedStateListener();
@@ -1411,8 +1415,6 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         if (sToast_debounce_time_ms > MAX_TOAST_DEBOUNCE_TIME) {
             sToast_debounce_time_ms = MAX_TOAST_DEBOUNCE_TIME;
         }
-
-        mNfcBroadcastHandler = new Handler(mNfcInjector.getNfcBroadcastLooper());
 
         // Notification message variables
         mDispatchFailedCount = 0;
@@ -1528,7 +1530,8 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                         }
                     }
                 },
-                new IntentFilter(UserManager.ACTION_USER_RESTRICTIONS_CHANGED)
+                new IntentFilter(UserManager.ACTION_USER_RESTRICTIONS_CHANGED),
+                null, mNfcBroadcastHandler
         );
 
         mNfcPermissions = new NfcPermissions(mContext);
