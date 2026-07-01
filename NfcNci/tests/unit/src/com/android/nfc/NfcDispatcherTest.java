@@ -1249,8 +1249,6 @@ public final class NfcDispatcherTest {
 
     @Test
     public void testShowWebLinkNotification() {
-        when(com.android.nfc.module.nonexported.flags.Flags.ndefWeblinkNotification())
-                .thenReturn(true);
         PendingIntent mockPendingIntent = mock(PendingIntent.class);
         when(PendingIntent.getActivity(any(), anyInt(), any(), anyInt()))
                 .thenReturn(mockPendingIntent);
@@ -1266,21 +1264,6 @@ public final class NfcDispatcherTest {
 
         verify(mNfcInjector).createNfcWeblinkNotification(any(), any(), any());
         verify(mNfcWeblinkNotification).startNotification();
-    }
-
-    @Test
-    public void testShowWebLinkConfirmation_FlagOff() {
-        when(com.android.nfc.module.nonexported.flags.Flags.ndefWeblinkNotification())
-                .thenReturn(false);
-        when(mResources.getBoolean(R.bool.enable_nfc_url_open_dialog)).thenReturn(false);
-
-        NfcDispatcher.DispatchInfo dispatchInfo = mock(NfcDispatcher.DispatchInfo.class);
-        when(dispatchInfo.getUri()).thenReturn("https://www.example.com");
-
-        mNfcDispatcher.showWebLinkConfirmation(dispatchInfo);
-
-        verify(dispatchInfo).tryStartActivity();
-        verify(mNfcInjector, never()).createNfcWeblinkNotification(any(), any(), any());
     }
 
     private ResolveInfo createResolveInfo(String packageName, String name, int uid) {
