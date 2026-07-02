@@ -428,4 +428,25 @@ public class RoutingOptionManagerTest {
         simSettings.setType(TelephonyUtils.SIM_TYPE_EUICC_2);
         assertEquals("SIM2", simSettings.getName());
     }
+
+    @Test
+    public void testOverrideDefaultRoutes_RouteUnknown() {
+        mManager = new TestRoutingOptionManager();
+
+        mManager.overrideDefaultIsoDepRoute(OVERRIDDEN_ISO_DEP_ROUTE);
+        assertEquals(OVERRIDDEN_ISO_DEP_ROUTE, mManager.getOverrideDefaultIsoDepRoute());
+
+        // Calling overrideDefaultIsoDepRoute with ROUTE_UNKNOWN should not change
+        // the existing override
+        mManager.overrideDefaultIsoDepRoute(ROUTE_UNKNOWN);
+        assertEquals(OVERRIDDEN_ISO_DEP_ROUTE, mManager.getOverrideDefaultIsoDepRoute());
+
+        mManager.overrideDefaultOffHostRoute(OVERRIDDEN_OFF_HOST_ROUTE);
+        assertEquals(OVERRIDDEN_OFF_HOST_ROUTE, mManager.getOverrideDefaultOffHostRoute());
+
+        // Calling overrideDefaultOffHostRoute with ROUTE_UNKNOWN should not change
+        // the existing override
+        mManager.overrideDefaultOffHostRoute(ROUTE_UNKNOWN);
+        assertEquals(OVERRIDDEN_OFF_HOST_ROUTE, mManager.getOverrideDefaultOffHostRoute());
+    }
 }

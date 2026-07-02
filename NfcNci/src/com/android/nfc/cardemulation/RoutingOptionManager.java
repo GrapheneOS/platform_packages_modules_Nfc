@@ -275,10 +275,12 @@ public class RoutingOptionManager {
     }
 
     public void overrideDefaultRoute(int defaultRoute) {
+        if (defaultRoute == ROUTE_UNKNOWN) return;
         mOverrideDefaultRoute = defaultRoute;
     }
 
     public void overrideDefaultIsoDepRoute(int isoDepRoute) {
+        if (isoDepRoute == ROUTE_UNKNOWN) return;
         mOverrideDefaultIsoDepRoute = isoDepRoute;
         if (isoDepRoute == ROUTE_DEFAULT) {
             isoDepRoute = doGetDefaultIsoDepRouteDestination();
@@ -287,6 +289,7 @@ public class RoutingOptionManager {
     }
 
     public void overrideDefaultOffHostRoute(int offHostRoute) {
+        if (offHostRoute == ROUTE_UNKNOWN) return;
         mOverrideDefaultOffHostRoute = offHostRoute;
         mOverrideDefaultFelicaRoute = offHostRoute;
         if (offHostRoute == ROUTE_DEFAULT) {
@@ -300,18 +303,29 @@ public class RoutingOptionManager {
      *
      */
     public void overrideDefaultTechRoute(int abRoute, int fRoute) {
-        mOverrideDefaultOffHostRoute = abRoute;
-        mOverrideDefaultFelicaRoute = fRoute;
-        if (abRoute == ROUTE_DEFAULT) {
-            abRoute = doGetDefaultOffHostRouteDestination();
+        if (abRoute != ROUTE_UNKNOWN) {
+            mOverrideDefaultOffHostRoute = abRoute;
+            if (abRoute == ROUTE_DEFAULT) {
+                abRoute = doGetDefaultOffHostRouteDestination();
+            }
+        } else {
+            abRoute = mOverrideDefaultOffHostRoute != ROUTE_UNKNOWN
+                    ? mOverrideDefaultOffHostRoute : getDefaultOffHostRoute();
         }
-        if (fRoute == ROUTE_DEFAULT) {
-            fRoute = doGetDefaultFelicaRouteDestination();
+        if (fRoute != ROUTE_UNKNOWN) {
+            mOverrideDefaultFelicaRoute = fRoute;
+            if (fRoute == ROUTE_DEFAULT) {
+                fRoute = doGetDefaultFelicaRouteDestination();
+            }
+        } else {
+            fRoute = mOverrideDefaultFelicaRoute != ROUTE_UNKNOWN
+                    ? mOverrideDefaultFelicaRoute : getDefaultFelicaRoute();
         }
         NfcService.getInstance().setTechnologyABFRoute(abRoute, fRoute);
     }
 
     public void overrideDefaultScRoute(int scRoute) {
+        if (scRoute == ROUTE_UNKNOWN) return;
         mOverrideDefaultScRoute = scRoute;
         if (scRoute == ROUTE_DEFAULT) {
             scRoute = doGetDefaultScRouteDestination();
