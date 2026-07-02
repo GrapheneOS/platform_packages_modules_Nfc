@@ -2022,8 +2022,8 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
                 return;
             }
             ComponentName preferredService = preferredServiceAndUser.getComponentName();
-            boolean enableObserveMode = mServiceCache.doesServiceShouldDefaultToObserveMode(userId,
-                    preferredService);
+            boolean enableObserveMode = mServiceCache.doesServiceShouldDefaultToObserveMode(
+                    preferredServiceAndUser.getUserId(), preferredService);
             mHostEmulationManager.updateForShouldDefaultToObserveMode(enableObserveMode);
         } finally {
             Binder.restoreCallingIdentity(token);

@@ -1911,11 +1911,14 @@ public class RegisteredServicesCache {
     }
 
     boolean doesServiceShouldDefaultToObserveMode(int userId, ComponentName service) {
+        if (service == null) {
+            return false;
+        }
         UserServices services = findOrCreateUserLocked(userId);
         ApduServiceInfo serviceInfo = services.services.get(service);
         if (serviceInfo == null) {
-            Log.d(TAG, "removeAidGroupForService: serviceInfo is null");
-            return false;
+            Log.d(TAG, "doesServiceShouldDefaultToObserveMode: serviceInfo is null");
+            return true;
         }
         return serviceInfo.shouldDefaultToObserveMode();
     }
