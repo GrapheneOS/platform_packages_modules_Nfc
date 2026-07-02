@@ -220,11 +220,11 @@ mod tests {
         callback.sendEvent(NfcEvent::POST_INIT_CPLT, NfcStatus::OK).unwrap();
 
         // 10. Verify Initialize reply is Ok(())
-        let result = tokio::time::timeout(Duration::from_secs(1), reply_rx)
+        tokio::time::timeout(Duration::from_secs(1), reply_rx)
             .await
             .expect("Timeout waiting for reply")
+            .unwrap()
             .unwrap();
-        assert!(result.is_ok());
 
         // Cleanup
         drop(fw_tx);
@@ -254,11 +254,11 @@ mod tests {
         callback.sendEvent(NfcEvent::CLOSE_CPLT, NfcStatus::OK).unwrap();
 
         // Verify reply is Ok(())
-        let result = tokio::time::timeout(Duration::from_secs(1), reply_rx)
+        tokio::time::timeout(Duration::from_secs(1), reply_rx)
             .await
             .expect("Timeout waiting for reply")
+            .unwrap()
             .unwrap();
-        assert!(result.is_ok());
 
         // Cleanup
         drop(fw_tx);
@@ -301,8 +301,9 @@ mod tests {
         callback.sendData(&to_bytes(ntf)).unwrap();
 
         // Verify actor task terminates
-        let result = tokio::time::timeout(Duration::from_secs(1), actor_task).await;
-        assert!(result.is_ok(), "Actor task did not terminate");
-        assert!(result.unwrap().is_ok());
+        tokio::time::timeout(Duration::from_secs(1), actor_task)
+            .await
+            .expect("Actor task did not terminate")
+            .unwrap();
     }
 }
