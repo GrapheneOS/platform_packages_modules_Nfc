@@ -1578,7 +1578,44 @@ public final class NfcServiceTest {
         mNfcService.mObjectMap.put(1, tagEndpoint);
         isTagPresent = mNfcService.mNfcAdapter.isTagPresent();
         assertThat(isTagPresent).isTrue();
+    }
 
+    @Test
+    public void testIsTagPresent_multiProtocol_firstNotPresent_secondPresent()
+            throws RemoteException {
+        DeviceHost.TagEndpoint tagEndpoint1 = mock(DeviceHost.TagEndpoint.class);
+        DeviceHost.TagEndpoint tagEndpoint2 = mock(DeviceHost.TagEndpoint.class);
+        when(tagEndpoint1.isPresent()).thenReturn(false);
+        when(tagEndpoint2.isPresent()).thenReturn(true);
+        mNfcService.mObjectMap.put(1, tagEndpoint1);
+        mNfcService.mObjectMap.put(2, tagEndpoint2);
+
+        assertThat(mNfcService.mNfcAdapter.isTagPresent()).isTrue();
+    }
+
+    @Test
+    public void testIsTagPresent_multiProtocol_firstPresent_secondNotPresent()
+            throws RemoteException {
+        DeviceHost.TagEndpoint tagEndpoint1 = mock(DeviceHost.TagEndpoint.class);
+        DeviceHost.TagEndpoint tagEndpoint2 = mock(DeviceHost.TagEndpoint.class);
+        when(tagEndpoint1.isPresent()).thenReturn(true);
+        when(tagEndpoint2.isPresent()).thenReturn(false);
+        mNfcService.mObjectMap.put(1, tagEndpoint1);
+        mNfcService.mObjectMap.put(2, tagEndpoint2);
+
+        assertThat(mNfcService.mNfcAdapter.isTagPresent()).isTrue();
+    }
+
+    @Test
+    public void testIsTagPresent_multiProtocol_bothNotPresent() throws RemoteException {
+        DeviceHost.TagEndpoint tagEndpoint1 = mock(DeviceHost.TagEndpoint.class);
+        DeviceHost.TagEndpoint tagEndpoint2 = mock(DeviceHost.TagEndpoint.class);
+        when(tagEndpoint1.isPresent()).thenReturn(false);
+        when(tagEndpoint2.isPresent()).thenReturn(false);
+        mNfcService.mObjectMap.put(1, tagEndpoint1);
+        mNfcService.mObjectMap.put(2, tagEndpoint2);
+
+        assertThat(mNfcService.mNfcAdapter.isTagPresent()).isFalse();
     }
 
     @Test

@@ -5199,7 +5199,9 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     private boolean isTagPresent() {
         for (Object object : mObjectMap.values()) {
             if (object instanceof TagEndpoint) {
-                return ((TagEndpoint) object).isPresent();
+                if (((TagEndpoint) object).isPresent()) {
+                    return true;
+                }
             }
         }
         return false;
