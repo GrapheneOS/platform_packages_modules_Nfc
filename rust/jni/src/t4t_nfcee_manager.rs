@@ -17,9 +17,9 @@ use jni::Env;
 use jni::objects::JByteArray;
 use jni::sys::jint;
 
-const NAME_DEFAULT_NDEF_NFCEE_ROUTE: &str = "DEFAULT_NDEF_NFCEE_ROUTE";
-const NAME_DEFAULT_T4TNFCEE_AID_POWER_STATE: &str = "DEFAULT_T4TNFCEE_AID_POWER_STATE";
-const NAME_T4T_NFCEE_ENABLE: &str = "T4T_NFCEE_ENABLE";
+const DEFAULT_NDEF_NFCEE_ROUTE: &str = "DEFAULT_NDEF_NFCEE_ROUTE";
+const DEFAULT_T4TNFCEE_AID_POWER_STATE: &str = "DEFAULT_T4TNFCEE_AID_POWER_STATE";
+const T4T_NFCEE_ENABLE: &str = "T4T_NFCEE_ENABLE";
 
 jni::bind_java_type! {
     pub T4tNfceeManager => com.android.nfc.dhimpl.NativeT4tNfceeManager,
@@ -93,22 +93,20 @@ impl T4tNfceeManagerNativeInterface for T4tNfceeManagerAPI {
         _env: &mut Env<'local>,
         _this: T4tNfceeManager<'local>,
     ) -> Result<jint, Self::Error> {
-        Ok(with_config(|c| c.get_u32(NAME_DEFAULT_NDEF_NFCEE_ROUTE)).flatten().unwrap_or(0x10)
-            as jint)
+        Ok(with_config(|c| c.get_u32(DEFAULT_NDEF_NFCEE_ROUTE)).flatten().unwrap_or(0x10) as jint)
     }
     fn get_t4t_nfcee_power_state<'local>(
         _env: &mut Env<'local>,
         _this: T4tNfceeManager<'local>,
     ) -> Result<jint, Self::Error> {
-        Ok(with_config(|c| c.get_u32(NAME_DEFAULT_T4TNFCEE_AID_POWER_STATE))
-            .flatten()
-            .unwrap_or(0x01) as jint)
+        Ok(with_config(|c| c.get_u32(DEFAULT_T4TNFCEE_AID_POWER_STATE)).flatten().unwrap_or(0x01)
+            as jint)
     }
     fn is_ndef_nfceefeature_enabled<'local>(
         _env: &mut Env<'local>,
         _this: T4tNfceeManager<'local>,
     ) -> Result<bool, Self::Error> {
-        Ok(with_config(|c| c.is_set(NAME_T4T_NFCEE_ENABLE)).unwrap_or(false))
+        Ok(with_config(|c| c.is_set(T4T_NFCEE_ENABLE)).unwrap_or(false))
     }
     fn get_t4t_nfcee_aid<'local>(
         _env: &mut Env<'local>,

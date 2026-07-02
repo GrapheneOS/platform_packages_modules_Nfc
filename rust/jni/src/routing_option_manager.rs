@@ -16,8 +16,11 @@ use crate::manager::with_config;
 use jni::Env;
 use jni::objects::JByteArray;
 use jni::sys::jint;
-use nfc_nci_rust::config::defaults::*;
-use nfc_nci_rust::config::keys::*;
+use nfc_nci_rust::config::defaults::{ROUTE_DEVICE_HOST, ROUTE_ESE};
+use nfc_nci_rust::config::keys::{
+    AID_MATCHING_MODE, DEFAULT_ISODEP_ROUTE, DEFAULT_NFCF_ROUTE, DEFAULT_OFFHOST_ROUTE,
+    DEFAULT_ROUTE, DEFAULT_SYS_CODE_ROUTE, EUICC_MEP_MODE, OFFHOST_ROUTE_ESE, OFFHOST_ROUTE_UICC,
+};
 
 jni::bind_java_type! {
     pub RoutingOptionManager => com.android.nfc.cardemulation.RoutingOptionManager,
@@ -45,45 +48,38 @@ impl RoutingOptionManagerNativeInterface for RoutingOptionManagerAPI {
         _env: &mut Env<'local>,
         _this: RoutingOptionManager<'local>,
     ) -> Result<jint, Self::Error> {
-        Ok(with_config(|c| c.get_u8(NAME_DEFAULT_ROUTE)).flatten().unwrap_or(ROUTE_DEVICE_HOST)
-            as jint)
+        Ok(with_config(|c| c.get_u8(DEFAULT_ROUTE)).flatten().unwrap_or(ROUTE_DEVICE_HOST) as jint)
     }
 
     fn do_get_default_iso_dep_route_destination<'local>(
         _env: &mut Env<'local>,
         _this: RoutingOptionManager<'local>,
     ) -> Result<jint, Self::Error> {
-        Ok(with_config(|c| c.get_u8(NAME_DEFAULT_ISODEP_ROUTE))
-            .flatten()
-            .unwrap_or(ROUTE_DEVICE_HOST) as jint)
+        Ok(with_config(|c| c.get_u8(DEFAULT_ISODEP_ROUTE)).flatten().unwrap_or(ROUTE_DEVICE_HOST)
+            as jint)
     }
 
     fn do_get_default_off_host_route_destination<'local>(
         _env: &mut Env<'local>,
         _this: RoutingOptionManager<'local>,
     ) -> Result<jint, Self::Error> {
-        Ok(with_config(|c| c.get_u8(NAME_DEFAULT_OFFHOST_ROUTE))
-            .flatten()
-            .unwrap_or(ROUTE_DEVICE_HOST) as jint)
+        Ok(with_config(|c| c.get_u8(DEFAULT_OFFHOST_ROUTE)).flatten().unwrap_or(ROUTE_DEVICE_HOST)
+            as jint)
     }
 
     fn do_get_default_felica_route_destination<'local>(
         _env: &mut Env<'local>,
         _this: RoutingOptionManager<'local>,
     ) -> Result<jint, Self::Error> {
-        Ok(
-            with_config(|c| c.get_u8(NAME_DEFAULT_NFCF_ROUTE))
-                .flatten()
-                .unwrap_or(ROUTE_DEVICE_HOST) as jint,
-        )
+        Ok(with_config(|c| c.get_u8(DEFAULT_NFCF_ROUTE)).flatten().unwrap_or(ROUTE_DEVICE_HOST)
+            as jint)
     }
 
     fn do_get_default_sc_route_destination<'local>(
         _env: &mut Env<'local>,
         _this: RoutingOptionManager<'local>,
     ) -> Result<jint, Self::Error> {
-        Ok(with_config(|c| c.get_u8(NAME_DEFAULT_SYS_CODE_ROUTE)).flatten().unwrap_or(ROUTE_ESE)
-            as jint)
+        Ok(with_config(|c| c.get_u8(DEFAULT_SYS_CODE_ROUTE)).flatten().unwrap_or(ROUTE_ESE) as jint)
     }
 
     fn do_get_off_host_uicc_destination<'local>(
@@ -91,7 +87,7 @@ impl RoutingOptionManagerNativeInterface for RoutingOptionManagerAPI {
         _this: RoutingOptionManager<'local>,
     ) -> Result<JByteArray<'local>, Self::Error> {
         if let Some(bytes) =
-            with_config(|c| c.get_bytes(NAME_OFFHOST_ROUTE_UICC).map(|b| b.to_vec())).flatten()
+            with_config(|c| c.get_bytes(OFFHOST_ROUTE_UICC).map(|b| b.to_vec())).flatten()
         {
             env.byte_array_from_slice(&bytes)
         } else {
@@ -104,7 +100,7 @@ impl RoutingOptionManagerNativeInterface for RoutingOptionManagerAPI {
         _this: RoutingOptionManager<'local>,
     ) -> Result<JByteArray<'local>, Self::Error> {
         if let Some(bytes) =
-            with_config(|c| c.get_bytes(NAME_OFFHOST_ROUTE_ESE).map(|b| b.to_vec())).flatten()
+            with_config(|c| c.get_bytes(OFFHOST_ROUTE_ESE).map(|b| b.to_vec())).flatten()
         {
             env.byte_array_from_slice(&bytes)
         } else {
@@ -116,13 +112,13 @@ impl RoutingOptionManagerNativeInterface for RoutingOptionManagerAPI {
         _env: &mut Env<'local>,
         _this: RoutingOptionManager<'local>,
     ) -> Result<jint, Self::Error> {
-        Ok(with_config(|c| c.get_u32(NAME_AID_MATCHING_MODE)).flatten().unwrap_or(0x00) as jint)
+        Ok(with_config(|c| c.get_u32(AID_MATCHING_MODE)).flatten().unwrap_or(0x00) as jint)
     }
 
     fn do_get_euicc_mep_mode<'local>(
         _env: &mut Env<'local>,
         _this: RoutingOptionManager<'local>,
     ) -> Result<jint, Self::Error> {
-        Ok(with_config(|c| c.get_u32(NAME_EUICC_MEP_MODE)).flatten().unwrap_or(0x00) as jint)
+        Ok(with_config(|c| c.get_u32(EUICC_MEP_MODE)).flatten().unwrap_or(0x00) as jint)
     }
 }

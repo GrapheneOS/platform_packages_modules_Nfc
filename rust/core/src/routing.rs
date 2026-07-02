@@ -25,8 +25,10 @@
 //! * Serializing the logical rules into NCI 2.0 `ListenModeRoutingEntry` structures.
 
 use crate::config::Config;
-use crate::config::defaults::*;
-use crate::config::keys::*;
+use crate::config::defaults::{ROUTE_DEVICE_HOST, ROUTE_ESE};
+use crate::config::keys::{
+    DEFAULT_ISODEP_ROUTE, DEFAULT_ROUTE, DEFAULT_SYS_CODE_PWR_STATE, DEFAULT_SYS_CODE_ROUTE,
+};
 use crate::packets::nci;
 use std::collections::HashMap;
 
@@ -154,14 +156,13 @@ impl RoutingManager {
     /// Creates a new `RoutingManager` using values parsed from `Config`.
     pub fn new(config: &Config) -> Self {
         // Read JNI fallback defaults from the parsed libnfc-nci.conf.
-        let default_route =
-            Route::from(config.get_u8(NAME_DEFAULT_ROUTE).unwrap_or(ROUTE_DEVICE_HOST));
+        let default_route = Route::from(config.get_u8(DEFAULT_ROUTE).unwrap_or(ROUTE_DEVICE_HOST));
         let default_iso_dep_route =
-            Route::from(config.get_u8(NAME_DEFAULT_ISODEP_ROUTE).unwrap_or(ROUTE_DEVICE_HOST));
+            Route::from(config.get_u8(DEFAULT_ISODEP_ROUTE).unwrap_or(ROUTE_DEVICE_HOST));
         let default_sys_code_route =
-            Route::from(config.get_u8(NAME_DEFAULT_SYS_CODE_ROUTE).unwrap_or(ROUTE_ESE));
+            Route::from(config.get_u8(DEFAULT_SYS_CODE_ROUTE).unwrap_or(ROUTE_ESE));
         let default_sys_code_pwr_state = config
-            .get_bitflags(NAME_DEFAULT_SYS_CODE_PWR_STATE)
+            .get_bitflags(DEFAULT_SYS_CODE_PWR_STATE)
             .unwrap_or(PowerState::DEFAULT_SYS_CODE_COMPOUND);
 
         Self {
@@ -378,8 +379,8 @@ mod tests {
     #[test]
     fn test_add_remove_aid_routing() {
         let mut config = Config::default();
-        config.insert_unsigned(NAME_DEFAULT_ROUTE, 0x00);
-        config.insert_unsigned(NAME_DEFAULT_ISODEP_ROUTE, 0x00);
+        config.insert_unsigned(DEFAULT_ROUTE, 0x00);
+        config.insert_unsigned(DEFAULT_ISODEP_ROUTE, 0x00);
 
         let mut routing_manager = RoutingManager::new(&config);
 
@@ -405,8 +406,8 @@ mod tests {
     #[test]
     fn test_compile_routing_table_with_aids() {
         let mut config = Config::default();
-        config.insert_unsigned(NAME_DEFAULT_ROUTE, 0x01);
-        config.insert_unsigned(NAME_DEFAULT_ISODEP_ROUTE, 0x02);
+        config.insert_unsigned(DEFAULT_ROUTE, 0x01);
+        config.insert_unsigned(DEFAULT_ISODEP_ROUTE, 0x02);
 
         let mut routing_manager = RoutingManager::new(&config);
         routing_manager.set_nfc_secure(true);
@@ -455,8 +456,8 @@ mod tests {
     #[test]
     fn test_secure_nfc_power_state_masking() {
         let mut config = Config::default();
-        config.insert_unsigned(NAME_DEFAULT_ROUTE, 0x00);
-        config.insert_unsigned(NAME_DEFAULT_ISODEP_ROUTE, 0x02);
+        config.insert_unsigned(DEFAULT_ROUTE, 0x00);
+        config.insert_unsigned(DEFAULT_ISODEP_ROUTE, 0x02);
 
         let mut routing_manager = RoutingManager::new(&config);
 
