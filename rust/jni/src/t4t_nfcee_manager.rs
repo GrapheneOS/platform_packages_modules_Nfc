@@ -93,14 +93,16 @@ impl T4tNfceeManagerNativeInterface for T4tNfceeManagerAPI {
         _env: &mut Env<'local>,
         _this: T4tNfceeManager<'local>,
     ) -> Result<jint, Self::Error> {
-        Ok(with_config(|c| c.get_u32(NAME_DEFAULT_NDEF_NFCEE_ROUTE, 0x10)).unwrap_or(0x10) as jint)
+        Ok(with_config(|c| c.get_u32(NAME_DEFAULT_NDEF_NFCEE_ROUTE)).flatten().unwrap_or(0x10)
+            as jint)
     }
     fn get_t4t_nfcee_power_state<'local>(
         _env: &mut Env<'local>,
         _this: T4tNfceeManager<'local>,
     ) -> Result<jint, Self::Error> {
-        Ok(with_config(|c| c.get_u32(NAME_DEFAULT_T4TNFCEE_AID_POWER_STATE, 0x01)).unwrap_or(0x01)
-            as jint)
+        Ok(with_config(|c| c.get_u32(NAME_DEFAULT_T4TNFCEE_AID_POWER_STATE))
+            .flatten()
+            .unwrap_or(0x01) as jint)
     }
     fn is_ndef_nfceefeature_enabled<'local>(
         _env: &mut Env<'local>,
