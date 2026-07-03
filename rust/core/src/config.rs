@@ -432,7 +432,8 @@ impl Config {
 
 #[cfg(test)]
 mod test {
-    use super::{Config, Error, Value, find_config_path, search_config_path};
+    use super::*;
+    use bitflags::bitflags;
     use std::fs;
     use std::io::BufReader;
     use tempfile::tempdir;
@@ -524,6 +525,65 @@ ARRAY_BASIC={fF:Fe}
             let config = config.expect("Should parse large hex");
             assert_eq!(config.get("MAX_USIZE"), Some(&Value::Unsigned(usize::MAX)));
         }
+    }
+
+    #[test]
+    fn numeric() {
+        let config =
+            Config::parse_lines("BIG=1234\nSMALL=42\n".as_bytes()).expect("Config should parse");
+
+        assert_eq!(config.get_u32("BIG"), Some(1234));
+        assert_eq!(config.get_u32("SMALL"), Some(42));
+
+        assert_eq!(config.get_u8("BIG"), None);
+        assert_eq!(config.get_u8("SMALL"), Some(42));
+    }
+
+    #[test]
+    fn parse_bitflags() {
+        bitflags! {
+            #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+            struct TestFlags: u8 {
+                const FOO = 0x01;
+                const BAR = 0x02;
+            }
+        }
+
+        let config = Config::parse_lines(
+            "FOO=0x01\nBAR=2\nBOTH=3\nEXTRA=6\nBIG=0x101\nWRONG_TYPE=\"string\"\n".as_bytes(),
+        )
+        .expect("Config should parse");
+
+        assert_eq!(config.get_bitflags("FOO"), Some(TestFlags::FOO));
+        assert_eq!(config.get_bitflags("BAR"), Some(TestFlags::BAR));
+        assert_eq!(config.get_bitflags("BOTH"), Some(TestFlags::FOO | TestFlags::BAR));
+        assert_eq!(
+            config.get_bitflags("EXTRA"),
+            Some(TestFlags::BAR | TestFlags::from_bits_retain(4))
+        );
+        assert_eq!(config.get_bitflags::<TestFlags, _>("BIG"), None);
+        assert_eq!(config.get_bitflags::<TestFlags, _>("WRONG_TYPE"), None);
+        assert_eq!(config.get_bitflags::<TestFlags, _>("ANOTHER"), None);
+    }
+
+    #[test]
+    fn contains() {
+        let config =
+            Config::parse_lines("FOO=1\nBAR=\"s\"\n".as_bytes()).expect("Config should parse");
+        assert!(config.contains_key("FOO"));
+        assert!(config.contains_key("BAR"));
+        assert!(!config.contains_key("BAZ"));
+    }
+
+    #[test]
+    fn boolean() {
+        let config = Config::parse_lines("ZERO=0\nONE=1\nTWO=2\nS=\"s\"\n".as_bytes())
+            .expect("Config should parse");
+        assert!(!config.is_set("ZERO"));
+        assert!(config.is_set("ONE"));
+        assert!(config.is_set("TWO"));
+        assert!(config.is_set("S"));
+        assert!(!config.is_set("OTHER"));
     }
 
     #[test]
