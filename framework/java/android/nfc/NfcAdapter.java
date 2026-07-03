@@ -377,6 +377,7 @@ public final class NfcAdapter {
     @Hide
     @IntDef(flag = true, value = {
         FLAG_SET_DEFAULT_TECH,
+        FLAG_RESET_DEFAULT_TECH,
         FLAG_READER_KEEP,
         FLAG_READER_DISABLE,
         FLAG_READER_NFC_A,
@@ -464,6 +465,17 @@ public final class NfcAdapter {
     public static final int FLAG_LISTEN_KEEP = 0x80000000;
 
     /**
+     * Flag for use with {@link #setDiscoveryTechnology(Activity, int, int)}.
+     * <p>
+     * Setting this flag resets polling or listening to original default configuration in
+     * libnfc-nci.conf.
+     * This flag must not be used with other technology flags in the same time. If it is used
+     * with other flags, {@link IllegalArgumentException} will be thrown.
+     */
+    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    public static final int FLAG_RESET_DEFAULT_TECH = 0x20000000;
+
+    /**
      * Flags for use with {@link #setDiscoveryTechnology(Activity, int, int)}.
      * <p>
      * Setting this flag makes polling to be set to the current stored default technology
@@ -478,6 +490,7 @@ public final class NfcAdapter {
     @Hide
     @IntDef(flag = true, value = {
         FLAG_SET_DEFAULT_TECH,
+        FLAG_RESET_DEFAULT_TECH,
         FLAG_LISTEN_KEEP,
         FLAG_LISTEN_DISABLE,
         FLAG_LISTEN_NFC_PASSIVE_A,
@@ -1894,6 +1907,8 @@ public final class NfcAdapter {
      * @param listenTechnology Flags indicating listen technologies.
      * @throws UnsupportedOperationException if FEATURE_NFC,
      * FEATURE_NFC_HOST_CARD_EMULATION, FEATURE_NFC_HOST_CARD_EMULATION_NFCF are unavailable.
+     * @throws IllegalArgumentException if {@link #FLAG_RESET_DEFAULT_TECH}
+     *                                  is used with other technology flags at the same time.
      *
      * NOTE: This API overrides all technology flags regardless of the current device state,
      *       it is incompatible with enableReaderMode() API and the others that either update
@@ -1903,6 +1918,18 @@ public final class NfcAdapter {
 
     public void setDiscoveryTechnology(@Nullable Activity activity,
             @PollTechnology int pollTechnology, @ListenTechnology int listenTechnology) {
+        if ((pollTechnology & FLAG_RESET_DEFAULT_TECH) != 0) {
+            if ((pollTechnology & ~(FLAG_RESET_DEFAULT_TECH | FLAG_SET_DEFAULT_TECH)) != 0) {
+                throw new IllegalArgumentException(
+                        "FLAG_RESET_DEFAULT_TECH cannot be used with other technologies");
+            }
+        }
+        if ((listenTechnology & FLAG_RESET_DEFAULT_TECH) != 0) {
+            if ((listenTechnology & ~(FLAG_RESET_DEFAULT_TECH | FLAG_SET_DEFAULT_TECH)) != 0) {
+                throw new IllegalArgumentException(
+                        "FLAG_RESET_DEFAULT_TECH cannot be used with other technologies");
+            }
+        }
 
         synchronized (sLock) {
             if (!sHasNfcFeature && !sHasCeFeature) {
