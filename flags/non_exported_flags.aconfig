@@ -9,16 +9,6 @@ flag {
 }
 
 flag {
-    name: "revert_auto_disable_observe_mode"
-    namespace: "nfc"
-    description: "Revert 'auto-disable observe mode' feature"
-    bug: "468068051"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "rust_stack"
     namespace: "nfc"
     description: "Use the Rust based implementation of the native NFC stack"

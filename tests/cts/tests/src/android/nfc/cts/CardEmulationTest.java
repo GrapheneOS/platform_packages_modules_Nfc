@@ -1769,44 +1769,6 @@ public class CardEmulationTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({Flags.FLAG_NFC_OBSERVE_MODE,
-                           android.permission.flags.Flags.FLAG_WALLET_ROLE_ENABLED})
-    @RequiresFlagsDisabled({
-            com.android.nfc.module.nonexported.flags.Flags.FLAG_REVERT_AUTO_DISABLE_OBSERVE_MODE})
-    public void testAutoDisableObserveMode() throws Exception {
-        assumeTrue(getVendorApiLevel() > 202404);
-        assumeVsrApiGreaterThanUdc();
-        runWithRole(mContext, CTS_PACKAGE_NAME, () -> {
-            NfcAdapter adapter = NfcAdapter.getDefaultAdapter(mContext);
-            assertTrue(NfcUtils.enableNfc(adapter, mContext));
-            assumeObserveModeSupported(adapter);
-            adapter.notifyHceDeactivated();
-            String testName = new Object() {
-            }.getClass().getEnclosingMethod().getName();
-            String annotationStringHex = HexFormat.of().toHexDigits(testName.hashCode());
-            ArrayList<PollingFrame> frames = new ArrayList<PollingFrame>(1);
-            frames.add(createFrameWithData(PollingFrame.POLLING_LOOP_TYPE_UNKNOWN,
-                    HexFormat.of().parseHex(annotationStringHex)));
-            final CardEmulation cardEmulation = CardEmulation.getInstance(adapter);
-            try {
-                ensurePreferredService(CtsMyHostApduService.class);
-                assertTrue(adapter.setObserveModeEnabled(true));
-                assertTrue(adapter.isObserveModeEnabled());
-                List<PollingFrame> receivedFrames =
-                        notifyPollingLoopAndWait(frames, CtsMyHostApduService.class.getName());
-                assertFalse(receivedFrames.get(0).getTriggeredAutoTransact());
-                PollingCheck.check("Observe mode not disabled", 4000,
-                        () -> !adapter.isObserveModeEnabled());
-                adapter.notifyHceDeactivated();
-            } catch (Exception ex) {
-                throw new RuntimeException(ex);
-            } finally {
-                adapter.setObserveModeEnabled(false);
-            }
-        });
-    }
-
-    @Test
     @RequiresFlagsEnabled({Flags.FLAG_NFC_OBSERVE_MODE})
     public void testDontAutoDisableObserveModeInForeground() throws Exception {
         assumeTrue(getVendorApiLevel() > 202404);
