@@ -271,8 +271,21 @@ class CtsNfcHceMultiDeviceTestCases(base_test.BaseTestClass):
         self._setup_failure_should_block_tests = True
 
         try:
+            preferred_pn532_path = ""
+            if (
+                hasattr(self.emulator, "dimensions")
+                and "pn532_serial_path" in self.emulator.dimensions
+            ):
+                preferred_pn532_path = self.emulator.dimensions["pn532_serial_path"]
+            else:
+                preferred_pn532_path = self.user_params.get("pn532_serial_path", "")
+
             try:
-                self.pn532_lock, pn532_serial_path, android_serial = pn532_utils.discover_active_pair([self.emulator])
+                self.pn532_lock, pn532_serial_path, android_serial = (
+                    pn532_utils.discover_active_pair(
+                        [self.emulator], preferred_path=preferred_pn532_path
+                    )
+                )
                 self.emulator.log.info("Auto-discovery result: %s paired with %s",
                                        pn532_serial_path, android_serial)
             except Exception:
@@ -281,13 +294,7 @@ class CtsNfcHceMultiDeviceTestCases(base_test.BaseTestClass):
                     test_name="auto_discovery_failure",
                     destination=self.emulator.log_path,
                 )
-                if (
-                    hasattr(self.emulator, "dimensions")
-                    and "pn532_serial_path" in self.emulator.dimensions
-                ):
-                    pn532_serial_path = self.emulator.dimensions["pn532_serial_path"]
-                else:
-                    pn532_serial_path = self.user_params.get("pn532_serial_path", "")
+                pn532_serial_path = preferred_pn532_path
                 self.emulator.log.warning(
                     "Falling back to testbed parameter 'pn532_serial_path': %s", pn532_serial_path
                 )
@@ -327,6 +334,12 @@ class CtsNfcHceMultiDeviceTestCases(base_test.BaseTestClass):
                     '[PN532_DEBUG] Attempting to initialize PN532 at: %s', pn532_serial_path
                 )
                 try:
+                    if self.pn532_lock and hasattr(self.pn532_lock, "close"):
+                        try:
+                            self.pn532_lock.close()
+                        except Exception as e:
+                            _LOG.warning("Failed to close pn532_lock: %s", e)
+                        self.pn532_lock = None
                     self.pn532 = pn532.PN532(pn532_serial_path)
                     self.pn532.mute()
                     _LOG.info('[PN532_DEBUG] PN532 initialization SUCCESS!')

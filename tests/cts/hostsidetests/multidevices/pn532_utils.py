@@ -1,3 +1,4 @@
+from typing import Any
 import fcntl
 import logging
 import os
@@ -63,7 +64,7 @@ def _activate_rf_field(serial_path: str):
         ser.write(PN532_POLL_COMMAND)
         time.sleep(_PN532_RF_FIELD_WAIT_TIME_S)
 
-    except serial.SerialException as e:
+    except Exception as e:
         _LOG.warning("Could not talk to %s: %s", serial_path, e)
     finally:
         if ser and ser.is_open:
@@ -83,20 +84,27 @@ def _check_logcat_for_nfc(ad) -> bool:
     return False
 
 
-def discover_active_pair(android_devices: list) -> tuple[str, str]:
+def discover_active_pair(android_devices: list, preferred_path: Any = "") -> tuple[Any, str, str]:
     """
     Finds a working pair of (PN532 Serial Path, Android Device Serial).
 
     Mechanism:
-    1. Iterate through ALL candidate PN532 ports.
+    1. Iterate through ALL candidate PN532 ports (prioritizing preferred_path if provided).
     2. For each port, activate the RF field.
     3. Check ALL connected Android devices to see which one detected the field.
     4. Returns the first matching pair found.
 
     Returns:
-        tuple: (pn532_serial_path, android_device_serial)
+        tuple: (locked_ser, pn532_serial_path, android_device_serial)
     """
     candidates = _discover_candidate_ports()
+    if isinstance(preferred_path, (list, tuple)):
+        preferred_path = preferred_path[0] if preferred_path else ""
+    if preferred_path:
+        if preferred_path in candidates:
+            candidates.remove(preferred_path)
+        candidates.insert(0, preferred_path)
+
     _LOG.info("Found candidate PN532 ports: %s", candidates)
     _LOG.info("Checking against %d Android devices: %s",
               len(android_devices), [d.serial for d in android_devices])
