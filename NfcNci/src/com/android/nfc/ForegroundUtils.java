@@ -148,7 +148,11 @@ public class ForegroundUtils implements ActivityManager.OnUidImportanceListener 
         // Release lock for callbacks
         if (pendingCallbacks != null) {
             for (Callback callback : pendingCallbacks) {
-                callback.onUidToBackground(uid);
+                try {
+                    callback.onUidToBackground(uid);
+                } catch (RuntimeException e) {
+                    Log.e(TAG, "Exception in onUidToBackground", e);
+                }
             }
         }
     }

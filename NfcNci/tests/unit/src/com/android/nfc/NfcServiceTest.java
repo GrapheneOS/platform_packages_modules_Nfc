@@ -1971,6 +1971,48 @@ public final class NfcServiceTest {
     }
 
     @Test
+    public void testOnUidToBackground_nullBinder() throws RemoteException {
+        mNfcService.mState.set(NfcAdapter.STATE_ON);
+        mLooper.dispatchAll();
+
+        NfcService.DiscoveryTechParams discoveryTechParams =
+                mNfcService.new DiscoveryTechParams();
+        discoveryTechParams.uid = 1;
+        discoveryTechParams.binder = null;
+        mNfcService.mDiscoveryTechParams = discoveryTechParams;
+
+        mNfcService.onUidToBackground(1);
+
+        verify(mDeviceHost).resetDiscoveryTech();
+        Assert.assertNull(mNfcService.mDiscoveryTechParams);
+    }
+
+    @Test
+    public void testOnUidToBackground_unlinkThrowsRuntimeException() throws RemoteException {
+        mNfcService.mState.set(NfcAdapter.STATE_ON);
+        mLooper.dispatchAll();
+        IBinder binder = mock(IBinder.class);
+        doThrow(new RuntimeException()).when(binder).unlinkToDeath(any(), anyInt());
+
+        NfcService.DiscoveryTechParams discoveryTechParams =
+                mNfcService.new DiscoveryTechParams();
+        discoveryTechParams.uid = 1;
+        discoveryTechParams.binder = binder;
+        mNfcService.mDiscoveryTechParams = discoveryTechParams;
+
+        try {
+            mNfcService.onUidToBackground(1);
+            Assert.fail("Expected RuntimeException");
+        } catch (RuntimeException e) {
+            // expected
+        }
+
+        verify(binder).unlinkToDeath(any(), anyInt());
+        verify(mDeviceHost).resetDiscoveryTech();
+        Assert.assertNull(mNfcService.mDiscoveryTechParams);
+    }
+
+    @Test
     public void testRenewTagAppPrefList() throws PackageManager.NameNotFoundException {
         BroadcastReceiver receiver = mGlobalReceiver.getValue();
         Assert.assertNotNull(receiver);
@@ -2057,6 +2099,18 @@ public final class NfcServiceTest {
         mLooper.dispatchAll();
         assertThat(result).isEqualTo(0x00);
         verify(mDeviceHost).setPowerSavingMode(eq(true));
+    }
+
+    @Test
+    public void testUpdateDiscoveryTechnology_nullBinder() throws RemoteException {
+        mNfcService.mState.set(NfcAdapter.STATE_ON);
+        when(NfcInjector.isPrivileged(anyInt())).thenReturn(true);
+
+        mNfcService.mNfcAdapter.updateDiscoveryTechnology(null,
+                0x01, 0x01, PKG_NAME);
+
+        Assert.assertNull(mNfcService.mDiscoveryTechParams);
+        verify(mDeviceHost, never()).setDiscoveryTech(anyInt(), anyInt());
     }
 
     @Test
