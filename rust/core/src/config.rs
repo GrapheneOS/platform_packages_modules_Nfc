@@ -14,15 +14,15 @@
 //!   * An integer, with an optional 0x prefix for hexadecimal treament.
 //! * Keys may not be defined multiple times in a config file.
 
+use android_hardware_nfc::aidl::android::hardware::nfc::INfc::INfcAsync;
+use binder_tokio::Tokio;
+use bitflags::Flags;
 use std::collections::HashMap;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
 use thiserror::Error;
-
-use android_hardware_nfc::aidl::android::hardware::nfc::INfc::INfcAsync;
-use binder_tokio::Tokio;
 
 /// Configuration keys for `libnfc-nci.conf`
 pub mod keys {
@@ -362,25 +362,33 @@ impl Config {
         self.configs.get(key)
     }
 
-    /// Fetches a config value as u32, with a default if not present or wrong type
-    pub fn get_u32(&self, key: &str, default: u32) -> u32 {
-        self.get(key)
-            .and_then(|v| match v {
-                Value::Unsigned(u) => Some(*u as u32),
-                _ => None,
-            })
-            .unwrap_or(default)
+    /// Fetches a config value as u32, or `None` if it is not present or the wrong type.
+    pub fn get_u32(&self, key: &str) -> Option<u32> {
+        self.get(key).and_then(|v| match v {
+            Value::Unsigned(u) => Some(*u as u32),
+            _ => None,
+        })
     }
 
-    /// Fetches a config value as u8, with a default if not present or wrong type.
-    /// Gracefully falls back to the default if the value exceeds 255.
-    pub fn get_u8(&self, key: &str, default: u8) -> u8 {
-        self.get(key)
-            .and_then(|v| match v {
-                Value::Unsigned(u) => (*u).try_into().ok(),
-                _ => None,
-            })
-            .unwrap_or(default)
+    /// Fetches a config value as u8.
+    ///
+    /// Return `None` if it is not present, the wrong type or to large.
+    pub fn get_u8(&self, key: &str) -> Option<u8> {
+        self.get(key).and_then(|v| match v {
+            Value::Unsigned(u) => (*u).try_into().ok(),
+            _ => None,
+        })
+    }
+
+    /// Fetches an unsigned config value, then converts it to the given bitflags type.
+    ///
+    /// Returns `None` if the value is not present, the wrong type, or too big.
+    pub fn get_bitflags<T: Flags<Bits = B>, B: TryFrom<usize>>(&self, key: &str) -> Option<T> {
+        let Value::Unsigned(value) = self.get(key)? else {
+            return None;
+        };
+        let bits = (*value).try_into().ok()?;
+        Some(T::from_bits_retain(bits))
     }
 
     /// Fetches a config value as bytes
