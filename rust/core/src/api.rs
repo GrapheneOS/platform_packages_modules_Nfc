@@ -394,7 +394,7 @@ mod tests {
         // Drive HAL during initialization
         let callback = perform_init_handshake(&rt, &mut event_rx);
         let init_result = rt.block_on(init_handle).unwrap();
-        assert!(init_result.is_ok());
+        init_result.unwrap();
 
         // 3. Call get_nci_version
         assert_eq!(stack_shared.get_nci_version().unwrap(), 0x20);
@@ -406,7 +406,7 @@ mod tests {
         assert_eq!(stack_shared.get_aid_table_size().unwrap(), 452);
 
         // 6. Call set_screen_state
-        assert!(stack_shared.set_screen_state(1, /* always_poll= */ true).is_ok());
+        stack_shared.set_screen_state(1, /* always_poll= */ true).unwrap();
 
         // 6.1 Call config
         let _config = stack_shared.config();
@@ -415,10 +415,10 @@ mod tests {
         assert_eq!(stack_shared.get_iso_dep_max_transceive_length(), 261);
 
         // 6.3 Call set_discovery_tech
-        assert!(stack_shared.set_discovery_tech(/* poll_tech= */ 1, /* listen_tech= */ 2).is_ok());
+        stack_shared.set_discovery_tech(/* poll_tech= */ 1, /* listen_tech= */ 2).unwrap();
 
         // 6.4 Call reset_discovery_tech
-        assert!(stack_shared.reset_discovery_tech().is_ok());
+        stack_shared.reset_discovery_tech().unwrap();
 
         // 6.5 Call set_nfc_secure
         assert!(stack_shared.set_nfc_secure(true).unwrap());
@@ -434,7 +434,7 @@ mod tests {
 
         // Drive HAL during discovery
         perform_discovery_handshake(&rt, &mut event_rx, &callback);
-        assert!(rt.block_on(discovery_handle).unwrap().is_ok());
+        rt.block_on(discovery_handle).unwrap().unwrap();
 
         // 7. Deinitialize
         perform_deinit_handshake(&rt, &mut event_rx, &callback, stack_shared);
@@ -484,7 +484,7 @@ mod tests {
 
         // Drive HAL during initialization
         let callback = perform_init_handshake(&rt, &mut event_rx);
-        assert!(rt.block_on(init_handle).unwrap().is_ok()); // Initialization complete!
+        rt.block_on(init_handle).unwrap().unwrap(); // Initialization complete!
 
         // Clear writes cached during init
         mock.state.lock().unwrap().writes.clear();
@@ -496,7 +496,7 @@ mod tests {
 
         // Drive HAL during discovery
         perform_discovery_handshake(&rt, &mut event_rx, &callback);
-        assert!(rt.block_on(disc_handle).unwrap().is_ok()); // Discovery enabled!
+        rt.block_on(disc_handle).unwrap().unwrap(); // Discovery enabled!
 
         // 3. Simulate Target Discovery (RF_DISCOVER_NTF)
         // Tech A Poll params:
@@ -566,7 +566,7 @@ mod tests {
         };
         callback.sendData(&to_bytes(deactivate_rsp)).unwrap();
 
-        assert!(rt.block_on(disc_handle).unwrap().is_ok());
+        rt.block_on(disc_handle).unwrap().unwrap();
 
         // 6. Simulate Deactivation (RF_DEACTIVATE_NTF)
         callback
@@ -619,7 +619,7 @@ mod tests {
         let init_handle = rt.spawn_blocking(move || stack_clone.initialize());
 
         let callback = perform_init_handshake(&rt, &mut event_rx);
-        assert!(rt.block_on(init_handle).unwrap().is_ok());
+        rt.block_on(init_handle).unwrap().unwrap();
 
         mock.state.lock().unwrap().writes.clear();
 
@@ -629,7 +629,7 @@ mod tests {
             .spawn_blocking(move || stack_clone.enable_discovery(0x01, false, false, false, false));
 
         perform_discovery_handshake(&rt, &mut event_rx, &callback);
-        assert!(rt.block_on(disc_handle).unwrap().is_ok());
+        rt.block_on(disc_handle).unwrap().unwrap();
 
         // 3. Simulate Target Discovery & Activation
         let tech_data = vec![0x01, 0x02, 4, 0x01, 0x02, 0x03, 0x04, 1, 0x08, 0];

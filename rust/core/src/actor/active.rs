@@ -816,11 +816,11 @@ mod tests {
         callback.sendData(&to_bytes(discover_rsp)).unwrap();
 
         // 5. Verify reply is Ok(())
-        let result = tokio::time::timeout(Duration::from_secs(1), reply_rx)
+        tokio::time::timeout(Duration::from_secs(1), reply_rx)
             .await
             .expect("Timeout waiting for reply")
+            .unwrap()
             .unwrap();
-        assert!(result.is_ok());
 
         // Cleanup
         drop(fw_tx);
@@ -847,11 +847,11 @@ mod tests {
             .unwrap();
 
         // Verify reply is Ok(()) immediately (no writes to HAL)
-        let result = tokio::time::timeout(Duration::from_secs(1), reply_rx)
+        tokio::time::timeout(Duration::from_secs(1), reply_rx)
             .await
             .expect("Timeout waiting for reply")
+            .unwrap()
             .unwrap();
-        assert!(result.is_ok());
 
         // Verify no writes were made to HAL
         assert!(mock.state.lock().unwrap().writes.is_empty());
@@ -953,8 +953,7 @@ mod tests {
         callback.sendData(&disc_rsp).unwrap();
 
         // Wait for reply
-        let result = tokio::time::timeout(Duration::from_secs(1), reply_rx).await.unwrap().unwrap();
-        assert!(result.is_ok());
+        tokio::time::timeout(Duration::from_secs(1), reply_rx).await.unwrap().unwrap().unwrap();
 
         // Clear writes history in mock to make verification easier
         mock.state.lock().unwrap().writes.clear();
@@ -1009,8 +1008,7 @@ mod tests {
         callback.sendData(&disc_rsp).unwrap();
 
         // Wait for reply
-        let result = tokio::time::timeout(Duration::from_secs(1), reply_rx).await.unwrap().unwrap();
-        assert!(result.is_ok());
+        tokio::time::timeout(Duration::from_secs(1), reply_rx).await.unwrap().unwrap().unwrap();
 
         // Cleanup
         drop(fw_tx);
@@ -1064,8 +1062,7 @@ mod tests {
         callback.sendData(&disc_rsp).unwrap();
 
         // Wait for reply
-        let result = tokio::time::timeout(Duration::from_secs(1), reply_rx).await.unwrap().unwrap();
-        assert!(result.is_ok());
+        tokio::time::timeout(Duration::from_secs(1), reply_rx).await.unwrap().unwrap().unwrap();
 
         // Simulate Tag Activation (RF_INTF_ACTIVATED_NTF) to transition to Active state
         let activated_ntf = to_bytes(nci::RfIntfActivatedNotification {
@@ -1152,8 +1149,7 @@ mod tests {
         callback.sendData(&disc_rsp).unwrap();
 
         // Wait for reply
-        let result = tokio::time::timeout(Duration::from_secs(1), reply_rx).await.unwrap().unwrap();
-        assert!(result.is_ok());
+        tokio::time::timeout(Duration::from_secs(1), reply_rx).await.unwrap().unwrap().unwrap();
 
         // Cleanup
         drop(fw_tx);

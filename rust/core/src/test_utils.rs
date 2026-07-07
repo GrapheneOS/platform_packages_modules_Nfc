@@ -290,11 +290,11 @@ pub(crate) async fn initialize_actor(
 
     callback.sendEvent(NfcEvent::POST_INIT_CPLT, NfcStatus::OK).unwrap();
 
-    let result = tokio::time::timeout(Duration::from_secs(1), reply_rx)
+    tokio::time::timeout(Duration::from_secs(1), reply_rx)
         .await
         .expect("Timeout waiting for reply")
+        .unwrap()
         .unwrap();
-    assert!(result.is_ok());
 
     mock.state.lock().unwrap().writes.clear();
     callback
