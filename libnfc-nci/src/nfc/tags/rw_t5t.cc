@@ -437,6 +437,11 @@ void rw_t5t_sm_detect_ndef(NFC_HDR* p_resp) {
         } else {
           rw_data.ndef.flags |= RW_NDEF_FL_HARD_LOCKABLE;
           /* Assume tag is already in INITIALIZED or READ-WRITE state */
+          if (p_i93->t5t_area_last_offset <= p_i93->ndef_tlv_start_offset) {
+            LOG(ERROR) << StringPrintf("%s: p_i93 last offset underflow", __func__);
+            rw_i93_handle_error(NFC_STATUS_FAILED);
+            break;
+          }
           p_i93->max_ndef_length =
               p_i93->t5t_area_last_offset - p_i93->ndef_tlv_start_offset + 1;
           if (p_i93->max_ndef_length >= 0xFF) {
