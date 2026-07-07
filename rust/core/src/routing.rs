@@ -154,16 +154,15 @@ impl RoutingManager {
     /// Creates a new `RoutingManager` using values parsed from `Config`.
     pub fn new(config: &Config) -> Self {
         // Read JNI fallback defaults from the parsed libnfc-nci.conf.
-        let default_route = Route::from(config.get_u8(NAME_DEFAULT_ROUTE, ROUTE_DEVICE_HOST));
+        let default_route =
+            Route::from(config.get_u8(NAME_DEFAULT_ROUTE).unwrap_or(ROUTE_DEVICE_HOST));
         let default_iso_dep_route =
-            Route::from(config.get_u8(NAME_DEFAULT_ISODEP_ROUTE, ROUTE_DEVICE_HOST));
+            Route::from(config.get_u8(NAME_DEFAULT_ISODEP_ROUTE).unwrap_or(ROUTE_DEVICE_HOST));
         let default_sys_code_route =
-            Route::from(config.get_u8(NAME_DEFAULT_SYS_CODE_ROUTE, ROUTE_ESE));
-        let default_sys_code_pwr_state =
-            PowerState::from_bits_truncate(config.get_u8(
-                NAME_DEFAULT_SYS_CODE_PWR_STATE,
-                PowerState::DEFAULT_SYS_CODE_COMPOUND.bits(),
-            ));
+            Route::from(config.get_u8(NAME_DEFAULT_SYS_CODE_ROUTE).unwrap_or(ROUTE_ESE));
+        let default_sys_code_pwr_state = config
+            .get_bitflags(NAME_DEFAULT_SYS_CODE_PWR_STATE)
+            .unwrap_or(PowerState::DEFAULT_SYS_CODE_COMPOUND);
 
         Self {
             routing_table: RoutingTable::default(),

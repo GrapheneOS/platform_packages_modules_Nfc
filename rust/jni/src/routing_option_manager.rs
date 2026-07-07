@@ -45,15 +45,16 @@ impl RoutingOptionManagerNativeInterface for RoutingOptionManagerAPI {
         _env: &mut Env<'local>,
         _this: RoutingOptionManager<'local>,
     ) -> Result<jint, Self::Error> {
-        Ok(with_config(|c| c.get_u8(NAME_DEFAULT_ROUTE, ROUTE_DEVICE_HOST))
-            .unwrap_or(ROUTE_DEVICE_HOST) as jint)
+        Ok(with_config(|c| c.get_u8(NAME_DEFAULT_ROUTE)).flatten().unwrap_or(ROUTE_DEVICE_HOST)
+            as jint)
     }
 
     fn do_get_default_iso_dep_route_destination<'local>(
         _env: &mut Env<'local>,
         _this: RoutingOptionManager<'local>,
     ) -> Result<jint, Self::Error> {
-        Ok(with_config(|c| c.get_u8(NAME_DEFAULT_ISODEP_ROUTE, ROUTE_DEVICE_HOST))
+        Ok(with_config(|c| c.get_u8(NAME_DEFAULT_ISODEP_ROUTE))
+            .flatten()
             .unwrap_or(ROUTE_DEVICE_HOST) as jint)
     }
 
@@ -61,7 +62,8 @@ impl RoutingOptionManagerNativeInterface for RoutingOptionManagerAPI {
         _env: &mut Env<'local>,
         _this: RoutingOptionManager<'local>,
     ) -> Result<jint, Self::Error> {
-        Ok(with_config(|c| c.get_u8(NAME_DEFAULT_OFFHOST_ROUTE, ROUTE_DEVICE_HOST))
+        Ok(with_config(|c| c.get_u8(NAME_DEFAULT_OFFHOST_ROUTE))
+            .flatten()
             .unwrap_or(ROUTE_DEVICE_HOST) as jint)
     }
 
@@ -69,15 +71,18 @@ impl RoutingOptionManagerNativeInterface for RoutingOptionManagerAPI {
         _env: &mut Env<'local>,
         _this: RoutingOptionManager<'local>,
     ) -> Result<jint, Self::Error> {
-        Ok(with_config(|c| c.get_u8(NAME_DEFAULT_NFCF_ROUTE, ROUTE_DEVICE_HOST))
-            .unwrap_or(ROUTE_DEVICE_HOST) as jint)
+        Ok(
+            with_config(|c| c.get_u8(NAME_DEFAULT_NFCF_ROUTE))
+                .flatten()
+                .unwrap_or(ROUTE_DEVICE_HOST) as jint,
+        )
     }
 
     fn do_get_default_sc_route_destination<'local>(
         _env: &mut Env<'local>,
         _this: RoutingOptionManager<'local>,
     ) -> Result<jint, Self::Error> {
-        Ok(with_config(|c| c.get_u8(NAME_DEFAULT_SYS_CODE_ROUTE, ROUTE_ESE)).unwrap_or(ROUTE_ESE)
+        Ok(with_config(|c| c.get_u8(NAME_DEFAULT_SYS_CODE_ROUTE)).flatten().unwrap_or(ROUTE_ESE)
             as jint)
     }
 
@@ -111,13 +116,13 @@ impl RoutingOptionManagerNativeInterface for RoutingOptionManagerAPI {
         _env: &mut Env<'local>,
         _this: RoutingOptionManager<'local>,
     ) -> Result<jint, Self::Error> {
-        Ok(with_config(|c| c.get_u32(NAME_AID_MATCHING_MODE, 0x00)).unwrap_or(0x00) as jint)
+        Ok(with_config(|c| c.get_u32(NAME_AID_MATCHING_MODE)).flatten().unwrap_or(0x00) as jint)
     }
 
     fn do_get_euicc_mep_mode<'local>(
         _env: &mut Env<'local>,
         _this: RoutingOptionManager<'local>,
     ) -> Result<jint, Self::Error> {
-        Ok(with_config(|c| c.get_u32(NAME_EUICC_MEP_MODE, 0x00)).unwrap_or(0x00) as jint)
+        Ok(with_config(|c| c.get_u32(NAME_EUICC_MEP_MODE)).flatten().unwrap_or(0x00) as jint)
     }
 }
