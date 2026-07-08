@@ -772,13 +772,17 @@ tNFA_STATUS NFA_HciAddStaticPipe(tNFA_HANDLE hci_handle, uint8_t host,
     return (NFA_STATUS_FAILED);
   }
 
-  if (gate <= NFA_HCI_LAST_HOST_SPECIFIC_GATE) {
-    LOG(VERBOSE) << StringPrintf("%s: Invalid Gate=0x%02x", __func__, gate);
+  // Also support lower range of proprietary range gates
+  if ((gate > NFA_HCI_IDENTITY_MANAGEMENT_GATE) &&
+      (gate < NFA_HCI_FIRST_HOST_SPECIFIC_GENERIC_GATE)) {
+    LOG(DEBUG) << StringPrintf("%s: Invalid Gate=0x%02x", __func__, gate);
     return (NFA_STATUS_FAILED);
   }
 
-  if (pipe <= NFA_HCI_LAST_DYNAMIC_PIPE) {
-    LOG(VERBOSE) << StringPrintf("%s: Invalid Pipe=0x%02x", __func__, pipe);
+  // Do not accept pipe IDs in RFU range
+  if ((pipe < NFA_HCI_FIRST_DYNAMIC_PIPE) ||
+      (pipe > NFA_HCI_LAST_DYNAMIC_PIPE)) {
+    LOG(DEBUG) << StringPrintf("%s: Invalid Pipe=0x%02x", __func__, pipe);
     return (NFA_STATUS_FAILED);
   }
 
