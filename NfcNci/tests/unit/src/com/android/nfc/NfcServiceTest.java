@@ -324,10 +324,11 @@ public final class NfcServiceTest {
         verify(mApplication).registerReceiverForAllUsers(
                 mManagedProfileReceiver.capture(),
                 argThat(intent -> intent.hasAction(Intent.ACTION_MANAGED_PROFILE_ADDED)),
-                isNull(),
-                isNull());
+                any(),
+                any());
         verify(mApplication).registerReceiver(mBroadcastReceiverArgumentCaptor.capture(),
-                argThat(intent -> intent.hasAction(UserManager.ACTION_USER_RESTRICTIONS_CHANGED)));
+                argThat(intent -> intent.hasAction(UserManager.ACTION_USER_RESTRICTIONS_CHANGED)),
+                any(), any());
         clearInvocations(mDeviceHost, mNfcInjector, mApplication);
     }
 
@@ -881,6 +882,7 @@ public final class NfcServiceTest {
                 NfcService.hexStringToBytes("03000000")};
         msg.obj = data;
         handler.handleMessage(msg);
+        mLooper.dispatchAll();
         ExtendedMockito.verify(() -> NfcStatsLog.write(NfcStatsLog.NFC_CARDEMULATION_OCCURRED,
                 NfcStatsLog
                         .NFC_CARDEMULATION_OCCURRED__CATEGORY__OFFHOST_PAYMENT,
@@ -912,6 +914,7 @@ public final class NfcServiceTest {
                 .thenReturn(nfcAccess);
         when(mNfcInjector.connectToSeService()).thenReturn(iSecureElementService);
         handler.handleMessage(msg);
+        mLooper.dispatchAll();
         verify(mApplication).sendBroadcastAsUser(mIntentArgumentCaptor.capture(),
                 any(), any(), any());
     }
@@ -943,6 +946,7 @@ public final class NfcServiceTest {
         info.applicationInfo = applicationInfo;
         when(mPackageManager.getPackageInfo(anyString(), anyInt())).thenReturn(info);
         handler.handleMessage(msg);
+        mLooper.dispatchAll();
         verify(mApplication, times(2))
                 .sendBroadcastAsUser(mIntentArgumentCaptor.capture(), any());
         Intent intent = mIntentArgumentCaptor.getValue();

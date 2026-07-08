@@ -58,7 +58,7 @@ public class NfcMigrationBootCompleteReceiver extends BroadcastReceiver {
             } else {
                 mNfcAdapter = NfcAdapter.getDefaultAdapter(context);
                 if (mNfcAdapter == null) {
-                    throw new IllegalStateException("Failed to get NFC adapter");
+                    Log.e(TAG, "Failed to get NFC adapter"); return;
                 }
                 SharedPreferencesMigration preferencesMigration =
                         new SharedPreferencesMigration(context);
