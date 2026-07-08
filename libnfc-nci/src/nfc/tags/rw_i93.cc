@@ -4023,6 +4023,10 @@ tNFC_STATUS RW_I93DetectNDef(void) {
 
     /* clear all flags */
     rw_cb.tcb.i93.intl_flags = 0;
+  } else if (rw_cb.tcb.i93.i93_t5t_mode == RW_I93_GET_SYS_INFO_MEM_INFO &&
+             (rw_cb.tcb.i93.num_block == 0 || rw_cb.tcb.i93.block_size == 0)) {
+    LOG(VERBOSE) << StringPrintf("%s: Unable to get tag memory size", __func__);
+    return NFC_STATUS_FAILED;
   } else {
     /* read CC in the first block */
     status = rw_i93_send_cmd_read_single_block(0x0000, false);
