@@ -281,6 +281,13 @@ static void rw_ci_data_cback(__attribute__((unused)) uint8_t conn_id,
       BE_STREAM_TO_UINT16(status_words, p_sw);
 
       if (status_words == T4T_RSP_CMD_CMPLTED) {
+        if (p_r_apdu->len < (sizeof(p_ci->uid) + T4T_RSP_STATUS_WORDS_SIZE)) {
+          LOG(ERROR) << StringPrintf("%s:  malformed UID payload len=%u",
+                                     __func__, p_r_apdu->len);
+          rw_ci_handle_error(NFC_STATUS_FAILED, 0, 0);
+          GKI_freebuf(p_r_apdu);
+          break;
+        }
         memcpy(p_ci->uid, p, sizeof(p_ci->uid));
       }
 
