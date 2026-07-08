@@ -62,6 +62,7 @@ import android.nfc.cardemulation.ApduServiceInfo;
 import android.nfc.cardemulation.CardEmulation;
 import android.nfc.tech.IsoDep;
 import android.nfc.tech.TagTechnology;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.RemoteException;
 import android.os.ResultReceiver;
@@ -1638,6 +1639,8 @@ public class NfcAdapterTest {
     @Test
     public void testOverridePendingIntentBAL_notBlocked() throws Exception {
         assumeTrue(mContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_NFC));
+        assumeTrue(!Flags.enableNfcMainline()
+                || Build.VERSION.SDK_INT_FULL >= Build.VERSION_CODES_FULL.CINNAMON_BUN_1);
         NfcAdapter adapter = getDefaultAdapter();
         Activity activity = createAndResumeActivity();
 
