@@ -6061,9 +6061,12 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                             data[2] = reader;
                         }
                     }
-                    synchronized (NfcService.this) {
-                        sendOffHostTransactionEvent(data[0], data[1], data[2]);
-                    }
+                    final byte[] aidFinal = data[0];
+                    final byte[] dataFinal = data[1];
+                    final byte[] readerFinal = data[2];
+                    mNfcBroadcastHandler.post(() -> {
+                        sendOffHostTransactionEvent(aidFinal, dataFinal, readerFinal);
+                    });
                     break;
 
                 case MSG_SE_SELECTED_EVENT:
@@ -6218,14 +6221,26 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
 
                 reader = new String(readerByteArray, "UTF-8");
 
-                if (!isSEServiceAvailable() || mNfcEventInstalledPackages.isEmpty()) {
-                    return;
+                Map<Integer, List<String>> packagesCopy = new HashMap<>();
+                final android.se.omapi.ISecureElementService seService;
+                synchronized (NfcService.this) {
+                    if (!isSEServiceAvailable() || mNfcEventInstalledPackages.isEmpty()) {
+                        return;
+                    }
+                    seService = mSEService;
+                    for (Map.Entry<Integer, List<String>> entry :
+                            mNfcEventInstalledPackages.entrySet()) {
+                        packagesCopy.put(entry.getKey(), new ArrayList<>(entry.getValue()));
+                    }
                 }
 
-                for (int userId : mNfcEventInstalledPackages.keySet()) {
-                    List<String> packagesOfUser = mNfcEventInstalledPackages.get(userId);
+                for (int userId : packagesCopy.keySet()) {
+                    List<String> packagesOfUser = packagesCopy.get(userId);
+                    if (packagesOfUser == null || packagesOfUser.isEmpty()) {
+                        continue;
+                    }
                     String[] installedPackages = new String[packagesOfUser.size()];
-                    boolean[] nfcAccess = mSEService.isNfcEventAllowed(reader, aid,
+                    boolean[] nfcAccess = seService.isNfcEventAllowed(reader, aid,
                             packagesOfUser.toArray(installedPackages), userId);
                     if (nfcAccess == null) {
                         continue;
@@ -6313,8 +6328,13 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
             Intent intent = new Intent(action);
             intent.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
             Bundle rfFieldBroadcastOptions = RF_FIELD_ON_OFF_BROADCAST_OPTIONS;
+            final Map<Integer, List<String>> packagesCopy = new HashMap<>();
+            synchronized (NfcService.this) {
+                for (Map.Entry<Integer, List<String>> entry : mNfcEventInstalledPackages.entrySet()) {
+                    packagesCopy.put(entry.getKey(), new ArrayList<>(entry.getValue()));
+                }
+            }
             Runnable task = () -> {
-                Map<Integer, List<String>> packagesCopy = new HashMap<>(mNfcEventInstalledPackages);
                 Intent broadcastIntent = new Intent(intent);
                 for (int userId : packagesCopy.keySet()) {
                     List<String> pkgList = new ArrayList<>(packagesCopy.get(userId));
@@ -6335,66 +6355,64 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
 
         /* Returns the list of packages request for nfc preferred payment service changed and
          * have access to NFC Events on any SE */
-        private ArrayList<String> getNfcPreferredPaymentChangedSEAccessAllowedPackages(int userId) {
-            synchronized (NfcService.this) {
-                if (!isSEServiceAvailable() || isPowerSavingModeEnabled()
-                        || mNfcPreferredPaymentChangedInstalledPackages.get(userId).isEmpty()) {
-                    return null;
-                }
-                String[] readers = null;
-                try {
-                    readers = mSEService.getReaders();
-                } catch (RemoteException e) {
-                    Log.e(TAG,
-                            "getNfcPreferredPaymentChangedSEAccessAllowedPackages: "
-                                    + "Error in getReaders() "
-                                    + e);
-                    return null;
-                }
-
-                if (readers == null || readers.length == 0) {
-                    return null;
-                }
-                boolean[] nfcAccessFinal = null;
-                List<String> packagesOfUser =
-                      mNfcPreferredPaymentChangedInstalledPackages.get(userId);
-                String[] installedPackages = new String[packagesOfUser.size()];
-
-                for (String reader : readers) {
-                    try {
-                        boolean[] accessList = mSEService.isNfcEventAllowed(reader, null,
-                                packagesOfUser.toArray(installedPackages), userId
-                                );
-                        if (accessList == null) {
-                            continue;
-                        }
-                        if (nfcAccessFinal == null) {
-                            nfcAccessFinal = accessList;
-                        }
-                        for (int i = 0; i < accessList.length; i++) {
-                            if (accessList[i]) {
-                                nfcAccessFinal[i] = true;
-                            }
-                        }
-                    } catch (RemoteException e) {
-                        Log.e(TAG, "getNfcPreferredPaymentChangedSEAccessAllowedPackages: "
-                                + "Error in isNfcEventAllowed() " + e);
-                    } catch (IllegalArgumentException e) {
-                        Log.e(TAG,
-                                "getNfcPreferredPaymentChangedSEAccessAllowedPackages: Error " + e);
-                    }
-                }
-                if (nfcAccessFinal == null) {
-                    return null;
-                }
-                ArrayList<String> packages = new ArrayList<String>();
-                for (int i = 0; i < nfcAccessFinal.length; i++) {
-                    if (nfcAccessFinal[i]) {
-                        packages.add(packagesOfUser.get(i));
-                    }
-                }
-                return packages;
+        private ArrayList<String> getNfcPreferredPaymentChangedSEAccessAllowedPackagesBackground(
+                int userId, List<String> packagesOfUser,
+                android.se.omapi.ISecureElementService seService) {
+            if (seService == null || isPowerSavingModeEnabled()
+                    || packagesOfUser.isEmpty()) {
+                return null;
             }
+            String[] readers = null;
+            try {
+                readers = seService.getReaders();
+            } catch (RemoteException e) {
+                Log.e(TAG,
+                        "getNfcPreferredPaymentChangedSEAccessAllowedPackages: "
+                                + "Error in getReaders() "
+                                + e);
+                return null;
+            }
+
+            if (readers == null || readers.length == 0) {
+                return null;
+            }
+            boolean[] nfcAccessFinal = null;
+            String[] installedPackages = new String[packagesOfUser.size()];
+
+            for (String reader : readers) {
+                try {
+                    boolean[] accessList = seService.isNfcEventAllowed(reader, null,
+                            packagesOfUser.toArray(installedPackages), userId
+                            );
+                    if (accessList == null) {
+                        continue;
+                    }
+                    if (nfcAccessFinal == null) {
+                        nfcAccessFinal = accessList;
+                    }
+                    for (int i = 0; i < accessList.length; i++) {
+                        if (accessList[i]) {
+                            nfcAccessFinal[i] = true;
+                        }
+                    }
+                } catch (RemoteException e) {
+                    Log.e(TAG, "getNfcPreferredPaymentChangedSEAccessAllowedPackages: "
+                            + "Error in isNfcEventAllowed() " + e);
+                } catch (IllegalArgumentException e) {
+                    Log.e(TAG,
+                            "getNfcPreferredPaymentChangedSEAccessAllowedPackages: Error " + e);
+                }
+            }
+            if (nfcAccessFinal == null) {
+                return null;
+            }
+            ArrayList<String> packages = new ArrayList<String>();
+            for (int i = 0; i < nfcAccessFinal.length; i++) {
+                if (nfcAccessFinal[i]) {
+                    packages.add(packagesOfUser.get(i));
+                }
+            }
+            return packages;
         }
 
         private boolean isSystemApp(ApplicationInfo applicationInfo) {
@@ -6405,10 +6423,24 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
             intent.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
             // Resume app switches so the receivers can start activities without delay
             mNfcDispatcher.resumeAppSwitches();
-            synchronized (this) {
-                for (int userId : mNfcPreferredPaymentChangedInstalledPackages.keySet()) {
+            final Map<Integer, List<String>> packagesCopy = new HashMap<>();
+            final android.se.omapi.ISecureElementService seService;
+            synchronized (NfcService.this) {
+                if (!isSEServiceAvailable()) {
+                    return;
+                }
+                seService = mSEService;
+                for (Map.Entry<Integer, List<String>> entry :
+                        mNfcPreferredPaymentChangedInstalledPackages.entrySet()) {
+                    packagesCopy.put(entry.getKey(), new ArrayList<>(entry.getValue()));
+                }
+            }
+
+            Runnable task = () -> {
+                for (int userId : packagesCopy.keySet()) {
                     ArrayList<String> SEPackages =
-                            getNfcPreferredPaymentChangedSEAccessAllowedPackages(userId);
+                            getNfcPreferredPaymentChangedSEAccessAllowedPackagesBackground(
+                                    userId, packagesCopy.get(userId), seService);
                     UserHandle userHandle = UserHandle.of(userId);
                     if (SEPackages != null && !SEPackages.isEmpty()) {
                         for (String packageName : SEPackages) {
@@ -6428,8 +6460,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                                         + userHandle);
                         continue;
                     }
-                    for (String pkgName :
-                            mNfcPreferredPaymentChangedInstalledPackages.get(userId)) {
+                    for (String pkgName : packagesCopy.get(userId)) {
                         try {
                             PackageInfo info = pm.getPackageInfo(pkgName, 0);
                             if (SEPackages != null && SEPackages.contains(pkgName)) {
@@ -6449,7 +6480,8 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                         }
                     }
                 }
-            }
+            };
+            mNfcBroadcastHandler.post(task);
         }
 
         private void pollingDelay() {
