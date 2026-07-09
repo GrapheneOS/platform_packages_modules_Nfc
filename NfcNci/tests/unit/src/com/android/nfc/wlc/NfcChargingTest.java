@@ -146,6 +146,45 @@ public class NfcChargingTest {
     }
 
     @Test
+    public void testCheckWlcCapMsg_ShortPayload() {
+        byte[] type = NfcCharging.WLCCAP;
+        byte[] payload = new byte[]{0x00, 0x01}; // Too short, needs 6
+        NdefRecord record = new NdefRecord(NdefRecord.TNF_WELL_KNOWN, type, new byte[]{}, payload);
+        NdefMessage ndefMessage = new NdefMessage(record);
+
+        assertFalse(mNfcCharging.checkWlcCapMsg(ndefMessage));
+    }
+
+    @Test
+    public void testCheckWlcCtlMsg_ShortPayload() {
+        byte[] type = NfcCharging.WLCCTL;
+        byte[] payload = new byte[]{0x00, 0x01}; // Too short, needs 6
+        NdefRecord record = new NdefRecord(NdefRecord.TNF_WELL_KNOWN, type, new byte[]{}, payload);
+        NdefMessage ndefMessage = new NdefMessage(record);
+
+        assertFalse(mNfcCharging.checkWlcCtlMsg(ndefMessage));
+    }
+
+    @Test
+    public void testCheckWlcStaiMsg_EmptyPayload() {
+        byte[] payload = new byte[]{};
+        // Should not crash
+        mNfcCharging.checkWlcStaiMsg(payload);
+    }
+
+    @Test
+    public void testCheckWlcStaiMsg_ShortPayload() {
+        // Set battery level to a known value first
+        mNfcCharging.WlcDeviceInfo.put(NfcCharging.BatteryLevel, 50);
+
+        byte[] payload = new byte[]{0x01}; // ControlByte has bit 0 set, but no battery level byte
+        // Should not crash
+        mNfcCharging.checkWlcStaiMsg(payload);
+        // Verify BatteryLevel is NOT updated, it should remain 50
+        assertEquals(50, mNfcCharging.WlcDeviceInfo.get(NfcCharging.BatteryLevel).intValue());
+    }
+
+    @Test
     public void testWLCL_Presence() {
         NdefMessage ndefMessage = mock(NdefMessage.class);
         when(mTagEndpoint.getNdef()).thenReturn(ndefMessage);
