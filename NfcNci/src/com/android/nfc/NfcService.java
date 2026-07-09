@@ -1339,9 +1339,6 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
 
         mNfcBroadcastHandler = new Handler(mNfcInjector.getNfcBroadcastLooper());
 
-        // Intents for all users
-        registerGlobalBroadcastsReceiver();
-
         // Listen for work profile adds or removes.
         IntentFilter managedProfileFilter = new IntentFilter();
         managedProfileFilter.addAction(Intent.ACTION_MANAGED_PROFILE_ADDED);
@@ -1552,6 +1549,9 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                 Settings.Secure.getUriFor(HostEmulationManager.GESTURE_POLL_FRAME_SETTINGS_KEY),
                 false, mGesturePollFrameObserver);
         mGesturePollFrameObserver.updateGesturePollFrame();
+
+        // Intents for all users
+        registerGlobalBroadcastsReceiver();
 
         executeTaskBoot();  // do blocking boot tasks
 
