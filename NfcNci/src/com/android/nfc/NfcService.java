@@ -3776,6 +3776,12 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         public int sendVendorNciMessage(int mt, int gid, int oid, byte[] payload)
                 throws RemoteException {
             NfcPermissions.enforceAdminPermissions(mContext);
+            if (payload.length > 0) {
+                Log.d(TAG,
+                        "sendVendorNciMessage: gid=" + String.format("%02x", gid) + ", oid="
+                                + String.format("%02X", oid)
+                                + ", payload[0]=" + String.format("%02x", payload[0]));
+            }
             if (!isNfcEnabled() && !isControllerAlwaysOn()) {
                 Log.e(TAG, "sendVendorNciMessage: Nfc is not enabled");
                 return NCI_STATUS_FAILED;
@@ -3927,6 +3933,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
 
         @Override
         public Map<String, Integer> fetchActiveNfceeList() throws RemoteException {
+            if (DBG) Log.i(TAG, "fetchActiveNfceeList");
             Map<String, Integer> map = new HashMap<String, Integer>();
             if (isNfcEnabled()) {
                 map = mDeviceHost.dofetchActiveNfceeList();

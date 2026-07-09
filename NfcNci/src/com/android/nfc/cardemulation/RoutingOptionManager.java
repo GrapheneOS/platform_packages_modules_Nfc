@@ -603,7 +603,8 @@ public class RoutingOptionManager {
                     R.bool.telephony_subscription_routing_enabled);
             if (telephonySubscriptionEnabled) {
                 if (mPreferredSimSettings.type == TelephonyUtils.SIM_TYPE_UNKNOWN) {
-                    Log.e(TAG, "getAlternativeRouteIfSimIsInvalid: sim " + route + " is invalid");
+                    Log.e(TAG, "getAlternativeRouteIfSimIsInvalid: sim "
+                            + String.format("0x%02X", route) + " is invalid");
                     return getRouteForSecureElement(mIsEseCapable
                             ? (SE_PREFIX_ESE + 1) : DEVICE_HOST);
                 }
