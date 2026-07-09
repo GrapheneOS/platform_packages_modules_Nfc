@@ -2421,6 +2421,10 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                 case SOUND_END:
                     // Lazy init sound pool when needed.
                     initSoundPoolIfNeededAndPlaySound(() -> {
+                        if (mSoundPool == null) {
+                            Log.e(TAG, "playSound: Sound pool is null");
+                            return;
+                        }
                         int playReturn = mSoundPool.play(mEndSound, 1.0f, 1.0f, 0, 0, 1.0f);
                         Log.d(TAG, "playSound: Sound pool play return: " + playReturn);
                     });
@@ -2428,6 +2432,10 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                 case SOUND_ERROR:
                     // Lazy init sound pool when needed.
                     initSoundPoolIfNeededAndPlaySound(() -> {
+                        if (mSoundPool == null) {
+                            Log.e(TAG, "playSound: Sound pool is null");
+                            return;
+                        }
                         int playReturn = mSoundPool.play(mErrorSound, 1.0f, 1.0f, 0, 0, 1.0f);
                         Log.d(TAG, "playSound: Sound pool play return: " + playReturn);
                     });
