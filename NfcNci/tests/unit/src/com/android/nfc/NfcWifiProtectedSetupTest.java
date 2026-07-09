@@ -20,9 +20,12 @@ import static com.android.nfc.NfcWifiProtectedSetup.NFC_TOKEN_MIME_TYPE;
 
 import static com.google.common.primitives.Bytes.concat;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.annotation.NonNull;
@@ -32,16 +35,24 @@ import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.content.pm.PackageManager;
 import android.content.res.Resources;
-import android.net.wifi.WifiConfiguration;
-import android.nfc.FormatException;
+import android.nfc.INfcOemExtensionCallback;
 import android.nfc.NdefMessage;
 import android.nfc.NdefRecord;
 import android.nfc.tech.Ndef;
 import android.os.Handler;
 import android.os.PowerManager;
+import android.os.RemoteException;
+import android.os.UserHandle;
+import android.os.UserManager;
+import android.platform.test.annotations.RequiresFlagsDisabled;
+import android.platform.test.annotations.RequiresFlagsEnabled;
+import android.platform.test.flag.junit.CheckFlagsRule;
+import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.util.Log;
+
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.dx.mockito.inline.extended.ExtendedMockito;
 
@@ -50,24 +61,26 @@ import junit.framework.TestCase;
 import org.junit.After;
 import org.junit.Assert;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mockito;
 import org.mockito.MockitoSession;
 import org.mockito.quality.Strictness;
 
-import androidx.test.ext.junit.runners.AndroidJUnit4;
-import androidx.test.platform.app.InstrumentationRegistry;
-
-import java.nio.ByteBuffer;
-
 
 @RunWith(AndroidJUnit4.class)
 public class NfcWifiProtectedSetupTest extends TestCase {
 
+    @Rule
+    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
+
     private static final String TAG = NfcWifiProtectedSetupTest.class.getSimpleName();
     private MockitoSession mStaticMockSession;
-    private Context mockContext;
+    private Context mMockContext;
+    private UserManager mMockUserManager;
+    private boolean mStartActivityAsUserCalled = false;
+    private Intent mStartActivityIntent = null;
     public static final byte[] CREDENTIAL = {0x10, 0x0e};
     public static final byte[] NETWORK_IDX = {0x10, 0x26};
     public static final byte[] NETWORK_NAME = {0x10, 0x45};
@@ -85,6 +98,7 @@ public class NfcWifiProtectedSetupTest extends TestCase {
     public void setUp() throws Exception {
         mStaticMockSession = ExtendedMockito.mockitoSession()
                 .mockStatic(Ndef.class)
+                .mockStatic(com.android.nfc.module.flags.Flags.class)
                 .strictness(Strictness.LENIENT)
                 .startMocking();
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
@@ -94,14 +108,24 @@ public class NfcWifiProtectedSetupTest extends TestCase {
         when(mockResources.getBoolean(eq(R.bool.tag_intent_app_pref_supported)))
                 .thenReturn(false);
 
-        mockContext = new ContextWrapper(context) {
+        mMockUserManager = Mockito.mock(UserManager.class);
+        mMockContext = new ContextWrapper(context) {
             @Override
             public Object getSystemService(String name) {
                 if (Context.POWER_SERVICE.equals(name)) {
                     Log.i(TAG, "[Mock] mockPowerManager");
                     return mockPowerManager;
                 }
+                if (Context.USER_SERVICE.equals(name)) {
+                    return mMockUserManager;
+                }
                 return super.getSystemService(name);
+            }
+
+            @Override
+            public void startActivityAsUser(Intent intent, UserHandle user) {
+                mStartActivityAsUserCalled = true;
+                mStartActivityIntent = intent;
             }
 
             @Override
@@ -137,7 +161,7 @@ public class NfcWifiProtectedSetupTest extends TestCase {
         ndefRecords[1] = createWifiRecord(new String[]{"Nfctest", "", "Open", "wet"});
         when(ndefMessage.getRecords()).thenReturn(ndefRecords);
         when(ndef.getCachedNdefMessage()).thenReturn(ndefMessage);
-        boolean isSucceeded = NfcWifiProtectedSetup.tryNfcWifiSetup(ndef, mockContext);
+        boolean isSucceeded = NfcWifiProtectedSetup.tryNfcWifiSetup(ndef, mMockContext, null);
         Log.d(TAG, "testTryNfcWifiSetupFailed - " + isSucceeded);
         Assert.assertFalse(isSucceeded);
     }
@@ -151,9 +175,10 @@ public class NfcWifiProtectedSetupTest extends TestCase {
                 (byte) (ssid.length() % 256)};
         byte[] passwordLength = {(byte) ((int) Math.floor(password.length() / 256)),
                 (byte) (password.length() % 256)};
-        byte[] cred = {0x00, 0x36};
         byte[] idx = {0x00, 0x01, 0x01};
-        byte[] mac = {};
+        byte[] mac = {0x00, 0x00};
+        int credSize = 29 + ssidByte.length + passwordByte.length;
+        byte[] cred = {(byte) ((credSize >> 8) & 0xFF), (byte) (credSize & 0xFF)};
 
         byte[] payload = concat(CREDENTIAL, cred,
                 NETWORK_IDX, idx,
@@ -163,5 +188,61 @@ public class NfcWifiProtectedSetupTest extends TestCase {
                 NETWORK_KEY, passwordLength, passwordByte,
                 MAC_ADDRESS, mac);
         return NdefRecord.createMime(NFC_TOKEN_MIME_TYPE, payload);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    public void testTryNfcWifiSetup_triggerOemCallback() throws RemoteException {
+        when(com.android.nfc.module.flags.Flags.nfcstack26q4Updates()).thenReturn(true);
+        Ndef ndef = mock(Ndef.class);
+        NdefMessage ndefMessage = mock(NdefMessage.class);
+
+        NdefRecord[] ndefRecords = new NdefRecord[2];
+        byte[] version = new byte[]{(0x1 << 4) | (0x2)};
+        ndefRecords[0] = new NdefRecord(NdefRecord.TNF_WELL_KNOWN,
+                NdefRecord.RTD_HANDOVER_REQUEST, new byte[0], version);
+        ndefRecords[1] = createWifiRecord(new String[]{"Nfctest", "12345678", "WPA2-PSK", "wet"});
+        when(ndefMessage.getRecords()).thenReturn(ndefRecords);
+        when(ndef.getCachedNdefMessage()).thenReturn(ndefMessage);
+
+        INfcOemExtensionCallback mockOemCallback = mock(INfcOemExtensionCallback.class);
+
+        when(mMockUserManager.hasUserRestrictionForUser(anyString(), any())).thenReturn(false);
+
+        boolean isSucceeded = NfcWifiProtectedSetup.tryNfcWifiSetup(
+                ndef, mMockContext, mockOemCallback);
+
+        Assert.assertTrue(isSucceeded);
+        verify(mockOemCallback).onLaunchConfirmConnectToWifiNetworkActivity(any(Intent.class));
+    }
+
+    @Test
+    @RequiresFlagsDisabled(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    public void testTryNfcWifiSetup_flagDisabled_fallback() throws RemoteException {
+        when(com.android.nfc.module.flags.Flags.nfcstack26q4Updates()).thenReturn(false);
+        Ndef ndef = mock(Ndef.class);
+        NdefMessage ndefMessage = mock(NdefMessage.class);
+
+        NdefRecord[] ndefRecords = new NdefRecord[2];
+        byte[] version = new byte[]{(0x1 << 4) | (0x2)};
+        ndefRecords[0] = new NdefRecord(NdefRecord.TNF_WELL_KNOWN,
+                NdefRecord.RTD_HANDOVER_REQUEST, new byte[0], version);
+        ndefRecords[1] = createWifiRecord(new String[]{"Nfctest", "12345678", "WPA2-PSK", "wet"});
+        when(ndefMessage.getRecords()).thenReturn(ndefRecords);
+        when(ndef.getCachedNdefMessage()).thenReturn(ndefMessage);
+
+        INfcOemExtensionCallback mockOemCallback = mock(INfcOemExtensionCallback.class);
+
+        when(mMockUserManager.hasUserRestrictionForUser(anyString(), any())).thenReturn(false);
+
+        boolean isSucceeded = NfcWifiProtectedSetup.tryNfcWifiSetup(
+                ndef, mMockContext, mockOemCallback);
+
+        Assert.assertTrue(isSucceeded);
+        verify(mockOemCallback, never()).onLaunchConfirmConnectToWifiNetworkActivity(any());
+        assertTrue(mStartActivityAsUserCalled);
+        assertNotNull(mStartActivityIntent);
+        assertEquals(ConfirmConnectToWifiNetworkActivity.class.getName(),
+                mStartActivityIntent.getComponent().getClassName());
     }
 }

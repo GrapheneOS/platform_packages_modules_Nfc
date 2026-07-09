@@ -281,9 +281,15 @@ class NfcDispatcher {
         final NfcAdapter mNfcAdapter;
         final NfcInjector mInjector;
         final boolean mIsTagAppPrefSupported;
+        final INfcOemExtensionCallback mNfcOemExtensionCallback;
+
+        DispatchInfo(Context context, NfcInjector nfcInjector, Tag tag, NdefMessage message) {
+            this(context, nfcInjector, tag, message, null);
+        }
 
         DispatchInfo(Context context, NfcInjector nfcInjector,
-                Tag tag, NdefMessage message) {
+                Tag tag, NdefMessage message, INfcOemExtensionCallback oemCallback) {
+            mNfcOemExtensionCallback = oemCallback;
             intent = new Intent();
             intent.putExtra(NfcAdapter.EXTRA_TAG, tag);
             intent.putExtra(NfcAdapter.EXTRA_ID, tag.getId());
@@ -536,6 +542,19 @@ class NfcDispatcher {
         }
 
         boolean tryStartActivity(Intent intentToStart) {
+            if (com.android.nfc.module.flags.Flags.nfcstack26q4Updates()
+                    && mNfcOemExtensionCallback != null
+                    && (NfcAdapter.ACTION_SHOW_NFC_RESOLVER.equals(intentToStart.getAction())
+                    || (intentToStart.getComponent() != null
+                    && TechListChooserActivity.class.getName().equals(
+                            intentToStart.getComponent().getClassName())))) {
+                try {
+                    mNfcOemExtensionCallback.onLaunchTechListChooserActivity(intentToStart);
+                    return true;
+                } catch (RemoteException e) {
+                    Log.w(TAG, "failed to launch OEM resolver activity", e);
+                }
+            }
             // try current user if there is an Activity to handle this intent
             List<ResolveInfo> activities = queryNfcIntentActivitiesAsUser(
                     packageManager, intentToStart, UserHandle.of(ActivityManager.getCurrentUser()));
@@ -681,7 +700,8 @@ class NfcDispatcher {
 
         if (DBG) Log.d(TAG, "dispatchTag: " + tag.toString() + " message: " + message);
 
-        DispatchInfo dispatch = new DispatchInfo(mContext, mNfcInjector, tag, message);
+        DispatchInfo dispatch = new DispatchInfo(
+                mContext, mNfcInjector, tag, message, mNfcOemExtensionCallback);
 
         resumeAppSwitches();
 
@@ -702,7 +722,8 @@ class NfcDispatcher {
             return screenUnlocked ? DISPATCH_UNLOCK : DISPATCH_SUCCESS;
         }
 
-        if (NfcWifiProtectedSetup.tryNfcWifiSetup(ndef, mContext)) {
+        if (NfcWifiProtectedSetup.tryNfcWifiSetup(
+                ndef, mContext, mNfcOemExtensionCallback)) {
             if (DBG) Log.i(TAG, "dispatchTag: matched NFC WPS TOKEN");
             NfcStatsLog.write(
                     NfcStatsLog.NFC_TAG_OCCURRED,
@@ -1252,6 +1273,12 @@ class NfcDispatcher {
         }
         intent.putExtra(PeripheralHandoverService.EXTRA_BT_ENABLED, mBluetoothEnabledByNfc.get());
         intent.putExtra(PeripheralHandoverService.EXTRA_CLIENT, mMessenger);
+        if (com.android.nfc.module.flags.Flags.nfcstack26q4Updates()
+                && mNfcOemExtensionCallback != null) {
+            Bundle bundle = new Bundle();
+            bundle.putBinder("oem_callback", mNfcOemExtensionCallback.asBinder());
+            intent.putExtras(bundle);
+        }
         Context contextAsUser = mContext.createContextAsUser(
             UserHandle.of(ActivityManager.getCurrentUser()), /* flags= */ 0);
         contextAsUser.startService(intent);

@@ -122,8 +122,11 @@ package android.nfc {
     method public void onExtractOemPackages(@NonNull android.nfc.NdefMessage, @NonNull java.util.function.Consumer<java.util.List<String>>);
     method public void onGetOemAppSearchIntent(@NonNull java.util.List<String>, @NonNull java.util.function.Consumer<android.content.Intent>);
     method public void onHceEventReceived(int);
+    method @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public default void onLaunchConfirmConnectActivity(@NonNull android.content.Intent);
+    method @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public default void onLaunchConfirmConnectToWifiNetworkActivity(@NonNull android.content.Intent);
     method public void onLaunchHceAppChooserActivity(@NonNull String, @NonNull java.util.List<android.nfc.cardemulation.ApduServiceInfo>, @NonNull android.content.ComponentName, @NonNull String);
     method public void onLaunchHceTapAgainDialog(@NonNull android.nfc.cardemulation.ApduServiceInfo, @NonNull String);
+    method @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public default void onLaunchTechListChooserActivity(@NonNull android.content.Intent);
     method public void onLogEventNotified(@NonNull android.nfc.OemLogItems);
     method public void onNdefMessage(@NonNull android.nfc.Tag, @NonNull android.nfc.NdefMessage, @NonNull java.util.function.Consumer<Boolean>);
     method public void onNdefRead(@NonNull java.util.function.Consumer<Boolean>);

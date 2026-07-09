@@ -27,6 +27,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.nfc.INfcOemExtensionCallback;
 import android.nfc.NfcAdapter;
 import android.os.Bundle;
 import android.os.Handler;
@@ -199,8 +200,11 @@ public class PeripheralHandoverService extends Service implements BluetoothPerip
         mClient = msgData.getParcelable(EXTRA_CLIENT);
         mBluetoothEnabledByNfc = msgData.getBoolean(EXTRA_BT_ENABLED);
 
+        IBinder binder = msgData.getBinder("oem_callback");
+        INfcOemExtensionCallback oemCallback = INfcOemExtensionCallback.Stub.asInterface(binder);
+
         mBluetoothPeripheralHandover = new BluetoothPeripheralHandover(
-                this, mDevice, mName, transport, oobData, uuids, btClass, this);
+                this, mDevice, mName, transport, oobData, uuids, btClass, this, oemCallback);
 
         if (transport == BluetoothDevice.TRANSPORT_LE) {
             mHandler.sendMessageDelayed(

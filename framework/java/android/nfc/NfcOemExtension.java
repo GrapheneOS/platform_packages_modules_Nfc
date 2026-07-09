@@ -518,6 +518,40 @@ public final class NfcOemExtension {
         void onLaunchHceTapAgainDialog(@NonNull ApduServiceInfo service, @NonNull String category);
 
         /**
+         * Callback to indicate the tech list chooser activity should be launched.
+         * OEMs can launch the Activity based on their requirement.
+         *
+         * @param intent the intent containing the tech list chooser details
+         */
+        @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+        default void onLaunchTechListChooserActivity(@NonNull Intent intent) {
+            throw new UnsupportedOperationException();
+        }
+
+        /**
+         * Callback to indicate the confirm connect to wifi network activity should be launched.
+         * OEMs can launch the Activity based on their requirement.
+         *
+         * @param intent the intent containing the wifi connection details
+         */
+        @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+        default void onLaunchConfirmConnectToWifiNetworkActivity(@NonNull Intent intent) {
+            throw new UnsupportedOperationException();
+        }
+
+        /**
+         * Callback to indicate the confirm connect activity should be launched.
+         * OEMs can launch the Activity based on their requirement.
+         *
+         * @param intent the intent containing the bluetooth connection details
+         */
+        @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+        default void onLaunchConfirmConnectActivity(@NonNull Intent intent) {
+            throw new UnsupportedOperationException();
+        }
+
+
+        /**
          * Callback to indicate that routing table is full and the OEM can optionally launch a
          * dialog to request the user to remove some Card Emulation apps from the device to free
          * routing table space.
@@ -1322,6 +1356,89 @@ public final class NfcOemExtension {
                 // This allows the NFC stack to default to the AOSP implementation of the
                 // HCE tap again activity.
                 throw new RemoteException(exception.getMessage());
+            }
+        }
+
+        private boolean isMethodOverridden(Callback callback, String methodName,
+                Class<?>... paramTypes) {
+            try {
+                return !callback.getClass().getMethod(methodName, paramTypes)
+                        .getDeclaringClass().equals(Callback.class);
+            } catch (NoSuchMethodException e) {
+                return false;
+            }
+        }
+
+        @Override
+        public void onLaunchTechListChooserActivity(Intent intent) throws RemoteException {
+            boolean handled = false;
+            synchronized (mLock) {
+                for (Map.Entry<Callback, Executor> entry : mCallbackMap.entrySet()) {
+                    Callback cb = entry.getKey();
+                    Executor ex = entry.getValue();
+                    if (isMethodOverridden(cb, "onLaunchTechListChooserActivity", Intent.class)) {
+                        handled = true;
+                        final long identity = Binder.clearCallingIdentity();
+                        try {
+                            ex.execute(() -> cb.onLaunchTechListChooserActivity(intent));
+                        } finally {
+                            Binder.restoreCallingIdentity(identity);
+                        }
+                    }
+                }
+            }
+            if (!handled) {
+                throw new RemoteException("onLaunchTechListChooserActivity not implemented");
+            }
+        }
+
+        @Override
+        public void onLaunchConfirmConnectToWifiNetworkActivity(Intent intent)
+                throws RemoteException {
+            boolean handled = false;
+            synchronized (mLock) {
+                for (Map.Entry<Callback, Executor> entry : mCallbackMap.entrySet()) {
+                    Callback cb = entry.getKey();
+                    Executor ex = entry.getValue();
+                    if (isMethodOverridden(cb, "onLaunchConfirmConnectToWifiNetworkActivity",
+                            Intent.class)) {
+                        handled = true;
+                        final long identity = Binder.clearCallingIdentity();
+                        try {
+                            ex.execute(() ->
+                                    cb.onLaunchConfirmConnectToWifiNetworkActivity(intent));
+                        } finally {
+                            Binder.restoreCallingIdentity(identity);
+                        }
+                    }
+                }
+            }
+            if (!handled) {
+                throw new RemoteException(
+                        "onLaunchConfirmConnectToWifiNetworkActivity not implemented");
+            }
+        }
+
+        @Override
+        public void onLaunchConfirmConnectActivity(Intent intent) throws RemoteException {
+            boolean handled = false;
+            synchronized (mLock) {
+                for (Map.Entry<Callback, Executor> entry : mCallbackMap.entrySet()) {
+                    Callback cb = entry.getKey();
+                    Executor ex = entry.getValue();
+                    if (isMethodOverridden(cb, "onLaunchConfirmConnectActivity", Intent.class)) {
+                        handled = true;
+                        final long identity = Binder.clearCallingIdentity();
+                        try {
+                            ex.execute(() -> cb.onLaunchConfirmConnectActivity(intent));
+                        } finally {
+                            Binder.restoreCallingIdentity(identity);
+                        }
+                    }
+                }
+            }
+            if (!handled) {
+                throw new RemoteException("onLaunchConfirmConnectActivity not implemented");
             }
         }
 
