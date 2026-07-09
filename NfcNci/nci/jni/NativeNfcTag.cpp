@@ -618,7 +618,9 @@ static jint nativeNfcTag_doConnect(JNIEnv*, jobject, jint targetIdx,
     intfType = NFA_INTERFACE_ISO_DEP;
   }
 
-  retCode = reSelect(intfType, force);
+  // force=true means force reconnect (fSwitchIfNeeded=false).
+  // force=false means switch only if needed (fSwitchIfNeeded=true).
+  retCode = reSelect(intfType, !force);
   if (retCode == STATUS_CODE_TARGET_LOST) sIsISODepActivatedByApp = false;
 
   // Check we are connected to requested protocol/tech
@@ -651,6 +653,12 @@ TheEnd:
 **
 ** Description:     Deactivates the tag and re-selects it with the specified
 **                  rf interface.
+**                  fSwitchIfNeeded:
+**                    - If true: Only perform a switch if the requested
+**                      interface
+**                      or protocol differs from the current state.
+**                    - If false: Force a full deactivation and reactivation
+**                      cycle regardless of the current state.
 **
 ** Returns:         status code, 0 on success, 1 on failure,
 **                  146 (defined in service) on tag lost
@@ -664,7 +672,9 @@ static int reSelect(tNFA_INTF_TYPE rfInterface, bool fSwitchIfNeeded) {
       sCurrentConnectedTargetProtocol, sCurrentActivatedProtocl);
   sRfInterfaceMutex.lock();
 
-  if (!fSwitchIfNeeded && (rfInterface == sCurrentRfInterface) &&
+  // If fSwitchIfNeeded is true, we only switch if the interface or protocol
+  // is different. If fSwitchIfNeeded is false, we force a reconnect.
+  if (fSwitchIfNeeded && (rfInterface == sCurrentRfInterface) &&
       (sCurrentConnectedTargetProtocol == sCurrentActivatedProtocl)) {
     // already in the requested interface and protocol
     sRfInterfaceMutex.unlock();
