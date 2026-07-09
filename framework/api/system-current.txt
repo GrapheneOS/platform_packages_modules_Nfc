@@ -114,7 +114,10 @@ package android.nfc {
     method public void onDisableFinished(int);
     method public void onDisableRequested(@NonNull java.util.function.Consumer<Boolean>);
     method public void onDisableStarted();
+    method @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public default void onEeAidSelected(@NonNull byte[], @NonNull String);
     method public void onEeListenActivated(boolean);
+    method @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public default void onEeProtocolSelected(int, @NonNull String);
+    method @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public default void onEeTechSelected(int, @NonNull String);
     method public void onEeUpdated();
     method public void onEnableFinished(int);
     method public void onEnableRequested(@NonNull java.util.function.Consumer<Boolean>);

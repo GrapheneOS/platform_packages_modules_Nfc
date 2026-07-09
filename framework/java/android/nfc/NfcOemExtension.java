@@ -37,6 +37,8 @@ import android.annotation.SystemApi;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.nfc.RoutingTableProtocolEntry.ProtocolValue;
+import android.nfc.RoutingTableTechnologyEntry.TechnologyValue;
 import android.nfc.cardemulation.ApduServiceInfo;
 import android.nfc.cardemulation.CardEmulation;
 import android.nfc.cardemulation.CardEmulation.ProtocolAndTechnologyRoute;
@@ -296,6 +298,8 @@ public final class NfcOemExtension {
     @Retention(RetentionPolicy.SOURCE)
     public @interface CommitRoutingStatusCode {}
 
+
+
     /**
      * Interface for Oem extensions for NFC.
      */
@@ -461,6 +465,54 @@ public final class NfcOemExtension {
         * </p>
         */
         void onEeUpdated();
+
+        /**
+         * Notifies when an EE (Execution Environment) is selected by using AID.
+         *
+         * @param aid the AID selected
+         * @param eeName the name of the Execution Environment.
+         *               Ref: GSMA TS.26 - NFC Handset Requirements
+         *               TS26_NFC_REQ_069: For UICC, Secure Element Name SHALL be
+         *                                 SIM[smartcard slot]
+         *                                 (e.g. SIM/SIM1, SIM2… SIMn).
+         *               TS26_NFC_REQ_070: For embedded SE, Secure Element Name SHALL
+         *                                 be eSE[number]
+         *                                 (e.g. eSE/eSE1, eSE2, etc.).
+         */
+        @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+        default void onEeAidSelected(@NonNull byte[] aid, @NonNull String eeName) {}
+
+        /**
+         * Notifies when an EE (Execution Environment) is selected by using Protocol.
+         *
+         * @param protocol the protocol selected
+         * @param eeName the name of the Execution Environment.
+         *               Ref: GSMA TS.26 - NFC Handset Requirements
+         *               TS26_NFC_REQ_069: For UICC, Secure Element Name SHALL be
+         *                                 SIM[smartcard slot]
+         *                                 (e.g. SIM/SIM1, SIM2… SIMn).
+         *               TS26_NFC_REQ_070: For embedded SE, Secure Element Name SHALL
+         *                                 be eSE[number]
+         *                                 (e.g. eSE/eSE1, eSE2, etc.).
+         */
+        @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+        default void onEeProtocolSelected(@ProtocolValue int protocol, @NonNull String eeName) {}
+
+        /**
+         * Notifies when an EE (Execution Environment) is selected by using Technology.
+         *
+         * @param tech the technology selected
+         * @param eeName the name of the Execution Environment.
+         *               Ref: GSMA TS.26 - NFC Handset Requirements
+         *               TS26_NFC_REQ_069: For UICC, Secure Element Name SHALL be
+         *                                 SIM[smartcard slot]
+         *                                 (e.g. SIM/SIM1, SIM2… SIMn).
+         *               TS26_NFC_REQ_070: For embedded SE, Secure Element Name SHALL
+         *                                 be eSE[number]
+         *                                 (e.g. eSE/eSE1, eSE2, etc.).
+         */
+        @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+        default void onEeTechSelected(@TechnologyValue int tech, @NonNull String eeName) {}
 
         /**
          * Gets the intent to find the OEM package in the OEM App market. If the consumer returns
@@ -1187,6 +1239,26 @@ public final class NfcOemExtension {
         public void onEeUpdated() throws RemoteException {
             mCallbackMap.forEach((cb, ex) ->
                     handleVoidCallback(null, (Object input) -> cb.onEeUpdated(), ex));
+        }
+
+        @Override
+        public void onEeAidSelected(byte[] aid, String eeName) throws RemoteException {
+            mCallbackMap.forEach((cb, ex) ->
+                    handleVoid2ArgCallback(aid, eeName, cb::onEeAidSelected, ex));
+        }
+
+        @Override
+        public void onEeProtocolSelected(@ProtocolValue int protocol, String eeName)
+                throws RemoteException {
+            mCallbackMap.forEach((cb, ex) ->
+                    handleVoid2ArgCallback(protocol, eeName, cb::onEeProtocolSelected, ex));
+        }
+
+        @Override
+        public void onEeTechSelected(@TechnologyValue int tech, String eeName)
+                throws RemoteException {
+            mCallbackMap.forEach((cb, ex) ->
+                    handleVoid2ArgCallback(tech, eeName, cb::onEeTechSelected, ex));
         }
 
         @Override

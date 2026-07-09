@@ -23,6 +23,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assume.assumeFalse;
 import static org.junit.Assume.assumeTrue;
 import static org.mockito.ArgumentMatchers.eq;
@@ -1139,6 +1140,8 @@ public class NfcAdapterTest {
             callback.onEeListenActivated(true);
             callback.onEeUpdated();
 
+
+
             // Test onGetOemAppSearchIntent
             List<String> packages = new ArrayList<>();
             packages.add("com.example.app1");
@@ -1221,6 +1224,25 @@ public class NfcAdapterTest {
             callback.onLaunchConfirmConnectActivity(connectIntent);
             assertTrue(cb.mLaunchConnectLatch.await(500, TimeUnit.MILLISECONDS));
             assertEquals(connectIntent.getAction(), cb.mLaunchIntentConnect.getAction());
+
+            // Test onEeAidSelected
+            byte[] aid = new byte[] { 0x01, 0x02 };
+            callback.onEeAidSelected(aid, "eSE");
+            assertTrue(cb.mEeAidSelectedLatch.await(500, TimeUnit.MILLISECONDS));
+            assertArrayEquals(aid, cb.mSelectedAid);
+            assertEquals("eSE", cb.mSelectedEeNameAid);
+
+            // Test onEeProtocolSelected
+            callback.onEeProtocolSelected(1, "eSE");
+            assertTrue(cb.mEeProtocolSelectedLatch.await(500, TimeUnit.MILLISECONDS));
+            assertEquals(1, cb.mSelectedProtocol);
+            assertEquals("eSE", cb.mSelectedEeNameProtocol);
+
+            // Test onEeTechSelected
+            callback.onEeTechSelected(2, "eSE");
+            assertTrue(cb.mEeTechSelectedLatch.await(500, TimeUnit.MILLISECONDS));
+            assertEquals(2, cb.mSelectedTech);
+            assertEquals("eSE", cb.mSelectedEeNameTech);
         } finally {
             nfcOemExtension.unregisterCallback(cb);
         }
@@ -1351,6 +1373,15 @@ public class NfcAdapterTest {
         public final CountDownLatch mLaunchWifiLatch = new CountDownLatch(1);
         public Intent mLaunchIntentConnect = null;
         public final CountDownLatch mLaunchConnectLatch = new CountDownLatch(1);
+        public byte[] mSelectedAid = null;
+        public String mSelectedEeNameAid = null;
+        public final CountDownLatch mEeAidSelectedLatch = new CountDownLatch(1);
+        public int mSelectedProtocol = -1;
+        public String mSelectedEeNameProtocol = null;
+        public final CountDownLatch mEeProtocolSelectedLatch = new CountDownLatch(1);
+        public int mSelectedTech = -1;
+        public String mSelectedEeNameTech = null;
+        public final CountDownLatch mEeTechSelectedLatch = new CountDownLatch(1);
 
         NfcOemExtensionCallback(CountDownLatch countDownLatch) {
             mTagDetectedCountDownLatch = countDownLatch;
@@ -1452,6 +1483,27 @@ public class NfcAdapterTest {
 
         @Override
         public void onEeUpdated() {
+        }
+
+        @Override
+        public void onEeAidSelected(@NonNull byte[] aid, @NonNull String eeName) {
+            mSelectedAid = aid;
+            mSelectedEeNameAid = eeName;
+            mEeAidSelectedLatch.countDown();
+        }
+
+        @Override
+        public void onEeProtocolSelected(int protocol, @NonNull String eeName) {
+            mSelectedProtocol = protocol;
+            mSelectedEeNameProtocol = eeName;
+            mEeProtocolSelectedLatch.countDown();
+        }
+
+        @Override
+        public void onEeTechSelected(int tech, @NonNull String eeName) {
+            mSelectedTech = tech;
+            mSelectedEeNameTech = eeName;
+            mEeTechSelectedLatch.countDown();
         }
 
         @Override

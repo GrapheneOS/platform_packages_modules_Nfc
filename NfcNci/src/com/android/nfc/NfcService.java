@@ -121,7 +121,6 @@ import android.se.omapi.ISecureElementService;
 import android.sysprop.NfcProperties;
 import android.util.EventLog;
 import android.util.Log;
-import android.util.Pair;
 import android.util.proto.ProtoOutputStream;
 import android.widget.Toast;
 
@@ -252,11 +251,13 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     static final int MSG_UPDATE_ISODEP_PROTOCOL_ROUTE = 22;
     static final int MSG_UPDATE_TECHNOLOGY_ABF_ROUTE = 23;
     static final int MSG_WATCHDOG_PING = 24;
-    static final int MSG_SE_SELECTED_EVENT = 25;
+    static final int MSG_EE_AID_SELECTED = 25;
     static final int MSG_UPDATE_SYSTEM_CODE_ROUTE = 26;
     static final int MSG_PREFERRED_SIM_CHANGED = 27;
     static final String MSG_ROUTE_AID_PARAM_TAG = "power";
     static final int MSG_RESTART_DISCOVERY = 28;
+    static final int MSG_EE_PROTOCOL_SELECTED = 29;
+    static final int MSG_EE_TECH_SELECTED = 30;
 
     // Negative value for NO polling delay
     static final int NO_POLL_DELAY = -1;
@@ -986,8 +987,22 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     }
 
     @Override
-    public void onSeSelected(int type, @Nullable byte[] aid, @NonNull String eeName) {
-        sendMessage(MSG_SE_SELECTED_EVENT, type, Pair.create(aid, eeName));
+    public void onEeAidSelected(@Nullable byte[] aid, @NonNull String eeName) {
+        sendMessage(MSG_EE_AID_SELECTED, new EeAidSelectedParams(aid, eeName));
+    }
+
+    @Override
+    public void onEeProtocolSelected(int protocol, @NonNull String eeName) {
+        if (com.android.nfc.module.flags.Flags.nfcstack26q4Updates()) {
+            sendMessage(MSG_EE_PROTOCOL_SELECTED, protocol, eeName);
+        }
+    }
+
+    @Override
+    public void onEeTechSelected(int tech, @NonNull String eeName) {
+        if (com.android.nfc.module.flags.Flags.nfcstack26q4Updates()) {
+            sendMessage(MSG_EE_TECH_SELECTED, tech, eeName);
+        }
     }
 
     @Override
@@ -1106,6 +1121,15 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     final class DiscoveryTechParams {
         public IBinder binder;
         public int uid;
+    }
+
+    static final class EeAidSelectedParams {
+        public final byte[] aid;
+        public final String eeName;
+        EeAidSelectedParams(byte[] aid, String eeName) {
+            this.aid = aid;
+            this.eeName = eeName;
+        }
     }
 
     void saveNfcOnSetting(boolean on) {
@@ -6084,15 +6108,53 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                     });
                     break;
 
-                case MSG_SE_SELECTED_EVENT:
-                    Log.d(TAG, "handleMessage: MSG_SE_SELECTED_EVENT");
-                    int type = (int) msg.arg1;
-                    if (mCardEmulationManager != null && type == SE_SELECTED_AID) {
-                        Pair<byte[], String> aidAndEeName = (Pair<byte[], String>) msg.obj;
-                        String aidString = Utils.aidBytesToString(aidAndEeName.first);
-                        mCardEmulationManager.onOffHostAidSelected(aidString, aidAndEeName.second);
+                case MSG_EE_AID_SELECTED: {
+                    Log.d(TAG, "handleMessage: MSG_EE_AID_SELECTED");
+                    EeAidSelectedParams params = (EeAidSelectedParams) msg.obj;
+                    if (mCardEmulationManager != null) {
+                        String aidString = Utils.aidBytesToString(params.aid);
+                        mCardEmulationManager.onOffHostAidSelected(aidString, params.eeName);
+                    }
+                    if (com.android.nfc.module.flags.Flags.nfcstack26q4Updates()) {
+                        INfcOemExtensionCallback oemExtensionCallback = mNfcOemExtensionCallback;
+                        if (oemExtensionCallback != null) {
+                            try {
+                                oemExtensionCallback.onEeAidSelected(params.aid, params.eeName);
+                            } catch (RemoteException e) {
+                                Log.e(TAG, "onEeAidSelected: e=", e);
+                            }
+                        }
                     }
                     break;
+                }
+                case MSG_EE_PROTOCOL_SELECTED: {
+                    Log.d(TAG, "handleMessage: MSG_EE_PROTOCOL_SELECTED");
+                    int protocol = msg.arg1;
+                    String eeName = (String) msg.obj;
+                    INfcOemExtensionCallback oemExtensionCallback = mNfcOemExtensionCallback;
+                    if (oemExtensionCallback != null) {
+                        try {
+                            oemExtensionCallback.onEeProtocolSelected(protocol, eeName);
+                        } catch (RemoteException e) {
+                            Log.e(TAG, "onEeProtocolSelected: e=", e);
+                        }
+                    }
+                    break;
+                }
+                case MSG_EE_TECH_SELECTED: {
+                    Log.d(TAG, "handleMessage: MSG_EE_TECH_SELECTED");
+                    int tech = msg.arg1;
+                    String eeName = (String) msg.obj;
+                    INfcOemExtensionCallback oemExtensionCallback = mNfcOemExtensionCallback;
+                    if (oemExtensionCallback != null) {
+                        try {
+                            oemExtensionCallback.onEeTechSelected(tech, eeName);
+                        } catch (RemoteException e) {
+                            Log.e(TAG, "onEeTechSelected: e=", e);
+                        }
+                    }
+                    break;
+                }
                 case MSG_PREFERRED_PAYMENT_CHANGED:
                     Log.d(TAG, "handleMessage: MSG_PREFERRED_PAYMENT_CHANGED");
                     Intent preferredPaymentChangedIntent =

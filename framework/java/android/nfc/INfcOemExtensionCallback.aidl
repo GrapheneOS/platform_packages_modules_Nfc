@@ -61,4 +61,7 @@ interface INfcOemExtensionCallback {
     void onLaunchTechListChooserActivity(in Intent intent);
     void onLaunchConfirmConnectToWifiNetworkActivity(in Intent intent);
     void onLaunchConfirmConnectActivity(in Intent intent);
+    void onEeAidSelected(in byte[] aid, in String eeName);
+    void onEeProtocolSelected(int protocol, in String eeName);
+    void onEeTechSelected(int tech, in String eeName);
 }

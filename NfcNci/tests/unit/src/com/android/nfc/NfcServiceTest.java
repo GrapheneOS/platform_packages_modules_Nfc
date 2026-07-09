@@ -1810,12 +1810,79 @@ public final class NfcServiceTest {
     }
 
     @Test
-    public void testOnSeSelected() {
+    public void testOnEeAidSelected() throws RemoteException {
+        when(com.android.nfc.module.flags.Flags.nfcstack26q4Updates()).thenReturn(true);
+        INfcOemExtensionCallback callback = mock(INfcOemExtensionCallback.class);
+        when(callback.asBinder()).thenReturn(mock(IBinder.class));
+        mNfcService.mNfcAdapter.registerOemExtensionCallback(callback);
+
         byte[] aid = new byte[]{ 0x0A, 0x00, 0x00, 0x00 };
-        mNfcService.onSeSelected(
-                NfcService.SE_SELECTED_AID, aid, "eSE1");
+        mNfcService.onEeAidSelected(aid, "eSE1");
         mLooper.dispatchAll();
         verify(mCardEmulationManager).onOffHostAidSelected(Utils.aidBytesToString(aid), "eSE1");
+        verify(callback).onEeAidSelected(aid, "eSE1");
+    }
+
+    @Test
+    public void testOnEeProtocolSelected() throws RemoteException {
+        when(com.android.nfc.module.flags.Flags.nfcstack26q4Updates()).thenReturn(true);
+        INfcOemExtensionCallback callback = mock(INfcOemExtensionCallback.class);
+        when(callback.asBinder()).thenReturn(mock(IBinder.class));
+        mNfcService.mNfcAdapter.registerOemExtensionCallback(callback);
+
+        mNfcService.onEeProtocolSelected(1, "eSE1");
+        mLooper.dispatchAll();
+        verify(callback).onEeProtocolSelected(1, "eSE1");
+    }
+
+    @Test
+    public void testOnEeTechSelected() throws RemoteException {
+        when(com.android.nfc.module.flags.Flags.nfcstack26q4Updates()).thenReturn(true);
+        INfcOemExtensionCallback callback = mock(INfcOemExtensionCallback.class);
+        when(callback.asBinder()).thenReturn(mock(IBinder.class));
+        mNfcService.mNfcAdapter.registerOemExtensionCallback(callback);
+
+        mNfcService.onEeTechSelected(2, "eSE1");
+        mLooper.dispatchAll();
+        verify(callback).onEeTechSelected(2, "eSE1");
+    }
+
+    @Test
+    public void testOnEeAidSelected_flagDisabled() throws RemoteException {
+        when(com.android.nfc.module.flags.Flags.nfcstack26q4Updates()).thenReturn(false);
+        INfcOemExtensionCallback callback = mock(INfcOemExtensionCallback.class);
+        when(callback.asBinder()).thenReturn(mock(IBinder.class));
+        mNfcService.mNfcAdapter.registerOemExtensionCallback(callback);
+
+        byte[] aid = new byte[]{ 0x0A, 0x00, 0x00, 0x00 };
+        mNfcService.onEeAidSelected(aid, "eSE1");
+        mLooper.dispatchAll();
+        verify(mCardEmulationManager).onOffHostAidSelected(Utils.aidBytesToString(aid), "eSE1");
+        verify(callback, never()).onEeAidSelected(aid, "eSE1");
+    }
+
+    @Test
+    public void testOnEeProtocolSelected_flagDisabled() throws RemoteException {
+        when(com.android.nfc.module.flags.Flags.nfcstack26q4Updates()).thenReturn(false);
+        INfcOemExtensionCallback callback = mock(INfcOemExtensionCallback.class);
+        when(callback.asBinder()).thenReturn(mock(IBinder.class));
+        mNfcService.mNfcAdapter.registerOemExtensionCallback(callback);
+
+        mNfcService.onEeProtocolSelected(1, "eSE1");
+        mLooper.dispatchAll();
+        verify(callback, never()).onEeProtocolSelected(anyInt(), anyString());
+    }
+
+    @Test
+    public void testOnEeTechSelected_flagDisabled() throws RemoteException {
+        when(com.android.nfc.module.flags.Flags.nfcstack26q4Updates()).thenReturn(false);
+        INfcOemExtensionCallback callback = mock(INfcOemExtensionCallback.class);
+        when(callback.asBinder()).thenReturn(mock(IBinder.class));
+        mNfcService.mNfcAdapter.registerOemExtensionCallback(callback);
+
+        mNfcService.onEeTechSelected(2, "eSE1");
+        mLooper.dispatchAll();
+        verify(callback, never()).onEeTechSelected(anyInt(), anyString());
     }
 
     @Test
