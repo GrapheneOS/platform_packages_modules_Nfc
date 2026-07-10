@@ -1071,7 +1071,7 @@ public class NfcAdapterTest {
         NfcOemExtension nfcOemExtension = nfcAdapter.getNfcOemExtension();
 
         assertNotNull(nfcOemExtension);
-        NfcOemExtension.Callback cb = new NfcOemExtensionCallback(tagDetectedCountDownLatch);
+        NfcOemExtensionCallback cb = new NfcOemExtensionCallback(tagDetectedCountDownLatch);
         try {
             nfcOemExtension.registerCallback(
                     Executors.newSingleThreadExecutor(), cb);
@@ -1182,6 +1182,45 @@ public class NfcAdapterTest {
             callback.onExtractOemPackages(null, packageReceiver);
             latch.await();
             assertNotNull(packageReceiver.getResultData());
+
+        } finally {
+            nfcOemExtension.unregisterCallback(cb);
+        }
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    public void testOemExtensionCallback_26q4() throws Exception {
+        NfcAdapter nfcAdapter = getDefaultAdapter();
+        assertNotNull(nfcAdapter);
+        NfcOemExtension nfcOemExtension = nfcAdapter.getNfcOemExtension();
+        assertNotNull(nfcOemExtension);
+        CountDownLatch latch = new CountDownLatch(1);
+        NfcOemExtensionCallback cb = new NfcOemExtensionCallback(latch);
+        try {
+            nfcOemExtension.registerCallback(
+                    Executors.newSingleThreadExecutor(), cb);
+            NfcOemExtension.NfcOemExtensionCallback callback =
+                    nfcOemExtension.getOemNfcExtensionCallback();
+            assertNotNull(callback);
+
+            // Test onLaunchTechListChooserActivity
+            Intent techListIntent = new Intent("test.action.TECH_LIST");
+            callback.onLaunchTechListChooserActivity(techListIntent);
+            assertTrue(cb.mLaunchTechListLatch.await(500, TimeUnit.MILLISECONDS));
+            assertEquals(techListIntent.getAction(), cb.mLaunchIntentTechList.getAction());
+
+            // Test onLaunchConfirmConnectToWifiNetworkActivity
+            Intent wifiIntent = new Intent("test.action.WIFI");
+            callback.onLaunchConfirmConnectToWifiNetworkActivity(wifiIntent);
+            assertTrue(cb.mLaunchWifiLatch.await(500, TimeUnit.MILLISECONDS));
+            assertEquals(wifiIntent.getAction(), cb.mLaunchIntentWifi.getAction());
+
+            // Test onLaunchConfirmConnectActivity
+            Intent connectIntent = new Intent("test.action.CONNECT");
+            callback.onLaunchConfirmConnectActivity(connectIntent);
+            assertTrue(cb.mLaunchConnectLatch.await(500, TimeUnit.MILLISECONDS));
+            assertEquals(connectIntent.getAction(), cb.mLaunchIntentConnect.getAction());
         } finally {
             nfcOemExtension.unregisterCallback(cb);
         }
@@ -1306,6 +1345,12 @@ public class NfcAdapterTest {
 
     private class NfcOemExtensionCallback implements NfcOemExtension.Callback {
         private final CountDownLatch mTagDetectedCountDownLatch;
+        public Intent mLaunchIntentTechList = null;
+        public final CountDownLatch mLaunchTechListLatch = new CountDownLatch(1);
+        public Intent mLaunchIntentWifi = null;
+        public final CountDownLatch mLaunchWifiLatch = new CountDownLatch(1);
+        public Intent mLaunchIntentConnect = null;
+        public final CountDownLatch mLaunchConnectLatch = new CountDownLatch(1);
 
         NfcOemExtensionCallback(CountDownLatch countDownLatch) {
             mTagDetectedCountDownLatch = countDownLatch;
@@ -1452,6 +1497,24 @@ public class NfcAdapterTest {
         public void onExtractOemPackages(@NonNull NdefMessage message,
                 @NonNull Consumer<List<String>> packageConsumer) {
             packageConsumer.accept(new ArrayList<>());
+        }
+
+        @Override
+        public void onLaunchTechListChooserActivity(@NonNull Intent intent) {
+            mLaunchIntentTechList = intent;
+            mLaunchTechListLatch.countDown();
+        }
+
+        @Override
+        public void onLaunchConfirmConnectToWifiNetworkActivity(@NonNull Intent intent) {
+            mLaunchIntentWifi = intent;
+            mLaunchWifiLatch.countDown();
+        }
+
+        @Override
+        public void onLaunchConfirmConnectActivity(@NonNull Intent intent) {
+            mLaunchIntentConnect = intent;
+            mLaunchConnectLatch.countDown();
         }
     }
 

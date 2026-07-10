@@ -31,10 +31,12 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.media.AudioManager;
+import android.nfc.INfcOemExtensionCallback;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
 import android.os.ParcelUuid;
+import android.os.RemoteException;
 import android.provider.Settings;
 import android.sysprop.NfcProperties;
 import android.util.Log;
@@ -98,6 +100,7 @@ public class BluetoothPeripheralHandover implements BluetoothProfile.ServiceList
     final Context mContext;
     final BluetoothDevice mDevice;
     final String mName;
+    final INfcOemExtensionCallback mNfcOemExtensionCallback;
     final Callback mCallback;
     final BluetoothAdapter mBluetoothAdapter;
     final int mTransport;
@@ -145,15 +148,15 @@ public class BluetoothPeripheralHandover implements BluetoothProfile.ServiceList
 
     public BluetoothPeripheralHandover(Context context, BluetoothDevice device, String name,
             int transport, OobData oobData, ParcelUuid[] uuids, BluetoothClass btClass,
-            Callback callback) {
+            Callback callback, INfcOemExtensionCallback oemCallback) {
         this(context, device, name, transport, oobData, uuids,
-                btClass, callback, BluetoothAdapter.getDefaultAdapter());
+                btClass, callback, BluetoothAdapter.getDefaultAdapter(), oemCallback);
     }
 
     @VisibleForTesting
     public BluetoothPeripheralHandover(Context context, BluetoothDevice device, String name,
             int transport, OobData oobData, ParcelUuid[] uuids, BluetoothClass btClass,
-            Callback callback, BluetoothAdapter adapter) {
+            Callback callback, BluetoothAdapter adapter, INfcOemExtensionCallback oemCallback) {
         checkMainThread();  // mHandler must get get constructed on Main Thread for toasts to work
         mContext = context;
         mDevice = device;
@@ -162,6 +165,7 @@ public class BluetoothPeripheralHandover implements BluetoothProfile.ServiceList
         mOobData = oobData;
         mCallback = callback;
         mBluetoothAdapter = adapter;
+        mNfcOemExtensionCallback = oemCallback;
 
         ContentResolver contentResolver = mContext.getContentResolver();
         mProvisioning = Settings.Global.getInt(contentResolver,
@@ -629,6 +633,15 @@ public class BluetoothPeripheralHandover implements BluetoothProfile.ServiceList
         dialogIntent.putExtra(BluetoothDevice.EXTRA_DEVICE, mDevice);
         dialogIntent.putExtra(BluetoothDevice.EXTRA_NAME, mName);
 
+        if (com.android.nfc.module.flags.Flags.nfcstack26q4Updates()
+                && mNfcOemExtensionCallback != null) {
+            try {
+                mNfcOemExtensionCallback.onLaunchConfirmConnectActivity(dialogIntent);
+                return;
+            } catch (RemoteException e) {
+                Log.w(TAG, "failed to launch OEM confirm connect activity", e);
+            }
+        }
         mContext.startActivity(dialogIntent);
     }
 

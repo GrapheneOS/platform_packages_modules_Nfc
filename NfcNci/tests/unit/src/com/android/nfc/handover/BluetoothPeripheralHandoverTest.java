@@ -42,6 +42,7 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -61,7 +62,13 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.res.Resources;
 import android.media.AudioManager;
+import android.nfc.INfcOemExtensionCallback;
 import android.os.ParcelUuid;
+import android.os.RemoteException;
+import android.platform.test.annotations.RequiresFlagsDisabled;
+import android.platform.test.annotations.RequiresFlagsEnabled;
+import android.platform.test.flag.junit.CheckFlagsRule;
+import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.provider.Settings;
 import android.widget.Toast;
 
@@ -74,6 +81,7 @@ import com.android.nfc.NfcInjector;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
@@ -85,6 +93,9 @@ import java.util.Collections;
 
 @RunWith(AndroidJUnit4.class)
 public class BluetoothPeripheralHandoverTest {
+
+    @Rule
+    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
     @Mock
     BluetoothPeripheralHandover mBluetoothPeripheralHandover;
@@ -102,6 +113,8 @@ public class BluetoothPeripheralHandoverTest {
     private BluetoothClass mockBtClass;
     @Mock
     private BluetoothPeripheralHandover.Callback mockCallback;
+    @Mock
+    private INfcOemExtensionCallback mMockOemCallback;
     @Mock
     private BluetoothHidHost mockInput;
     @Mock
@@ -128,6 +141,7 @@ public class BluetoothPeripheralHandoverTest {
                 .mockStatic(Toast.class)
                 .mockStatic(NfcInjector.class)
                 .mockStatic(DeviceConfigFacade.class)
+                .mockStatic(com.android.nfc.module.flags.Flags.class)
                 .strictness(Strictness.LENIENT).startMocking();
         MockitoAnnotations.initMocks(this);
         when(mockContext.getSystemService(AudioManager.class)).thenReturn(mockAudioManager);
@@ -157,7 +171,7 @@ public class BluetoothPeripheralHandoverTest {
 
             bluetoothPeripheralHandover = new BluetoothPeripheralHandover(mockContext, mockDevice,
                     "Test Device", transport, mockOobData, new ParcelUuid[]{}, mockBtClass,
-                    mockCallback, mockBluetoothAdapter);
+                    mockCallback, mockBluetoothAdapter, mMockOemCallback);
             bluetoothPeripheralHandover.mA2dp = mockA2dp;
             bluetoothPeripheralHandover.mHeadset = mockHeadset;
             bluetoothPeripheralHandover.mInput = mockInput;
@@ -866,5 +880,47 @@ public class BluetoothPeripheralHandoverTest {
         assertEquals(RESULT_DISCONNECTED, bluetoothPeripheralHandover.mA2dpResult);
         assertEquals(RESULT_DISCONNECTED, bluetoothPeripheralHandover.mHfpResult);
         assertEquals(STATE_COMPLETE, bluetoothPeripheralHandover.mState);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    public void testRequestPairConfirmation_triggerOemCallback() throws RemoteException {
+        when(com.android.nfc.module.flags.Flags.nfcstack26q4Updates()).thenReturn(true);
+        bluetoothPeripheralHandover = createBluetoothPerHandOvrInstance(
+                BluetoothDevice.TRANSPORT_AUTO);
+
+        bluetoothPeripheralHandover.requestPairConfirmation();
+
+        verify(mMockOemCallback).onLaunchConfirmConnectActivity(any(Intent.class));
+        verify(mockContext, never()).startActivity(any());
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    public void testRequestPairConfirmation_oemCallbackThrows_fallback() throws RemoteException {
+        when(com.android.nfc.module.flags.Flags.nfcstack26q4Updates()).thenReturn(true);
+        bluetoothPeripheralHandover = createBluetoothPerHandOvrInstance(
+                BluetoothDevice.TRANSPORT_AUTO);
+
+        doThrow(new RemoteException()).when(mMockOemCallback)
+                .onLaunchConfirmConnectActivity(any());
+
+        bluetoothPeripheralHandover.requestPairConfirmation();
+
+        verify(mMockOemCallback).onLaunchConfirmConnectActivity(any(Intent.class));
+        verify(mockContext).startActivity(any(Intent.class));
+    }
+
+    @Test
+    @RequiresFlagsDisabled(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    public void testRequestPairConfirmation_flagDisabled_fallback() throws RemoteException {
+        when(com.android.nfc.module.flags.Flags.nfcstack26q4Updates()).thenReturn(false);
+        bluetoothPeripheralHandover = createBluetoothPerHandOvrInstance(
+                BluetoothDevice.TRANSPORT_AUTO);
+
+        bluetoothPeripheralHandover.requestPairConfirmation();
+
+        verify(mMockOemCallback, never()).onLaunchConfirmConnectActivity(any());
+        verify(mockContext).startActivity(any(Intent.class));
     }
 }

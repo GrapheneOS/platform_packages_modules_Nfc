@@ -20,11 +20,14 @@ import android.app.ActivityManager;
 import android.content.Context;
 import android.content.Intent;
 import android.net.wifi.WifiConfiguration;
+import android.nfc.INfcOemExtensionCallback;
 import android.nfc.NdefMessage;
 import android.nfc.NdefRecord;
 import android.nfc.tech.Ndef;
+import android.os.RemoteException;
 import android.os.UserHandle;
 import android.os.UserManager;
+import android.util.Log;
 
 import java.nio.BufferUnderflowException;
 import java.nio.ByteBuffer;
@@ -58,7 +61,17 @@ public final class NfcWifiProtectedSetup {
 
     private NfcWifiProtectedSetup() {}
 
-    public static boolean tryNfcWifiSetup(Ndef ndef, Context context) {
+    /**
+     * Tries to parse the NDEF message as Wifi Protected Setup (WPS) token and setup Wifi.
+     * If OEM callback is registered, it might delegate the confirmation activity launch to OEM.
+     *
+     * @param ndef the NDEF tag to parse
+     * @param context the context
+     * @param oemCallback the OEM callback
+     * @return true if it matched WPS token and handled it (or delegated it)
+     */
+    public static boolean tryNfcWifiSetup(Ndef ndef, Context context,
+            INfcOemExtensionCallback oemCallback) {
 
         if (ndef == null || context == null) {
             return false;
@@ -92,6 +105,15 @@ public final class NfcWifiProtectedSetup {
                     .setClass(context, ConfirmConnectToWifiNetworkActivity.class)
                     .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
 
+            if (com.android.nfc.module.flags.Flags.nfcstack26q4Updates()
+                    && oemCallback != null) {
+                try {
+                    oemCallback.onLaunchConfirmConnectToWifiNetworkActivity(configureNetworkIntent);
+                    return true;
+                } catch (RemoteException e) {
+                    Log.w("NfcWifiProtectedSetup", "failed to launch OEM wifi connect activity", e);
+                }
+            }
             context.startActivityAsUser(configureNetworkIntent, UserHandle.CURRENT);
             return true;
         }

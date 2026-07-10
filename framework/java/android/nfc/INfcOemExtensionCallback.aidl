@@ -16,6 +16,7 @@
 package android.nfc;
 
 import android.content.ComponentName;
+import android.content.Intent;
 import android.nfc.cardemulation.ApduServiceInfo;
 import android.nfc.NdefMessage;
 import android.nfc.OemLogItems;
@@ -57,4 +58,7 @@ interface INfcOemExtensionCallback {
    void onRoutingTableFull();
    void onLogEventNotified(in OemLogItems item);
    void onExtractOemPackages(in NdefMessage message, in ResultReceiver packageReceiver);
+    void onLaunchTechListChooserActivity(in Intent intent);
+    void onLaunchConfirmConnectToWifiNetworkActivity(in Intent intent);
+    void onLaunchConfirmConnectActivity(in Intent intent);
 }
