@@ -1287,7 +1287,6 @@ public final class NfcAdapter {
      *
      * @return True if the device supports exit frames, false otherwise.
      */
-    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_OEM_EXTENSION_25Q4)
     public boolean isExitFramesSupported() {
         return callServiceReturn(sService::isExitFramesSupported, false);
     }

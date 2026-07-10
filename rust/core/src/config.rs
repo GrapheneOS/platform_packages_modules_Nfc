@@ -27,25 +27,25 @@ use thiserror::Error;
 /// Configuration keys for `libnfc-nci.conf`
 pub mod keys {
     /// Default route destination
-    pub const NAME_DEFAULT_ROUTE: &str = "DEFAULT_ROUTE";
+    pub const DEFAULT_ROUTE: &str = "DEFAULT_ROUTE";
     /// Default ISO-DEP (ISO 14443-4) route destination
-    pub const NAME_DEFAULT_ISODEP_ROUTE: &str = "DEFAULT_ISODEP_ROUTE";
+    pub const DEFAULT_ISODEP_ROUTE: &str = "DEFAULT_ISODEP_ROUTE";
     /// Default off-host route destination
-    pub const NAME_DEFAULT_OFFHOST_ROUTE: &str = "DEFAULT_OFFHOST_ROUTE";
+    pub const DEFAULT_OFFHOST_ROUTE: &str = "DEFAULT_OFFHOST_ROUTE";
     /// Default NFC-F route destination
-    pub const NAME_DEFAULT_NFCF_ROUTE: &str = "DEFAULT_NFCF_ROUTE";
+    pub const DEFAULT_NFCF_ROUTE: &str = "DEFAULT_NFCF_ROUTE";
     /// Default System Code route destination
-    pub const NAME_DEFAULT_SYS_CODE_ROUTE: &str = "DEFAULT_SYS_CODE_ROUTE";
+    pub const DEFAULT_SYS_CODE_ROUTE: &str = "DEFAULT_SYS_CODE_ROUTE";
     /// Default System Code power state
-    pub const NAME_DEFAULT_SYS_CODE_PWR_STATE: &str = "DEFAULT_SYS_CODE_PWR_STATE";
+    pub const DEFAULT_SYS_CODE_PWR_STATE: &str = "DEFAULT_SYS_CODE_PWR_STATE";
     /// UICC off-host route name
-    pub const NAME_OFFHOST_ROUTE_UICC: &str = "OFFHOST_ROUTE_UICC";
+    pub const OFFHOST_ROUTE_UICC: &str = "OFFHOST_ROUTE_UICC";
     /// eSE off-host route name
-    pub const NAME_OFFHOST_ROUTE_ESE: &str = "OFFHOST_ROUTE_ESE";
+    pub const OFFHOST_ROUTE_ESE: &str = "OFFHOST_ROUTE_ESE";
     /// AID matching mode
-    pub const NAME_AID_MATCHING_MODE: &str = "AID_MATCHING_MODE";
+    pub const AID_MATCHING_MODE: &str = "AID_MATCHING_MODE";
     /// eUICC MEP mode
-    pub const NAME_EUICC_MEP_MODE: &str = "EUICC_MEP_MODE";
+    pub const EUICC_MEP_MODE: &str = "EUICC_MEP_MODE";
 }
 
 /// Default fallback values for configuration keys

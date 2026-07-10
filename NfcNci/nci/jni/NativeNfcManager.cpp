@@ -699,7 +699,7 @@ static void nfaConnectionCallback(uint8_t connEvent,
                                       eventData->data.len);
       break;
     case NFA_RW_INTF_ERROR_EVT:
-      LOG(DEBUG) << StringPrintf("%s: NFC_RW_INTF_ERROR_EVT", __func__);
+      LOG(DEBUG) << StringPrintf("%s: NFA_RW_INTF_ERROR_EVT", __func__);
       nativeNfcTag_notifyRfTimeout();
       nativeNfcTag_doReadCompleted(NFA_STATUS_TIMEOUT);
       break;

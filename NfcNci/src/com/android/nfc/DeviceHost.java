@@ -65,7 +65,29 @@ public interface DeviceHost {
 
         public void onEeListenActivated(boolean isActivated);
 
-        public void onSeSelected(int type, @Nullable byte[] aid, @NonNull String eeName);
+        /**
+         * Called when a Secure Element is selected by AID.
+         *
+         * @param aid AID selected
+         * @param eeName EE name
+         */
+        void onEeAidSelected(@Nullable byte[] aid, @NonNull String eeName);
+
+        /**
+         * Called when a Secure Element is selected by Protocol.
+         *
+         * @param protocol protocol selected
+         * @param eeName EE name
+         */
+        void onEeProtocolSelected(int protocol, @NonNull String eeName);
+
+        /**
+         * Called when a Secure Element is selected by Technology.
+         *
+         * @param tech technology selected
+         * @param eeName EE name
+         */
+        void onEeTechSelected(int tech, @NonNull String eeName);
 
         public void onCommandTimeout();
 

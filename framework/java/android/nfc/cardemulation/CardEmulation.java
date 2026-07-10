@@ -192,7 +192,6 @@ public final class CardEmulation {
      * Route to T4T NDEF-NCEE emulation.
      * @see android.nfc.T4tNdefNfcee
      */
-    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_OEM_EXTENSION_25Q4)
     public static final int PROTOCOL_AND_TECHNOLOGY_ROUTE_NDEF_NFCEE = 4;
     /**
      * Route unset.

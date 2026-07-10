@@ -551,17 +551,17 @@ public class NativeNfcManager implements DeviceHost {
     private void notifyEeAidSelected(byte[] aid, String eeName) {
         Log.i(TAG, "notifyEeAidSelected: AID= " + HexFormat.of().formatHex(aid) + " selected by "
                 + eeName);
-        mListener.onSeSelected(NfcService.SE_SELECTED_AID, aid, eeName);
+        mListener.onEeAidSelected(aid, eeName);
     }
 
     private void notifyEeProtocolSelected(int protocol, String eeName) {
         Log.i(TAG, "notifyEeProtocolSelected: Protocol: " + protocol + " selected by " + eeName);
-        mListener.onSeSelected(NfcService.SE_SELECTED_PROTOCOL, null, eeName);
+        mListener.onEeProtocolSelected(protocol, eeName);
     }
 
     private void notifyEeTechSelected(int tech, String eeName) {
         Log.i(TAG, "notifyEeTechSelected: Tech: " + tech + " selected by " + eeName);
-        mListener.onSeSelected(NfcService.SE_SELECTED_TECH, null, eeName);
+        mListener.onEeTechSelected(tech, eeName);
     }
 
     public void notifyPollingLoopFrame(int data_len, byte[] p_data) {

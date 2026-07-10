@@ -59,7 +59,7 @@ package android.nfc {
 
   public final class NfcOemExtension {
     method @FlaggedApi("android.nfc.nfc_oem_extension") @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) public void clearPreference();
-    method @FlaggedApi("com.android.nfc.module.flags.oem_extension_25q4") @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) public int emulateNfcTechnologyATag(boolean, byte, byte, byte, @NonNull byte[], byte, @Nullable byte[]);
+    method @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) public int emulateNfcTechnologyATag(boolean, byte, byte, byte, @NonNull byte[], byte, @Nullable byte[]);
     method @FlaggedApi("android.nfc.nfc_oem_extension") @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) public int forceRoutingTableCommit();
     method @FlaggedApi("android.nfc.nfc_oem_extension") @NonNull public java.util.Map<String, Integer> getActiveNfceeList();
     method @FlaggedApi("android.nfc.nfc_oem_extension") @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) public long getMaxPausePollingTimeoutMills();
@@ -72,7 +72,7 @@ package android.nfc {
     method @FlaggedApi("android.nfc.nfc_oem_extension") @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) public boolean isTagPresent();
     method @FlaggedApi("android.nfc.nfc_oem_extension") @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) public void maybeTriggerFirmwareUpdate();
     method @FlaggedApi("android.nfc.nfc_oem_extension") @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) public void overwriteRoutingTable(int, int, int, int);
-    method @FlaggedApi("com.android.nfc.module.flags.oem_extension_25q4") @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) public void overwriteRoutingTable(int, int, int, int, int);
+    method @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) public void overwriteRoutingTable(int, int, int, int, int);
     method @FlaggedApi("android.nfc.nfc_oem_extension") @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) public int pausePolling(long);
     method @FlaggedApi("android.nfc.nfc_oem_extension") @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) public void registerCallback(@NonNull java.util.concurrent.Executor, @NonNull android.nfc.NfcOemExtension.Callback);
     method @FlaggedApi("android.nfc.nfc_oem_extension") @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) public int resumePolling();
@@ -85,9 +85,9 @@ package android.nfc {
     field public static final int COMMIT_ROUTING_STATUS_FAILED_UPDATE_IN_PROGRESS = 6; // 0x6
     field public static final int COMMIT_ROUTING_STATUS_OK = 0; // 0x0
     field @FlaggedApi("android.nfc.nfc_oem_extension") public static final int DISABLE = 0; // 0x0
-    field @FlaggedApi("com.android.nfc.module.flags.oem_extension_25q4") public static final int EMULATE_NFC_A_TAG_STATUS_FAILED_INTERNAL = 2; // 0x2
-    field @FlaggedApi("com.android.nfc.module.flags.oem_extension_25q4") public static final int EMULATE_NFC_A_TAG_STATUS_FAILED_NFC_NOT_ENABLED = 1; // 0x1
-    field @FlaggedApi("com.android.nfc.module.flags.oem_extension_25q4") public static final int EMULATE_NFC_A_TAG_STATUS_OK = 0; // 0x0
+    field public static final int EMULATE_NFC_A_TAG_STATUS_FAILED_INTERNAL = 2; // 0x2
+    field public static final int EMULATE_NFC_A_TAG_STATUS_FAILED_NFC_NOT_ENABLED = 1; // 0x1
+    field public static final int EMULATE_NFC_A_TAG_STATUS_OK = 0; // 0x0
     field @FlaggedApi("android.nfc.nfc_oem_extension") public static final int ENABLE_DEFAULT = 1; // 0x1
     field @FlaggedApi("android.nfc.nfc_oem_extension") public static final int ENABLE_EE = 3; // 0x3
     field @FlaggedApi("android.nfc.nfc_oem_extension") public static final int ENABLE_TRANSPARENT = 2; // 0x2
@@ -114,7 +114,10 @@ package android.nfc {
     method public void onDisableFinished(int);
     method public void onDisableRequested(@NonNull java.util.function.Consumer<Boolean>);
     method public void onDisableStarted();
+    method @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public default void onEeAidSelected(@NonNull byte[], @NonNull String);
     method public void onEeListenActivated(boolean);
+    method @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public default void onEeProtocolSelected(int, @NonNull String);
+    method @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public default void onEeTechSelected(int, @NonNull String);
     method public void onEeUpdated();
     method public void onEnableFinished(int);
     method public void onEnableRequested(@NonNull java.util.function.Consumer<Boolean>);
@@ -122,15 +125,18 @@ package android.nfc {
     method public void onExtractOemPackages(@NonNull android.nfc.NdefMessage, @NonNull java.util.function.Consumer<java.util.List<String>>);
     method public void onGetOemAppSearchIntent(@NonNull java.util.List<String>, @NonNull java.util.function.Consumer<android.content.Intent>);
     method public void onHceEventReceived(int);
+    method @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public default void onLaunchConfirmConnectActivity(@NonNull android.content.Intent);
+    method @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public default void onLaunchConfirmConnectToWifiNetworkActivity(@NonNull android.content.Intent);
     method public void onLaunchHceAppChooserActivity(@NonNull String, @NonNull java.util.List<android.nfc.cardemulation.ApduServiceInfo>, @NonNull android.content.ComponentName, @NonNull String);
     method public void onLaunchHceTapAgainDialog(@NonNull android.nfc.cardemulation.ApduServiceInfo, @NonNull String);
+    method @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public default void onLaunchTechListChooserActivity(@NonNull android.content.Intent);
     method public void onLogEventNotified(@NonNull android.nfc.OemLogItems);
     method public void onNdefMessage(@NonNull android.nfc.Tag, @NonNull android.nfc.NdefMessage, @NonNull java.util.function.Consumer<Boolean>);
     method public void onNdefRead(@NonNull java.util.function.Consumer<Boolean>);
     method public void onReaderOptionChanged(boolean);
     method public void onRfDiscoveryStarted(boolean);
     method public void onRfFieldDetected(boolean);
-    method @FlaggedApi("com.android.nfc.module.flags.oem_extension_25q4") public default void onRoutingChangeCompleted();
+    method public default void onRoutingChangeCompleted();
     method public void onRoutingChanged(@NonNull java.util.function.Consumer<Boolean>);
     method public void onRoutingTableFull();
     method public void onStateUpdated(int);
@@ -189,7 +195,7 @@ package android.nfc {
   }
 
   @FlaggedApi("android.nfc.nfc_oem_extension") public class RoutingStatus {
-    method @FlaggedApi("com.android.nfc.module.flags.oem_extension_25q4") @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) public int getDefaultFelicaRoute();
+    method @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) public int getDefaultFelicaRoute();
     method @FlaggedApi("android.nfc.nfc_oem_extension") @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) public int getDefaultIsoDepRoute();
     method @FlaggedApi("android.nfc.nfc_oem_extension") @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) public int getDefaultOffHostRoute();
     method @FlaggedApi("android.nfc.nfc_oem_extension") @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) public int getDefaultRoute();
@@ -261,6 +267,10 @@ package android.nfc {
     field public static final int VERSION_3_0 = 48; // 0x30
   }
 
+  public final class Tag implements android.os.Parcelable {
+    method @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") @Nullable public android.os.Bundle getTechExtras(int);
+  }
+
 }
 
 package android.nfc.cardemulation {
@@ -284,6 +294,27 @@ package android.nfc.cardemulation {
     field public static final int SET_SUBSCRIPTION_ID_STATUS_FAILED_NOT_SUPPORTED = 3; // 0x3
     field public static final int SET_SUBSCRIPTION_ID_STATUS_SUCCESS = 0; // 0x0
     field public static final int SET_SUBSCRIPTION_ID_STATUS_UNKNOWN = -1; // 0xffffffff
+  }
+
+}
+
+package android.nfc.tech {
+
+  public final class Ndef implements android.nfc.tech.TagTechnology {
+    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final String EXTRA_NDEF_MSG = "ndefmsg";
+  }
+
+  public interface TagTechnology extends java.io.Closeable {
+    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final int ISO_DEP = 3; // 0x3
+    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final int MIFARE_CLASSIC = 8; // 0x8
+    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final int MIFARE_ULTRALIGHT = 9; // 0x9
+    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final int NDEF = 6; // 0x6
+    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final int NDEF_FORMATABLE = 7; // 0x7
+    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final int NFC_A = 1; // 0x1
+    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final int NFC_B = 2; // 0x2
+    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final int NFC_BARCODE = 10; // 0xa
+    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final int NFC_F = 4; // 0x4
+    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final int NFC_V = 5; // 0x5
   }
 
 }

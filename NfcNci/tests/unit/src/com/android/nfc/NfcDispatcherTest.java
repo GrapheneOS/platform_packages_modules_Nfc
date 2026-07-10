@@ -32,6 +32,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.doReturn;
 
 import android.app.Activity;
 import android.app.ActivityManager;
@@ -72,6 +74,10 @@ import android.os.ResultReceiver;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.os.test.TestLooper;
+import android.platform.test.annotations.RequiresFlagsDisabled;
+import android.platform.test.annotations.RequiresFlagsEnabled;
+import android.platform.test.flag.junit.CheckFlagsRule;
+import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.util.proto.ProtoOutputStream;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -83,6 +89,7 @@ import com.android.nfc.handover.PeripheralHandoverService;
 import org.junit.After;
 import org.junit.Assert;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
@@ -105,6 +112,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 @RunWith(AndroidJUnit4.class)
 public final class NfcDispatcherTest {
+
+    @Rule
+    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
     private static final String TAG = NfcDispatcherTest.class.getSimpleName();
     @Mock
@@ -228,7 +238,8 @@ public final class NfcDispatcherTest {
         NdefRecord ndefRecord = mock(NdefRecord.class);
         NdefRecord[] records = {ndefRecord};
         when(ndefMessage.getRecords()).thenReturn(records);
-        when(NfcWifiProtectedSetup.tryNfcWifiSetup(ndef, mockContext)).thenReturn(true);
+        when(NfcWifiProtectedSetup.tryNfcWifiSetup(
+                eq(ndef), eq(mockContext), any())).thenReturn(true);
         mNfcDispatcher.dispatchTag(tag);
         ExtendedMockito.verify(() -> NfcStatsLog.write(
                 NfcStatsLog.NFC_TAG_OCCURRED,
@@ -1258,7 +1269,7 @@ public final class NfcDispatcherTest {
         NdefRecord ndefRecord = NdefRecord.createUri("https://www.example.com");
         when(ndefMessage.getRecords()).thenReturn(new NdefRecord[]{ndefRecord});
         NfcDispatcher.DispatchInfo dispatchInfo = new NfcDispatcher
-                .DispatchInfo(mockContext, mNfcInjector, tag, ndefMessage);
+                .DispatchInfo(mockContext, mNfcInjector, tag, ndefMessage, null);
 
         mNfcDispatcher.showWebLinkConfirmation(dispatchInfo);
 
@@ -1275,5 +1286,73 @@ public final class NfcDispatcherTest {
         resolveInfo.activityInfo.applicationInfo.uid = uid;
         resolveInfo.activityInfo.exported = true;
         return resolveInfo;
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    public void testTryStartActivity_withResolverIntent_triggerOemCallback()
+            throws RemoteException {
+        when(com.android.nfc.module.flags.Flags.nfcstack26q4Updates()).thenReturn(true);
+        Tag tag = mock(Tag.class);
+        INfcOemExtensionCallback nfcOemExtensionCallback = mock(INfcOemExtensionCallback.class);
+
+        NfcDispatcher.DispatchInfo dispatchInfo = new NfcDispatcher.DispatchInfo(
+                mockContext, mNfcInjector, tag, null, nfcOemExtensionCallback);
+
+        Intent resolverIntent = new Intent(NfcAdapter.ACTION_SHOW_NFC_RESOLVER);
+
+        assertTrue(dispatchInfo.tryStartActivity(resolverIntent));
+        verify(nfcOemExtensionCallback).onLaunchTechListChooserActivity(resolverIntent);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    public void testTryStartActivity_withResolverIntent_oemCallbackThrows_fallback()
+            throws RemoteException {
+        when(com.android.nfc.module.flags.Flags.nfcstack26q4Updates()).thenReturn(true);
+        Tag tag = mock(Tag.class);
+        INfcOemExtensionCallback nfcOemExtensionCallback = mock(INfcOemExtensionCallback.class);
+
+        doThrow(new RemoteException()).when(nfcOemExtensionCallback)
+                .onLaunchTechListChooserActivity(any());
+
+        NfcDispatcher.DispatchInfo dispatchInfo = new NfcDispatcher.DispatchInfo(
+                mockContext, mNfcInjector, tag, null, nfcOemExtensionCallback);
+        NfcDispatcher.DispatchInfo spyDispatchInfo = spy(dispatchInfo);
+        doReturn(new ArrayList<>()).when(spyDispatchInfo).getCurrentActiveUserHandles();
+
+        Intent resolverIntent = new Intent(NfcAdapter.ACTION_SHOW_NFC_RESOLVER);
+        when(mPackageManager.queryIntentActivitiesAsUser(
+                any(Intent.class), any(), any(UserHandle.class)))
+                .thenReturn(new ArrayList<>());
+
+        assertFalse(spyDispatchInfo.tryStartActivity(resolverIntent));
+        verify(nfcOemExtensionCallback).onLaunchTechListChooserActivity(resolverIntent);
+        verify(mPackageManager).queryIntentActivitiesAsUser(
+                eq(resolverIntent), any(), any(UserHandle.class));
+    }
+
+    @Test
+    @RequiresFlagsDisabled(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    public void testTryStartActivity_withResolverIntent_flagDisabled_fallback()
+            throws RemoteException {
+        when(com.android.nfc.module.flags.Flags.nfcstack26q4Updates()).thenReturn(false);
+        Tag tag = mock(Tag.class);
+        INfcOemExtensionCallback nfcOemExtensionCallback = mock(INfcOemExtensionCallback.class);
+
+        NfcDispatcher.DispatchInfo dispatchInfo = new NfcDispatcher.DispatchInfo(
+                mockContext, mNfcInjector, tag, null, nfcOemExtensionCallback);
+        NfcDispatcher.DispatchInfo spyDispatchInfo = spy(dispatchInfo);
+        doReturn(new ArrayList<>()).when(spyDispatchInfo).getCurrentActiveUserHandles();
+
+        Intent resolverIntent = new Intent(NfcAdapter.ACTION_SHOW_NFC_RESOLVER);
+        when(mPackageManager.queryIntentActivitiesAsUser(
+                any(Intent.class), any(), any(UserHandle.class)))
+                .thenReturn(new ArrayList<>());
+
+        assertFalse(spyDispatchInfo.tryStartActivity(resolverIntent));
+        verify(nfcOemExtensionCallback, never()).onLaunchTechListChooserActivity(any());
+        verify(mPackageManager).queryIntentActivitiesAsUser(
+                eq(resolverIntent), any(), any(UserHandle.class));
     }
 }
