@@ -21,6 +21,7 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeFalse;
 import static org.junit.Assume.assumeTrue;
@@ -1672,5 +1673,18 @@ public class NfcAdapterTest {
             adapter.disableForegroundDispatch(activity);
             activity.finish();
         }
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    public void testGetTechExtras() {
+        Bundle extras = new Bundle();
+        extras.putString("key", "value");
+        Tag tag = new Tag(new byte[]{0x00}, new int[]{TagTechnology.ISO_DEP},
+                new Bundle[]{extras}, MOCK_NATIVE_HANDLE, 0L, null);
+        Bundle retrievedExtras = tag.getTechExtras(TagTechnology.ISO_DEP);
+        assertNotNull(retrievedExtras);
+        assertEquals("value", retrievedExtras.getString("key"));
+        assertNull(tag.getTechExtras(TagTechnology.NFC_A));
     }
 }
