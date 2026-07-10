@@ -14,9 +14,12 @@
 // limitations under the License.
 //
 
+#define DYN_ALLOC 1
+
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include "gki_int.h"
 #include "mock_gki_utils.h"
 #include "nfc_int.h"
 
@@ -554,4 +557,78 @@ TEST_F(NfcNcifTest, ProcDataExistingFragmentEnoughSpaceSuccess) {
   free(p_msg);
   free(p_last_msg);
   free(p_new_msg);
+}
+
+static NFC_HDR* alloc_gki_buf(uint16_t size, uint16_t payload_alloc_size) {
+  BUFFER_HDR_T* p_hdr = (BUFFER_HDR_T*)malloc(
+      BUFFER_HDR_SIZE + sizeof(NFC_HDR) + payload_alloc_size);
+  p_hdr->size = size;
+  return (NFC_HDR*)(p_hdr + 1);
+}
+
+static void free_gki_buf(NFC_HDR* p_buf) {
+  if (p_buf) {
+    BUFFER_HDR_T* p_hdr = (BUFFER_HDR_T*)((uint8_t*)p_buf - BUFFER_HDR_SIZE);
+    free(p_hdr);
+  }
+}
+
+TEST_F(NfcNcifTest, ProcDataExistingFragmentTooBigNoPool) {
+  NFC_HDR* p_msg = alloc_gki_buf(100, 100);
+  p_msg->event |= NFC_PEND_CONN_ID;
+  p_msg->event |= (0x10 << NCI_PBF_SHIFT);
+  p_msg->offset = 0;
+  p_msg->len = 100;
+
+  NFC_HDR* p_last_msg = alloc_gki_buf(65530, 65530);
+  p_last_msg->offset = 0;
+  p_last_msg->len = 65530;
+  p_last_msg->layer_specific = NFC_RAS_FRAGMENTED;
+
+  EXPECT_CALL(*(MockGkiUtils*)gki_utils, getlast(testing::_))
+      .WillOnce(testing::Return(p_last_msg));
+  EXPECT_CALL(*(MockGkiUtils*)gki_utils, getpoolbuf(testing::_)).Times(0);
+  EXPECT_CALL(*(MockGkiUtils*)gki_utils, enqueue(testing::_, p_msg));
+
+  nfc_ncif_proc_data(p_msg);
+
+  EXPECT_NE((p_last_msg->layer_specific & NFC_RAS_TOO_BIG), 0);
+
+  free_gki_buf(p_msg);
+  free_gki_buf(p_last_msg);
+}
+
+TEST_F(NfcNcifTest, ProcDataExistingFragmentTooBigAfterMaxPool) {
+  NFC_HDR* p_msg = alloc_gki_buf(20, 20);
+  p_msg->event |= NFC_PEND_CONN_ID;
+  p_msg->event |= (0x10 << NCI_PBF_SHIFT);
+  p_msg->offset = 0;
+  p_msg->len = 20;
+
+  NFC_HDR* p_last_msg = alloc_gki_buf(15, 15);
+  p_last_msg->offset = 0;
+  p_last_msg->len = 10;
+  p_last_msg->layer_specific = NFC_RAS_FRAGMENTED;
+
+  NFC_HDR* p_new_msg = alloc_gki_buf(30, 30);
+  p_new_msg->offset = 0;
+  p_new_msg->len = 30;
+
+  EXPECT_CALL(*(MockGkiUtils*)gki_utils, getlast(testing::_))
+      .WillOnce(testing::Return(p_last_msg));
+  EXPECT_CALL(*(MockGkiUtils*)gki_utils, getpoolbuf(testing::_))
+      .WillOnce(testing::Return(p_new_msg));
+  EXPECT_CALL(*(MockGkiUtils*)gki_utils,
+              remove_from_queue(testing::_, p_last_msg));
+  EXPECT_CALL(*(MockGkiUtils*)gki_utils, freebuf(p_last_msg));
+  EXPECT_CALL(*(MockGkiUtils*)gki_utils, enqueue(testing::_, p_new_msg));
+  EXPECT_CALL(*(MockGkiUtils*)gki_utils, enqueue(testing::_, p_msg));
+
+  nfc_ncif_proc_data(p_msg);
+
+  EXPECT_NE((p_new_msg->layer_specific & NFC_RAS_TOO_BIG), 0);
+
+  free_gki_buf(p_msg);
+  free_gki_buf(p_last_msg);
+  free_gki_buf(p_new_msg);
 }
