@@ -1393,8 +1393,24 @@ void NfcAdaptation::HalDownloadFirmwareDataCallback(uint16_t data_len,
     LOG(ERROR) << StringPrintf("%s: Invalid data!", func);
     return;
   }
-  NFC_HDR* p_msg = (NFC_HDR*)GKI_getbuf(sizeof(NFC_HDR) +
-                                        NFC_RECEIVE_MSGS_OFFSET + data_len);
+  NFC_HDR* p_msg;
+#ifdef FUZZING_BUILD_MODE_UNSAFE_FOR_PRODUCTION
+  // GKI_getpoolbuf returns a fixed size of memory buffer, which is usually
+  // bigger than NFC packets. This may hide OOB issues.
+  p_msg = (NFC_HDR*)GKI_getbuf(sizeof(NFC_HDR) + NFC_RECEIVE_MSGS_OFFSET +
+                               data_len);
+#else
+  uint16_t max_len = GKI_get_pool_bufsize(NFC_NCI_POOL_ID) - sizeof(NFC_HDR) -
+                     NFC_RECEIVE_MSGS_OFFSET;
+  if (data_len > max_len) {
+    LOG(ERROR) << StringPrintf(
+        "%s: dropping oversized HAL packet (%u bytes > %u capacity)", func,
+        data_len, max_len);
+    android_errorWriteLog(0x534e4554, "522374279");
+    return;
+  }
+  p_msg = (NFC_HDR*)GKI_getpoolbuf(NFC_NCI_POOL_ID);
+#endif
   if (p_msg != nullptr) {
     /* Initialize NFC_HDR */
     p_msg->len = data_len;
