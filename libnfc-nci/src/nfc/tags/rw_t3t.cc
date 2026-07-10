@@ -90,7 +90,8 @@ const uint8_t rw_t3t_api_res_evt[RW_T3T_CMD_MAX] = {
     RW_T3T_RAW_FRAME_EVT,         /* RW_T3T_CMD_SEND_RAW_FRAME */
     RW_T3T_GET_SYSTEM_CODES_EVT,  /* RW_T3T_CMD_GET_SYSTEM_CODES */
     RW_T3T_FORMAT_CPLT_EVT,       /* RW_T3T_CMD_FORMAT */
-    RW_T3T_SET_READ_ONLY_CPLT_EVT /* RW_T3T_CMD_SET_READ_ONLY */
+    RW_T3T_SET_READ_ONLY_CPLT_EVT, /* RW_T3T_CMD_SET_READ_ONLY_SOFT */
+    RW_T3T_SET_READ_ONLY_CPLT_EVT  /* RW_T3T_CMD_SET_READ_ONLY_HARD */
 };
 
 /* States */
@@ -296,10 +297,12 @@ void rw_t3t_process_error(tNFC_STATUS status) {
       /* If doing presence check, use status=NFC_STATUS_FAILED, otherwise
        * NFC_STATUS_TIMEOUT */
       evt_data.status = status;
-      if (rw_cb.cur_retry < RW_MAX_RETRIES)
-        evt = rw_t3t_api_res_evt[p_cb->cur_cmd];
-      else
+      evt = rw_t3t_api_res_evt[p_cb->cur_cmd];
+      if ((rw_cb.cur_retry >= RW_MAX_RETRIES) &&
+          (p_cb->cur_cmd == RW_T3T_CMD_SEND_RAW_FRAME)) {
+        /* Preserve INTF_ERROR only for raw-frame timeout path. */
         evt = RW_T3T_INTF_ERROR_EVT;
+      }
 
       /* Set additional flags for RW_T3T_NDEF_DETECT_EVT */
       if (evt == RW_T3T_NDEF_DETECT_EVT) {
