@@ -178,6 +178,7 @@ static bool sIsShuttingDown = false;
 #define DEFAULT_DISCOVERY_DURATION 500
 #define READER_MODE_DISCOVERY_DURATION 200
 #define FLAG_SET_DEFAULT_TECH 0x40000000
+#define FLAG_RESET_DEFAULT_TECH 0x20000000
 #define DEFAULT_MAX_POLLING_WAIT_TIME 5000
 
 static void nfaConnectionCallback(uint8_t event, tNFA_CONN_EVT_DATA* eventData);
@@ -2846,10 +2847,23 @@ static void nfcManager_setDiscoveryTech(JNIEnv* e, jobject o, jint pollTech,
   LOG(DEBUG) << StringPrintf("%s  pollTech = 0x%x, listenTech = 0x%x", __func__,
                              pollTech, listenTech);
 
-  if (pollTech < 0) isRevertPoll = true;
-  if (listenTech < 0) isRevertListen = true;
   if (pollTech & FLAG_SET_DEFAULT_TECH || listenTech & FLAG_SET_DEFAULT_TECH)
     changeDefaultTech = true;
+
+  if (pollTech < 0 || (pollTech & FLAG_RESET_DEFAULT_TECH)) {
+    isRevertPoll = true;
+    if (pollTech & FLAG_RESET_DEFAULT_TECH) {
+      pollTech = 0xFF;
+      if (changeDefaultTech) pollTech |= FLAG_SET_DEFAULT_TECH;
+    }
+  }
+  if (listenTech < 0 || (listenTech & FLAG_RESET_DEFAULT_TECH)) {
+    isRevertListen = true;
+    if (listenTech & FLAG_RESET_DEFAULT_TECH) {
+      listenTech = 0xFF;
+      if (changeDefaultTech) listenTech |= FLAG_SET_DEFAULT_TECH;
+    }
+  }
 
   // Need listen tech routing update in routing table
   // for addition of blocking bit

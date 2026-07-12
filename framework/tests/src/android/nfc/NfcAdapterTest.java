@@ -20,6 +20,8 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -32,11 +34,15 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.IBinder;
 import android.os.RemoteException;
+import android.platform.test.annotations.RequiresFlagsEnabled;
+import android.platform.test.flag.junit.CheckFlagsRule;
+import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 
 import com.android.dx.mockito.inline.extended.ExtendedMockito;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
@@ -48,6 +54,9 @@ import java.util.List;
 import java.util.concurrent.Executor;
 
 public class NfcAdapterTest {
+    @Rule
+    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
+
     @Mock
     private IT4tNdefNfcee mockService;
     @Mock
@@ -85,6 +94,25 @@ public class NfcAdapterTest {
     }
 
     private NfcAdapter createNfcInstance() throws RemoteException {
+        try {
+            java.lang.reflect.Field isInit = NfcAdapter.class.getDeclaredField("sIsInitialized");
+            isInit.setAccessible(true);
+            isInit.set(null, false);
+
+            java.lang.reflect.Field service = NfcAdapter.class.getDeclaredField("sService");
+            service.setAccessible(true);
+            service.set(null, null);
+
+            java.lang.reflect.Field adapters = NfcAdapter.class.getDeclaredField("sNfcAdapters");
+            adapters.setAccessible(true);
+            java.util.HashMap map = (java.util.HashMap) adapters.get(null);
+            if (map != null) {
+                map.clear();
+            }
+        } catch (NoSuchFieldException | IllegalAccessException e) {
+            throw new RuntimeException(e);
+        }
+        when(mMockContext.getPackageName()).thenReturn("com.android.test");
         when(mMockContext.getPackageManager()).thenReturn(mPackageManager);
         when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_NFC)).thenReturn(true);
         when(mPackageManager.hasSystemFeature(
@@ -974,5 +1002,64 @@ public class NfcAdapterTest {
         }
 
         nfcAdapter.unregisterWlcStateListener(listener);
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    @RequiresFlagsEnabled(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    public void testSetDiscoveryTechnology_invalidPollReset() throws RemoteException {
+        NfcAdapter adapter = createNfcInstance();
+        adapter.setDiscoveryTechnology(null,
+                NfcAdapter.FLAG_RESET_DEFAULT_TECH | NfcAdapter.FLAG_READER_NFC_A,
+                NfcAdapter.FLAG_LISTEN_KEEP);
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    @RequiresFlagsEnabled(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    public void testSetDiscoveryTechnology_invalidListenReset() throws RemoteException {
+        NfcAdapter adapter = createNfcInstance();
+        adapter.setDiscoveryTechnology(null,
+                NfcAdapter.FLAG_READER_KEEP,
+                NfcAdapter.FLAG_RESET_DEFAULT_TECH | NfcAdapter.FLAG_LISTEN_NFC_PASSIVE_A);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    public void testSetDiscoveryTechnology_validResetBoth_nullActivity() throws RemoteException {
+        NfcAdapter adapter = createNfcInstance();
+        int flags = NfcAdapter.FLAG_SET_DEFAULT_TECH | NfcAdapter.FLAG_RESET_DEFAULT_TECH;
+        adapter.setDiscoveryTechnology(null, flags, flags);
+        verify(mINfcAdapterServices).updateDiscoveryTechnology(
+                any(), eq(flags), eq(flags), any());
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    public void testSetDiscoveryTechnology_validResetPollOnly() throws RemoteException {
+        NfcAdapter adapter = createNfcInstance();
+        int pollFlags = NfcAdapter.FLAG_SET_DEFAULT_TECH | NfcAdapter.FLAG_RESET_DEFAULT_TECH;
+        adapter.setDiscoveryTechnology(null, pollFlags, NfcAdapter.FLAG_LISTEN_KEEP);
+        verify(mINfcAdapterServices).updateDiscoveryTechnology(
+                any(), eq(pollFlags), eq(NfcAdapter.FLAG_LISTEN_KEEP), any());
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    public void testSetDiscoveryTechnology_validResetListenOnly() throws RemoteException {
+        NfcAdapter adapter = createNfcInstance();
+        int listenFlags = NfcAdapter.FLAG_SET_DEFAULT_TECH | NfcAdapter.FLAG_RESET_DEFAULT_TECH;
+        adapter.setDiscoveryTechnology(null, NfcAdapter.FLAG_READER_KEEP, listenFlags);
+        verify(mINfcAdapterServices).updateDiscoveryTechnology(
+                any(), eq(NfcAdapter.FLAG_READER_KEEP), eq(listenFlags), any());
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    public void testSetDiscoveryTechnology_validResetWithActivity() throws RemoteException {
+        NfcAdapter adapter = createNfcInstance();
+        Activity activity = mock(Activity.class);
+        int flags = NfcAdapter.FLAG_SET_DEFAULT_TECH | NfcAdapter.FLAG_RESET_DEFAULT_TECH;
+        adapter.setDiscoveryTechnology(activity, flags, flags);
+        verify(mINfcAdapterServices).updateDiscoveryTechnology(
+                any(), eq(flags), eq(flags), any());
     }
 }
