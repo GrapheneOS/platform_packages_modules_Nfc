@@ -1154,6 +1154,14 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         }
     }
 
+    void resetNfcListenTech() {
+        synchronized (NfcService.this) {
+            mPrefsEditor.remove(PREF_LISTEN_TECH);
+            mPrefsEditor.apply();
+            mBackupManager.dataChanged();
+        }
+    }
+
     int getNfcListenTech() {
         synchronized (NfcService.this) {
             return mPrefs.getInt(PREF_LISTEN_TECH, DEFAULT_LISTEN_TECH);
@@ -1163,6 +1171,14 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     void saveNfcPollTech(int tech) {
         synchronized (NfcService.this) {
             mPrefsEditor.putInt(PREF_POLL_TECH, tech);
+            mPrefsEditor.apply();
+            mBackupManager.dataChanged();
+        }
+    }
+
+    void resetNfcPollTech() {
+        synchronized (NfcService.this) {
+            mPrefsEditor.remove(PREF_POLL_TECH);
             mPrefsEditor.apply();
             mBackupManager.dataChanged();
         }
@@ -3109,7 +3125,10 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                 return;
             }
             if ((pollTech & NfcAdapter.FLAG_SET_DEFAULT_TECH) != 0) {
-                if ((pollTech & NfcAdapter.FLAG_READER_KEEP) == 0
+                if ((pollTech & NfcAdapter.FLAG_RESET_DEFAULT_TECH) != 0) {
+                    resetNfcPollTech();
+                    Log.i(TAG, "handleSetDefaultTechnology: Default pollTech is reset to config");
+                } else if ((pollTech & NfcAdapter.FLAG_READER_KEEP) == 0
                         && (pollTech & NfcAdapter.FLAG_USE_ALL_TECH)
                         != NfcAdapter.FLAG_USE_ALL_TECH) {
                     pollTech = getReaderModeTechMask(pollTech);
@@ -3123,7 +3142,10 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                 }
             }
             if ((listenTech & NfcAdapter.FLAG_SET_DEFAULT_TECH) != 0) {
-                if ((listenTech & NfcAdapter.FLAG_LISTEN_KEEP) == 0
+                if ((listenTech & NfcAdapter.FLAG_RESET_DEFAULT_TECH) != 0) {
+                    resetNfcListenTech();
+                    Log.i(TAG, "handleSetDefaultTechnology: Default listenTech is reset to config");
+                } else if ((listenTech & NfcAdapter.FLAG_LISTEN_KEEP) == 0
                         && (listenTech & NfcAdapter.FLAG_USE_ALL_TECH)
                         != NfcAdapter.FLAG_USE_ALL_TECH) {
                     saveNfcListenTech(listenTech & ~NfcAdapter.FLAG_SET_DEFAULT_TECH);
@@ -3184,7 +3206,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                     }
                     if ((pollTech & NfcAdapter.FLAG_READER_KEEP) != 0) {
                         pollTech = getNfcPollTech();
-                    } else {
+                    } else if ((pollTech & NfcAdapter.FLAG_RESET_DEFAULT_TECH) == 0) {
                         pollTech = getReaderModeTechMask(pollTech);
                     }
                     if ((listenTech & NfcAdapter.FLAG_LISTEN_KEEP) != 0) {

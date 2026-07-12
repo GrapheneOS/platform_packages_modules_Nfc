@@ -115,6 +115,7 @@ import android.os.SystemClock;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.os.test.TestLooper;
+import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -2014,6 +2015,83 @@ public final class NfcServiceTest {
         verify(newBinder).linkToDeath(any(), anyInt());
         Assert.assertNotNull(mNfcService.mDiscoveryTechParams);
         Assert.assertEquals(newBinder, mNfcService.mDiscoveryTechParams.binder);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    public void testUpdateDiscoveryTechnology_resetDefaultTech() throws RemoteException {
+        mNfcService.mState.set(NfcAdapter.STATE_ON);
+        when(NfcInjector.isPrivileged(anyInt())).thenReturn(true);
+
+        IBinder binder = mock(IBinder.class);
+        mNfcService.mNfcAdapter.updateDiscoveryTechnology(binder,
+                NfcAdapter.FLAG_SET_DEFAULT_TECH | NfcAdapter.FLAG_RESET_DEFAULT_TECH,
+                NfcAdapter.FLAG_SET_DEFAULT_TECH | NfcAdapter.FLAG_RESET_DEFAULT_TECH, PKG_NAME);
+
+        verify(mPreferencesEditor).remove(NfcService.PREF_POLL_TECH);
+        verify(mPreferencesEditor).remove(NfcService.PREF_LISTEN_TECH);
+    }
+
+    @Test
+    public void testResetNfcPollTech() {
+        mNfcService.resetNfcPollTech();
+        verify(mPreferencesEditor).remove(NfcService.PREF_POLL_TECH);
+        verify(mPreferencesEditor).apply();
+        verify(mBackupManager).dataChanged();
+    }
+
+    @Test
+    public void testResetNfcListenTech() {
+        mNfcService.resetNfcListenTech();
+        verify(mPreferencesEditor).remove(NfcService.PREF_LISTEN_TECH);
+        verify(mPreferencesEditor).apply();
+        verify(mBackupManager).dataChanged();
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    public void testUpdateDiscoveryTechnology_resetPollTechOnly() throws RemoteException {
+        mNfcService.mState.set(NfcAdapter.STATE_ON);
+        when(NfcInjector.isPrivileged(anyInt())).thenReturn(true);
+
+        IBinder binder = mock(IBinder.class);
+        mNfcService.mNfcAdapter.updateDiscoveryTechnology(binder,
+                NfcAdapter.FLAG_SET_DEFAULT_TECH | NfcAdapter.FLAG_RESET_DEFAULT_TECH,
+                NfcAdapter.FLAG_LISTEN_KEEP, PKG_NAME);
+
+        verify(mPreferencesEditor).remove(NfcService.PREF_POLL_TECH);
+        verify(mPreferencesEditor, never()).remove(NfcService.PREF_LISTEN_TECH);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    public void testUpdateDiscoveryTechnology_resetListenTechOnly() throws RemoteException {
+        mNfcService.mState.set(NfcAdapter.STATE_ON);
+        when(NfcInjector.isPrivileged(anyInt())).thenReturn(true);
+
+        IBinder binder = mock(IBinder.class);
+        mNfcService.mNfcAdapter.updateDiscoveryTechnology(binder,
+                NfcAdapter.FLAG_READER_KEEP,
+                NfcAdapter.FLAG_SET_DEFAULT_TECH | NfcAdapter.FLAG_RESET_DEFAULT_TECH, PKG_NAME);
+
+        verify(mPreferencesEditor, never()).remove(NfcService.PREF_POLL_TECH);
+        verify(mPreferencesEditor).remove(NfcService.PREF_LISTEN_TECH);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    public void testUpdateDiscoveryTechnology_resetDefaultTech_nfcDisabled()
+            throws RemoteException {
+        mNfcService.mState.set(NfcAdapter.STATE_OFF);
+        when(NfcInjector.isPrivileged(anyInt())).thenReturn(true);
+
+        IBinder binder = mock(IBinder.class);
+        mNfcService.mNfcAdapter.updateDiscoveryTechnology(binder,
+                NfcAdapter.FLAG_SET_DEFAULT_TECH | NfcAdapter.FLAG_RESET_DEFAULT_TECH,
+                NfcAdapter.FLAG_SET_DEFAULT_TECH | NfcAdapter.FLAG_RESET_DEFAULT_TECH, PKG_NAME);
+
+        verify(mPreferencesEditor, never()).remove(NfcService.PREF_POLL_TECH);
+        verify(mPreferencesEditor, never()).remove(NfcService.PREF_LISTEN_TECH);
     }
 
     @Test

@@ -126,6 +126,7 @@ package android.nfc {
     field public static final int FLAG_READER_NFC_V = 8; // 0x8
     field public static final int FLAG_READER_NO_PLATFORM_SOUNDS = 256; // 0x100
     field public static final int FLAG_READER_SKIP_NDEF_CHECK = 128; // 0x80
+    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final int FLAG_RESET_DEFAULT_TECH = 536870912; // 0x20000000
     field public static final int PREFERRED_PAYMENT_CHANGED = 2; // 0x2
     field public static final int PREFERRED_PAYMENT_LOADED = 1; // 0x1
     field public static final int PREFERRED_PAYMENT_UPDATED = 3; // 0x3
