@@ -27,6 +27,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -460,6 +461,38 @@ public class HostEmulationManagerTest {
         verify(mContext).getSystemService(eq(KeyguardManager.class));
         verifyNoMoreInteractions(mContext);
         assertTrue(mHostEmulationManager.isServiceBounded(USER_ID, WALLET_PAYMENT_SERVICE));
+    }
+
+    @Test
+    public void testOnPreferredForegroundServiceChanged_nullService_inFlightServiceConnection() {
+        ServiceConnection mockConnection = mock(ServiceConnection.class);
+        mHostEmulationManager.mComponentNameToConnectionsMap.put(
+                new ComponentNameAndUser(USER_ID, WALLET_PAYMENT_SERVICE),
+                new HostEmulationManager.HostEmulationConnection(USER_ID, WALLET_PAYMENT_SERVICE,
+                        mockConnection, null));
+
+        mHostEmulationManager.onPreferredForegroundServiceChanged(
+                new ComponentNameAndUser(USER_ID, null));
+
+        verify(mContext).getSystemService(eq(PowerManager.class));
+        verify(mContext).getSystemService(eq(KeyguardManager.class));
+        verify(mContext).unbindService(eq(mockConnection));
+        verifyNoMoreInteractions(mContext);
+    }
+
+    @Test
+    public void testBindServiceIfNeededLocked_inFlightServiceConnection_skipsDuplicateBind() {
+        ServiceConnection mockConnection = mock(ServiceConnection.class);
+        mHostEmulationManager.mComponentNameToConnectionsMap.put(
+                new ComponentNameAndUser(USER_ID, WALLET_PAYMENT_SERVICE),
+                new HostEmulationManager.HostEmulationConnection(USER_ID, WALLET_PAYMENT_SERVICE,
+                        mockConnection, null));
+
+        Messenger messenger = mHostEmulationManager.bindServiceIfNeededLocked(
+                USER_ID, WALLET_PAYMENT_SERVICE);
+
+        assertNull(messenger);
+        verify(mContext, never()).bindServiceAsUser(any(), any(), anyInt(), any());
     }
 
     @Test

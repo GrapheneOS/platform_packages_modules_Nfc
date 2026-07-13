@@ -299,6 +299,12 @@ public class NfcCharging {
                 TagHandler.startPresenceChecking(125, callbackTagDisconnection);
             }
 
+            if (mNdefPayload == null || mNdefPayload.length < 6) {
+                if (DBG) Log.d(TAG, "checkWlcCapMsg: payload null or too short");
+                status = false;
+                return status;
+            }
+
             if ((mNdefPayload[1] & 0xC0) == 0xC0) {
                 if (DBG) Log.d(TAG, "checkWlcCapMsg: Wrong Mode Req");
                 return (status = false);
@@ -405,6 +411,13 @@ public class NfcCharging {
                 NfcChargingOnGoing = false;
                 TagHandler.startPresenceChecking(125, callbackTagDisconnection);
             }
+
+            if (mNdefPayload == null || mNdefPayload.length < 6) {
+                if (DBG) Log.d(TAG, "checkWlcCtlMsg: payload null or too short");
+                status = false;
+                return status;
+            }
+
             WlcCtl_ErrorFlag = (mNdefPayload[0] >> 7);
             WlcCtl_BatteryStatus = (mNdefPayload[0] & 0x18) >> 3;
             WlcCtl_Cnt_new = (mNdefPayload[0] & 0x7);
@@ -470,13 +483,16 @@ public class NfcCharging {
     }
 
     public void checkWlcStaiMsg(byte[] mPayload) {
+        if (mPayload == null || mPayload.length == 0) {
+            return;
+        }
         Byte ControlByte = 0;
         if (DBG) {
             Log.d(TAG, "checkWlcStaiMsg: mNdefPayload WLCSTAI = " + bytesToHex(mPayload));
         }
         ControlByte = mPayload[0];
         int pos = 0;
-        if (((ControlByte & 0x01) == 0x01) && pos < mPayload.length) {
+        if (((ControlByte & 0x01) == 0x01) && (pos + 1) < mPayload.length) {
             pos++;
             WlcCtl_BatteryLevel = mPayload[pos];
             WlcDeviceInfo.put(BatteryLevel, (int) mPayload[pos]);
@@ -485,22 +501,22 @@ public class NfcCharging {
                         + WlcDeviceInfo.get(BatteryLevel));
             }
         }
-        if (((ControlByte & 0x02) == 0x02) && pos < mPayload.length) {
+        if (((ControlByte & 0x02) == 0x02) && (pos + 1) < mPayload.length) {
             pos++;
             WlcCtl_ReceivePower = mPayload[pos];
             WlcDeviceInfo.put(ReceivePower, (int) mPayload[pos]);
         }
-        if (((ControlByte & 0x04) == 0x04) && pos < mPayload.length) {
+        if (((ControlByte & 0x04) == 0x04) && (pos + 1) < mPayload.length) {
             pos++;
             WlcCtl_ReceiveVoltage = mPayload[pos];
             WlcDeviceInfo.put(ReceiveVoltage, (int) mPayload[pos]);
         }
-        if (((ControlByte & 0x08) == 0x08) && pos < mPayload.length) {
+        if (((ControlByte & 0x08) == 0x08) && (pos + 1) < mPayload.length) {
             pos++;
             WlcCtl_TemperatureBattery = mPayload[pos];
             WlcDeviceInfo.put(TemperatureBattery, (int) mPayload[pos]);
         }
-        if (((ControlByte & 0x10) == 0x10) && pos < mPayload.length) {
+        if (((ControlByte & 0x10) == 0x10) && (pos + 1) < mPayload.length) {
             pos++;
             WlcCtl_TemperatureWlcl = mPayload[pos];
             WlcDeviceInfo.put(TemperatureListener, (int) mPayload[pos]);

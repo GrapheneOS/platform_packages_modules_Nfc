@@ -6421,10 +6421,8 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         }
 
         private void sendRfFieldOnOffDetectedBroadcast(String action) {
-            synchronized (NfcService.this) {
-                if (mNfcEventInstalledPackages.isEmpty()) {
-                    return;
-                }
+            if (mNfcEventInstalledPackages.isEmpty()) {
+                return;
             }
             Intent intent = new Intent(action);
             intent.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
@@ -6438,11 +6436,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
             Runnable task = () -> {
                 Intent broadcastIntent = new Intent(intent);
                 for (int userId : packagesCopy.keySet()) {
-                    List<String> pkgList = packagesCopy.get(userId) != null
-                            ? new ArrayList<>(packagesCopy.get(userId)) : null;
-                    if (pkgList == null) {
-                        continue;
-                    }
+                    List<String> pkgList = new ArrayList<>(packagesCopy.get(userId));
                     for (String packageName : pkgList) {
                         broadcastIntent.setPackage(packageName);
                         mContext.sendBroadcastAsUser(broadcastIntent,
@@ -6464,7 +6458,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                 int userId, List<String> packagesOfUser,
                 android.se.omapi.ISecureElementService seService) {
             if (seService == null || isPowerSavingModeEnabled()
-                    || packagesOfUser == null || packagesOfUser.isEmpty()) {
+                    || packagesOfUser.isEmpty()) {
                 return null;
             }
             String[] readers = null;
@@ -6543,10 +6537,9 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
 
             Runnable task = () -> {
                 for (int userId : packagesCopy.keySet()) {
-                    List<String> userPackages = packagesCopy.get(userId);
                     ArrayList<String> SEPackages =
                             getNfcPreferredPaymentChangedSEAccessAllowedPackagesBackground(
-                                    userId, userPackages, seService);
+                                    userId, packagesCopy.get(userId), seService);
                     UserHandle userHandle = UserHandle.of(userId);
                     if (SEPackages != null && !SEPackages.isEmpty()) {
                         for (String packageName : SEPackages) {
@@ -6566,10 +6559,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                                         + userHandle);
                         continue;
                     }
-                    if (userPackages == null) {
-                        continue;
-                    }
-                    for (String pkgName : userPackages) {
+                    for (String pkgName : packagesCopy.get(userId)) {
                         try {
                             PackageInfo info = pm.getPackageInfo(pkgName, 0);
                             if (SEPackages != null && SEPackages.contains(pkgName)) {
