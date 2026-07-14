@@ -29,6 +29,7 @@ pub(crate) struct HalCapabilities {
     number_of_credits: u8,
     max_nfcv_rf_frame_size: u16,
     supported_rf_interface_count: usize,
+    pub lf_t3t_max: u8,
 }
 
 impl HalCapabilities {
@@ -46,6 +47,10 @@ impl HalCapabilities {
 
     pub(crate) fn aid_table_size(&self) -> u16 {
         self.max_routing_table_size.saturating_sub(NFA_EE_MAX_PROTO_TECH_EXT_ROUTE_LEN)
+    }
+
+    pub fn lf_t3t_max(&self) -> u8 {
+        self.lf_t3t_max
     }
 
     pub(crate) fn update_from_core_reset_notification(&mut self, ntf: &nci::CoreResetNotification) {

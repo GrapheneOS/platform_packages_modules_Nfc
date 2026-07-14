@@ -18,7 +18,10 @@ use crate::actor::{Actor, Command};
 use crate::config::Config;
 use crate::framework;
 pub use crate::framework::MockCallbacks;
-use crate::packets::nci;
+use crate::packets::nci::{
+    self, ConfigParameter, ConfigParameterId, CoreGetConfigCommand, CoreGetConfigResponse,
+    PacketBoundaryFlag, Status,
+};
 use android_hardware_nfc::aidl::android::hardware::nfc::{
     INfc::{BnNfc, INfcAsync},
     INfcClientCallback::INfcClientCallback,
@@ -33,7 +36,10 @@ use binder_tokio::Tokio;
 use pdl_runtime::Packet;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
-use tokio::sync::{mpsc, oneshot};
+use tokio::{
+    sync::{mpsc, oneshot},
+    time::timeout,
+};
 
 /// Events sent by MockNfc to notify tests of calls.
 pub enum MockEvent {
@@ -289,6 +295,24 @@ pub(crate) async fn initialize_actor(
     }
 
     callback.sendEvent(NfcEvent::POST_INIT_CPLT, NfcStatus::OK).unwrap();
+
+    // Wait and respond to CORE_GET_CONFIG_COMMAND for LF_T3T_MAX.
+    let get_config_command_bytes =
+        match timeout(Duration::from_secs(1), event_rx.recv()).await.unwrap() {
+            Some(MockEvent::Write(bytes)) => bytes,
+            other => {
+                panic!("Expected Write (CORE_GET_CONFIG_CMD) event, got {:?}", other);
+            }
+        };
+    let (get_config_command, _) = CoreGetConfigCommand::decode(&get_config_command_bytes).unwrap();
+    assert_eq!(get_config_command.parameters, [ConfigParameterId::LfT3tMax]);
+    callback
+        .sendData(&to_bytes(CoreGetConfigResponse {
+            parameters: vec![ConfigParameter { id: ConfigParameterId::LfT3tMax, value: vec![4] }],
+            pbf: PacketBoundaryFlag::CompleteOrFinal,
+            status: Status::Ok,
+        }))
+        .unwrap();
 
     tokio::time::timeout(Duration::from_secs(1), reply_rx)
         .await

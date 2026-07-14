@@ -597,14 +597,17 @@ impl ManagerNativeInterface for ManagerAPI {
         log::warn!("Stub do_deregister_t3t_identifier is unimplemented");
         Ok(())
     }
+
     fn get_lf_t3t_max<'local>(
-        _env: &mut Env<'local>,
-        _this: Manager<'local>,
+        env: &mut Env<'local>,
+        this: Manager<'local>,
     ) -> Result<jint, Self::Error> {
-        // TODO(b/502469987): Temporary stub.
-        log::warn!("Stub get_lf_t3t_max is unimplemented");
-        Ok(0)
+        this.nfc_stack(env)?
+            .get_lf_t3t_max()
+            .map(jint::from)
+            .map_err(|e| nfc_error_to_jni("get_lf_t3t_max", e))
     }
+
     fn do_set_screen_state<'local>(
         env: &mut Env<'local>,
         this: Manager<'local>,

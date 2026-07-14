@@ -122,13 +122,20 @@ public class NfcAdapterTest {
         when(NfcFrameworkInitializer.getNfcServiceManager()).thenReturn(mNfcServiceManager);
         when(mNfcServiceManager.getNfcManagerServiceRegisterer()).thenReturn(mServiceRegisterer);
         when(mServiceRegisterer.get()).thenReturn(mIBinder);
-        when(INfcAdapter.Stub.asInterface(mIBinder)).thenReturn(mINfcAdapterServices);
+        when(mIBinder.queryLocalInterface(any())).thenReturn(mINfcAdapterServices);
         when(mINfcAdapterServices.getNfcTagInterface()).thenReturn(mTag);
         when(mINfcAdapterServices.getNfcFCardEmulationInterface()).thenReturn(mNfcFCardEmulation);
         when(mINfcAdapterServices.getNfcCardEmulationInterface()).thenReturn(mINfcCardEmulation);
         when(mINfcAdapterServices.getT4tNdefNfceeInterface()).thenReturn(mockService);
 
-        return NfcAdapter.getNfcAdapter(mMockContext);
+        NfcAdapter adapter = NfcAdapter.getNfcAdapter(mMockContext);
+        try {
+            FieldSetter.setField(adapter, adapter.getClass().getDeclaredField("sService"),
+                    mINfcAdapterServices);
+        } catch (NoSuchFieldException nsfe) {
+            throw new RuntimeException(nsfe);
+        }
+        return adapter;
     }
 
     @Test
@@ -163,12 +170,6 @@ public class NfcAdapterTest {
     @Test
     public void testDispatch() throws RemoteException {
         NfcAdapter adapter = createNfcInstance();
-        try {
-            FieldSetter.setField(adapter, adapter.getClass().getDeclaredField("sService"),
-                    mINfcAdapterServices);
-        } catch (NoSuchFieldException nsfe) {
-            throw new RuntimeException(nsfe);
-        }
         Tag tag = mock(Tag.class);
 
         adapter.dispatch(tag);
@@ -222,8 +223,6 @@ public class NfcAdapterTest {
     public void testGetNfcAdapterExtrasInterface() throws RemoteException {
         NfcAdapter adapter = createNfcInstance();
         try {
-            FieldSetter.setField(adapter, adapter.getClass().getDeclaredField("sService"),
-                    mINfcAdapterServices);
             FieldSetter.setField(adapter, adapter.getClass().getDeclaredField("mContext"),
                     mMockContext);
         } catch (NoSuchFieldException nsfe) {
@@ -251,8 +250,6 @@ public class NfcAdapterTest {
     public void testGetNfcDtaInterface() throws RemoteException {
         NfcAdapter adapter = createNfcInstance();
         try {
-            FieldSetter.setField(adapter, adapter.getClass().getDeclaredField("sService"),
-                    mINfcAdapterServices);
             FieldSetter.setField(adapter, adapter.getClass().getDeclaredField("mContext"),
                     mMockContext);
         } catch (NoSuchFieldException nsfe) {
@@ -268,8 +265,6 @@ public class NfcAdapterTest {
     public void testGetNfcFCardEmulationService() throws RemoteException {
         NfcAdapter nfcAdapter = createNfcInstance();
         try {
-            FieldSetter.setField(nfcAdapter, nfcAdapter.getClass().getDeclaredField("sService"),
-                    mINfcAdapterServices);
             FieldSetter.setField(nfcAdapter,
                     nfcAdapter.getClass().getDeclaredField("sHasNfcFeature"),
                     true);
@@ -354,8 +349,6 @@ public class NfcAdapterTest {
             FieldSetter.setField(nfcAdapter,
                     nfcAdapter.getClass().getDeclaredField("sHasNfcFeature"),
                     true);
-            FieldSetter.setField(nfcAdapter,
-                    nfcAdapter.getClass().getDeclaredField("sService"), mINfcAdapterServices);
         } catch (NoSuchFieldException nsfe) {
             throw new RuntimeException(nsfe);
         }
@@ -419,9 +412,6 @@ public class NfcAdapterTest {
             FieldSetter.setField(nfcAdapter,
                     nfcAdapter.getClass().getDeclaredField("sHasNfcWlcFeature"),
                     true);
-            FieldSetter.setField(nfcAdapter,
-                    nfcAdapter.getClass().getDeclaredField("sService"),
-                    mINfcAdapterServices);
         } catch (NoSuchFieldException nsfe) {
             throw new RuntimeException(nsfe);
         }
@@ -434,8 +424,6 @@ public class NfcAdapterTest {
     public void testGetTagService() throws RemoteException {
         NfcAdapter nfcAdapter = createNfcInstance();
         try {
-            FieldSetter.setField(nfcAdapter, nfcAdapter.getClass().getDeclaredField("sService"),
-                    mINfcAdapterServices);
             FieldSetter.setField(nfcAdapter,
                     nfcAdapter.getClass().getDeclaredField("sHasNfcFeature"),
                     true);
@@ -465,9 +453,6 @@ public class NfcAdapterTest {
         NfcAdapter nfcAdapter = createNfcInstance();
         String pkgName = "android.nfc";
         try {
-            FieldSetter.setField(nfcAdapter,
-                    nfcAdapter.getClass().getDeclaredField("sService"),
-                    mINfcAdapterServices);
             FieldSetter.setField(nfcAdapter,
                     nfcAdapter.getClass().getDeclaredField("mContext"),
                     mMockContext);
@@ -539,13 +524,6 @@ public class NfcAdapterTest {
     @Test
     public void testIsObserveModeEnabled() throws RemoteException {
         NfcAdapter nfcAdapter = createNfcInstance();
-        try {
-            FieldSetter.setField(nfcAdapter,
-                    nfcAdapter.getClass().getDeclaredField("sService"),
-                    mINfcAdapterServices);
-        } catch (NoSuchFieldException nsfe) {
-            throw new RuntimeException(nsfe);
-        }
 
         nfcAdapter.isObserveModeEnabled();
         verify(mINfcAdapterServices).isObserveModeEnabled();
@@ -555,9 +533,6 @@ public class NfcAdapterTest {
     public void testIsWlcEnabled() throws RemoteException {
         NfcAdapter nfcAdapter = createNfcInstance();
         try {
-            FieldSetter.setField(nfcAdapter,
-                    nfcAdapter.getClass().getDeclaredField("sService"),
-                    mINfcAdapterServices);
             FieldSetter.setField(nfcAdapter,
                     nfcAdapter.getClass().getDeclaredField("sHasNfcWlcFeature"),
                     true);
@@ -588,13 +563,6 @@ public class NfcAdapterTest {
         NfcAdapter nfcAdapter = createNfcInstance();
         int tech = 1;
         byte[] data = "data".getBytes();
-        try {
-            FieldSetter.setField(nfcAdapter,
-                    nfcAdapter.getClass().getDeclaredField("sService"),
-                    mINfcAdapterServices);
-        } catch (NoSuchFieldException nsfe) {
-            throw new RuntimeException(nsfe);
-        }
 
         nfcAdapter.notifyTestHceData(tech, data);
         verify(mINfcAdapterServices).notifyTestHceData(tech, data);
@@ -604,13 +572,6 @@ public class NfcAdapterTest {
     public void testPausePolling() throws RemoteException {
         NfcAdapter nfcAdapter = createNfcInstance();
         int timeoutInMs = 100;
-        try {
-            FieldSetter.setField(nfcAdapter,
-                    nfcAdapter.getClass().getDeclaredField("sService"),
-                    mINfcAdapterServices);
-        } catch (NoSuchFieldException nsfe) {
-            throw new RuntimeException(nsfe);
-        }
 
         nfcAdapter.pausePolling(timeoutInMs);
         verify(mINfcAdapterServices).pausePolling(timeoutInMs);
@@ -680,13 +641,6 @@ public class NfcAdapterTest {
     @Test
     public void testResumePolling() throws RemoteException {
         NfcAdapter nfcAdapter = createNfcInstance();
-        try {
-            FieldSetter.setField(nfcAdapter,
-                    nfcAdapter.getClass().getDeclaredField("sService"),
-                    mINfcAdapterServices);
-        } catch (NoSuchFieldException nsfe) {
-            throw new RuntimeException(nsfe);
-        }
 
         nfcAdapter.resumePolling();
         verify(mINfcAdapterServices).resumePolling();
@@ -749,9 +703,6 @@ public class NfcAdapterTest {
             FieldSetter.setField(nfcAdapter,
                     nfcAdapter.getClass().getDeclaredField("sHasCeFeature"),
                     true);
-            FieldSetter.setField(nfcAdapter,
-                    nfcAdapter.getClass().getDeclaredField("sService"),
-                    mINfcAdapterServices);
         } catch (NoSuchFieldException nsfe) {
             throw new RuntimeException(nsfe);
         }
@@ -771,9 +722,6 @@ public class NfcAdapterTest {
             FieldSetter.setField(nfcAdapter,
                     nfcAdapter.getClass().getDeclaredField("sHasCeFeature"),
                     true);
-            FieldSetter.setField(nfcAdapter,
-                    nfcAdapter.getClass().getDeclaredField("sService"),
-                    mINfcAdapterServices);
         } catch (NoSuchFieldException nsfe) {
             throw new RuntimeException(nsfe);
         }
@@ -903,9 +851,6 @@ public class NfcAdapterTest {
             FieldSetter.setField(nfcAdapter,
                     nfcAdapter.getClass().getDeclaredField("sHasNfcFeature"),
                     true);
-            FieldSetter.setField(nfcAdapter,
-                    nfcAdapter.getClass().getDeclaredField("sService"),
-                    mINfcAdapterServices);
         } catch (NoSuchFieldException nsfe) {
             throw new RuntimeException(nsfe);
         }
@@ -924,9 +869,6 @@ public class NfcAdapterTest {
             FieldSetter.setField(nfcAdapter,
                     nfcAdapter.getClass().getDeclaredField("sHasNfcWlcFeature"),
                     true);
-            FieldSetter.setField(nfcAdapter,
-                    nfcAdapter.getClass().getDeclaredField("sService"),
-                    mINfcAdapterServices);
         } catch (NoSuchFieldException nsfe) {
             throw new RuntimeException(nsfe);
         }

@@ -289,6 +289,7 @@ impl Actor {
             }
             Command::Deinitialize(reply) => self.handle_deinitialize(reply).await?,
             Command::GetNciVersion(reply) => _ = reply.send(Ok(active.get_nci_version())),
+            Command::GetLfT3tMax(reply) => _ = reply.send(Ok(active.capabilities.lf_t3t_max())),
             Command::GetMaxRoutingTableSize(reply) => {
                 _ = reply.send(Ok(active.get_max_routing_table_size()))
             }

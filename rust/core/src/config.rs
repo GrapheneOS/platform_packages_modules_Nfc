@@ -16,7 +16,7 @@
 
 use android_hardware_nfc::aidl::android::hardware::nfc::INfc::INfcAsync;
 use binder_tokio::Tokio;
-use bitflags::Flags;
+use bitflags::{Flags, bitflags};
 use std::collections::HashMap;
 use std::fs;
 use std::io;
@@ -46,6 +46,8 @@ pub mod keys {
     pub const AID_MATCHING_MODE: &str = "AID_MATCHING_MODE";
     /// eUICC MEP mode
     pub const EUICC_MEP_MODE: &str = "EUICC_MEP_MODE";
+    /// Forces host to only listen to the given technologies.
+    pub const HOST_LISTEN_TECH_MASK: &str = "HOST_LISTEN_TECH_MASK";
 }
 
 /// Default fallback values for configuration keys
@@ -54,6 +56,29 @@ pub mod defaults {
     pub const ROUTE_DEVICE_HOST: u8 = 0x00;
     /// Typical Route destination for the embedded Secure Element (eSE)
     pub const ROUTE_ESE: u8 = 0xC0;
+}
+
+bitflags! {
+    /// Type for the `HOST_LISTEN_TECH_MASK` config value.
+    #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+    pub struct NfaTechnologyMask: u32 {
+        /// NFC Technology A.
+        const A = 0x01;
+        /// NFC Technology B.
+        const B = 0x02;
+        /// NFC Technology F, FeliCa.
+        const F = 0x04;
+        /// TECHNOLOGY_MASK_V in NCI2.0 and TECHNOLOGY_MASK_15693 proprietary in NCI1.0.
+        const V = 0x08;
+        /// Proprietary Technology.
+        const B_PRIME = 0x10;
+        /// Proprietary Technology.
+        const KOVIO = 0x20;
+        /// NFC Technology A active mode.
+        const A_ACTIVE = 0x40;
+        /// NFC Technology F active mode.
+        const F_ACTIVE = 0x80;
+    }
 }
 
 #[derive(Error, Debug)]
