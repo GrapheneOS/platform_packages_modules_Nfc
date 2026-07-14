@@ -1,4 +1,5 @@
 import fcntl
+import glob
 import logging
 import os
 import re
@@ -25,7 +26,7 @@ _PN532_RF_FIELD_WAIT_TIME_S = 1.5
 _PORT_DISCOVERY_COOLDOWN_S = 1.0
 
 # Known PN532 USB-to-Serial Chip IDs (Vendor ID, Product ID)
-_KNOWN_IDS = frozenset({(0x0403, 0x6001), (0x10C4, 0xEA60)})
+_KNOWN_IDS = frozenset({(0x0403, 0x6001), (0x10C4, 0xEA60), (0x1A86, 0x7523)})
 
 # Logcat keywords indicating NFC activation
 NFC_LOGCAT_PATTERN = re.compile(r"RF_FIELD_ACTIVATED|NFA_ACTIVATED_EVT")
@@ -35,7 +36,7 @@ _LOG = logging.getLogger("Pn532Utils")
 def _discover_candidate_ports() -> list[str]:
     """Discovers all potential PN532 serial ports."""
     ports = serial.tools.list_ports.comports()
-    candidates = []
+    candidates = glob.glob("/tmp/pontis/serial-*")
 
     for port in ports:
         # Strategy 1: Check known VID/PID
