@@ -96,6 +96,11 @@ impl NfcStack {
         self.request(Command::GetNciVersion)
     }
 
+    /// Returns the maximum index of `LF_T3T_IDENTIFIERS` supported by the NFCC.
+    pub fn get_lf_t3t_max(&self) -> Result<u8, NfcError> {
+        self.request(Command::GetLfT3tMax)
+    }
+
     /// Gets the maximum listen-mode routing table size reported by the NFCC.
     pub fn get_max_routing_table_size(&self) -> Result<u16, NfcError> {
         self.request(Command::GetMaxRoutingTableSize)
@@ -245,7 +250,10 @@ impl Drop for NfcStack {
 mod tests {
     use super::*;
     use crate::framework::Tag;
-    use crate::packets::nci;
+    use crate::packets::nci::{
+        self, ConfigParameter, ConfigParameterId, CoreGetConfigCommand, CoreGetConfigResponse,
+        PacketBoundaryFlag, Status,
+    };
     use crate::test_utils::{MockCallbacks, MockEvent, setup_hal, to_bytes};
     use android_hardware_nfc::aidl::android::hardware::nfc::{
         INfcClientCallback::INfcClientCallback, NfcEvent::NfcEvent, NfcStatus::NfcStatus,
@@ -323,6 +331,27 @@ mod tests {
             other => panic!("Expected CoreInitialized event, got {:?}", other),
         }
         callback.sendEvent(NfcEvent::POST_INIT_CPLT, NfcStatus::OK).unwrap();
+
+        // Expect CORE_GET_CONFIG_COMMAND for LF_T3T_MAX and respond to it.
+        let get_config_command_bytes = match recv_event(rt, event_rx) {
+            MockEvent::Write(bytes) => bytes,
+            other => {
+                panic!("Expected Write (CORE_GET_CONFIG_CMD) event, got {:?}", other);
+            }
+        };
+        let (get_config_command, _) =
+            CoreGetConfigCommand::decode(&get_config_command_bytes).unwrap();
+        assert_eq!(get_config_command.parameters, [ConfigParameterId::LfT3tMax]);
+        callback
+            .sendData(&to_bytes(CoreGetConfigResponse {
+                parameters: vec![ConfigParameter {
+                    id: ConfigParameterId::LfT3tMax,
+                    value: vec![4],
+                }],
+                pbf: PacketBoundaryFlag::CompleteOrFinal,
+                status: Status::Ok,
+            }))
+            .unwrap();
 
         callback
     }
@@ -405,25 +434,28 @@ mod tests {
         // 5. Call get_aid_table_size (512 - 60 = 452)
         assert_eq!(stack_shared.get_aid_table_size().unwrap(), 452);
 
-        // 6. Call set_screen_state
+        // 6. Call get_lf_t3t_max
+        assert_eq!(stack_shared.get_lf_t3t_max().unwrap(), 4);
+
+        // 7. Call set_screen_state
         stack_shared.set_screen_state(1, /* always_poll= */ true).unwrap();
 
-        // 6.1 Call config
+        // 7.1 Call config
         let _config = stack_shared.config();
 
-        // 6.2 Call get_iso_dep_max_transceive_length
+        // 7.2 Call get_iso_dep_max_transceive_length
         assert_eq!(stack_shared.get_iso_dep_max_transceive_length(), 261);
 
-        // 6.3 Call set_discovery_tech
+        // 7.3 Call set_discovery_tech
         stack_shared.set_discovery_tech(/* poll_tech= */ 1, /* listen_tech= */ 2).unwrap();
 
-        // 6.4 Call reset_discovery_tech
+        // 7.4 Call reset_discovery_tech
         stack_shared.reset_discovery_tech().unwrap();
 
-        // 6.5 Call set_nfc_secure
+        // 7.5 Call set_nfc_secure
         assert!(stack_shared.set_nfc_secure(true).unwrap());
 
-        // 6.6 Call enable_discovery
+        // 7.6 Call enable_discovery
         let stack_clone3 = stack_shared.clone();
         let discovery_handle = rt.spawn_blocking(move || {
             stack_clone3.enable_discovery(
@@ -436,7 +468,7 @@ mod tests {
         perform_discovery_handshake(&rt, &mut event_rx, &callback);
         rt.block_on(discovery_handle).unwrap().unwrap();
 
-        // 7. Deinitialize
+        // 8. Deinitialize
         perform_deinit_handshake(&rt, &mut event_rx, &callback, stack_shared);
     }
 
