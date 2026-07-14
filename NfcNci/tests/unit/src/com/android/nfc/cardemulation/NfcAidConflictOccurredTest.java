@@ -58,6 +58,7 @@ import java.util.ArrayList;
 public final class NfcAidConflictOccurredTest {
 
     private static final String TAG = NfcAidConflictOccurredTest.class.getSimpleName();
+    private static final int APDU_SERVICE_UID = 12345;
     private MockitoSession mStaticMockSession;
     private HostEmulationManager mHostEmulation;
     private HostEmulationManager.NfcAidRoutingListener mMockNfcAidRoutingListener;
@@ -86,6 +87,7 @@ public final class NfcAidConflictOccurredTest {
         // no defaultService and no activeService
         aidResolveInfo.services = new ArrayList<ApduServiceInfo>();
         aidResolveInfo.services.add(apduServiceInfo);
+        when(apduServiceInfo.getUid()).thenReturn(APDU_SERVICE_UID);
         when(mockAidCache.resolveAid(anyString())).thenReturn(aidResolveInfo);
         when(NfcInjector.getInstance()).thenReturn(Mockito.mock(NfcInjector.class));
         when(mockNfcInjector.getDeviceConfigFacade()).
@@ -142,7 +144,7 @@ public final class NfcAidConflictOccurredTest {
         mHostEmulation.onHostEmulationData(aidBytes);
         ExtendedMockito.verify(() -> NfcStatsLog.write(
                 NfcStatsLog.NFC_AID_CONFLICT_OCCURRED,
-                "A000000003000000"));
+                "A000000003000000",new int[]{APDU_SERVICE_UID}));
     }
 
     @Test
@@ -172,6 +174,6 @@ public final class NfcAidConflictOccurredTest {
         mHostEmulation.onHostEmulationData(aidBytes);
         ExtendedMockito.verify(() -> NfcStatsLog.write(
                 NfcStatsLog.NFC_AID_CONFLICT_OCCURRED,
-                "A000000003000000"));
+                "A000000003000000",new int[]{APDU_SERVICE_UID}));
     }
 }

@@ -750,6 +750,7 @@ public class HostEmulationManagerTest {
 
     @Test
     public void testOnHostEmulationData_stateW4Select_noDefaultService_noActiveService() {
+        int apduServiceUid = 12345;
         byte[] mockAidData = createSelectAidData(MOCK_AID);
         mHostEmulationManager.mState.set(HostEmulationManager.STATE_W4_SELECT);
         ApduServiceInfo apduServiceInfo = mock(ApduServiceInfo.class);
@@ -757,6 +758,7 @@ public class HostEmulationManagerTest {
         aidResolveInfo.category = CardEmulation.CATEGORY_PAYMENT;
         aidResolveInfo.services = new ArrayList<>();
         aidResolveInfo.services.add(apduServiceInfo);
+        when(apduServiceInfo.getUid()).thenReturn(apduServiceUid);
         when(mRegisteredAidCache.resolveAid(eq(MOCK_AID))).thenReturn(aidResolveInfo);
         when(apduServiceInfo.getComponent()).thenReturn(WALLET_PAYMENT_SERVICE);
 
@@ -764,7 +766,9 @@ public class HostEmulationManagerTest {
 
         ExtendedMockito.verify(
                 () -> {
-                    NfcStatsLog.write(NfcStatsLog.NFC_AID_CONFLICT_OCCURRED, MOCK_AID);
+                    NfcStatsLog.write(NfcStatsLog.NFC_AID_CONFLICT_OCCURRED,
+                        MOCK_AID,
+                        new int[]{apduServiceUid});
                 });
         verify(mStatsdUtils).setCardEmulationEventCategory(eq(CardEmulation.CATEGORY_OTHER));
         verify(mStatsdUtils).logCardEmulationWrongSettingEvent();
