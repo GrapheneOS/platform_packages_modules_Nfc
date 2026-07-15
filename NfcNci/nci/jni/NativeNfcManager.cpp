@@ -2533,6 +2533,7 @@ static void nfcManager_doSetScreenState(JNIEnv* e, jobject o,
       if (!gNfaSetConfigEvent.wait(5000)) {
         LOG(ERROR) << StringPrintf("%s: wait for gNfaSetConfigEvent timeout",
                                  __func__);
+        status = NFA_STATUS_TIMEOUT;
       }
       gMutexConfig.unlock();
     } else {
@@ -2541,6 +2542,10 @@ static void nfcManager_doSetScreenState(JNIEnv* e, jobject o,
       gMutexConfig.unlock();
       return;
     }
+  }
+  if (status == NFA_STATUS_TIMEOUT) {
+    nfaDeviceManagementCallback(NFA_DM_NFCC_TIMEOUT_EVT, nullptr);
+    return;
   }
   // skip remaining SetScreenState tasks when trying to silent recover NFCC
   if (recovery_option && sIsRecovering) {
