@@ -168,6 +168,8 @@ filegroup {
     visibility: [
         "//packages/modules/Nfc/NfcNci/tests/unit",
         "//packages/modules/Nfc:__subpackages__",
+        // To help detect shell commands -> API calls in xTS tests.
+        "//cts/tools/shell-api-extractor",
     ],
 }
 
