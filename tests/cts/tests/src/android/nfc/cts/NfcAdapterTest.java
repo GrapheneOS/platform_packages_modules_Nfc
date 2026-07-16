@@ -864,7 +864,6 @@ public class NfcAdapterTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(com.android.nfc.module.flags.Flags.FLAG_NFC_POWER_SAVING_MODE)
     public void testTogglePowerSavingMode() {
         assumeTrue(getDefaultAdapter().isPowerSavingModeSupported());
 
