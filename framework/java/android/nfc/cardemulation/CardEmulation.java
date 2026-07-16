@@ -586,7 +586,6 @@ public final class CardEmulation {
      * @see #registerPollingLoopFilterForService(ComponentName, String, boolean)
      */
     @NonNull
-    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_GET_POLLING_LOOP_FILTERS)
     public List<String> getPollingLoopFiltersForService(@NonNull ComponentName service) {
         return callServiceReturn(() ->
                         sService.getPollingLoopFiltersForService(
@@ -671,7 +670,6 @@ public final class CardEmulation {
      * @see #registerPollingLoopPatternFilterForService(ComponentName, String, boolean)
      */
     @NonNull
-    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_GET_POLLING_LOOP_FILTERS)
     public List<String> getPollingLoopPatternFiltersForService(@NonNull ComponentName service) {
         return callServiceReturn(() ->
                         sService.getPollingLoopPatternFiltersForService(

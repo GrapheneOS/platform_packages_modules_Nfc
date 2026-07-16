@@ -2115,7 +2115,6 @@ public class CardEmulationTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(com.android.nfc.module.flags.Flags.FLAG_GET_POLLING_LOOP_FILTERS)
     public void testGetPollingLoopFilters() throws NoSuchFieldException {
         NfcAdapter adapter = NfcAdapter.getDefaultAdapter(mContext);
         CardEmulation cardEmulation = CardEmulation.getInstance(adapter);
@@ -2132,7 +2131,6 @@ public class CardEmulationTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(com.android.nfc.module.flags.Flags.FLAG_GET_POLLING_LOOP_FILTERS)
     public void testGetPollingLoopPatternFilters() throws NoSuchFieldException {
         NfcAdapter adapter = NfcAdapter.getDefaultAdapter(mContext);
         CardEmulation cardEmulation = CardEmulation.getInstance(adapter);
