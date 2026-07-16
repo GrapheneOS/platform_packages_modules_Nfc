@@ -423,6 +423,9 @@ public class NfcInjector {
      * @param userId The user id of the preferred payment service
      */
     public void updateKeyguardManagerForUser(int userId) {
+        if (userId < 0) {
+            userId = ActivityManager.getCurrentUser();
+        }
         mKeyguardManager = mContext
                 .createContextAsUser(UserHandle.of(userId), 0)
                 .getSystemService(KeyguardManager.class);
