@@ -2262,6 +2262,72 @@ public final class NfcServiceTest {
     }
 
     @Test
+    public void testSendVendorNciMessage_NullResponse() throws RemoteException {
+        mNfcService.mState.set(NfcAdapter.STATE_ON);
+        byte[] payload = { 0x00 };
+        when(mDeviceHost.sendRawVendorCmd(anyInt(), anyInt(), anyInt(), any())).thenReturn(null);
+
+        int result = mNfcService.mNfcAdapter.sendVendorNciMessage(1, 2, 3, payload);
+
+        assertThat(result).isEqualTo(3); // NCI_STATUS_FAILED is 3
+        verify(mDeviceHost).sendRawVendorCmd(eq(1), eq(2), eq(3), eq(payload));
+    }
+
+    @Test
+    public void testSendVendorNciMessage_Success_CallerNotOnNfcLooper() throws RemoteException {
+        mNfcService.mState.set(NfcAdapter.STATE_ON);
+        byte[] payload = { 0x00 };
+        byte[] responsePayload = { 0x01 };
+        NfcVendorNciResponse mockResponse = new NfcVendorNciResponse(
+                (byte) 0x00, 2, 3, responsePayload); // NCI_STATUS_OK is 0
+        when(mDeviceHost.sendRawVendorCmd(anyInt(), anyInt(), anyInt(), any()))
+                .thenReturn(mockResponse);
+
+        INfcVendorNciCallback callback = mock(INfcVendorNciCallback.class);
+        when(callback.asBinder()).thenReturn(mock(IBinder.class));
+        mNfcService.mNfcAdapter.registerVendorExtensionCallback(callback);
+
+        int result = mNfcService.mNfcAdapter.sendVendorNciMessage(1, 2, 3, payload);
+
+        assertThat(result).isEqualTo(0); // NCI_STATUS_OK
+
+        // Since caller is not on NFC looper, it should be posted to the handler
+        verify(callback, never()).onVendorResponseReceived(anyInt(), anyInt(), any());
+
+        mLooper.dispatchAll();
+
+        verify(callback).onVendorResponseReceived(eq(2), eq(3), eq(responsePayload));
+    }
+
+    @Test
+    public void testSendVendorNciMessage_Success_CallerOnNfcLooper() throws Exception {
+        mNfcService.mState.set(NfcAdapter.STATE_ON);
+        byte[] payload = { 0x00 };
+        byte[] responsePayload = { 0x01 };
+        NfcVendorNciResponse mockResponse = new NfcVendorNciResponse(
+                (byte) 0x00, 2, 3, responsePayload);
+        when(mDeviceHost.sendRawVendorCmd(anyInt(), anyInt(), anyInt(), any()))
+                .thenReturn(mockResponse);
+
+        INfcVendorNciCallback callback = mock(INfcVendorNciCallback.class);
+        when(callback.asBinder()).thenReturn(mock(IBinder.class));
+        mNfcService.mNfcAdapter.registerVendorExtensionCallback(callback);
+
+        // Execute on the NFC looper
+        mNfcService.getHandler().post(() -> {
+            try {
+                int result = mNfcService.mNfcAdapter.sendVendorNciMessage(1, 2, 3, payload);
+                assertThat(result).isEqualTo(0);
+            } catch (RemoteException e) {
+                Assert.fail("Unexpected exception");
+            }
+        });
+
+        mLooper.dispatchAll();
+        verify(callback).onVendorResponseReceived(eq(2), eq(3), eq(responsePayload));
+    }
+
+    @Test
     public void testAddNfcUnlockHandler() {
         INfcUnlockHandler unlockHandler = mock(INfcUnlockHandler.class);
         mNfcService.mNfcAdapter.addNfcUnlockHandler(unlockHandler, new int[]{NfcService.NFC_POLL_A,

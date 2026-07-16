@@ -3795,6 +3795,8 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                 return NCI_STATUS_FAILED;
             }
 
+            final boolean callerOnNfcLooper = Looper.myLooper() == mHandler.getLooper();
+
             FutureTask<Integer> sendVendorCmdTask = new FutureTask<>(
                 () -> { synchronized (NfcService.this) {
                             if (isPowerSavingModeCmd(gid, oid, payload)) {
@@ -3818,16 +3820,30 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                                         (byte) NCI_STATUS_OK, NCI_GID_PROP, NCI_MSG_PROP_ANDROID,
                                         responsePayload);
                                 if (response.status == NCI_STATUS_OK) {
-                                    mHandler.post(() -> mNfcAdapter.sendVendorNciResponse(
-                                            response.gid, response.oid, response.payload));
+                                    if (callerOnNfcLooper) {
+                                        mNfcAdapter.sendVendorNciResponse(
+                                                response.gid, response.oid, response.payload);
+                                    } else {
+                                        mHandler.post(() -> mNfcAdapter.sendVendorNciResponse(
+                                                response.gid, response.oid, response.payload));
+                                    }
                                 }
                                 return Integer.valueOf(response.status);
                             } else {
                                 NfcVendorNciResponse response =
                                         mDeviceHost.sendRawVendorCmd(mt, gid, oid, payload);
+                                if (response == null) {
+                                    Log.e(TAG, "sendVendorNciMessage: null response from HAL");
+                                    return NCI_STATUS_FAILED;
+                                }
                                 if (response.status == NCI_STATUS_OK) {
-                                    mHandler.post(() -> mNfcAdapter.sendVendorNciResponse(
-                                            response.gid, response.oid, response.payload));
+                                    if (callerOnNfcLooper) {
+                                        mNfcAdapter.sendVendorNciResponse(
+                                                response.gid, response.oid, response.payload);
+                                    } else {
+                                        mHandler.post(() -> mNfcAdapter.sendVendorNciResponse(
+                                                response.gid, response.oid, response.payload));
+                                    }
                                 }
                                 return Integer.valueOf(response.status);
                             }
