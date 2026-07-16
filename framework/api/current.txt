@@ -81,8 +81,8 @@ package android.nfc {
     method public boolean isExitFramesSupported();
     method public boolean isObserveModeEnabled();
     method public boolean isObserveModeSupported();
-    method @FlaggedApi("com.android.nfc.module.flags.nfc_power_saving_mode") public boolean isPowerSavingModeEnabled();
-    method @FlaggedApi("com.android.nfc.module.flags.nfc_power_saving_mode") public boolean isPowerSavingModeSupported();
+    method public boolean isPowerSavingModeEnabled();
+    method public boolean isPowerSavingModeSupported();
     method @FlaggedApi("com.android.nfc.module.flags.reader_mode_annotations_api") public boolean isReaderModeAnnotationSupported();
     method @FlaggedApi("android.nfc.enable_nfc_reader_option") public boolean isReaderOptionEnabled();
     method @FlaggedApi("android.nfc.enable_nfc_reader_option") public boolean isReaderOptionSupported();
@@ -94,7 +94,7 @@ package android.nfc {
     method public void resetDiscoveryTechnology(@Nullable android.app.Activity);
     method public void setDiscoveryTechnology(@Nullable android.app.Activity, int, int);
     method public boolean setObserveModeEnabled(boolean);
-    method @FlaggedApi("com.android.nfc.module.flags.nfc_power_saving_mode") @RequiresPermission(android.Manifest.permission.NFC_SET_CONTROLLER_ALWAYS_ON) public void setPowerSavingMode(boolean);
+    method @RequiresPermission(android.Manifest.permission.NFC_SET_CONTROLLER_ALWAYS_ON) public void setPowerSavingMode(boolean);
     field public static final String ACTION_ADAPTER_STATE_CHANGED = "android.nfc.action.ADAPTER_STATE_CHANGED";
     field public static final String ACTION_CHANGE_TAG_INTENT_PREFERENCE = "android.nfc.action.CHANGE_TAG_INTENT_PREFERENCE";
     field public static final String ACTION_NDEF_DISCOVERED = "android.nfc.action.NDEF_DISCOVERED";
@@ -216,8 +216,8 @@ package android.nfc.cardemulation {
     method public int getDefaultNfcSubscriptionId();
     method @Nullable @RequiresPermission(android.Manifest.permission.NFC_PREFERRED_PAYMENT_INFO) public CharSequence getDescriptionForPreferredPaymentService();
     method public static android.nfc.cardemulation.CardEmulation getInstance(android.nfc.NfcAdapter);
-    method @FlaggedApi("com.android.nfc.module.flags.get_polling_loop_filters") @NonNull public java.util.List<String> getPollingLoopFiltersForService(@NonNull android.content.ComponentName);
-    method @FlaggedApi("com.android.nfc.module.flags.get_polling_loop_filters") @NonNull public java.util.List<String> getPollingLoopPatternFiltersForService(@NonNull android.content.ComponentName);
+    method @NonNull public java.util.List<String> getPollingLoopFiltersForService(@NonNull android.content.ComponentName);
+    method @NonNull public java.util.List<String> getPollingLoopPatternFiltersForService(@NonNull android.content.ComponentName);
     method @Nullable @RequiresPermission(android.Manifest.permission.NFC_PREFERRED_PAYMENT_INFO) public String getRouteDestinationForPreferredPaymentService();
     method public int getSelectionModeForCategory(String);
     method public boolean isDefaultServiceForAid(android.content.ComponentName, String);

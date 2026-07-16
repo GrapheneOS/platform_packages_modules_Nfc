@@ -1309,7 +1309,6 @@ public final class NfcAdapter {
      *
      * @return True if the device supports power-saving mode, false otherwise
      */
-    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFC_POWER_SAVING_MODE)
     public boolean isPowerSavingModeSupported() {
         return callServiceReturn(sService::isPowerSavingModeSupported, false);
     }
@@ -1319,7 +1318,6 @@ public final class NfcAdapter {
      *
      * @return True if power saving mode is enabled, false otherwise
      */
-    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFC_POWER_SAVING_MODE)
     public boolean isPowerSavingModeEnabled() {
         return callServiceReturn(sService::isPowerSavingModeEnabled, false);
     }
@@ -1340,7 +1338,6 @@ public final class NfcAdapter {
      * prevented power-saving mode from being set.
      */
     @RequiresPermission(Manifest.permission.NFC_SET_CONTROLLER_ALWAYS_ON)
-    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFC_POWER_SAVING_MODE)
     public void setPowerSavingMode(boolean enabled) {
         callService(() -> sService.setPowerSavingMode(enabled));
     }

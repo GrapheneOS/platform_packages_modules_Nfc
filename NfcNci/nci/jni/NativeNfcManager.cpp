@@ -2781,7 +2781,9 @@ static jboolean nfcManager_doDetectEpRemoval(JNIEnv* e, jobject o,
         "%s: start detect EP Listener removal, wait for success confirmation",
         __func__);
     SyncEventGuard g(gNfaRemoveEpEvent);
-    gNfaRemoveEpEvent.wait();
+    if (!gNfaRemoveEpEvent.wait(1000)) {
+      LOG(ERROR) << StringPrintf("%s: timeout", __func__);
+    }
     stat = sIsEpDetectStarted ? JNI_TRUE : JNI_FALSE;
   } else {
     LOG(ERROR) << StringPrintf("%s: fail detect EP removal; error=0x%X",
