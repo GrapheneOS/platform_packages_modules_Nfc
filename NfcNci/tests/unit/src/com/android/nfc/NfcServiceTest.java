@@ -3596,4 +3596,25 @@ public final class NfcServiceTest {
                 anyBoolean()
         );
     }
+
+    @Test
+    public void testDeviceLockedStateChanged_duringWlc() throws Exception {
+        mNfcService.mIsWlcCapable = true;
+        mNfcCharging.NfcChargingOnGoing = true;
+        mNfcService.mPendingPowerStateUpdate = false;
+
+        java.lang.reflect.Field field = NfcService.class
+                .getDeclaredField("mDeviceLockedStateListener");
+        field.setAccessible(true);
+        android.app.KeyguardManager.DeviceLockedStateListener listener =
+                (android.app.KeyguardManager.DeviceLockedStateListener)
+                        field.get(mNfcService);
+
+        clearInvocations(mScreenStateHelper);
+
+        listener.onDeviceLockedStateChanged(true);
+
+        assertThat(mNfcService.mPendingPowerStateUpdate).isTrue();
+        verify(mScreenStateHelper, never()).checkScreenState();
+    }
 }
