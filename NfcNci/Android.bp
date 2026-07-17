@@ -67,6 +67,7 @@ java_defaults {
     },
     jarjar_rules: "jarjar-rules.txt",
     privapp_allowlist: ":privapp_allowlist_com.android.nfc.xml",
+    additional_manifests: [":Nfc-budget-manifest"],
 }
 
 // NCI Configuration used without NFC apex
