@@ -204,7 +204,6 @@ public final class CardEmulation {
      * succeeded.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_NFC_SET_SERVICE_ENABLED_FOR_CATEGORY_OTHER)
     public static final int SET_SERVICE_ENABLED_STATUS_OK = 0;
 
     /**
@@ -212,7 +211,6 @@ public final class CardEmulation {
      * failed due to the unsupported feature.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_NFC_SET_SERVICE_ENABLED_FOR_CATEGORY_OTHER)
     public static final int SET_SERVICE_ENABLED_STATUS_FAILURE_FEATURE_UNSUPPORTED = 1;
 
     /**
@@ -220,7 +218,6 @@ public final class CardEmulation {
      * failed due to the invalid service.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_NFC_SET_SERVICE_ENABLED_FOR_CATEGORY_OTHER)
     public static final int SET_SERVICE_ENABLED_STATUS_FAILURE_INVALID_SERVICE = 2;
 
     /**
@@ -228,7 +225,6 @@ public final class CardEmulation {
      * failed due to the service is already set to the requested status.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_NFC_SET_SERVICE_ENABLED_FOR_CATEGORY_OTHER)
     public static final int SET_SERVICE_ENABLED_STATUS_FAILURE_ALREADY_SET = 3;
 
     /**
@@ -236,7 +232,6 @@ public final class CardEmulation {
      * failed due to unknown error.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_NFC_SET_SERVICE_ENABLED_FOR_CATEGORY_OTHER)
     public static final int SET_SERVICE_ENABLED_STATUS_FAILURE_UNKNOWN_ERROR = 4;
 
     /**
@@ -1111,7 +1106,6 @@ public final class CardEmulation {
      * @return status code defined in {@link SetServiceEnabledStatusCode}
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_NFC_SET_SERVICE_ENABLED_FOR_CATEGORY_OTHER)
     @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS)
     @SetServiceEnabledStatusCode
     public int setServiceEnabledForCategoryOther(@NonNull ComponentName service,
