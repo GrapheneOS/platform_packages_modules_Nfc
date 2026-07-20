@@ -53,7 +53,6 @@ import android.os.UserHandle;
 import android.os.WorkSource;
 import android.provider.Settings;
 import android.sysprop.NfcProperties;
-import android.util.ArraySet;
 import android.util.Log;
 import android.util.Pair;
 import android.util.proto.ProtoOutputStream;
@@ -472,9 +471,15 @@ public class HostEmulationManager {
             if (DBG) {
                 Log.d(TAG, "updatePollingLoopFilters: service=" + serviceInfo);
             }
+            boolean isWallet = mAidCache.isDefaultOrAssociatedWalletService(serviceInfo, userId);
             for (String plf : serviceInfo.getPollingLoopFilters()) {
                 if (DBG) {
                     Log.d(TAG, "updatePollingLoopFilters: filter=" + plf);
+                }
+                if (plf.equalsIgnoreCase("6A01CF0000") && !isWallet) {
+                    Log.e(TAG, "updatePollingLoopFilters: " + serviceInfo.getComponent()
+                            + " isn't default wallet, skipping ignore frame filter");
+                    continue;
                 }
                 List<ApduServiceInfo> list =
                         pollingLoopFilters.getOrDefault(plf, new ArrayList<ApduServiceInfo>());
@@ -485,6 +490,12 @@ public class HostEmulationManager {
             for (Pattern plpf : serviceInfo.getPollingLoopPatternFilters()) {
                 if (DBG) {
                     Log.d(TAG, "updatePollingLoopFilters: patternFilter=" + plpf);
+                }
+                if (plpf.matcher("6A01CF0000").matches() && !isWallet) {
+                    Log.e(TAG, "updatePollingLoopFilters: " + serviceInfo.getComponent()
+                            + " isn't default wallet, skipping pattern filter"
+                            + " matching ignore frame");
+                    continue;
                 }
                 List<ApduServiceInfo> list =
                         pollingLoopPatternFilters.getOrDefault(plpf,
