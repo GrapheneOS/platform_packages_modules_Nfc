@@ -759,8 +759,12 @@ class NfcDispatcher {
         if (tryOemPackage(tag, message)) {
             return DISPATCH_SUCCESS;
         }
-        if (tryNdef(dispatch, message)) {
+        if (tryNdef(dispatch, message, provisioningOnly)) {
             return screenUnlocked ? DISPATCH_UNLOCK : DISPATCH_SUCCESS;
+        }
+
+        if (provisioningOnly) {
+            return DISPATCH_FAIL;
         }
 
         if (screenUnlocked) {
@@ -961,6 +965,11 @@ class NfcDispatcher {
 
     boolean tryActivityOrLaunchAppStore(DispatchInfo dispatch, List<String> packages,
         boolean isAar) {
+        return tryActivityOrLaunchAppStore(dispatch, packages, isAar, false);
+    }
+
+    boolean tryActivityOrLaunchAppStore(DispatchInfo dispatch, List<String> packages,
+            boolean isAar, boolean provisioningOnly) {
         for (String pkg : packages) {
             dispatch.intent.setPackage(pkg);
             if (dispatch.tryStartActivitySafer()) {
@@ -973,6 +982,10 @@ class NfcDispatcher {
                 }
                 return true;
             }
+        }
+
+        if (provisioningOnly) {
+            return false;
         }
 
         List<UserHandle> luh = dispatch.getCurrentActiveUserHandles();
@@ -1036,6 +1049,10 @@ class NfcDispatcher {
     }
 
     boolean tryNdef(DispatchInfo dispatch, NdefMessage message) {
+        return tryNdef(dispatch, message, false);
+    }
+
+    boolean tryNdef(DispatchInfo dispatch, NdefMessage message, boolean provisioningOnly) {
         if (message == null) {
             return false;
         }
@@ -1051,13 +1068,13 @@ class NfcDispatcher {
         // Try to start AAR activity (OEM proprietary format) with matching filter
         List<String> oemPackages = extractOemPackages(message);
         if (oemPackages.size() > 0) {
-            return tryActivityOrLaunchAppStore(dispatch, oemPackages, false);
+            return tryActivityOrLaunchAppStore(dispatch, oemPackages, false, provisioningOnly);
         }
 
         // Try to start AAR activity with matching filter
         List<String> aarPackages = extractAarPackages(message);
         if (aarPackages.size() > 0) {
-            return tryActivityOrLaunchAppStore(dispatch, aarPackages, true);
+            return tryActivityOrLaunchAppStore(dispatch, aarPackages, true, provisioningOnly);
         }
 
         List<UserHandle> luh = dispatch.getCurrentActiveUserHandles();

@@ -883,6 +883,51 @@ public final class NfcDispatcherTest {
     }
 
     @Test
+    public void testTryActivityOrLaunchAppStoreWhenProvisioningOnly()
+            throws NoSuchFieldException, IllegalAccessException {
+        NfcDispatcher.DispatchInfo dispatch = mock(NfcDispatcher.DispatchInfo.class);
+        List<String> packages = new ArrayList<>();
+        packages.add("com.android.settings");
+        Intent intent = mock(Intent.class);
+        when(dispatch.tryStartActivitySafer()).thenReturn(false);
+        Field field = NfcDispatcher.DispatchInfo.class.getDeclaredField("intent");
+        field.setAccessible(true);
+        field.set(dispatch, intent);
+
+        assertFalse(mNfcDispatcher.tryActivityOrLaunchAppStore(dispatch, packages, true, true));
+        verify(dispatch, never()).tryStartActivity(any(Intent.class));
+    }
+
+    @Test
+    public void testDispatchTagInProvisioningModeWithAarRecordBypass() {
+        mNfcDispatcher.setProvisioningMode(true);
+        String mimeType = "application/com.android.managedprovisioning";
+        when(mResources.getStringArray(R.array.provisioning_mime_types))
+                .thenReturn(new String[]{mimeType});
+
+        Tag tag = Tag.createMockTag(null, new int[]{1}, new Bundle[0], 0L);
+        Ndef ndef = mock(Ndef.class);
+        when(Ndef.get(tag)).thenReturn(ndef);
+        NdefMessage ndefMessage = mock(NdefMessage.class);
+        when(ndef.getCachedNdefMessage()).thenReturn(ndefMessage);
+
+        NdefRecord record0 = mock(NdefRecord.class);
+        when(record0.toMimeType()).thenReturn(mimeType);
+
+        NdefRecord record1 = mock(NdefRecord.class);
+        when(record1.getTnf()).thenReturn(NdefRecord.TNF_EXTERNAL_TYPE);
+        when(record1.getType()).thenReturn(NdefRecord.RTD_ANDROID_APP);
+        when(record1.getPayload())
+                .thenReturn("com.android.settings".getBytes(StandardCharsets.US_ASCII));
+
+        NdefRecord[] records = {record0, record1};
+        when(ndefMessage.getRecords()).thenReturn(records);
+
+        int result = mNfcDispatcher.dispatchTag(tag);
+        assertThat(result).isEqualTo(NfcDispatcher.DISPATCH_FAIL);
+    }
+
+    @Test
     public void testTryTechWithSingleMatch() throws IllegalAccessException, NoSuchFieldException,
             PackageManager.NameNotFoundException {
         NfcDispatcher.DispatchInfo dispatch = mock(NfcDispatcher.DispatchInfo.class);
