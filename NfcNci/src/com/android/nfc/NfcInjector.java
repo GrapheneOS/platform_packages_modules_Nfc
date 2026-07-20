@@ -399,11 +399,22 @@ public class NfcInjector {
                 == PackageManager.SIGNATURE_MATCH;
     }
 
+    private Looper mNfcBroadcastLooper;
+
     /** Creates a looper to handle broadcasts within the {@link NfcService}. */
-    public Looper getNfcBroadcastLooper() {
-        HandlerThread handlerThread = new HandlerThread("NfcBroadcastThread");
-        handlerThread.start();
-        return handlerThread.getLooper();
+    public synchronized Looper getNfcBroadcastLooper() {
+        if (mNfcBroadcastLooper == null) {
+            HandlerThread handlerThread = new HandlerThread("NfcBroadcastThread");
+            handlerThread.start();
+            mNfcBroadcastLooper = handlerThread.getLooper();
+        }
+        return mNfcBroadcastLooper;
+    }
+
+    /** Returns a handler associated with the NFC broadcast looper. */
+    public Handler getBroadcastHandler() {
+        Looper looper = getNfcBroadcastLooper();
+        return new Handler(looper != null ? looper : Looper.getMainLooper());
     }
 
     /**

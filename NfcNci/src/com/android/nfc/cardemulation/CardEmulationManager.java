@@ -80,8 +80,6 @@ import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -90,6 +88,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -215,8 +215,8 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
         mHostEmulationManager =
                 new HostEmulationManager(context, Looper.getMainLooper(), mAidCache, nfcInjector);
         mHostNfcFEmulationManager = new HostNfcFEmulationManager(context, mT3tIdentifiersCache);
-        mServiceCache = new RegisteredServicesCache(context, this);
-        mNfcFServicesCache = new RegisteredNfcFServicesCache(context, this);
+        mServiceCache = new RegisteredServicesCache(context, this, nfcInjector);
+        mNfcFServicesCache = new RegisteredNfcFServicesCache(context, this, nfcInjector);
         mPreferredServices = new PreferredServices(context, mServiceCache, mAidCache,
                 mWalletRoleObserver, this);
         mEnabledNfcFServices = new EnabledNfcFServices(

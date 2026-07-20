@@ -29,6 +29,8 @@ import android.content.pm.ServiceInfo;
 import android.nfc.cardemulation.HostNfcFService;
 import android.nfc.cardemulation.NfcFCardEmulation;
 import android.nfc.cardemulation.NfcFServiceInfo;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 import android.os.UserHandle;
 import android.os.UserManager;
@@ -153,11 +155,22 @@ public class RegisteredNfcFServicesCache {
     }
 
     public RegisteredNfcFServicesCache(Context context, Callback callback) {
-        this(context, callback, null);
+        this(context, callback, null, null);
+    }
+
+    public RegisteredNfcFServicesCache(Context context, Callback callback,
+            com.android.nfc.NfcInjector nfcInjector) {
+        this(context, callback, null, nfcInjector);
     }
 
     @VisibleForTesting
     RegisteredNfcFServicesCache(Context context, Callback callback, AtomicFile atomicFile) {
+        this(context, callback, atomicFile, null);
+    }
+
+    @VisibleForTesting
+    RegisteredNfcFServicesCache(Context context, Callback callback, AtomicFile atomicFile,
+            com.android.nfc.NfcInjector nfcInjector) {
         mContext = context;
         mCallback = callback;
 
@@ -209,13 +222,17 @@ public class RegisteredNfcFServicesCache {
         intentFilter.addAction(Intent.ACTION_PACKAGE_FIRST_LAUNCH);
         intentFilter.addAction(Intent.ACTION_PACKAGE_RESTARTED);
         intentFilter.addDataScheme("package");
-        mContext.registerReceiverForAllUsers(mReceiver.get(), intentFilter, null, null);
+        Handler handler = nfcInjector != null ? nfcInjector.getBroadcastHandler() : null;
+        if (handler == null) {
+            handler = new Handler(Looper.getMainLooper());
+        }
+        mContext.registerReceiverForAllUsers(mReceiver.get(), intentFilter, null, handler);
 
         // Register for events related to sdcard operations
         IntentFilter sdFilter = new IntentFilter();
         sdFilter.addAction(Intent.ACTION_EXTERNAL_APPLICATIONS_AVAILABLE);
         sdFilter.addAction(Intent.ACTION_EXTERNAL_APPLICATIONS_UNAVAILABLE);
-        mContext.registerReceiverForAllUsers(mReceiver.get(), sdFilter, null, null);
+        mContext.registerReceiverForAllUsers(mReceiver.get(), sdFilter, null, handler);
 
         File dataDir = mContext.getFilesDir();
         if (atomicFile == null) {

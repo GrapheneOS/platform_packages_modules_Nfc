@@ -190,8 +190,11 @@ public class RegisteredNfcFServicesCacheTest {
     cache = new RegisteredNfcFServicesCache(mContext, mCallback);
 
     verify(mContext, times(2))
-        .registerReceiverForAllUsers(receiverCaptor.capture(), intentFilterCaptor.capture(),
-            broadcastPermissionCaptor.capture(), schedulerCaptor.capture());
+            .registerReceiverForAllUsers(
+                    receiverCaptor.capture(),
+                    intentFilterCaptor.capture(),
+                    broadcastPermissionCaptor.capture(),
+                    schedulerCaptor.capture());
     assertEquals(cache.mReceiver.get(), receiverCaptor.getAllValues().get(0));
     assertEquals(cache.mReceiver.get(), receiverCaptor.getAllValues().get(1));
     assertNotNull(cache.mReceiver.get());
@@ -208,16 +211,17 @@ public class RegisteredNfcFServicesCacheTest {
     assertTrue(sdFilter.hasAction(Intent.ACTION_EXTERNAL_APPLICATIONS_UNAVAILABLE));
     assertNull(broadcastPermissionCaptor.getAllValues().get(0));
     assertNull(broadcastPermissionCaptor.getAllValues().get(1));
-    assertNull(schedulerCaptor.getAllValues().get(0));
-    assertNull(schedulerCaptor.getAllValues().get(1));
+    assertNotNull(schedulerCaptor.getAllValues().get(0));
+    assertNotNull(schedulerCaptor.getAllValues().get(1));
     synchronized (cache.mLock) {
-      assertEquals(USER_HANDLE, cache.mUserHandles.get(0));
+        assertEquals(USER_HANDLE, cache.mUserHandles.get(0));
     }
     assertEquals(mContext, cache.mContext);
     assertEquals(mCallback, cache.mCallback);
     assertEquals(DIR, cache.mDynamicSystemCodeNfcid2File.getBaseFile().getParentFile());
-    assertEquals(DIR + "dynamic_systemcode_nfcid2.xml",
-        cache.mDynamicSystemCodeNfcid2File.getBaseFile().getAbsolutePath());
+    assertEquals(
+            DIR + "dynamic_systemcode_nfcid2.xml",
+            cache.mDynamicSystemCodeNfcid2File.getBaseFile().getAbsolutePath());
   }
 
   @Test
