@@ -70,7 +70,6 @@ import android.os.RemoteException;
 import android.os.ResultReceiver;
 import android.os.SystemProperties;
 import android.os.UserHandle;
-import android.platform.test.annotations.RequiresFlagsDisabled;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
@@ -402,73 +401,6 @@ public class NfcAdapterTest {
 
     @Test
     @RequiresFlagsEnabled(android.nfc.Flags.FLAG_NFC_OBSERVE_MODE)
-    @RequiresFlagsDisabled(android.permission.flags.Flags.FLAG_WALLET_ROLE_ENABLED)
-    public void testAllowTransaction() {
-        assumeTrue(getVendorApiLevel() > 202404);
-        ComponentName originalDefault = null;
-        NfcAdapter adapter = getDefaultAdapter();
-        adapter.notifyHceDeactivated();
-        try {
-            originalDefault = setDefaultPaymentService(CtsMyHostApduService.class);
-            CardEmulationTest.ensurePreferredService(CtsMyHostApduService.class, mContext);
-            assumeObserveModeSupported(adapter);
-            boolean result = adapter.setObserveModeEnabled(false);
-            assertTrue(result);
-        } finally {
-            setDefaultPaymentService(originalDefault);
-            adapter.notifyHceDeactivated();
-        }
-    }
-
-    @Test
-    @RequiresFlagsEnabled(android.nfc.Flags.FLAG_NFC_OBSERVE_MODE)
-    @RequiresFlagsDisabled(android.permission.flags.Flags.FLAG_WALLET_ROLE_ENABLED)
-    public void testDisallowTransaction() {
-        assumeTrue(getVendorApiLevel() > 202404);
-        ComponentName originalDefault = null;
-        NfcAdapter adapter = getDefaultAdapter();
-        adapter.notifyHceDeactivated();
-        try {
-            originalDefault = setDefaultPaymentService(CtsMyHostApduService.class);
-
-            assumeObserveModeSupported(adapter);
-            boolean result = adapter.setObserveModeEnabled(true);
-            assertTrue(result);
-        } finally {
-            setDefaultPaymentService(originalDefault);
-            adapter.notifyHceDeactivated();
-        }
-    }
-
-
-    @Test
-    @RequiresFlagsEnabled(android.nfc.Flags.FLAG_NFC_OBSERVE_MODE)
-    @RequiresFlagsDisabled(android.permission.flags.Flags.FLAG_WALLET_ROLE_ENABLED)
-    public void testDefaultObserveModePaymentDynamic() {
-        assumeTrue(getVendorApiLevel() > 202404);
-        ComponentName originalDefault = null;
-        NfcAdapter adapter = getDefaultAdapter();
-        adapter.notifyHceDeactivated();
-        CardEmulation cardEmulation = CardEmulation.getInstance(adapter);
-        try {
-            cardEmulation.setShouldDefaultToObserveModeForService(new ComponentName(mContext,
-                    CustomHostApduService.class), true);
-            originalDefault = setDefaultPaymentService(CustomHostApduService.class);
-            CardEmulationTest.ensurePreferredService(CustomHostApduService.class, mContext);
-            assertTrue(adapter.isObserveModeEnabled());
-            setDefaultPaymentService(CtsMyHostApduService.class);
-            CardEmulationTest.ensurePreferredService(CtsMyHostApduService.class, mContext);
-            assertFalse(adapter.isObserveModeEnabled());
-        } finally {
-            cardEmulation.setShouldDefaultToObserveModeForService(new ComponentName(mContext,
-                    CustomHostApduService.class), false);
-            setDefaultPaymentService(originalDefault);
-            adapter.notifyHceDeactivated();
-        }
-    }
-
-    @Test
-    @RequiresFlagsEnabled(android.nfc.Flags.FLAG_NFC_OBSERVE_MODE)
     public void testDefaultObserveModeForegroundDynamic() {
         assumeTrue(getVendorApiLevel() > 202404);
         NfcAdapter adapter = getDefaultAdapter();
@@ -541,27 +473,6 @@ public class NfcAdapterTest {
                 adapter.notifyHceDeactivated();
             }
         });
-    }
-
-    @Test
-    @RequiresFlagsEnabled(android.nfc.Flags.FLAG_NFC_OBSERVE_MODE)
-    @RequiresFlagsDisabled(android.permission.flags.Flags.FLAG_WALLET_ROLE_ENABLED)
-    public void testDefaultObserveModePayment() {
-        assumeTrue(getVendorApiLevel() > 202404);
-        ComponentName originalDefault = null;
-        NfcAdapter adapter = getDefaultAdapter();
-        adapter.notifyHceDeactivated();
-        try {
-            originalDefault = setDefaultPaymentService(BackgroundHostApduService.class);
-            CardEmulationTest.ensurePreferredService(BackgroundHostApduService.class, mContext);
-            assertTrue(adapter.isObserveModeEnabled());
-            setDefaultPaymentService(CtsMyHostApduService.class);
-            CardEmulationTest.ensurePreferredService(CtsMyHostApduService.class, mContext);
-            assertFalse(adapter.isObserveModeEnabled());
-        } finally {
-            setDefaultPaymentService(originalDefault);
-            adapter.notifyHceDeactivated();
-        }
     }
 
     @Test
