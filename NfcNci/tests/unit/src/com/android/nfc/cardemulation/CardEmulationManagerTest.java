@@ -3413,6 +3413,46 @@ public class CardEmulationManagerTest {
     }
 
     @Test
+    public void testRegisterPollingLoopPatternFilter_ignoreFramePatternRejectedForNonWallet()
+            throws RemoteException {
+        String ignoreFramePattern = "6A01CF000.";
+        when(mRegisteredAidCache.isDefaultOrAssociatedWalletPackage(
+                eq(WALLET_HOLDER_PACKAGE_NAME), eq(USER_ID))).thenReturn(false);
+        when(mRegisteredServicesCache.hasService(eq(USER_ID), any())).thenReturn(true);
+
+        boolean result = mCardEmulationManager
+                .getNfcCardEmulationInterface()
+                .registerPollingLoopPatternFilterForService(
+                        USER_ID, WALLET_PAYMENT_SERVICE, ignoreFramePattern, true);
+
+        assertFalse(result);
+        verify(mRegisteredServicesCache, never()).registerPollingLoopPatternFilterForService(
+                anyInt(), anyInt(), any(), anyString(), anyBoolean());
+    }
+
+    @Test
+    public void testRegisterPollingLoopPatternFilter_ignoreFramePatternAcceptedForWallet()
+            throws RemoteException {
+        String ignoreFramePattern = "6A01CF000.";
+        when(mRegisteredAidCache.isDefaultOrAssociatedWalletPackage(
+                eq(WALLET_HOLDER_PACKAGE_NAME), eq(USER_ID))).thenReturn(true);
+        when(mRegisteredServicesCache.hasService(eq(USER_ID), any())).thenReturn(true);
+        when(mRegisteredServicesCache.registerPollingLoopPatternFilterForService(
+                eq(USER_ID), anyInt(), any(), eq(ignoreFramePattern), anyBoolean()))
+                .thenReturn(true);
+
+        boolean result = mCardEmulationManager
+                .getNfcCardEmulationInterface()
+                .registerPollingLoopPatternFilterForService(
+                        USER_ID, WALLET_PAYMENT_SERVICE, ignoreFramePattern, true);
+
+        assertTrue(result);
+        verify(mRegisteredServicesCache).registerPollingLoopPatternFilterForService(
+                eq(USER_ID), anyInt(), eq(WALLET_PAYMENT_SERVICE),
+                eq(ignoreFramePattern), eq(true));
+    }
+
+    @Test
     public void testOverrideRoutingTable_routingChangeCompletedWithNonOkStatus() {
         when(mForegroundUtils.registerUidToBackgroundCallback(any(), anyInt())).thenReturn(true);
         mCardEmulationManager.onRoutingChangeStarted();

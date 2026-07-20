@@ -80,8 +80,6 @@ import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -90,6 +88,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -1192,12 +1192,20 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
                 String pollingLoopPatternFilter, boolean autoTransact) throws RemoteException {
             NfcPermissions.validateUserId(userId);
             NfcPermissions.enforceUserPermissions(mContext);
-            if (pollingLoopPatternFilter.equalsIgnoreCase("6A01CF0000")
-                    && !mAidCache.isDefaultOrAssociatedWalletPackage(service.getPackageName(),
-                    userId)) {
-                Log.e(TAG, "registerPollingLoopPatternFilterForService: " + service.getPackageName()
-                        + " isn't default wallet, can't register ignore frame");
-                return false;
+            try {
+                Pattern pattern = Pattern.compile(
+                        pollingLoopPatternFilter, Pattern.CASE_INSENSITIVE);
+                if (pattern.matcher("6A01CF0000").matches()
+                        && !mAidCache.isDefaultOrAssociatedWalletPackage(
+                                service.getPackageName(), userId)) {
+                    Log.e(TAG, "registerPollingLoopPatternFilterForService: "
+                            + service.getPackageName()
+                            + " isn't default wallet, can't register ignore frame");
+                    return false;
+                }
+            } catch (Exception e) {
+                // Ignore pattern compilation error here; downstream handles invalid patterns
+                Log.e(TAG, "Error compiling pattern", e);
             }
             if (!isServiceRegistered(userId, service)) {
                 Log.e(TAG, "registerPollingLoopPatternFilterForService: service (" + service

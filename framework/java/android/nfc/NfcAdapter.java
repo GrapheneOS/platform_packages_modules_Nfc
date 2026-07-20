@@ -1113,7 +1113,12 @@ public final class NfcAdapter {
     }
 
     private static boolean isEnabledStatic() {
-        boolean serviceState = callServiceReturn(() -> sService.getState() == STATE_ON, false);
+        boolean serviceState = false;
+        try {
+            serviceState = callServiceReturn(() -> sService.getState() == STATE_ON, false);
+        } catch (RuntimeException e) {
+            Log.e(TAG, "Failed to get NFC service state", e);
+        }
         return serviceState
                 && (isTagReadingEnabled() || isCardEmulationEnabled() || sHasNfcWlcFeature);
     }
@@ -1148,7 +1153,12 @@ public final class NfcAdapter {
     @SystemApi
     @FlaggedApi(Flags.FLAG_ENABLE_NFC_MAINLINE)
     public @AdapterState int getAdapterState() {
-        return callServiceReturn(() ->  sService.getState(), NfcAdapter.STATE_OFF);
+        try {
+            return callServiceReturn(() ->  sService.getState(), NfcAdapter.STATE_OFF);
+        } catch (RuntimeException e) {
+            Log.e(TAG, "Failed to get NFC service state", e);
+            return NfcAdapter.STATE_OFF;
+        }
 
     }
 

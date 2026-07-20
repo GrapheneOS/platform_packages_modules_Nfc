@@ -5107,9 +5107,11 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
             new DeviceLockedStateListener() {
                 @Override
                 public void onDeviceLockedStateChanged(boolean isDeviceLocked) {
-                    if (!mIsWlcCapable || !mNfcCharging.NfcChargingOnGoing) {
-                        applyScreenState(mScreenStateHelper.checkScreenState());
+                    if (mIsWlcCapable && mNfcCharging.NfcChargingOnGoing) {
+                        mPendingPowerStateUpdate = true;
+                        return;
                     }
+                    applyScreenState(mScreenStateHelper.checkScreenState());
                 }
     };
 

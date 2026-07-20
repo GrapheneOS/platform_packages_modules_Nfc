@@ -294,6 +294,44 @@ public class HostEmulationManagerTest {
     }
 
     @Test
+    public void testUpdatePollingLoopFilters_ignoreFrameSkippedForNonWallet() {
+        String ignoreFrame = "6A01CF0000";
+        Pattern ignoreFramePattern = Pattern.compile("6A01CF000.");
+
+        ApduServiceInfo nonWalletService = mock(ApduServiceInfo.class);
+        when(nonWalletService.getPollingLoopFilters()).thenReturn(List.of(ignoreFrame));
+        when(nonWalletService.getPollingLoopPatternFilters())
+                .thenReturn(List.of(ignoreFramePattern));
+        when(mRegisteredAidCache.isDefaultOrAssociatedWalletService(nonWalletService, USER_ID))
+                .thenReturn(false);
+
+        ApduServiceInfo walletService = mock(ApduServiceInfo.class);
+        when(walletService.getPollingLoopFilters()).thenReturn(List.of(ignoreFrame));
+        when(walletService.getPollingLoopPatternFilters())
+                .thenReturn(List.of(ignoreFramePattern));
+        when(mRegisteredAidCache.isDefaultOrAssociatedWalletService(walletService, USER_ID))
+                .thenReturn(true);
+
+        mHostEmulationManager.updatePollingLoopFilters(
+                USER_ID, List.of(nonWalletService, walletService));
+
+        Map<String, List<ApduServiceInfo>> filtersForUser =
+                mHostEmulationManager.getPollingLoopFilters().get(USER_ID);
+        Map<Pattern, List<ApduServiceInfo>> patternFiltersForUser =
+                mHostEmulationManager.getPollingLoopPatternFilters().get(USER_ID);
+
+        assertNotNull(filtersForUser);
+        assertNotNull(patternFiltersForUser);
+        assertTrue(filtersForUser.containsKey(ignoreFrame));
+        assertFalse(filtersForUser.get(ignoreFrame).contains(nonWalletService));
+        assertTrue(filtersForUser.get(ignoreFrame).contains(walletService));
+
+        assertTrue(patternFiltersForUser.containsKey(ignoreFramePattern));
+        assertFalse(patternFiltersForUser.get(ignoreFramePattern).contains(nonWalletService));
+        assertTrue(patternFiltersForUser.get(ignoreFramePattern).contains(walletService));
+    }
+
+    @Test
     public void testOnPollingLoopDetected_activeServiceAlreadyBound_overlappingServices()
             throws PackageManager.NameNotFoundException, RemoteException {
         ApduServiceInfo serviceWithFilter = mock(ApduServiceInfo.class);
