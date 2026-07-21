@@ -356,6 +356,13 @@ public class NfcEmulatorDeviceSnippet extends NfcSnippet {
         return adapter.isObserveModeSupported();
     }
 
+    /** Returns if HCE-F is supported. */
+    @Rpc(description = "Returns if HCE-F is supported.")
+    public boolean isHceFSupported() {
+        PackageManager pm = mContext.getPackageManager();
+        return pm.hasSystemFeature(PackageManager.FEATURE_NFC_HOST_CARD_EMULATION_NFCF);
+    }
+
     /** Returns if exit frame is supported. */
     @Rpc(description = "Returns if exit frame is supported.")
     public boolean isExitFramesSupported() {
