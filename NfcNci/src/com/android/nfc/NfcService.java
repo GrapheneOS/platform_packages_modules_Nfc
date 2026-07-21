@@ -2444,6 +2444,9 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     }
 
     private void setDiscoveryTech(int pollTech, int listenTech) {
+        if (!mIsHceFCapable && (listenTech & NfcAdapter.FLAG_LISTEN_KEEP) == 0) {
+            listenTech &= ~NfcAdapter.FLAG_LISTEN_NFC_PASSIVE_F;
+        }
         if(mReaderModeParams != null) {
             Log.d(TAG, "setDiscoveryTech mReaderModeParams.flags = 0x"
                 + Integer.toHexString(mReaderModeParams.flags));
