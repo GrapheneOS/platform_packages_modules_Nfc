@@ -594,7 +594,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     private boolean mSecureNfcStateChanged;
 
     private INfcVendorNciCallback mNfcVendorNciCallBack = null;
-    private INfcOemExtensionCallback mNfcOemExtensionCallback = null;
+    private volatile INfcOemExtensionCallback mNfcOemExtensionCallback = null;
     private IReaderCallback mNfcGestureExchangeCallback = null;
     private boolean mGestureTagConnected = false;
     private String mGestureLayerPackageName = null;
@@ -663,8 +663,9 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     public void onHostCardEmulationActivated(int technology) {
         mCardEmulationActivated = true;
         try {
-            if (mNfcOemExtensionCallback != null) {
-                mNfcOemExtensionCallback.onCardEmulationActivated(mCardEmulationActivated);
+            INfcOemExtensionCallback callback = mNfcOemExtensionCallback;
+            if (callback != null) {
+                callback.onCardEmulationActivated(mCardEmulationActivated);
             }
         } catch (RemoteException e) {
             Log.e(TAG, "onHostCardEmulationActivated: error: ", e);
@@ -703,8 +704,9 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     public void onHostCardEmulationDeactivated(int technology) {
         mCardEmulationActivated = false;
         try {
-            if (mNfcOemExtensionCallback != null) {
-                mNfcOemExtensionCallback.onCardEmulationActivated(mCardEmulationActivated);
+            INfcOemExtensionCallback callback = mNfcOemExtensionCallback;
+            if (callback != null) {
+                callback.onCardEmulationActivated(mCardEmulationActivated);
             }
         } catch (RemoteException e) {
             Log.e(TAG, "onHostCardEmulationDeactivated: e=", e);
@@ -743,8 +745,9 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         mLastFieldOnTimestamp = mNfcInjector.getWallClockMillis();
         mNfcInjector.ensureWatchdogMonitoring();
         try {
-            if (mNfcOemExtensionCallback != null) {
-                mNfcOemExtensionCallback.onRfFieldDetected(mRfFieldActivated);
+            INfcOemExtensionCallback callback = mNfcOemExtensionCallback;
+            if (callback != null) {
+                callback.onRfFieldDetected(mRfFieldActivated);
             }
         } catch (RemoteException e) {
             Log.e(TAG, "onRemoteFieldActivated: e=", e);
@@ -775,8 +778,9 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     public void onRemoteFieldDeactivated() {
         mRfFieldActivated = false;
         try {
-            if (mNfcOemExtensionCallback != null) {
-                mNfcOemExtensionCallback.onRfFieldDetected(mRfFieldActivated);
+            INfcOemExtensionCallback callback = mNfcOemExtensionCallback;
+            if (callback != null) {
+                callback.onRfFieldDetected(mRfFieldActivated);
             }
         } catch (RemoteException e) {
             Log.e(TAG, "onRemoteFieldDeactivated: e=", e);
@@ -840,9 +844,10 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
 
     @Override
     public void onEeUpdated() {
-        if (mNfcOemExtensionCallback != null) {
+        INfcOemExtensionCallback callback = mNfcOemExtensionCallback;
+        if (callback != null) {
             try {
-                mNfcOemExtensionCallback.onEeUpdated();
+                callback.onEeUpdated();
             } catch (RemoteException e) {
                 Log.e(TAG, "onEeUpdated: e=", e);
             }
@@ -964,8 +969,9 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         mEeListenActivated = isActivated;
         mCardEmulationManager.onEeListenActivated(isActivated);
         try {
-            if (mNfcOemExtensionCallback != null) {
-                mNfcOemExtensionCallback.onEeListenActivated(isActivated);
+            INfcOemExtensionCallback callback = mNfcOemExtensionCallback;
+            if (callback != null) {
+                callback.onEeListenActivated(isActivated);
             }
         } catch (RemoteException e) {
             Log.e(TAG, "onEeListenActivated: e=", e);
@@ -978,8 +984,9 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
             mRfDiscoveryStarted = isDiscoveryStarted;
         }
         try {
-            if (mNfcOemExtensionCallback != null) {
-                mNfcOemExtensionCallback.onRfDiscoveryStarted(isDiscoveryStarted);
+            INfcOemExtensionCallback callback = mNfcOemExtensionCallback;
+            if (callback != null) {
+                callback.onRfDiscoveryStarted(isDiscoveryStarted);
             }
         } catch (RemoteException e) {
             Log.e(TAG, "onRfDiscoveryEvent: e=", e);
@@ -1248,16 +1255,18 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     }
 
     boolean allowOemEnable() {
-        if (mNfcOemExtensionCallback == null) return true;
-        return receiveOemCallbackResult(ACTION_ON_ENABLE);
+        INfcOemExtensionCallback callback = mNfcOemExtensionCallback;
+        if (callback == null) return true;
+        return receiveOemCallbackResult(callback, ACTION_ON_ENABLE);
     }
 
     boolean allowOemDisable() {
-        if (mNfcOemExtensionCallback == null) return true;
-        return receiveOemCallbackResult(ACTION_ON_DISABLE);
+        INfcOemExtensionCallback callback = mNfcOemExtensionCallback;
+        if (callback == null) return true;
+        return receiveOemCallbackResult(callback, ACTION_ON_DISABLE);
     }
 
-    boolean receiveOemCallbackResult(int action) {
+    boolean receiveOemCallbackResult(INfcOemExtensionCallback callback, int action) {
         CountDownLatch latch = new CountDownLatch(1);
         NfcCallbackResultReceiver.OnReceiveResultListener listener =
                 new NfcCallbackResultReceiver.OnReceiveResultListener();
@@ -1265,22 +1274,22 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         try {
             switch (action) {
                 case ACTION_ON_ENABLE:
-                    mNfcOemExtensionCallback.onEnable(receiver);
+                    callback.onEnable(receiver);
                     break;
                 case ACTION_ON_DISABLE:
-                    mNfcOemExtensionCallback.onDisable(receiver);
+                    callback.onDisable(receiver);
                     break;
                 case ACTION_ON_TAG_DISPATCH:
-                    mNfcOemExtensionCallback.onTagDispatch(receiver);
+                    callback.onTagDispatch(receiver);
                     break;
                 case ACTION_ON_READ_NDEF:
-                    mNfcOemExtensionCallback.onNdefRead(receiver);
+                    callback.onNdefRead(receiver);
                     break;
                 case ACTION_ON_APPLY_ROUTING:
-                    mNfcOemExtensionCallback.onApplyRouting(receiver);
+                    callback.onApplyRouting(receiver);
                     break;
                 case ACTION_ON_ROUTING_CHANGED:
-                    mNfcOemExtensionCallback.onRoutingChanged(receiver);
+                    callback.onRoutingChanged(receiver);
                     break;
             }
         } catch (RemoteException remoteException) {
@@ -2006,17 +2015,15 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         @Override
         protected void onPostExecute(Boolean result) {
             Log.d(TAG, "onPostExecute: result - " + result);
-            if (mNfcOemExtensionCallback != null) {
+            INfcOemExtensionCallback callback = mNfcOemExtensionCallback;
+            if (callback != null) {
                 try {
                     if (action == TASK_BOOT)
-                        mNfcOemExtensionCallback
-                                .onBootFinished(result ? STATUS_OK : STATUS_UNKNOWN_ERROR);
+                        callback.onBootFinished(result ? STATUS_OK : STATUS_UNKNOWN_ERROR);
                     else if (action == TASK_ENABLE)
-                        mNfcOemExtensionCallback
-                                .onEnableFinished(result ? STATUS_OK : STATUS_UNKNOWN_ERROR);
+                        callback.onEnableFinished(result ? STATUS_OK : STATUS_UNKNOWN_ERROR);
                     else if (action == TASK_DISABLE)
-                        mNfcOemExtensionCallback
-                                .onDisableFinished(result ? STATUS_OK : STATUS_UNKNOWN_ERROR);
+                        callback.onDisableFinished(result ? STATUS_OK : STATUS_UNKNOWN_ERROR);
                 } catch (RemoteException remoteException) {
                     Log.e(TAG, "onPostExecute: Failed to call remote oem extension callback");
                 }
@@ -2024,14 +2031,15 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         }
 
         void onOemPreExecute() {
-            if (mNfcOemExtensionCallback != null) {
+            INfcOemExtensionCallback callback = mNfcOemExtensionCallback;
+            if (callback != null) {
                 try {
                     if (action == TASK_BOOT)
-                        mNfcOemExtensionCallback.onBootStarted();
+                        callback.onBootStarted();
                     else if (action == TASK_ENABLE)
-                        mNfcOemExtensionCallback.onEnableStarted();
+                        callback.onEnableStarted();
                     else if (action == TASK_DISABLE)
-                        mNfcOemExtensionCallback.onDisableStarted();
+                        callback.onDisableStarted();
                 } catch (RemoteException remoteException) {
                     Log.e(TAG, "onOemPreExecute: Failed to call remote oem extension callback");
                 }
@@ -2366,9 +2374,10 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                     intent.addFlags(Intent.FLAG_RECEIVER_INCLUDE_BACKGROUND);
                     intent.putExtra(NfcAdapter.EXTRA_ADAPTER_STATE, mState.get());
                     mContext.sendBroadcastAsUser(intent, UserHandle.CURRENT);
-                    if (mNfcOemExtensionCallback != null) {
+                    INfcOemExtensionCallback callback = mNfcOemExtensionCallback;
+                    if (callback != null) {
                         try {
-                            mNfcOemExtensionCallback.onStateUpdated(mState.get());
+                            callback.onStateUpdated(mState.get());
                         } catch (RemoteException remoteException) {
                             Log.e(TAG, "updateState: Failed to invoke onStateUpdated "
                                     + "oem callback");
@@ -3686,9 +3695,10 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                 }
             }
             applyRouting(true);
-            if (mNfcOemExtensionCallback != null) {
+            INfcOemExtensionCallback callback = mNfcOemExtensionCallback;
+            if (callback != null) {
                 try {
-                    mNfcOemExtensionCallback.onReaderOptionChanged(enable);
+                    callback.onReaderOptionChanged(enable);
                 } catch (RemoteException e) {
                     Log.e(TAG,
                             "enableReaderOption: onReaderOptionChanged failed e = " + e.toString());
@@ -4212,14 +4222,15 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         }
 
         private void updateNfCState() {
-            if (mNfcOemExtensionCallback != null) {
+            INfcOemExtensionCallback callback = mNfcOemExtensionCallback;
+            if (callback != null) {
                 try {
                     if (DBG) Log.i(TAG, "updateNfCState");
-                    mNfcOemExtensionCallback.onCardEmulationActivated(mCardEmulationActivated);
-                    mNfcOemExtensionCallback.onRfFieldDetected(mRfFieldActivated);
-                    mNfcOemExtensionCallback.onRfDiscoveryStarted(mRfDiscoveryStarted);
-                    mNfcOemExtensionCallback.onEeListenActivated(mEeListenActivated);
-                    mNfcOemExtensionCallback.onTagConnected(mTagConnected);
+                    callback.onCardEmulationActivated(mCardEmulationActivated);
+                    callback.onRfFieldDetected(mRfFieldActivated);
+                    callback.onRfDiscoveryStarted(mRfDiscoveryStarted);
+                    callback.onEeListenActivated(mEeListenActivated);
+                    callback.onTagConnected(mTagConnected);
                 } catch (RemoteException e) {
                     Log.e(TAG, "updateNfCState: Failed to update, e=", e);
                 }
@@ -5163,8 +5174,9 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                 Log.d(TAG, "applyRouting: skip because nfc is not enabled");
                 return;
             }
-            if (mNfcOemExtensionCallback != null
-                   && receiveOemCallbackResult(ACTION_ON_APPLY_ROUTING)) {
+            INfcOemExtensionCallback callback = mNfcOemExtensionCallback;
+            if (callback != null
+                    && receiveOemCallbackResult(callback, ACTION_ON_APPLY_ROUTING)) {
                 Log.d(TAG, "applyRouting: skip due to oem callback");
                 return;
             }
@@ -5691,9 +5703,10 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                             return;
                         }
                         if (mCurrentDiscoveryParameters.shouldEnableDiscovery()) {
-                            if (mNfcOemExtensionCallback != null) {
+                            INfcOemExtensionCallback callback = mNfcOemExtensionCallback;
+                            if (callback != null) {
                                 // OemExtension will call the commit routing after some actions
-                                if (receiveOemCallbackResult(ACTION_ON_ROUTING_CHANGED)) {
+                                if (receiveOemCallbackResult(callback, ACTION_ON_ROUTING_CHANGED)) {
                                     Log.e(TAG, "handleMessage: Oem skip commitRouting");
                                     return;
                                 }
@@ -5701,9 +5714,9 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                             mCardEmulationManager.onRoutingChangeCompleted(
                                     mDeviceHost.commitRouting());
 
-                            if (mNfcOemExtensionCallback != null) {
+                            if (callback != null) {
                                 try {
-                                    mNfcOemExtensionCallback.onRoutingChangeCompleted();
+                                    callback.onRoutingChangeCompleted();
                                 } catch (RemoteException e) {
                                     Log.e(TAG, "onRoutingChangeCompleted failed e = " + e);
                                 }
@@ -5781,8 +5794,9 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                         readerParams = mReaderModeParams;
                     }
                     executeOemOnTagConnectedCallback(true);
-                    if (mNfcOemExtensionCallback != null
-                            && receiveOemCallbackResult(ACTION_ON_READ_NDEF)) {
+                    INfcOemExtensionCallback oemCallback = mNfcOemExtensionCallback;
+                    if (oemCallback != null
+                            && receiveOemCallbackResult(oemCallback, ACTION_ON_READ_NDEF)) {
                         Log.d(TAG, "handleMessage: skip due to oem callback");
                         tag.startPresenceChecking(presenceCheckDelay, callback);
                         break;
@@ -6634,8 +6648,9 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         }
 
         private void dispatchTagEndpoint(TagEndpoint tagEndpoint, ReaderModeParams readerParams) {
-            if (mNfcOemExtensionCallback != null
-                    && receiveOemCallbackResult(ACTION_ON_TAG_DISPATCH)) {
+            INfcOemExtensionCallback callback = mNfcOemExtensionCallback;
+            if (callback != null
+                    && receiveOemCallbackResult(callback, ACTION_ON_TAG_DISPATCH)) {
                 Log.d(TAG, "dispatchTagEndpoint: skip due to oem callback");
                 return;
             }
@@ -6774,9 +6789,10 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
 
     private void executeOemOnTagConnectedCallback(boolean connected) {
         mTagConnected = connected;
-        if (mNfcOemExtensionCallback != null) {
+        INfcOemExtensionCallback callback = mNfcOemExtensionCallback;
+        if (callback != null) {
             try {
-                mNfcOemExtensionCallback.onTagConnected(connected);
+                callback.onTagConnected(connected);
             } catch (RemoteException e) {
                 Log.e(TAG, e.toString());
             }
@@ -7413,9 +7429,10 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     }
 
     public void notifyOemLogEvent(OemLogItems item) {
-        if (mNfcOemExtensionCallback != null) {
+        INfcOemExtensionCallback callback = mNfcOemExtensionCallback;
+        if (callback != null) {
             try {
-                mNfcOemExtensionCallback.onLogEventNotified(item);
+                callback.onLogEventNotified(item);
             } catch (RemoteException e) {
                 Log.e(TAG, "notifyOemLogEvent: failed e = " + e.toString());
             }
