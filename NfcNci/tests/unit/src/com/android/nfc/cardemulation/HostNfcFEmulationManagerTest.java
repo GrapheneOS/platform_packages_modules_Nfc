@@ -19,7 +19,9 @@ package com.android.nfc.cardemulation;
 import static com.android.nfc.cardemulation.HostNfcFEmulationManager.STATE_IDLE;
 import static com.android.nfc.cardemulation.HostNfcFEmulationManager.STATE_W4_SERVICE;
 import static com.android.nfc.cardemulation.HostNfcFEmulationManager.STATE_XFER;
+
 import static com.google.common.truth.Truth.assertThat;
+
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -45,18 +47,16 @@ import android.util.proto.ProtoOutputStream;
 
 import androidx.test.runner.AndroidJUnit4;
 
-import com.android.nfc.NfcService;
-
-import java.io.PrintWriter;
-
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.mockito.Mock;
-import org.mockito.Mockito;
-import org.mockito.MockitoAnnotations;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
+import org.mockito.Mock;
+import org.mockito.MockitoAnnotations;
+
+import java.io.PrintWriter;
+
 
 @RunWith(AndroidJUnit4.class)
 public class HostNfcFEmulationManagerTest {
@@ -224,6 +224,30 @@ public class HostNfcFEmulationManagerTest {
     assertThat(manager.mState).isEqualTo(STATE_W4_SERVICE);
     assertThat(manager.mPendingPacket).isEqualTo(DATA);
   }
+
+    @Test
+    public void testOnHostEmulationDataWithUnresolvedNfcid2AndEnabledFgService()
+            throws Exception {
+        Looper.prepare();
+        when(mockIdentifiersCache.resolveNfcid2(anyString())).thenReturn(null);
+        when(mockIdentifiersCache.getEnabledForegroundServiceInfo())
+                .thenReturn(mockResolvedService);
+        when(mockResolvedService.getComponent()).thenReturn(testService);
+
+        manager = new HostNfcFEmulationManager(mockContext, mockIdentifiersCache);
+        manager.mEnabledFgServiceName = testService;
+        manager.mEnabledFgServiceUserId = USER_ID;
+        when(mockContext.bindServiceAsUser(any(Intent.class), any(ServiceConnection.class),
+                anyInt(), any(UserHandle.class))).thenReturn(true);
+
+        manager.onHostEmulationData(DATA);
+
+        assertThat(manager.mState).isEqualTo(STATE_W4_SERVICE);
+        assertThat(manager.mPendingPacket).isEqualTo(DATA);
+        verify(mockIdentifiersCache).getEnabledForegroundServiceInfo();
+    }
+
+
 
   @Test
   public void testOnHostEmulationDataWithXFERState_SendRegularPacketData() throws Exception {
