@@ -258,6 +258,8 @@ public final class NfcServiceTest {
                 .thenReturn(true);
         when(mNfcInjector.getMainLooper()).thenReturn(mLooper.getLooper());
         when(mNfcInjector.getNfcEventLog()).thenReturn(mNfcEventLog);
+        when(mNfcInjector.getBackgroundExecutor())
+                .thenReturn(new HandlerExecutor(new Handler(mLooper.getLooper())));
         when(mNfcInjector.makeDeviceHost(any())).thenReturn(mDeviceHost);
         when(mNfcInjector.getScreenStateHelper()).thenReturn(mScreenStateHelper);
         when(mNfcInjector.getNfcDiagnostics()).thenReturn(mNfcDiagnostics);
@@ -2180,6 +2182,7 @@ public final class NfcServiceTest {
         when(mPreferencesEditor.remove(any())).thenReturn(mPreferencesEditor);
         when(mPreferencesEditor.putString(anyString(), anyString())).thenReturn(mPreferencesEditor);
         receiver.onReceive(mApplication, intent);
+        mLooper.dispatchAll();
         verify(mUserManager, atLeastOnce()).getEnabledProfiles();
         verify(mPreferencesEditor).putString(anyString(), anyString());
     }
