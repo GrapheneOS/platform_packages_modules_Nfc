@@ -1822,6 +1822,8 @@ class CtsNfcHceMultiDeviceTestCases(base_test.BaseTestClass):
         """
         asserts.skip_if(int(self.emulator.adb.getprop("ro.product.first_api_level")) < 36,
             "Tech mismatch test is only supported on Android 16+")
+        asserts.skip_if(not self.emulator.nfc_emulator.isHceFSupported(),
+            "HCE-F is not supported on this device")
         self._set_up_emulator(service_list=[_TRANSPORT_SERVICE_1],
                               expected_service=_TRANSPORT_SERVICE_1, is_payment=False)
         # Set listen to Type-F
