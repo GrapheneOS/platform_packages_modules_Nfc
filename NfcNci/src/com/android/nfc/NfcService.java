@@ -172,6 +172,7 @@ import java.util.Set;
 import java.util.Timer;
 import java.util.TimerTask;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
@@ -6961,35 +6962,53 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                     || action.equals(ACTION_LOCKED_BOOT_COMPLETED))
                     && mIsHceCapable) {
                 if (DBG) Log.d(TAG, action + " received");
-                synchronized (NfcService.this) {
-                    mCardEmulationManager.onBootCompleted();
-                }
+                PendingResult pendingResult = goAsync();
+                var unused = CompletableFuture.runAsync(() -> {
+                    try {
+                        synchronized (NfcService.this) {
+                            mCardEmulationManager.onBootCompleted();
+                        }
+                    } finally {
+                        if (pendingResult != null) {
+                            pendingResult.finish();
+                        }
+                    }
+                }, mNfcInjector.getBackgroundExecutor());
             } else if (action.equals(Intent.ACTION_USER_SWITCHED)) {
                 int userId = intent.getIntExtra(Intent.EXTRA_USER_HANDLE, 0);
                 mUserId = userId;
                 updatePackageCache();
                 if (DBG) Log.d(TAG, action + "mReceiver.onReceive: UserId: " + userId);
-                synchronized (NfcService.this) {
-                    if (mIsHceCapable) {
-                        loadSecureNfcSettings(userId);
-                        mCardEmulationManager.onUserSwitched(getUserId());
+                PendingResult pendingResult = goAsync();
+                var unused = CompletableFuture.runAsync(() -> {
+                    try {
+                        synchronized (NfcService.this) {
+                            if (mIsHceCapable) {
+                                loadSecureNfcSettings(userId);
+                                mCardEmulationManager.onUserSwitched(getUserId());
+                            }
+                        }
+
+                        mNfcInjector.onUserSwitched();
+                        applyScreenState(mScreenStateHelper.checkScreenState());
+
+                        if ((NFC_SNOOP_LOG_MODE.equals(NfcProperties.snoop_log_mode_values.FULL)
+                                || NFC_VENDOR_DEBUG_ENABLED)
+                                && mDeviceConfigFacade.getEnableDeveloperNotification()) {
+                            new NfcDeveloperOptionNotification(mContext.createContextAsUser(
+                                    UserHandle.of(ActivityManager.getCurrentUser()), /*flags=*/0))
+                                    .startNotification();
+                        }
+                        // Reload when another userId activated
+                        synchronized (NfcService.this) {
+                            initTagAppPrefList();
+                        }
+                    } finally {
+                        if (pendingResult != null) {
+                            pendingResult.finish();
+                        }
                     }
-                }
-
-                mNfcInjector.onUserSwitched();
-                applyScreenState(mScreenStateHelper.checkScreenState());
-
-                if ((NFC_SNOOP_LOG_MODE.equals(NfcProperties.snoop_log_mode_values.FULL) ||
-                        NFC_VENDOR_DEBUG_ENABLED) &&
-                        mDeviceConfigFacade.getEnableDeveloperNotification()){
-                    new NfcDeveloperOptionNotification(mContext.createContextAsUser(
-                            UserHandle.of(ActivityManager.getCurrentUser()), /*flags=*/0))
-                            .startNotification();
-                }
-                // Reload when another userId activated
-                synchronized (NfcService.this) {
-                    initTagAppPrefList();
-                }
+                }, mNfcInjector.getBackgroundExecutor());
             } else if (action.equals(Intent.ACTION_USER_ADDED)) {
                 int userId = intent.getIntExtra(Intent.EXTRA_USER_HANDLE, 0);
                 setPaymentForegroundPreference(userId);

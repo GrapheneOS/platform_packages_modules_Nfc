@@ -56,6 +56,8 @@ import com.android.nfc.wlc.NfcCharging;
 import java.io.File;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.concurrent.Executor;
+import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -161,6 +163,10 @@ public class NfcInjector {
 
     public Looper getMainLooper() {
         return mMainLooper;
+    }
+
+    public Executor getBackgroundExecutor() {
+        return ForkJoinPool.commonPool();
     }
 
     public NfcEventLog getNfcEventLog() {
