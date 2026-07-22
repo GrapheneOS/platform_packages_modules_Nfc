@@ -133,7 +133,7 @@ class NfcDispatcher {
                   boolean provisionOnly, DeviceConfigFacade deviceConfigFacade) {
         mContext = context;
         mTechListFilters = new RegisteredComponentCache(mContext,
-                NfcAdapter.ACTION_TECH_DISCOVERED, NfcAdapter.ACTION_TECH_DISCOVERED);
+                NfcAdapter.ACTION_TECH_DISCOVERED, NfcAdapter.ACTION_TECH_DISCOVERED, nfcInjector);
         mContentResolver = context.getContentResolver();
         mHandoverDataParser = handoverDataParser;
         mNfcInjector = nfcInjector;

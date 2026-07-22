@@ -56,6 +56,8 @@ import com.android.nfc.wlc.NfcCharging;
 import java.io.File;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.concurrent.Executor;
+import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -161,6 +163,10 @@ public class NfcInjector {
 
     public Looper getMainLooper() {
         return mMainLooper;
+    }
+
+    public Executor getBackgroundExecutor() {
+        return ForkJoinPool.commonPool();
     }
 
     public NfcEventLog getNfcEventLog() {
@@ -399,11 +405,22 @@ public class NfcInjector {
                 == PackageManager.SIGNATURE_MATCH;
     }
 
+    private Looper mNfcBroadcastLooper;
+
     /** Creates a looper to handle broadcasts within the {@link NfcService}. */
-    public Looper getNfcBroadcastLooper() {
-        HandlerThread handlerThread = new HandlerThread("NfcBroadcastThread");
-        handlerThread.start();
-        return handlerThread.getLooper();
+    public synchronized Looper getNfcBroadcastLooper() {
+        if (mNfcBroadcastLooper == null) {
+            HandlerThread handlerThread = new HandlerThread("NfcBroadcastThread");
+            handlerThread.start();
+            mNfcBroadcastLooper = handlerThread.getLooper();
+        }
+        return mNfcBroadcastLooper;
+    }
+
+    /** Returns a handler associated with the NFC broadcast looper. */
+    public Handler getBroadcastHandler() {
+        Looper looper = getNfcBroadcastLooper();
+        return new Handler(looper != null ? looper : Looper.getMainLooper());
     }
 
     /**

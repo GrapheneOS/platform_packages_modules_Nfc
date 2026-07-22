@@ -130,10 +130,21 @@ public class HostNfcFEmulationManager {
                 }
             }
             if (resolvedServiceName == null) {
-                if (mActiveServiceName == null) {
+                if (mActiveServiceName != null) {
+                    resolvedServiceName = mActiveServiceName;
+                } else if (mEnabledFgServiceName != null) {
+                    resolvedServiceName = mEnabledFgServiceName;
+                } else {
                     return;
                 }
-                resolvedServiceName = mActiveServiceName;
+            }
+            if (resolvedService == null && mEnabledFgServiceName != null
+                    && mEnabledFgServiceName.equals(resolvedServiceName)) {
+                resolvedService = mT3tIdentifiersCache.getEnabledForegroundServiceInfo();
+            }
+            int uid = resolvedService != null ? resolvedService.getUid() : -1;
+            if (mStatsdUtils != null) {
+                mStatsdUtils.setCardEmulationEventUid(uid);
             }
             // Check if resolvedService is actually currently enabled
             if (mEnabledFgServiceName == null ||
@@ -150,7 +161,6 @@ public class HostNfcFEmulationManager {
             switch (mState) {
                 case STATE_IDLE:
                     int userId;
-                    int uid = resolvedService != null ? resolvedService.getUid() : -1;
 
                     if (resolvedService == null) {
                         userId = mEnabledFgServiceUserId;
@@ -172,7 +182,6 @@ public class HostNfcFEmulationManager {
                         mState = STATE_W4_SERVICE;
                     }
                     if (mStatsdUtils != null) {
-                        mStatsdUtils.setCardEmulationEventUid(uid);
                         mStatsdUtils.notifyCardEmulationEventWaitingForResponse();
                     } else {
                         NfcStatsLog.write(NfcStatsLog.NFC_CARDEMULATION_OCCURRED,
