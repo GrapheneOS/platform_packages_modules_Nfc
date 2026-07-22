@@ -31,6 +31,8 @@ import android.content.pm.PackageManager.ResolveInfoFlags;
 import android.content.pm.ResolveInfo;
 import android.content.res.Resources;
 import android.content.res.XmlResourceParser;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.UserHandle;
 import android.sysprop.NfcProperties;
 import android.util.Log;
@@ -64,6 +66,11 @@ public class RegisteredComponentCache {
     private ArrayList<ComponentInfo> mComponents = new ArrayList<>();
 
     public RegisteredComponentCache(Context context, String action, String metaDataName) {
+        this(context, action, metaDataName, null);
+    }
+
+    public RegisteredComponentCache(Context context, String action, String metaDataName,
+            NfcInjector nfcInjector) {
         mContext = context;
         mAction = action;
         mMetaDataName = metaDataName;
@@ -82,16 +89,20 @@ public class RegisteredComponentCache {
         intentFilter.addAction(Intent.ACTION_PACKAGE_CHANGED);
         intentFilter.addAction(Intent.ACTION_PACKAGE_REMOVED);
         intentFilter.addDataScheme("package");
-        mContext.registerReceiverForAllUsers(receiver, intentFilter, null, null);
+        Handler handler = nfcInjector != null ? nfcInjector.getBroadcastHandler() : null;
+        if (handler == null) {
+            handler = new Handler(Looper.getMainLooper());
+        }
+        mContext.registerReceiverForAllUsers(receiver, intentFilter, null, handler);
         // Register for events related to sdcard installation.
         IntentFilter sdFilter = new IntentFilter();
         sdFilter.addAction(Intent.ACTION_EXTERNAL_APPLICATIONS_AVAILABLE);
         sdFilter.addAction(Intent.ACTION_EXTERNAL_APPLICATIONS_UNAVAILABLE);
-        mContext.registerReceiverForAllUsers(receiver, sdFilter, null, null);
+        mContext.registerReceiverForAllUsers(receiver, sdFilter, null, handler);
         // Generate a new list upon switching users as well
         IntentFilter userFilter = new IntentFilter();
         userFilter.addAction(Intent.ACTION_USER_SWITCHED);
-        mContext.registerReceiverForAllUsers(receiver, userFilter, null, null);
+        mContext.registerReceiverForAllUsers(receiver, userFilter, null, handler);
     }
 
     public static class ComponentInfo {

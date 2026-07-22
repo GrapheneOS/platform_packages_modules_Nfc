@@ -257,7 +257,7 @@ public class RegisteredServicesCacheTest {
         verify(mContext).createContextAsUser(eq(USER_HANDLE), eq(0));
         verify(mContext, times(3)).registerReceiverForAllUsers(
                 mReceiverArgumentCaptor.capture(), mIntentFilterArgumentCaptor.capture(),
-                eq(null), eq(null));
+                eq(null), any());
         IntentFilter packageInstallTrackerIntent = mIntentFilterArgumentCaptor
                 .getAllValues().get(0);
         assertTrue(packageInstallTrackerIntent.hasAction(Intent.ACTION_PACKAGE_ADDED));
@@ -1082,7 +1082,7 @@ public class RegisteredServicesCacheTest {
         verify(mContext).registerReceiverForAllUsers(
                 mReceiverArgumentCaptor.capture(),
                 argThat(intent -> intent.hasAction(Intent.ACTION_PACKAGE_ADDED)),
-                eq(null), eq(null));
+                eq(null), any());
         assertNotNull(mRegisteredServicesCache.getService(USER_ID, WALLET_HOLDER_SERVICE_COMPONENT));
 
         Intent intent = new Intent(Intent.ACTION_PACKAGE_REMOVED);

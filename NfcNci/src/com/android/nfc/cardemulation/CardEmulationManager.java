@@ -215,8 +215,8 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
         mHostEmulationManager =
                 new HostEmulationManager(context, Looper.getMainLooper(), mAidCache, nfcInjector);
         mHostNfcFEmulationManager = new HostNfcFEmulationManager(context, mT3tIdentifiersCache);
-        mServiceCache = new RegisteredServicesCache(context, this);
-        mNfcFServicesCache = new RegisteredNfcFServicesCache(context, this);
+        mServiceCache = new RegisteredServicesCache(context, this, nfcInjector);
+        mNfcFServicesCache = new RegisteredNfcFServicesCache(context, this, nfcInjector);
         mPreferredServices = new PreferredServices(context, mServiceCache, mAidCache,
                 mWalletRoleObserver, this);
         mEnabledNfcFServices = new EnabledNfcFServices(

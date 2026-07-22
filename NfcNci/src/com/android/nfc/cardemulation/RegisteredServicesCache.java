@@ -41,6 +41,8 @@ import android.nfc.cardemulation.ApduServiceInfo;
 import android.nfc.cardemulation.CardEmulation;
 import android.nfc.cardemulation.HostApduService;
 import android.nfc.cardemulation.OffHostApduService;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 import android.os.UserHandle;
 import android.os.UserManager;
@@ -258,7 +260,14 @@ public class RegisteredServicesCache {
     public RegisteredServicesCache(Context context, Callback callback) {
         this(context, callback, new SettingsFile(context, AID_XML_PATH),
                 new SettingsFile(context, OTHER_STATUS_PATH), new RealServiceParser(),
-                RoutingOptionManager.getInstance());
+                RoutingOptionManager.getInstance(), null);
+    }
+
+    public RegisteredServicesCache(Context context, Callback callback,
+            com.android.nfc.NfcInjector nfcInjector) {
+        this(context, callback, new SettingsFile(context, AID_XML_PATH),
+                new SettingsFile(context, OTHER_STATUS_PATH), new RealServiceParser(),
+                RoutingOptionManager.getInstance(), nfcInjector);
     }
 
     @VisibleForTesting
@@ -266,13 +275,22 @@ public class RegisteredServicesCache {
                                    RoutingOptionManager routingOptionManager) {
         this(context, callback, new SettingsFile(context, AID_XML_PATH),
                 new SettingsFile(context, OTHER_STATUS_PATH), new RealServiceParser(),
-                routingOptionManager);
+                routingOptionManager, null);
     }
 
     @VisibleForTesting
     RegisteredServicesCache(Context context, Callback callback, SettingsFile dynamicSettings,
                             SettingsFile otherSettings, ServiceParser serviceParser,
                             RoutingOptionManager routingOptionManager) {
+        this(context, callback, dynamicSettings, otherSettings, serviceParser,
+                routingOptionManager, null);
+    }
+
+    @VisibleForTesting
+    RegisteredServicesCache(Context context, Callback callback, SettingsFile dynamicSettings,
+                            SettingsFile otherSettings, ServiceParser serviceParser,
+                            RoutingOptionManager routingOptionManager,
+                            com.android.nfc.NfcInjector nfcInjector) {
         mContext = context;
         mCallback = callback;
         mServiceParser = serviceParser;
@@ -367,13 +385,17 @@ public class RegisteredServicesCache {
         intentFilter.addAction(Intent.ACTION_PACKAGE_FIRST_LAUNCH);
         intentFilter.addAction(Intent.ACTION_PACKAGE_RESTARTED);
         intentFilter.addDataScheme(PACKAGE_DATA);
-        mContext.registerReceiverForAllUsers(mReceiver.get(), intentFilter, null, null);
+        Handler handler = nfcInjector != null ? nfcInjector.getBroadcastHandler() : null;
+        if (handler == null) {
+            handler = new Handler(Looper.getMainLooper());
+        }
+        mContext.registerReceiverForAllUsers(mReceiver.get(), intentFilter, null, handler);
 
         // Register for events related to sdcard operations
         IntentFilter sdFilter = new IntentFilter();
         sdFilter.addAction(Intent.ACTION_EXTERNAL_APPLICATIONS_AVAILABLE);
         sdFilter.addAction(Intent.ACTION_EXTERNAL_APPLICATIONS_UNAVAILABLE);
-        mContext.registerReceiverForAllUsers(mReceiver.get(), sdFilter, null, null);
+        mContext.registerReceiverForAllUsers(mReceiver.get(), sdFilter, null, handler);
 
         IntentFilter localeChangedFilter = new IntentFilter(Intent.ACTION_LOCALE_CHANGED);
         mContext.registerReceiverForAllUsers(new BroadcastReceiver() {
@@ -381,7 +403,7 @@ public class RegisteredServicesCache {
             public void onReceive(Context context, Intent intent) {
                 onLocaleChanged();
             }
-        }, localeChangedFilter, null, null);
+        }, localeChangedFilter, null, handler);
 
         mDynamicSettingsFile = dynamicSettings;
         mOthersFile = otherSettings;
