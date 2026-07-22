@@ -3425,18 +3425,16 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
             int lockscreenPollMask = computeLockscreenPollMask(techList);
             synchronized (NfcService.this) {
                 mNfcUnlockManager.addUnlockHandler(unlockHandler, lockscreenPollMask);
+                applyRouting(false);
             }
-
-            applyRouting(false);
         }
 
         @Override
         public void removeNfcUnlockHandler(INfcUnlockHandler token) throws RemoteException {
             synchronized (NfcService.this) {
                 mNfcUnlockManager.removeUnlockHandler(token.asBinder());
+                applyRouting(false);
             }
-
-            applyRouting(false);
         }
 
         @Override
@@ -3701,8 +3699,8 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                 if (isNfcEnabled()) {
                     setDiscoveryTech(getNfcPollTech(), getNfcListenTech());
                 }
+                applyRouting(true);
             }
-            applyRouting(true);
             INfcOemExtensionCallback callback = mNfcOemExtensionCallback;
             if (callback != null) {
                 try {
@@ -5495,14 +5493,16 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     }
 
     public void clearT3tIdentifiersCache() {
-        if (NativeNfcManager.getInstance().isT3TIdentifierRegistered()) {
-            Log.d(TAG, "clearT3tIdentifiersCache");
-            mDeviceHost.disableDiscovery();
+        synchronized (this) {
+            if (NativeNfcManager.getInstance().isT3TIdentifierRegistered()) {
+                Log.d(TAG, "clearT3tIdentifiersCache");
+                mDeviceHost.disableDiscovery();
 
-            mDeviceHost.clearT3tIdentifiersCache();
-            NfcDiscoveryParameters params = computeDiscoveryParameters(mScreenState);
-            boolean shouldRestart = mCurrentDiscoveryParameters.shouldEnableDiscovery();
-            mDeviceHost.enableDiscovery(params, shouldRestart);
+                mDeviceHost.clearT3tIdentifiersCache();
+                NfcDiscoveryParameters params = computeDiscoveryParameters(mScreenState);
+                boolean shouldRestart = mCurrentDiscoveryParameters.shouldEnableDiscovery();
+                mDeviceHost.enableDiscovery(params, shouldRestart);
+            }
         }
     }
 
@@ -5674,26 +5674,30 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                 }
                 case MSG_REGISTER_T3T_IDENTIFIER: {
                     Log.d(TAG, "handleMessage: MSG_REGISTER_T3T_IDENTIFIER");
-                    mDeviceHost.disableDiscovery();
+                    synchronized (NfcService.this) {
+                        mDeviceHost.disableDiscovery();
 
-                    byte[] t3tIdentifier = (byte[]) msg.obj;
-                    mDeviceHost.registerT3tIdentifier(t3tIdentifier);
+                        byte[] t3tIdentifier = (byte[]) msg.obj;
+                        mDeviceHost.registerT3tIdentifier(t3tIdentifier);
 
-                    NfcDiscoveryParameters params = computeDiscoveryParameters(mScreenState);
-                    boolean shouldRestart = mCurrentDiscoveryParameters.shouldEnableDiscovery();
-                    mDeviceHost.enableDiscovery(params, shouldRestart);
+                        NfcDiscoveryParameters params = computeDiscoveryParameters(mScreenState);
+                        boolean shouldRestart = mCurrentDiscoveryParameters.shouldEnableDiscovery();
+                        mDeviceHost.enableDiscovery(params, shouldRestart);
+                    }
                     break;
                 }
                 case MSG_DEREGISTER_T3T_IDENTIFIER: {
                     Log.d(TAG, "handleMessage: MSG_DEREGISTER_T3T_IDENTIFIER");
-                    mDeviceHost.disableDiscovery();
+                    synchronized (NfcService.this) {
+                        mDeviceHost.disableDiscovery();
 
-                    byte[] t3tIdentifier = (byte[]) msg.obj;
-                    mDeviceHost.deregisterT3tIdentifier(t3tIdentifier);
+                        byte[] t3tIdentifier = (byte[]) msg.obj;
+                        mDeviceHost.deregisterT3tIdentifier(t3tIdentifier);
 
-                    NfcDiscoveryParameters params = computeDiscoveryParameters(mScreenState);
-                    boolean shouldRestart = mCurrentDiscoveryParameters.shouldEnableDiscovery();
-                    mDeviceHost.enableDiscovery(params, shouldRestart);
+                        NfcDiscoveryParameters params = computeDiscoveryParameters(mScreenState);
+                        boolean shouldRestart = mCurrentDiscoveryParameters.shouldEnableDiscovery();
+                        mDeviceHost.enableDiscovery(params, shouldRestart);
+                    }
                     break;
                 }
                 case MSG_COMMIT_ROUTING: {
@@ -7534,8 +7538,10 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         @Override
         public void onChange(boolean selfChange) {
             super.onChange(selfChange);
-            updateGesturePollFrame();
-            applyRouting(true);
+            synchronized (NfcService.this) {
+                updateGesturePollFrame();
+                applyRouting(true);
+            }
         }
 
         void updateGesturePollFrame() {

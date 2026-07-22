@@ -3751,4 +3751,34 @@ public final class NfcServiceTest {
     public void testStoreNativeCrashLogs() {
         mNfcService.storeNativeCrashLogs();
     }
+
+    @Test
+    public void testConcurrentApplyRouting_threadSafe() throws Exception {
+        enableAndVerify();
+        int numThreads = 10;
+        java.util.concurrent.CountDownLatch latch =
+                new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.atomic.AtomicInteger successCount =
+                new java.util.concurrent.atomic.AtomicInteger(0);
+        java.util.concurrent.ExecutorService executor =
+                java.util.concurrent.Executors.newFixedThreadPool(numThreads);
+
+        for (int i = 0; i < numThreads; i++) {
+            final boolean force = (i % 2 == 0);
+            executor.submit(() -> {
+                try {
+                    latch.await();
+                    mNfcService.applyRouting(force);
+                    successCount.incrementAndGet();
+                } catch (Exception e) {
+                    // unexpected exception
+                }
+            });
+        }
+
+        latch.countDown();
+        executor.shutdown();
+        assertTrue(executor.awaitTermination(5, java.util.concurrent.TimeUnit.SECONDS));
+        assertEquals(numThreads, successCount.get());
+    }
 }
