@@ -847,7 +847,8 @@ public class RegisteredServicesCache {
             while (it.hasNext()) {
                 Map.Entry<ComponentName, OtherServiceStatus> entry = it.next();
                 if (!containsServiceLocked((ArrayList<ApduServiceInfo>) validOtherServices,
-                        entry.getKey())) {
+                        entry.getKey())
+                        && !userServices.services.containsKey(entry.getKey())) {
                     toBeRemoved.add(entry.getKey());
                     needToWrite = true;
                     it.remove();
