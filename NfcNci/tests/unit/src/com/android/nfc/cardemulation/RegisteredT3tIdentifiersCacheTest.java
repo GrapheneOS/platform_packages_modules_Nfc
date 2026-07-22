@@ -325,9 +325,24 @@ public class RegisteredT3tIdentifiersCacheTest {
     verify(mRoutingManager).dump(any(), any(), any());
   }
 
+    @Test
+    public void testGetEnabledForegroundServiceInfo() {
+        cache = new RegisteredT3tIdentifiersCache(mContext, mRoutingManager);
+        cache.mEnabledForegroundService = WALLET_HOLDER_SERVICE_COMPONENT;
+        cache.mEnabledForegroundServiceUserId = USER_ID;
+        when(mNfcFServiceInfo.getComponent()).thenReturn(WALLET_HOLDER_SERVICE_COMPONENT);
+        cache.mUserNfcFServiceInfo.put(USER_ID, getServiceList());
+
+        NfcFServiceInfo result = cache.getEnabledForegroundServiceInfo();
+
+        assertEquals(mNfcFServiceInfo, result);
+    }
+
+
   private ArrayList<NfcFServiceInfo> getServiceList() {
     ArrayList<NfcFServiceInfo> list = new ArrayList<NfcFServiceInfo>();
     list.add(mNfcFServiceInfo);
     return list;
   }
 }
+

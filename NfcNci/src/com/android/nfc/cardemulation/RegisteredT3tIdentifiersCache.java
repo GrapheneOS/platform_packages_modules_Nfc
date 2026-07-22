@@ -113,6 +113,26 @@ public class RegisteredT3tIdentifiersCache {
         }
     }
 
+    /**
+     * Returns the NfcFServiceInfo of the enabled foreground service, if any.
+     */
+    public NfcFServiceInfo getEnabledForegroundServiceInfo() {
+        synchronized (mLock) {
+            if (mEnabledForegroundService != null) {
+                List<NfcFServiceInfo> services =
+                        mUserNfcFServiceInfo.get(mEnabledForegroundServiceUserId);
+                if (services != null) {
+                    for (NfcFServiceInfo service : services) {
+                        if (mEnabledForegroundService.equals(service.getComponent())) {
+                            return service;
+                        }
+                    }
+                }
+            }
+            return null;
+        }
+    }
+
     void generateUserNfcFServiceInfoLocked(int userId, List<NfcFServiceInfo> services) {
         mUserNfcFServiceInfo.put(userId, services);
     }
