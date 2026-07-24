@@ -119,3 +119,31 @@ TEST_F(RwT5tTest, DetectNDef_UnderflowPrevention_ReadOnly) {
   rw_t5t_sm_detect_ndef(p_resp);
   GKI_freebuf(p_resp);
 }
+
+TEST_F(RwT5tTest, DetectNDef_WaitCcExt_LengthUnderflow) {
+  tRW_I93_CB* p_i93 = &rw_cb.tcb.i93;
+  p_i93->state = RW_I93_STATE_DETECT_NDEF;
+  p_i93->sub_state = RW_I93_SUBSTATE_WAIT_CC_EXT;
+  p_i93->block_size = 4;
+
+  uint16_t buf_size = sizeof(NFC_HDR) + 10;
+  NFC_HDR* p_resp = (NFC_HDR*)GKI_getbuf(buf_size);
+  ASSERT_NE(p_resp, nullptr);
+
+  // Response has flags byte + only 2 bytes payload (< RW_I93_CC_SIZE of 4)
+  p_resp->len = 3;
+  p_resp->offset = 0;
+  uint8_t* p = (uint8_t*)(p_resp + 1);
+
+  uint8_t test_data[] = {0x00, 0x01, 0x02};
+  memcpy(p, test_data, sizeof(test_data));
+
+  EXPECT_CALL(mock_cb_, handler(::testing::_, ::testing::_))
+      .WillOnce(::testing::Invoke([](tRW_EVENT event, tRW_DATA* p_data) {
+        EXPECT_EQ(event, RW_I93_NDEF_DETECT_EVT);
+        EXPECT_EQ(p_data->ndef.status, NFC_STATUS_FAILED);
+      }));
+
+  rw_t5t_sm_detect_ndef(p_resp);
+  GKI_freebuf(p_resp);
+}
