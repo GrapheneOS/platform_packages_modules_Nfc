@@ -20,6 +20,8 @@
 
 #include <pthread.h>
 
+#include <atomic>
+
 #include "gki_common.h"
 
 /**********************************************************************
