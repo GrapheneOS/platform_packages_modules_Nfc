@@ -6792,6 +6792,9 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     }
 
     private void executeOemOnTagConnectedCallback(boolean connected) {
+        if (mTagConnected == connected) {
+            return;
+        }
         mTagConnected = connected;
         INfcOemExtensionCallback callback = mNfcOemExtensionCallback;
         if (callback != null) {
