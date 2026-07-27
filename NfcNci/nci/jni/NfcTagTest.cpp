@@ -84,6 +84,10 @@ class NfcTagTest : public ::testing::Test {
   void setNumTechList(int num) { mNfcTag.mNumTechList = num; }
   void setTechListTail(int tail) { mNfcTag.mTechListTail = tail; }
   int getTechListTail() { return mNfcTag.mTechListTail; }
+  void callFillNativeNfcTagMembers2(JNIEnv* e, jclass tag_cls, jobject tag,
+                                    tNFA_ACTIVATED& activationData) {
+    mNfcTag.fillNativeNfcTagMembers2(e, tag_cls, tag, activationData);
+  }
   void callFillNativeNfcTagMembers3(JNIEnv* e, jclass tag_cls, jobject tag,
                                     tNFA_ACTIVATED& activationData) {
     mNfcTag.fillNativeNfcTagMembers3(e, tag_cls, tag, activationData);
@@ -179,6 +183,34 @@ TEST_F(NfcTagTest, fillNativeNfcTagMembers3_OOB) {
 
   // Verify mTechListTail was corrected
   EXPECT_EQ(getTechListTail(), 1);
+
+  delete mockJniEnv;
+}
+
+TEST_F(NfcTagTest, fillNativeNfcTagMembers2_UsesTechListTail) {
+  MockJNIEnv* mockJniEnv = new MockJNIEnv();
+  setNfcJNIEnv(mockJniEnv);
+
+  setNumTechList(3);
+  setTechListTail(2);
+
+  EXPECT_CALL(*mockJniEnv,
+              GetFieldID(testing::_, testing::StrEq("mConnectedTechIndex"),
+                         testing::StrEq("I")))
+      .WillOnce(testing::Return((jfieldID)1));
+  EXPECT_CALL(*mockJniEnv, SetIntField(testing::_, (jfieldID)1, 2)).Times(1);
+
+  EXPECT_CALL(*mockJniEnv,
+              GetFieldID(testing::_, testing::StrEq("mConnectedHandle"),
+                         testing::StrEq("I")))
+      .WillOnce(testing::Return((jfieldID)2));
+  EXPECT_CALL(*mockJniEnv, SetIntField(testing::_, (jfieldID)2, testing::_))
+      .Times(1);
+
+  tNFA_ACTIVATED mockActivated;
+  memset(&mockActivated, 0, sizeof(mockActivated));
+
+  callFillNativeNfcTagMembers2(mockJniEnv, NULL, NULL, mockActivated);
 
   delete mockJniEnv;
 }

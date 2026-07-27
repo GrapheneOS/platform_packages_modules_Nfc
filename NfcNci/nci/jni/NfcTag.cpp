@@ -657,8 +657,14 @@ void NfcTag::fillNativeNfcTagMembers2(JNIEnv* e, jclass tag_cls, jobject tag,
                                       tNFA_ACTIVATED& /*activationData*/) {
   static const char fn[] = "NfcTag::fillNativeNfcTagMembers2";
   LOG(DEBUG) << fn;
+  int index = 0;
+  if (mTechListTail < mNumTechList) {
+    index = mTechListTail;
+  }
   jfieldID f = e->GetFieldID(tag_cls, "mConnectedTechIndex", "I");
-  e->SetIntField(tag, f, (jint)0);
+  e->SetIntField(tag, f, (jint)index);
+  f = e->GetFieldID(tag_cls, "mConnectedHandle", "I");
+  e->SetIntField(tag, f, (jint)mTechHandles[index]);
 }
 
 /*******************************************************************************
