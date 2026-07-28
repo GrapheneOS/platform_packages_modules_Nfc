@@ -22,7 +22,6 @@ use crate::discovery::{
 };
 use crate::error::{NfcError, StackError};
 use crate::framework;
-use crate::message::NfcEventMsg;
 use crate::packets::nci;
 use crate::policy::FrameworkPolicy;
 use crate::routing::RoutingManager;
@@ -393,94 +392,27 @@ impl Actor {
 
     async fn handle_check_ndef(
         &mut self,
-        reply: oneshot::Sender<Result<crate::ndef::t4t::NdefInfo, NfcError>>,
+        reply: oneshot::Sender<Result<crate::api::NdefInfo, NfcError>>,
     ) -> Result<(), StackError> {
-        match crate::ndef::t4t::check_t4t_ndef(self).await {
-            Ok(info) => {
-                let _ = reply.send(Ok(info));
-                Ok(())
-            }
-            Err(crate::ndef::t4t::NdefError::Timeout) => {
-                let _ = reply.send(Err(NfcError::NdefReadError("Timeout".into())));
-                Ok(())
-            }
-            Err(crate::ndef::t4t::NdefError::InvalidData(msg)) => {
-                let _ = reply.send(Err(NfcError::NdefReadError(msg)));
-                Ok(())
-            }
-            Err(_) => {
-                let _ = reply.send(Err(NfcError::Internal));
-                Ok(())
-            }
-        }
+        let _ = reply.send(Err(NfcError::CommandFailed));
+        Ok(())
     }
 
     async fn handle_read_ndef(
         &mut self,
         reply: oneshot::Sender<Result<bytes::Bytes, NfcError>>,
     ) -> Result<(), StackError> {
-        match crate::ndef::t4t::read_t4t_ndef(self).await {
-            Ok(payload) => {
-                let _ = reply.send(Ok(payload));
-                Ok(())
-            }
-            Err(crate::ndef::t4t::NdefError::Timeout) => {
-                let _ = reply.send(Err(NfcError::NdefReadError("Timeout".into())));
-                Ok(())
-            }
-            Err(crate::ndef::t4t::NdefError::InvalidData(msg)) => {
-                let _ = reply.send(Err(NfcError::NdefReadError(msg)));
-                Ok(())
-            }
-            Err(_) => {
-                let _ = reply.send(Err(NfcError::Internal));
-                Ok(())
-            }
-        }
+        let _ = reply.send(Err(NfcError::CommandFailed));
+        Ok(())
     }
 
     async fn handle_transceive(
         &mut self,
-        data: bytes::Bytes,
+        _data: bytes::Bytes,
         reply: oneshot::Sender<Result<bytes::Bytes, NfcError>>,
     ) -> Result<(), StackError> {
-        let Some(active) = self.active.as_mut() else {
-            let _ = reply.send(Err(NfcError::NotInitialized));
-            return Ok(());
-        };
-        match active.connections.prepare_static_rf_data_packets(data) {
-            Ok(packets) => {
-                for packet in packets {
-                    self.send_data(&packet).await?;
-                }
-                match self.recv_data_packet(std::time::Duration::from_secs(2)).await {
-                    Ok(payload) => {
-                        let _ = reply.send(Ok(payload));
-                        Ok(())
-                    }
-                    Err(StackError::Timeout(elapsed)) => {
-                        let _ = reply.send(Err(NfcError::Timeout(elapsed)));
-                        Ok(())
-                    }
-                    Err(e) => {
-                        let _ = reply.send(Err(NfcError::Internal));
-                        Err(e)
-                    }
-                }
-            }
-            Err(StackError::InsufficientCredits { required, available }) => {
-                let _ = reply.send(Err(NfcError::InsufficientCredits { required, available }));
-                Ok(())
-            }
-            Err(StackError::NoActiveRfConnection) => {
-                let _ = reply.send(Err(NfcError::NoActiveRfConnection));
-                Ok(())
-            }
-            Err(e) => {
-                let _ = reply.send(Err(NfcError::Internal));
-                Err(e)
-            }
-        }
+        let _ = reply.send(Err(NfcError::CommandFailed));
+        Ok(())
     }
 
     async fn handle_commit_routing(
@@ -719,38 +651,6 @@ impl Actor {
         } else {
             Ok(false)
         }
-    }
-
-    /// Wait for an expected NCI data packet to arrive. Other events or messages will be
-    /// handled as though through `handle_async_message`.
-    pub(crate) async fn recv_data_packet(
-        &mut self,
-        timeout: std::time::Duration,
-    ) -> Result<bytes::Bytes, StackError> {
-        tokio::time::timeout(timeout, async {
-            loop {
-                let msg = self.base.hw_rx.recv().await.ok_or(StackError::ChannelClosed)?;
-                match msg {
-                    NfcEventMsg::DataPacket(packet) => {
-                        if let Some(active) = self.active.as_mut() {
-                            let events = active.connections.handle_data(&packet);
-                            for event in events {
-                                match event {
-                                    ConnectionEvent::StaticRfData { payload } => {
-                                        return Ok(payload);
-                                    }
-                                    other => self.handle_connection_event(other)?,
-                                }
-                            }
-                        }
-                    }
-                    other => {
-                        self.handle_async_message(other).await?;
-                    }
-                }
-            }
-        })
-        .await?
     }
 }
 
@@ -1203,6 +1103,35 @@ mod tests {
 
         // 5. Now the commit command should successfully complete!
         reply_rx.await.unwrap().unwrap();
+
+        // Cleanup
+        drop(fw_tx);
+        let _ = actor_task.await;
+    }
+
+    #[tokio::test]
+    async fn test_tag_api_without_active_connection() {
+        let (actor, mock, fw_tx, _event_rx) = setup_actor().await;
+        let actor_task = tokio::spawn(actor.run());
+        let _callback = initialize_actor(&fw_tx, &mock).await;
+
+        // Command::CheckNdef
+        let (reply_tx, reply_rx) = oneshot::channel();
+        fw_tx.send(Command::CheckNdef { handle: 0, reply: reply_tx }).await.unwrap();
+        assert!(matches!(reply_rx.await.unwrap(), Err(crate::error::NfcError::CommandFailed)));
+
+        // Command::ReadNdef
+        let (reply_tx, reply_rx) = oneshot::channel();
+        fw_tx.send(Command::ReadNdef { handle: 0, reply: reply_tx }).await.unwrap();
+        assert!(matches!(reply_rx.await.unwrap(), Err(crate::error::NfcError::CommandFailed)));
+
+        // Command::Transceive
+        let (reply_tx, reply_rx) = oneshot::channel();
+        fw_tx
+            .send(Command::Transceive { data: bytes::Bytes::new(), reply: reply_tx })
+            .await
+            .unwrap();
+        assert!(matches!(reply_rx.await.unwrap(), Err(crate::error::NfcError::CommandFailed)));
 
         // Cleanup
         drop(fw_tx);

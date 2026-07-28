@@ -24,8 +24,6 @@ use bytes::Bytes;
 #[derive(Debug, Default)]
 pub(crate) struct ConnectionManager {
     static_rf: ConnectionState,
-    t4t_file_id: Option<u16>,
-    t4t_mle: Option<usize>,
 }
 
 /// Bottom-up events emitted by NCI DATA connection handling.
@@ -86,19 +84,6 @@ impl ConnectionManager {
         Self::default()
     }
 
-    pub(crate) fn set_t4t_info(&mut self, file_id: u16, mle: usize) {
-        self.t4t_file_id = Some(file_id);
-        self.t4t_mle = Some(mle);
-    }
-
-    pub(crate) fn t4t_file_id(&self) -> Option<u16> {
-        self.t4t_file_id
-    }
-
-    pub(crate) fn t4t_mle(&self) -> Option<usize> {
-        self.t4t_mle
-    }
-
     pub fn configure_static_rf(&mut self, max_payload_size: u8, initial_credits: u8) {
         self.static_rf = ConnectionState {
             active: true,
@@ -122,6 +107,7 @@ impl ConnectionManager {
         *self = Self::default();
     }
 
+    #[allow(dead_code)]
     pub fn static_rf_credits(&self) -> u8 {
         self.static_rf.credits
     }
