@@ -916,25 +916,19 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
             if (mWalletRoleObserver.isWalletRoleFeatureEnabled()) {
                 PackageAndUser holder =
                         mWalletRoleObserver.getDefaultWalletRoleHolder(userId);
+                if (holder.getPackage() != null) {
+                    boolean isDefault = service.getPackageName().equals(holder.getPackage())
+                            && userId == holder.getUserId();
+                    if (DBG) {
+                        Log.d(TAG, "isDefaultServiceForCategory (wallet role): " + isDefault);
+                    }
+                    return isDefault;
+                }
                 ComponentName defaultService =
                         getDefaultServiceForCategory(userId, category, true);
-                if (defaultService != null) {
-                    if (holder.getPackage() == null
-                            || !defaultService.getPackageName().equals(holder.getPackage())) {
-                        boolean isDefault = defaultService.equals(service);
-                        if (DBG) {
-                            Log.d(TAG, "isDefaultServiceForCategory (fallback): " + isDefault);
-                        }
-                        return isDefault;
-                    }
-                }
-                if (holder.getPackage() == null) {
-                    return false;
-                }
-                boolean isDefault = service.getPackageName().equals(holder.getPackage())
-                        && userId == holder.getUserId();
+                boolean isDefault = (defaultService != null && defaultService.equals(service));
                 if (DBG) {
-                    Log.d(TAG, "isDefaultServiceForCategory (wallet role): " + isDefault);
+                    Log.d(TAG, "isDefaultServiceForCategory (fallback): " + isDefault);
                 }
                 return isDefault;
             }
@@ -1934,10 +1928,6 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
         ComponentNameAndUser oldPreferredService = mAidCache.getPreferredService();
         mAidCache.onPreferredPaymentServiceChanged(service);
         mHostEmulationManager.onPreferredPaymentServiceChanged(service);
-        if (mWalletRoleObserver.isWalletRoleFeatureEnabled()) {
-            setDefaultServiceForCategoryChecked(service.getUserId(), service.getComponentName(),
-                    CardEmulation.CATEGORY_PAYMENT);
-        }
         ComponentNameAndUser newPreferredService = mAidCache.getPreferredService();
 
         if (!Objects.equals(oldPreferredService, newPreferredService)) {
