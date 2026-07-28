@@ -6020,8 +6020,13 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                                 }
                             }
                         } else if (mIsRWCapable) {
-                            tag.startPresenceChecking(presenceCheckDelay, callback);
-                            dispatchTagEndpoint(tag, readerParams);
+                            if (mScreenStateHelper.checkScreenState()
+                                    != SCREEN_STATE_ON_UNLOCKED) {
+                                if (DBG) Log.d(TAG, "Device is locked, dropping non-WLCCAP tag");
+                            } else {
+                                tag.startPresenceChecking(presenceCheckDelay, callback);
+                                dispatchTagEndpoint(tag, readerParams);
+                            }
                         } else {
                             tag.startPresenceChecking(presenceCheckDelay, callback);
                         }
