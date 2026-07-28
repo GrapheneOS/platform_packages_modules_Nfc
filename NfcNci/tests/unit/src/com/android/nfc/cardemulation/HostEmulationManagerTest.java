@@ -1250,7 +1250,7 @@ public class HostEmulationManagerTest {
         verify(mContext).getSystemService(eq(PowerManager.class));
         verify(mContext).getSystemService(eq(KeyguardManager.class));
         verify(mContext).sendBroadcastAsUser(mIntentArgumentCaptor.capture(), eq(UserHandle.ALL));
-        assertEquals(HostEmulationManager.STATE_W4_SELECT, mHostEmulationManager.getState());
+        assertEquals(HostEmulationManager.STATE_IDLE, mHostEmulationManager.getState());
         Intent intent = mIntentArgumentCaptor.getValue();
         assertEquals(TapAgainDialog.ACTION_CLOSE, intent.getAction());
         assertEquals(NFC_PACKAGE, intent.getPackage());

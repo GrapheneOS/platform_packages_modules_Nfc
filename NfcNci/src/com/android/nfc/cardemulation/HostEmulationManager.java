@@ -1250,7 +1250,10 @@ public class HostEmulationManager {
     public void onOffHostAidSelectedOrTransaction() {
         Log.d(TAG, "onOffHostAidSelectedOrTransaction");
         synchronized (mLock) {
-            mHandler.removeCallbacks(mEnableObserveModeAfterTransactionRunnable);
+            boolean isActivated = isHostCardEmulationActivated();
+            if (isActivated) {
+                mHandler.removeCallbacks(mEnableObserveModeAfterTransactionRunnable);
+            }
             rescheduleInactivityChecks();
             if (mState.get() != STATE_XFER || mActiveService == null) {
                 // Don't bother telling, we're not bound to any service yet
@@ -1259,7 +1262,9 @@ public class HostEmulationManager {
             }
             resetActiveService();
             unbindServiceIfNeededLocked();
-            mState.set(STATE_W4_SELECT);
+            if (isActivated) {
+                mState.set(STATE_W4_SELECT);
+            }
 
             //close the TapAgainDialog
             Intent intent = new Intent(TapAgainDialog.ACTION_CLOSE);
