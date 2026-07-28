@@ -7261,6 +7261,10 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
             if (!file.exists()) {
                 return;
             }
+            if (file.length() > NATIVE_CRASH_FILE_SIZE) {
+                Log.e(TAG, "copyNativeCrashLogsIfAny: File size larger than 1MB: " + file.length());
+                return;
+            }
             pw.println("---BEGIN: NATIVE CRASH LOG----");
             Scanner sc = new Scanner(file);
             while (sc.hasNextLine()) {
