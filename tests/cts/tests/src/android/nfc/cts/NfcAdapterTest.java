@@ -21,7 +21,6 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assume.assumeFalse;
@@ -63,6 +62,7 @@ import android.nfc.WlcListenerDeviceInfo;
 import android.nfc.cardemulation.ApduServiceInfo;
 import android.nfc.cardemulation.CardEmulation;
 import android.nfc.tech.IsoDep;
+import android.nfc.tech.NfcA;
 import android.nfc.tech.TagTechnology;
 import android.os.Build;
 import android.os.Bundle;
@@ -1704,12 +1704,15 @@ public class NfcAdapterTest {
     @RequiresFlagsEnabled(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
     public void testGetTechExtras() {
         Bundle extras = new Bundle();
-        extras.putString("key", "value");
-        Tag tag = new Tag(new byte[]{0x00}, new int[]{TagTechnology.ISO_DEP},
-                new Bundle[]{extras}, MOCK_NATIVE_HANDLE, 0L, null);
-        Bundle retrievedExtras = tag.getTechExtras(TagTechnology.ISO_DEP);
+        extras.putString(IsoDep.EXTRA_HI_LAYER_RESP, "value");
+        Tag tag = Tag.createMockTag(new byte[]{0x00}, new int[]{TagTechnology.ISO_DEP},
+                new Bundle[]{extras}, 0L);
+        Bundle retrievedExtras = tag.getTechExtras(IsoDep.class.getName());
         assertNotNull(retrievedExtras);
-        assertEquals("value", retrievedExtras.getString("key"));
-        assertNull(tag.getTechExtras(TagTechnology.NFC_A));
+        assertEquals("value", retrievedExtras.getString(IsoDep.EXTRA_HI_LAYER_RESP));
+
+        Bundle nonPresentExtras = tag.getTechExtras(NfcA.class.getName());
+        assertNotNull(nonPresentExtras);
+        assertTrue(nonPresentExtras.isEmpty());
     }
 }

@@ -16,7 +16,9 @@
 
 package android.nfc.tech;
 
+import android.annotation.FlaggedApi;
 import android.annotation.Hide;
+import android.annotation.SuppressLint;
 import android.nfc.ErrorCodes;
 import android.nfc.Tag;
 import android.nfc.TagLostException;
@@ -39,10 +41,18 @@ import java.io.IOException;
 public final class NfcF extends BasicTagTechnology {
     private static final String TAG = "NFC";
 
-    @Hide
+    /**
+     * Extra containing the system code bytes.
+     */
+    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    @SuppressLint("ActionValue")
     public static final String EXTRA_SC = "systemcode";
 
-    @Hide
+    /**
+     * Extra containing the PMM bytes.
+     */
+    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    @SuppressLint("ActionValue")
     public static final String EXTRA_PMM = "pmm";
 
     private byte[] mSystemCode = null;

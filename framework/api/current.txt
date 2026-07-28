@@ -181,6 +181,7 @@ package android.nfc {
   public final class Tag implements android.os.Parcelable {
     method public int describeContents();
     method public byte[] getId();
+    method @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") @NonNull public android.os.Bundle getTechExtras(@NonNull String);
     method public String[] getTechList();
     method public void writeToParcel(android.os.Parcel, int);
     field @NonNull public static final android.os.Parcelable.Creator<android.nfc.Tag> CREATOR;
@@ -349,6 +350,8 @@ package android.nfc.tech {
     method public boolean isExtendedLengthApduSupported();
     method public void setTimeout(int);
     method public byte[] transceive(byte[]) throws java.io.IOException;
+    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final String EXTRA_HIST_BYTES = "histbytes";
+    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final String EXTRA_HI_LAYER_RESP = "hiresp";
   }
 
   public final class MifareClassic implements android.nfc.tech.TagTechnology {
@@ -403,6 +406,7 @@ package android.nfc.tech {
     method public void setTimeout(int);
     method public byte[] transceive(byte[]) throws java.io.IOException;
     method public void writePage(int, byte[]) throws java.io.IOException;
+    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final String EXTRA_IS_UL_C = "isulc";
     field public static final int PAGE_SIZE = 4; // 0x4
     field public static final int TYPE_ULTRALIGHT = 1; // 0x1
     field public static final int TYPE_ULTRALIGHT_C = 2; // 0x2
@@ -423,6 +427,10 @@ package android.nfc.tech {
     method public boolean isWritable();
     method public boolean makeReadOnly() throws java.io.IOException;
     method public void writeNdefMessage(android.nfc.NdefMessage) throws android.nfc.FormatException, java.io.IOException;
+    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final String EXTRA_NDEF_CARDSTATE = "ndefcardstate";
+    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final String EXTRA_NDEF_MAXLENGTH = "ndefmaxlength";
+    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final String EXTRA_NDEF_MSG = "ndefmsg";
+    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final String EXTRA_NDEF_TYPE = "ndeftype";
     field public static final String MIFARE_CLASSIC = "com.nxp.ndef.mifareclassic";
     field public static final String NFC_FORUM_TYPE_1 = "org.nfcforum.ndef.type1";
     field public static final String NFC_FORUM_TYPE_2 = "org.nfcforum.ndef.type2";
@@ -452,6 +460,8 @@ package android.nfc.tech {
     method public boolean isConnected();
     method public void setTimeout(int);
     method public byte[] transceive(byte[]) throws java.io.IOException;
+    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final String EXTRA_ATQA = "atqa";
+    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final String EXTRA_SAK = "sak";
   }
 
   public final class NfcB implements android.nfc.tech.TagTechnology {
@@ -464,6 +474,8 @@ package android.nfc.tech {
     method public android.nfc.Tag getTag();
     method public boolean isConnected();
     method public byte[] transceive(byte[]) throws java.io.IOException;
+    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final String EXTRA_APPDATA = "appdata";
+    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final String EXTRA_PROTINFO = "protinfo";
   }
 
   public final class NfcBarcode implements android.nfc.tech.TagTechnology {
@@ -474,6 +486,7 @@ package android.nfc.tech {
     method public android.nfc.Tag getTag();
     method public int getType();
     method public boolean isConnected();
+    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final String EXTRA_BARCODE_TYPE = "barcodetype";
     field public static final int TYPE_KOVIO = 1; // 0x1
     field public static final int TYPE_UNKNOWN = -1; // 0xffffffff
   }
@@ -490,6 +503,8 @@ package android.nfc.tech {
     method public boolean isConnected();
     method public void setTimeout(int);
     method public byte[] transceive(byte[]) throws java.io.IOException;
+    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final String EXTRA_PMM = "pmm";
+    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final String EXTRA_SC = "systemcode";
   }
 
   public final class NfcV implements android.nfc.tech.TagTechnology {
@@ -502,6 +517,8 @@ package android.nfc.tech {
     method public android.nfc.Tag getTag();
     method public boolean isConnected();
     method public byte[] transceive(byte[]) throws java.io.IOException;
+    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final String EXTRA_DSFID = "dsfid";
+    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final String EXTRA_RESP_FLAGS = "respflags";
   }
 
   public interface TagTechnology extends java.io.Closeable {

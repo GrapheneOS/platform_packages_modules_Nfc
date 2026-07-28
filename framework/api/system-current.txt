@@ -267,10 +267,6 @@ package android.nfc {
     field public static final int VERSION_3_0 = 48; // 0x30
   }
 
-  public final class Tag implements android.os.Parcelable {
-    method @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") @Nullable public android.os.Bundle getTechExtras(int);
-  }
-
 }
 
 package android.nfc.cardemulation {
@@ -294,27 +290,6 @@ package android.nfc.cardemulation {
     field public static final int SET_SUBSCRIPTION_ID_STATUS_FAILED_NOT_SUPPORTED = 3; // 0x3
     field public static final int SET_SUBSCRIPTION_ID_STATUS_SUCCESS = 0; // 0x0
     field public static final int SET_SUBSCRIPTION_ID_STATUS_UNKNOWN = -1; // 0xffffffff
-  }
-
-}
-
-package android.nfc.tech {
-
-  public final class Ndef implements android.nfc.tech.TagTechnology {
-    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final String EXTRA_NDEF_MSG = "ndefmsg";
-  }
-
-  public interface TagTechnology extends java.io.Closeable {
-    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final int ISO_DEP = 3; // 0x3
-    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final int MIFARE_CLASSIC = 8; // 0x8
-    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final int MIFARE_ULTRALIGHT = 9; // 0x9
-    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final int NDEF = 6; // 0x6
-    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final int NDEF_FORMATABLE = 7; // 0x7
-    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final int NFC_A = 1; // 0x1
-    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final int NFC_B = 2; // 0x2
-    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final int NFC_BARCODE = 10; // 0xa
-    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final int NFC_F = 4; // 0x4
-    field @FlaggedApi("com.android.nfc.module.flags.nfcstack_26q4_updates") public static final int NFC_V = 5; // 0x5
   }
 
 }
