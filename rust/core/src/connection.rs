@@ -14,11 +14,13 @@
 
 //! Shared NCI DATA connection ownership.
 
-use crate::error::StackError;
+use crate::error::NfcError;
 use crate::packets::nci::{
     ConnId, CoreConnCreditsNotification, DataPacket, PacketBoundaryFlag, Status,
 };
 use bytes::Bytes;
+use std::collections::VecDeque;
+use tokio::sync::oneshot;
 
 /// Actor-owned NCI DATA connection manager.
 #[derive(Debug, Default)]
@@ -71,12 +73,15 @@ pub(crate) enum ConnectionEvent {
     },
 }
 
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
+#[allow(dead_code)]
+#[derive(Debug, Default)]
 struct ConnectionState {
     active: bool,
     credits: u8,
     max_payload_size: u8,
     inbound_fragments: Vec<u8>,
+    tx_queue: VecDeque<DataPacket>,
+    pending_reply: Option<oneshot::Sender<Result<Bytes, NfcError>>>,
 }
 
 impl ConnectionManager {
@@ -90,6 +95,7 @@ impl ConnectionManager {
             credits: initial_credits,
             max_payload_size,
             inbound_fragments: Vec::new(),
+            ..Default::default()
         };
         log::debug!(
             "Configured static RF connection: max_payload_size={} credits={}",
@@ -103,7 +109,7 @@ impl ConnectionManager {
     }
 
     #[allow(dead_code)]
-    pub(crate) fn reset(&mut self) {
+    pub fn reset(&mut self) {
         *self = Self::default();
     }
 
@@ -112,61 +118,83 @@ impl ConnectionManager {
         self.static_rf.credits
     }
 
-    /// Builds outbound static RF DATA packets and consumes one credit per packet.
-    // This is a staged primitive for the upcoming tag/transceive path. The
-    // actor does not expose outbound RF DATA yet because it still needs
-    // credit-wait behavior.
     #[allow(dead_code)]
-    pub fn prepare_static_rf_data_packets(
+    pub fn take_static_rf_reply(&mut self) -> Option<oneshot::Sender<Result<Bytes, NfcError>>> {
+        self.static_rf.pending_reply.take()
+    }
+
+    #[allow(dead_code)]
+    pub fn prepare_static_rf(
         &mut self,
         payload: Bytes,
-    ) -> Result<Vec<DataPacket>, StackError> {
+        reply: oneshot::Sender<Result<Bytes, NfcError>>,
+    ) {
         if !self.static_rf.active {
-            return Err(StackError::NoActiveRfConnection);
+            let _ = reply.send(Err(NfcError::NoActiveRfConnection));
+            return;
+        }
+
+        if let Some(ref pending) = self.static_rf.pending_reply {
+            if !pending.is_closed() {
+                let _ = reply.send(Err(NfcError::Busy));
+                return;
+            } else {
+                self.static_rf.tx_queue.clear();
+                self.static_rf.inbound_fragments.clear();
+            }
         }
 
         let max_payload_size = usize::from(self.static_rf.max_payload_size);
         if max_payload_size == 0 {
-            return Err(StackError::ProtocolError);
+            let _ = reply.send(Err(NfcError::CommandFailed));
+            return;
         }
 
-        let packet_count =
-            if payload.is_empty() { 1 } else { payload.len().div_ceil(max_payload_size) };
-        if packet_count > usize::from(self.static_rf.credits) {
-            return Err(StackError::InsufficientCredits {
-                required: packet_count,
-                available: self.static_rf.credits,
-            });
-        }
-
-        self.static_rf.credits -= packet_count as u8;
-        let mut packets = Vec::with_capacity(packet_count);
         if payload.is_empty() {
-            packets.push(DataPacket {
+            self.static_rf.tx_queue.push_back(DataPacket {
                 conn_id: ConnId::StaticRf,
                 pbf: PacketBoundaryFlag::CompleteOrFinal,
                 payload: Vec::new(),
                 ..Default::default()
             });
-            return Ok(packets);
+        } else {
+            let packet_count = payload.len().div_ceil(max_payload_size);
+            for (index, fragment) in payload.chunks(max_payload_size).enumerate() {
+                let incomplete = index + 1 < packet_count;
+                let pbf = if incomplete {
+                    PacketBoundaryFlag::Incomplete
+                } else {
+                    PacketBoundaryFlag::CompleteOrFinal
+                };
+                self.static_rf.tx_queue.push_back(DataPacket {
+                    conn_id: ConnId::StaticRf,
+                    pbf,
+                    payload: fragment.to_vec(),
+                    ..Default::default()
+                });
+            }
         }
 
-        for (index, fragment) in payload.chunks(max_payload_size).enumerate() {
-            let incomplete = index + 1 < packet_count;
-            let pbf = if incomplete {
-                PacketBoundaryFlag::Incomplete
-            } else {
-                PacketBoundaryFlag::CompleteOrFinal
-            };
-            packets.push(DataPacket {
-                conn_id: ConnId::StaticRf,
-                pbf,
-                payload: fragment.to_vec(),
-                ..Default::default()
-            });
-        }
+        self.static_rf.pending_reply = Some(reply);
+    }
 
-        Ok(packets)
+    #[allow(dead_code)]
+    pub fn pop_static_rf(&mut self) -> Option<DataPacket> {
+        if let Some(ref pending) = self.static_rf.pending_reply {
+            if pending.is_closed() {
+                self.static_rf.tx_queue.clear();
+                self.static_rf.inbound_fragments.clear();
+                self.static_rf.pending_reply = None;
+                return None;
+            }
+        }
+        if self.static_rf.credits > 0 {
+            if let Some(packet) = self.static_rf.tx_queue.pop_front() {
+                self.static_rf.credits -= 1;
+                return Some(packet);
+            }
+        }
+        None
     }
 
     /// Handles an NCI DATA packet.
@@ -417,43 +445,87 @@ mod tests {
     fn outbound_static_rf_data_is_fragmented_and_consumes_credits() {
         let mut manager = ConnectionManager::new();
         manager.configure_static_rf(2, 3);
+        let (tx, _rx) = oneshot::channel();
 
-        let packets = manager
-            .prepare_static_rf_data_packets(Bytes::from_static(&[0xaa, 0xbb, 0xcc]))
-            .unwrap();
-
+        manager.prepare_static_rf(Bytes::from_static(&[0xaa, 0xbb, 0xcc]), tx);
         assert_eq!(
-            packets,
-            vec![
-                DataPacket {
-                    conn_id: ConnId::StaticRf,
-                    pbf: PacketBoundaryFlag::Incomplete,
-                    payload: vec![0xaa, 0xbb],
-                    ..Default::default()
-                },
-                DataPacket {
-                    conn_id: ConnId::StaticRf,
-                    pbf: PacketBoundaryFlag::CompleteOrFinal,
-                    payload: vec![0xcc],
-                    ..Default::default()
-                }
-            ]
+            manager.pop_static_rf(),
+            Some(DataPacket {
+                conn_id: ConnId::StaticRf,
+                pbf: PacketBoundaryFlag::Incomplete,
+                payload: vec![0xaa, 0xbb],
+                ..Default::default()
+            })
         );
+        assert_eq!(
+            manager.pop_static_rf(),
+            Some(DataPacket {
+                conn_id: ConnId::StaticRf,
+                pbf: PacketBoundaryFlag::CompleteOrFinal,
+                payload: vec![0xcc],
+                ..Default::default()
+            })
+        );
+        assert_eq!(manager.pop_static_rf(), None);
         assert_eq!(manager.static_rf.credits, 1);
     }
 
     #[test]
-    fn outbound_static_rf_data_requires_enough_credits() {
+    fn outbound_static_rf_data_respects_credits() {
         let mut manager = ConnectionManager::new();
         manager.configure_static_rf(2, 1);
+        let (tx, _rx) = oneshot::channel();
 
-        let result =
-            manager.prepare_static_rf_data_packets(Bytes::from_static(&[0xaa, 0xbb, 0xcc]));
+        manager.prepare_static_rf(Bytes::from_static(&[0xaa, 0xbb, 0xcc]), tx);
 
-        assert!(matches!(
-            result,
-            Err(StackError::InsufficientCredits { required: 2, available: 1 })
-        ));
-        assert_eq!(manager.static_rf.credits, 1);
+        let packet = manager.pop_static_rf();
+        assert!(packet.is_some());
+        assert_eq!(manager.static_rf.credits, 0);
+
+        // Add more credits to flush the remaining packet
+        manager.handle_core_conn_credits_notification(&CoreConnCreditsNotification {
+            connections: vec![ConnectionCredits { credits: 1, ..Default::default() }],
+            ..Default::default()
+        });
+
+        let packet_2 = manager.pop_static_rf();
+        assert!(packet_2.is_some());
+        assert_eq!(manager.static_rf.credits, 0);
+    }
+
+    #[test]
+    fn outbound_static_rf_rejects_concurrent_tx_when_busy() {
+        let mut manager = ConnectionManager::new();
+        manager.configure_static_rf(8, 1);
+        let (tx1, _rx1) = oneshot::channel();
+        let (tx2, rx2) = oneshot::channel();
+
+        // First enqueue succeeds
+        assert!(manager.static_rf.pending_reply.is_none());
+        manager.prepare_static_rf(Bytes::from_static(&[0xaa]), tx1);
+        assert!(manager.static_rf.pending_reply.is_some());
+
+        // Second enqueue must be rejected with NfcError::Busy
+        manager.prepare_static_rf(Bytes::from_static(&[0xbb]), tx2);
+        let res = rx2.blocking_recv().unwrap();
+        assert!(matches!(res, Err(NfcError::Busy)));
+    }
+
+    #[test]
+    fn reset_static_rf_clears_queue_and_reply() {
+        let mut manager = ConnectionManager::new();
+        manager.configure_static_rf(8, 1);
+        let (tx, rx) = oneshot::channel();
+
+        manager.prepare_static_rf(Bytes::from_static(&[0xaa]), tx);
+        assert!(manager.static_rf.active);
+        assert!(manager.static_rf.pending_reply.is_some());
+
+        manager.reset_static_rf();
+        assert!(!manager.static_rf.active);
+        assert!(manager.static_rf.pending_reply.is_none());
+
+        // The pending reply channel should be dropped
+        assert!(rx.blocking_recv().is_err());
     }
 }
