@@ -1707,7 +1707,7 @@ public class RegisteredAidCache {
 
     public void onTriggerRoutingTableUpdate() {
         synchronized (mLock) {
-            updateRoutingLocked(true, false);
+            updateRoutingLocked(false, false);
         }
     }
 

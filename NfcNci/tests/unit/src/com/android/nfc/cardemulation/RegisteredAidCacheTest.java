@@ -2056,4 +2056,14 @@ public class RegisteredAidCacheTest {
         // Calling updateNdefAidRegisteredLocked when ContentResolver is null should not throw
         mRegisteredAidCache.updateNdefAidRegisteredLocked();
     }
+
+    @Test
+    public void testOnTriggerRoutingTableUpdate_ConfiguresRoutingWithoutForce() {
+        mRegisteredAidCache =
+                new RegisteredAidCache(mContext, mWalletRoleObserver, mAidRoutingManager);
+        mRegisteredAidCache.mNfcEnabled = true;
+        mRegisteredAidCache.onTriggerRoutingTableUpdate();
+
+        verify(mAidRoutingManager).configureRouting(any(), eq(false), eq(false));
+    }
 }
