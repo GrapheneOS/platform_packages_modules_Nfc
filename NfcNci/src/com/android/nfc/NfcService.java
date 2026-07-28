@@ -523,6 +523,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     final AtomicBoolean mIsRequestUnlockShowed = new AtomicBoolean(false);
     boolean mIsRecovering;
     boolean mIsNfcUserRestricted;
+    boolean mIsRetailDemoModeEnabled = false;
     boolean mIsWatchType;
     boolean mPendingPowerStateUpdate;
     boolean mIsWlcCapable;
@@ -2151,6 +2152,9 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
 
             if (mInProvisionMode) {
                 mScreenState = mScreenStateHelper.checkScreenStateProvisionMode();
+            } else if (com.android.nfc.module.flags.Flags.nfcstack27q2Updates()
+                    && mIsRetailDemoModeEnabled) {
+                mScreenState = ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED;
             } else {
                 mScreenState = mScreenStateHelper.checkScreenState();
             }
@@ -2160,7 +2164,8 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                 screenStateMask |= ScreenStateHelper.SCREEN_POLLING_TAG_MASK;
             }
             if (mScreenState == ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED) {
-                if (android.app.Flags.deviceUnlockListener()
+                if (!mIsRetailDemoModeEnabled
+                        && android.app.Flags.deviceUnlockListener()
                         && mIsKeyguardLocked) {
                     Log.d(TAG, "enableInternal: Don't start polling when KeyguardLocked");
                 } else {
@@ -4375,6 +4380,18 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                 }
             }
         }
+
+        @Override
+        public void setRetailDemoModeEnabled(boolean enabled) throws RemoteException {
+            NfcPermissions.enforceAdminPermissions(mContext);
+            NfcService.this.setRetailDemoModeEnabled(enabled);
+        }
+
+        @Override
+        public boolean isRetailDemoModeEnabled() throws RemoteException {
+            NfcPermissions.enforceAdminPermissions(mContext);
+            return NfcService.this.isRetailDemoModeEnabled();
+        }
     }
 
     private final IBinder.DeathRecipient mOemExtensionCbDeathRecipient = () -> {
@@ -4390,6 +4407,37 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         }
         restartStack();
     };
+
+    /**
+     * Enables or disables NFC retail demo mode.
+     */
+    public void setRetailDemoModeEnabled(boolean enabled) {
+        if (!com.android.nfc.module.flags.Flags.nfcstack27q2Updates()) {
+            return;
+        }
+        synchronized (this) {
+            if (mIsRetailDemoModeEnabled == enabled) {
+                return;
+            }
+            mIsRetailDemoModeEnabled = enabled;
+            if (mNfcDispatcher != null) {
+                mNfcDispatcher.setRetailDemoModeEnabled(enabled);
+            }
+            applyScreenState(mScreenStateHelper.checkScreenState());
+        }
+    }
+
+    /**
+     * Returns whether NFC retail demo mode is enabled.
+     */
+    public boolean isRetailDemoModeEnabled() {
+        if (!com.android.nfc.module.flags.Flags.nfcstack27q2Updates()) {
+            return false;
+        }
+        synchronized (this) {
+            return mIsRetailDemoModeEnabled;
+        }
+    }
 
     private final IBinder.DeathRecipient mNfcVendorNciCbDeathRecipient = () -> {
         synchronized (mNfcVendorNciCallbackLock) {
@@ -6222,7 +6270,8 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                             }
                             if (screenState == ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED) {
                                 mIsRequestUnlockShowed.set(false);
-                                if (android.app.Flags.deviceUnlockListener()
+                                if (!mIsRetailDemoModeEnabled
+                                        && android.app.Flags.deviceUnlockListener()
                                         && mIsKeyguardLocked) {
                                     Log.d(TAG, "Don't start polling when KeyguardLocked");
                                 } else {
@@ -7290,7 +7339,10 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     };
 
     private void applyScreenState(int screenState) {
-        if (mIsWatchType && !mCardEmulationManager.isRequiresScreenOnServiceExist()) {
+        if (com.android.nfc.module.flags.Flags.nfcstack27q2Updates()
+                && mIsRetailDemoModeEnabled) {
+            screenState = ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED;
+        } else if (mIsWatchType && !mCardEmulationManager.isRequiresScreenOnServiceExist()) {
             if (screenState == ScreenStateHelper.SCREEN_STATE_OFF_LOCKED) {
                 screenState = SCREEN_STATE_ON_LOCKED;
             } else if (screenState == ScreenStateHelper.SCREEN_STATE_OFF_UNLOCKED) {

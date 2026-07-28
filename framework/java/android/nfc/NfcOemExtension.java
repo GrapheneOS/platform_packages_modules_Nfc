@@ -933,6 +933,34 @@ public final class NfcOemExtension {
     }
 
     /**
+     * Sets NFC retail demo mode.
+     * <p>In retail demo mode, NFC tag polling and tag dispatch operate even when the device screen
+     * state is off or locked.
+     * <p>User restrictions such as
+     * {@link android.os.UserManager#DISALLOW_NEAR_FIELD_COMMUNICATION_RADIO}
+     * are still respected.
+     * @param enabled true to enable retail demo mode, false to disable.
+     */
+    @SystemApi
+    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_27Q2_UPDATES)
+    @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS)
+    public void setRetailDemoModeEnabled(boolean enabled) {
+        NfcAdapter.callService(() -> NfcAdapter.sService.setRetailDemoModeEnabled(enabled));
+    }
+
+    /**
+     * Returns whether NFC retail demo mode is enabled.
+     * @return true if retail demo mode is enabled, false otherwise.
+     */
+    @SystemApi
+    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_27Q2_UPDATES)
+    @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS)
+    public boolean isRetailDemoModeEnabled() {
+        return NfcAdapter.callServiceReturn(
+                () -> NfcAdapter.sService.isRetailDemoModeEnabled(), false);
+    }
+
+    /**
      * Get current routing status
      *
      * @return {@link RoutingStatus} indicating the default route, default ISO-DEP

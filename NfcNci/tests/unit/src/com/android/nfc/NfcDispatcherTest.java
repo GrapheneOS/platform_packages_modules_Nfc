@@ -156,10 +156,12 @@ public final class NfcDispatcherTest {
                         .mockStatic(PendingIntent.class)
                         .mockStatic(ForegroundUtils.class)
                         .mockStatic(NfcWifiProtectedSetup.class)
+                        .mockStatic(NfcInjector.class)
                         .strictness(Strictness.LENIENT)
                         .startMocking();
 
         MockitoAnnotations.initMocks(this);
+        when(NfcInjector.getInstance()).thenReturn(mNfcInjector);
 
         when(mMockContext.getSystemService(PowerManager.class)).thenReturn(mPowerManager);
         when(mMockContext.getSystemService(KeyguardManager.class)).thenReturn(mKeyguardManager);
@@ -1517,5 +1519,31 @@ public final class NfcDispatcherTest {
         verify(nfcOemExtensionCallback, never()).onLaunchTechListChooserActivity(any());
         verify(mPackageManager)
                 .queryIntentActivitiesAsUser(eq(resolverIntent), any(), any(UserHandle.class));
+    }
+
+    @Test
+    public void testDispatchTag_retailDemoMode() {
+        when(com.android.nfc.module.flags.Flags.nfcstack27q2Updates()).thenReturn(true);
+        when(mPowerManager.isInteractive()).thenReturn(false);
+        Display mockDisplay = mock(android.view.Display.class);
+        when(mockDisplay.getState()).thenReturn(android.view.Display.STATE_OFF);
+        when(mDisplayManager.getDisplay(anyInt())).thenReturn(mockDisplay);
+        when(mDisplayManager.getDisplays(anyString()))
+                .thenReturn(new android.view.Display[]{mockDisplay});
+        mNfcDispatcher.setProvisioningMode(false);
+
+        PendingIntent pendingIntent = mock(PendingIntent.class);
+        mNfcDispatcher.setForegroundDispatch(pendingIntent, null, null);
+        Tag tag = Tag.createMockTag(null, new int[0], new Bundle[0], 0L);
+
+        // Without retail demo mode, dispatch fails when screen is not ON_UNLOCKED
+        mNfcDispatcher.setRetailDemoModeEnabled(false);
+        int resultOff = mNfcDispatcher.dispatchTag(tag);
+        assertThat(resultOff).isEqualTo(NfcDispatcher.DISPATCH_FAIL);
+
+        // With retail demo mode enabled, dispatch succeeds even though screen is not ON_UNLOCKED
+        mNfcDispatcher.setRetailDemoModeEnabled(true);
+        int resultOn = mNfcDispatcher.dispatchTag(tag);
+        assertThat(resultOn).isEqualTo(NfcDispatcher.DISPATCH_SUCCESS);
     }
 }

@@ -1772,4 +1772,27 @@ public class NfcAdapterTest {
         assertNotNull(nonPresentExtras);
         assertTrue(nonPresentExtras.isEmpty());
     }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_27Q2_UPDATES)
+    public void testSetRetailDemoModeEnabled() {
+        NfcAdapter nfcAdapter = getDefaultAdapter();
+        assertNotNull(nfcAdapter);
+        NfcOemExtension nfcOemExtension = nfcAdapter.getNfcOemExtension();
+        assertNotNull(nfcOemExtension);
+
+        try {
+            InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                    .adoptShellPermissionIdentity(
+                            android.Manifest.permission.WRITE_SECURE_SETTINGS);
+            nfcOemExtension.setRetailDemoModeEnabled(true);
+            assertTrue(nfcOemExtension.isRetailDemoModeEnabled());
+
+            nfcOemExtension.setRetailDemoModeEnabled(false);
+            assertFalse(nfcOemExtension.isRetailDemoModeEnabled());
+        } finally {
+            InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                    .dropShellPermissionIdentity();
+        }
+    }
 }

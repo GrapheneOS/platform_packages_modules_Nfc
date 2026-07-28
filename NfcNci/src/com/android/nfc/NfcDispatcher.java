@@ -123,6 +123,7 @@ class NfcDispatcher {
     private int mForegroundUid;
     private ForegroundUtils mForegroundUtils;
     private boolean mProvisioningOnly;
+    private boolean mIsRetailDemoModeEnabled;
     private NfcAdapter mNfcAdapter;
     private boolean mIsTagAppPrefSupported;
 
@@ -221,6 +222,13 @@ class NfcDispatcher {
      */
     public synchronized void setProvisioningMode(boolean provisioningOnly) {
         mProvisioningOnly = provisioningOnly;
+    }
+
+    /**
+     * Sets whether retail demo mode is enabled.
+     */
+    public synchronized void setRetailDemoModeEnabled(boolean enabled) {
+        mIsRetailDemoModeEnabled = enabled;
     }
 
     private static Intent createNfcResolverIntent(
@@ -682,8 +690,9 @@ class NfcDispatcher {
         }
 
         boolean screenUnlocked = false;
-        if (!provisioningOnly &&
-                mScreenStateHelper.checkScreenState()
+        if (!provisioningOnly
+                && !mIsRetailDemoModeEnabled
+                && mScreenStateHelper.checkScreenState()
                         != ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED) {
             screenUnlocked = handleNfcUnlock(tag);
             if (!screenUnlocked)
