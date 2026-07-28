@@ -1273,6 +1273,10 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                 new NfcCallbackResultReceiver.OnReceiveResultListener();
         ResultReceiver receiver = new NfcCallbackResultReceiver(latch, listener);
         try {
+            if (mNfcOemExtensionCallback == null) {
+                Log.d(TAG, "mNfcOemExtensionCallback is null");
+                return false;
+            }
             switch (action) {
                 case ACTION_ON_ENABLE:
                     callback.onEnable(receiver);
@@ -4142,12 +4146,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
             if (DBG) Log.i(TAG, "commitRouting");
             NfcPermissions.enforceAdminPermissions(mContext);
 
-            @NfcOemExtension.StatusCode int status = mDeviceHost.commitRouting();
-            if (mCardEmulationManager.onRoutingChangeCompleted(status)) {
-                return status;
-            } else {
-                return NfcOemExtension.STATUS_UNKNOWN_ERROR;
-            }
+            return mDeviceHost.commitRouting();
         }
 
         @Override
