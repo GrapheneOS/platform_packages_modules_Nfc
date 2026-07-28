@@ -31,13 +31,18 @@ IntervalTimer::IntervalTimer() {
 }
 
 bool IntervalTimer::set(int ms, TIMER_FUNC cb) {
+  std::lock_guard<std::mutex> guard(mMutex);
   if (mTimerId == 0) {
     if (cb == NULL) return false;
 
     if (!create(cb)) return false;
   }
   if (cb != mCb) {
-    kill();
+    if (mTimerId != 0) {
+      timer_delete(mTimerId);
+      mTimerId = 0;
+      mCb = NULL;
+    }
     if (!create(cb)) return false;
   }
 
@@ -58,6 +63,7 @@ bool IntervalTimer::set(int ms, TIMER_FUNC cb) {
 IntervalTimer::~IntervalTimer() { kill(); }
 
 void IntervalTimer::kill() {
+  std::lock_guard<std::mutex> guard(mMutex);
   if (mTimerId == 0) return;
 
   timer_delete(mTimerId);

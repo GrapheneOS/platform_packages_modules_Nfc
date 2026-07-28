@@ -974,6 +974,8 @@ public final class NfcServiceTest {
 
     @Test
     public void testMsg_Ndef_Tag_Wlc_Enabled() {
+        when(mScreenStateHelper.checkScreenState())
+                .thenReturn(ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED);
         Handler handler = mNfcService.getHandler();
         Assert.assertNotNull(handler);
         Message msg = handler.obtainMessage(NfcService.MSG_NDEF_TAG);
@@ -1220,6 +1222,8 @@ public final class NfcServiceTest {
 
     @Test
     public void testAllowOemOnTagDispatchCallback() throws Exception {
+        when(mScreenStateHelper.checkScreenState())
+                .thenReturn(ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED);
         when(mPreferences.getBoolean(eq(PREF_NFC_ON), anyBoolean())).thenReturn(true);
         INfcOemExtensionCallback callback = mock(INfcOemExtensionCallback.class);
         when(callback.asBinder()).thenReturn(mock(IBinder.class));
@@ -1267,6 +1271,8 @@ public final class NfcServiceTest {
 
     @Test
     public void testAllowOemOnNdefReadCallback() throws Exception {
+        when(mScreenStateHelper.checkScreenState())
+                .thenReturn(ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED);
         when(mPreferences.getBoolean(eq(PREF_NFC_ON), anyBoolean())).thenReturn(true);
         INfcOemExtensionCallback callback = mock(INfcOemExtensionCallback.class);
         when(callback.asBinder()).thenReturn(mock(IBinder.class));

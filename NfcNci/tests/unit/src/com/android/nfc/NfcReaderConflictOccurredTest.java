@@ -21,7 +21,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.when;
 
 import android.annotation.NonNull;
@@ -36,23 +35,21 @@ import android.content.pm.PackageManager;
 import android.content.pm.PackageManager.ResolveInfoFlags;
 import android.content.pm.ResolveInfo;
 import android.content.res.Resources;
+import android.hardware.display.DisplayManager;
 import android.nfc.Tag;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.PowerManager;
 import android.os.UserHandle;
 import android.util.Log;
+import android.view.Display;
+
 import androidx.test.core.content.pm.ApplicationInfoBuilder;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.dx.mockito.inline.extended.ExtendedMockito;
 import com.android.nfc.handover.HandoverDataParser;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.After;
 import org.junit.Assert;
@@ -64,6 +61,10 @@ import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
 import org.mockito.MockitoSession;
 import org.mockito.quality.Strictness;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 @RunWith(AndroidJUnit4.class)
 public final class NfcReaderConflictOccurredTest {
@@ -93,6 +94,11 @@ public final class NfcReaderConflictOccurredTest {
                 any(UserHandle.class))).thenReturn(constructConflictingResolveInfos());
         PowerManager mockPowerManager = Mockito.mock(PowerManager.class);
         when(mockPowerManager.isInteractive()).thenReturn(false);
+        DisplayManager mockDisplayManager = Mockito.mock(DisplayManager.class);
+        Display mockDisplay = Mockito.mock(Display.class);
+        when(mockDisplay.getState()).thenReturn(Display.STATE_ON);
+        when(mockDisplayManager.getDisplay(anyInt())).thenReturn(mockDisplay);
+        when(mockDisplayManager.getDisplays(any())).thenReturn(new Display[0]);
         Resources mockResources = Mockito.mock(Resources.class);
         when(mockResources.getBoolean(eq(R.bool.tag_intent_app_pref_supported)))
                 .thenReturn(false);
@@ -106,11 +112,15 @@ public final class NfcReaderConflictOccurredTest {
 
             @Override
             public Object getSystemService(String name) {
-              if (Context.POWER_SERVICE.equals(name)) {
-                  Log.i(TAG, "[Mock] mockPowerManager");
-                  return mockPowerManager;
-              }
-              return super.getSystemService(name);
+                if (Context.POWER_SERVICE.equals(name)) {
+                    Log.i(TAG, "[Mock] mockPowerManager");
+                    return mockPowerManager;
+                }
+                if (Context.DISPLAY_SERVICE.equals(name)) {
+                    Log.i(TAG, "[Mock] mockDisplayManager");
+                    return mockDisplayManager;
+                }
+                return super.getSystemService(name);
             }
 
             @Override
