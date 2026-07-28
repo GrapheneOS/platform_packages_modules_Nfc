@@ -295,7 +295,6 @@ public final class NfcAdapter {
      * Use {@code new byte[0]} as annotation in the extra to override the default and don't emit
      * any annotation.
      */
-    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_READER_MODE_ANNOTATIONS_API)
     public static final String EXTRA_READER_TECH_A_POLLING_LOOP_ANNOTATION =
             "android.nfc.extra.READER_TECH_A_POLLING_LOOP_ANNOTATION";
 
@@ -303,7 +302,6 @@ public final class NfcAdapter {
      * Add vendor specific bytes to be added at the end of annotation.
      */
     @Hide
-    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_READER_MODE_ANNOTATIONS_API)
     public static final String EXTRA_READER_TECH_A_POLLING_LOOP_ANNOTATION_VENDOR_EXTENSION =
             "android.nfc.extra.READER_TECH_A_POLLING_LOOP_ANNOTATION_VENDOR_EXTENSION";
 
@@ -1247,7 +1245,6 @@ public final class NfcAdapter {
      * {@link #setObserveModeEnabled(boolean)} .
      * @return true if the mode is supported, false otherwise.
      */
-    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_READER_MODE_ANNOTATIONS_API)
     public boolean isReaderModeAnnotationSupported() {
         return callServiceReturn(() ->  sService.isReaderModeAnnotationSupported(), false);
     }
