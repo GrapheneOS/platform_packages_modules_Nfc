@@ -392,7 +392,7 @@ impl Actor {
 
     async fn handle_check_ndef(
         &mut self,
-        reply: oneshot::Sender<Result<crate::api::NdefInfo, NfcError>>,
+        reply: oneshot::Sender<Result<crate::tag::NdefInfo, NfcError>>,
     ) -> Result<(), StackError> {
         let _ = reply.send(Err(NfcError::CommandFailed));
         Ok(())

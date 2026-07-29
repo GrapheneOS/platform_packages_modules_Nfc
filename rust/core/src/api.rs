@@ -17,6 +17,7 @@
 use crate::actor::Command;
 use crate::error::NfcError;
 use crate::framework::{Callbacks, Notifier};
+use crate::tag::NdefInfo;
 use tokio::runtime::Runtime;
 use tokio::sync::{mpsc, oneshot};
 
@@ -244,14 +245,6 @@ impl Drop for NfcStack {
         log::info!("Rust api: NfcStack::drop called");
         self.deinitialize();
     }
-}
-
-/// Information about the NDEF data on a tag.
-pub struct NdefInfo {
-    /// The maximum NDEF message size in bytes.
-    pub max_size: usize,
-    /// The NDEF access mode.
-    pub mode: u8,
 }
 
 #[cfg(test)]

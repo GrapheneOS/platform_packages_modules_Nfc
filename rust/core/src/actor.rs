@@ -121,7 +121,7 @@ pub(crate) enum Command {
         /// Target handle.
         handle: i32,
         /// Reply channel.
-        reply: oneshot::Sender<Result<crate::api::NdefInfo, NfcError>>,
+        reply: oneshot::Sender<Result<crate::tag::NdefInfo, NfcError>>,
     },
     /// Add an AID routing entry.
     AddAidRouting {

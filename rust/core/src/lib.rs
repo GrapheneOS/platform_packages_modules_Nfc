@@ -21,6 +21,7 @@ pub mod config;
 pub mod error;
 pub mod framework;
 pub mod message;
+pub mod tag;
 
 pub mod packets;
 
