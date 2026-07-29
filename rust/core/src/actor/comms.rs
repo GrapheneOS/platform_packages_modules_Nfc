@@ -49,7 +49,6 @@ impl Actor {
     }
 
     /// Send an NCI data packet
-    #[allow(dead_code)]
     pub(crate) async fn send_data(
         &mut self,
         data_packet: &nci::DataPacket,

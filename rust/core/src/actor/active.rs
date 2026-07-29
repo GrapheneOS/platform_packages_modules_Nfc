@@ -617,7 +617,7 @@ impl Actor {
         Ok(())
     }
 
-    fn assume_active(&mut self) -> &mut Active {
+    pub(super) fn assume_active(&mut self) -> &mut Active {
         self.active.as_mut().expect("We are in an active context")
     }
 
