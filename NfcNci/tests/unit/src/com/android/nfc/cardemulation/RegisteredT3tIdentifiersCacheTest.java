@@ -270,12 +270,21 @@ public class RegisteredT3tIdentifiersCacheTest {
   }
 
   @Test
-  public void testOnNfcEnabled() {
-    cache = new RegisteredT3tIdentifiersCache(mContext);
+  public void testOnNfcEnabled_configuresRouting() {
+    // Verifies that enabling NFC updates mNfcEnabled state and configures T3T routing manager.
+    cache = new RegisteredT3tIdentifiersCache(mContext, mRoutingManager);
+    cache.mForegroundT3tIdentifiersCache.put(NFCID2, mNfcFServiceInfo);
 
     cache.onNfcEnabled();
 
     assertTrue(cache.mNfcEnabled);
+    verify(mRoutingManager, times(2)).configureRouting(identifiersCaptor.capture());
+    List<T3tIdentifier> identifiers = identifiersCaptor.getValue();
+    assertEquals(1, identifiers.size());
+    T3tIdentifier identifier = identifiers.get(0);
+    assertEquals(SYSTEM_CODE, identifier.systemCode);
+    assertEquals(NFCID2, identifier.nfcid2);
+    assertEquals(T3TPMM, identifier.t3tPmm);
   }
 
   @Test

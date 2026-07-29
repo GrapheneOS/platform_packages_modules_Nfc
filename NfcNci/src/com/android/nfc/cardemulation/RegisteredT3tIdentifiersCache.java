@@ -247,6 +247,7 @@ public class RegisteredT3tIdentifiersCache {
     public void onNfcEnabled() {
         synchronized (mLock) {
             mNfcEnabled = true;
+            updateRoutingLocked(true);
         }
     }
 
