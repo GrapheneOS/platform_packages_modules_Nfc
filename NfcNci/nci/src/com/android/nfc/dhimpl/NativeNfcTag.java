@@ -34,7 +34,6 @@ import android.util.Log;
 
 import com.android.nfc.DeviceHost;
 import com.android.nfc.DeviceHost.TagEndpoint;
-import com.android.nfc.NfcService;
 
 /** Native interface to the NFC tag functions */
 public class NativeNfcTag implements TagEndpoint {
@@ -190,12 +189,7 @@ public class NativeNfcTag implements TagEndpoint {
                     i = 0;
                 }
 
-                boolean force = false;
-                NfcService service = NfcService.getInstance();
-                if (service != null && service.isEndPointRemovalDetectionSupported()) {
-                    force = true;
-                }
-                status = doConnect(i, force);
+                status = doConnect(i, false);
 
                 if (status == 0) {
                     mConnectedHandle = mTechHandles[i];
