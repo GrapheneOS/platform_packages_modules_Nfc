@@ -7283,7 +7283,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         try {
             File file = new File(NATIVE_LOG_FILE_PATH, NATIVE_LOG_FILE_NAME);
             if (file.length() >= NATIVE_CRASH_FILE_SIZE) {
-                file.createNewFile();
+                file.delete();
             }
 
             fos = new FileOutputStream(file, true);

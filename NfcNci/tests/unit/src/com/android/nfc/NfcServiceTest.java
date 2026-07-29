@@ -3746,4 +3746,9 @@ public final class NfcServiceTest {
         assertThat(mNfcService.mPendingPowerStateUpdate).isTrue();
         verify(mScreenStateHelper, never()).checkScreenState();
     }
+
+    @Test
+    public void testStoreNativeCrashLogs() {
+        mNfcService.storeNativeCrashLogs();
+    }
 }
