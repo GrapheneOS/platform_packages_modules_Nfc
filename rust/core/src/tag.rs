@@ -14,6 +14,8 @@
 
 //! Tag Operations, Endpoint Trait Abstraction, and Worker Engine.
 
+mod t4t;
+
 use crate::actor::WorkerCommand;
 use crate::error::NfcError;
 use bytes::Bytes;
