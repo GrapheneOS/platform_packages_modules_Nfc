@@ -5842,9 +5842,27 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                         break;
                     }
 
-                    if (mGestureExchangeEnabled
-                            && readerParams == null
-                            && tag.getConnectedTechnology() == TagTechnology.ISO_DEP) {
+                    boolean supportsIsoDep = false;
+                    int[] techList = tag.getTechList();
+                    if (techList != null) {
+                        for (int tech : techList) {
+                            if (tech == TagTechnology.ISO_DEP) {
+                                supportsIsoDep = true;
+                                break;
+                            }
+                        }
+                    }
+                    boolean isoDepConnected = false;
+                    if (mGestureExchangeEnabled && readerParams == null && supportsIsoDep) {
+                        if (tag.getConnectedTechnology() == TagTechnology.ISO_DEP) {
+                            isoDepConnected = true;
+                        } else if (tag.connect(TagTechnology.ISO_DEP)) {
+                            isoDepConnected = true;
+                        } else {
+                            Log.w(TAG, "Failed to connect to ISO_DEP for gesture exchange");
+                        }
+                    }
+                    if (isoDepConnected) {
                         int[] retCode;
                         byte[] respData;
 
