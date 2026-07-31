@@ -19,7 +19,6 @@ package android.nfc.tech;
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.SuppressLint;
-import android.annotation.SystemApi;
 import android.nfc.ErrorCodes;
 import android.nfc.FormatException;
 import android.nfc.INfcTag;
@@ -87,24 +86,35 @@ public final class Ndef extends BasicTagTechnology {
     /**
      * Bundle key for the {@link NdefMessage} discovered on the tag.
      *
-     * <p>This extra is stored in the {@link Bundle} returned by {@link Tag#getTechExtras(int)}
+     * <p>This extra is stored in the {@link Bundle} returned by {@link Tag#getTechExtras(String)}
      * for {@link TagTechnology#NDEF} technology.
      *
      * <p>The value associated with this key is an {@link android.nfc.NdefMessage}
      * containing the NDEF message that was read from the tag at discovery time.
      */
-    @SystemApi
     @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
     @SuppressLint("ActionValue")
     public static final String EXTRA_NDEF_MSG = "ndefmsg";
 
-    @Hide
+    /**
+     * Extra containing the maximum NDEF message length in bytes.
+     */
+    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    @SuppressLint("ActionValue")
     public static final String EXTRA_NDEF_MAXLENGTH = "ndefmaxlength";
 
-    @Hide
+    /**
+     * Extra containing the NDEF card state.
+     */
+    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    @SuppressLint("ActionValue")
     public static final String EXTRA_NDEF_CARDSTATE = "ndefcardstate";
 
-    @Hide
+    /**
+     * Extra containing the NDEF tag type.
+     */
+    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    @SuppressLint("ActionValue")
     public static final String EXTRA_NDEF_TYPE = "ndeftype";
 
     @Hide

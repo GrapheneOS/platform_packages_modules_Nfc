@@ -16,10 +16,8 @@
 
 package android.nfc.tech;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.IntDef;
-import android.annotation.SystemApi;
 import android.nfc.Tag;
 import android.nfc.TagLostException;
 
@@ -89,6 +87,7 @@ import java.lang.annotation.RetentionPolicy;
  */
 public interface TagTechnology extends Closeable {
 
+    /** @hide */
     @Hide
     @IntDef(prefix = { "NFC_", "ISO_", "NDEF", "MIFARE_" }, value = {
             NFC_A,
@@ -105,90 +104,44 @@ public interface TagTechnology extends Closeable {
     @Retention(RetentionPolicy.SOURCE)
     @interface TagTech {}
 
-    /**
-     * This technology is an instance of {@link NfcA}.
-     * <p>Support for this technology type is mandatory.
-     */
-    @SystemApi
-    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    /** @hide */
+    @Hide
     int NFC_A = 1;
 
-    /**
-     * This technology is an instance of {@link NfcB}.
-     * <p>Support for this technology type is mandatory.
-     */
-    @SystemApi
-    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    /** @hide */
+    @Hide
     int NFC_B = 2;
 
-    /**
-     * This technology is an instance of {@link IsoDep}.
-     * <p>Support for this technology type is mandatory.
-     */
-    @SystemApi
-    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    /** @hide */
+    @Hide
     int ISO_DEP = 3;
 
-    /**
-     * This technology is an instance of {@link NfcF}.
-     * <p>Support for this technology type is mandatory.
-     */
-    @SystemApi
-    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    /** @hide */
+    @Hide
     int NFC_F = 4;
 
-    /**
-     * This technology is an instance of {@link NfcV}.
-     * <p>Support for this technology type is mandatory.
-     */
-    @SystemApi
-    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    /** @hide */
+    @Hide
     int NFC_V = 5;
 
-    /**
-     * This technology is an instance of {@link Ndef}.
-     * <p>Support for this technology type is mandatory.
-     */
-    @SystemApi
-    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    /** @hide */
+    @Hide
     int NDEF = 6;
 
-    /**
-     * This technology is an instance of {@link NdefFormatable}.
-     * <p>Support for this technology type is mandatory.
-     */
-    @SystemApi
-    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    /** @hide */
+    @Hide
     int NDEF_FORMATABLE = 7;
 
-    /**
-     * This technology is an instance of {@link MifareClassic}.
-     * <p>Support for this technology type is optional. If a stack doesn't support this technology
-     * type tags using it must still be discovered and present the lower level radio interface
-     * technologies in use.
-     */
-    @SystemApi
-    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    /** @hide */
+    @Hide
     int MIFARE_CLASSIC = 8;
 
-    /**
-     * This technology is an instance of {@link MifareUltralight}.
-     * <p>Support for this technology type is optional. If a stack doesn't support this technology
-     * type tags using it must still be discovered and present the lower level radio interface
-     * technologies in use.
-     */
-    @SystemApi
-    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    /** @hide */
+    @Hide
     int MIFARE_ULTRALIGHT = 9;
 
-    /**
-     * This technology is an instance of {@link NfcBarcode}.
-     * <p>Support for this technology type is optional. If a stack doesn't support this technology
-     * type tags using it must still be discovered and present the lower level radio interface
-     * technologies in use.
-     */
-    @SystemApi
-    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    /** @hide */
+    @Hide
     int NFC_BARCODE = 10;
 
     /**

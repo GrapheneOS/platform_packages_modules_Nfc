@@ -1636,9 +1636,6 @@ public final class CardEmulation {
                 }
 
                 public void onOffHostAidSelected(String aid, String eeName) {
-                    if (!com.android.nfc.module.flags.Flags.eventListenerOffhostAidSelected()) {
-                        return;
-                    }
                     callListeners(listener -> listener.onOffHostAidSelected(aid, eeName));
                 }
 

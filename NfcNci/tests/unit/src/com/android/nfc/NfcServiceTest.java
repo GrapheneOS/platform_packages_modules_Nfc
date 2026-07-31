@@ -3612,6 +3612,95 @@ public final class NfcServiceTest {
     }
 
     @Test
+    public void testMsg_Ndef_Tag_GestureExchange_MultiProtocol_SwitchesToIsoDep()
+            throws RemoteException {
+        when(SdkLevel.isAtLeastC()).thenReturn(true);
+        Handler handler = mNfcService.getHandler();
+        Assert.assertNotNull(handler);
+        Message msg = handler.obtainMessage(NfcService.MSG_NDEF_TAG);
+
+        android.nfc.IReaderCallback gestureCallback = mock(android.nfc.IReaderCallback.class);
+        mNfcService.mState.set(NfcAdapter.STATE_ON);
+        mNfcService.mNfcAdapter.registerGestureExchangeCallback(gestureCallback);
+
+        DeviceHost.TagEndpoint tagEndpoint = mock(DeviceHost.TagEndpoint.class);
+        when(tagEndpoint.getConnectedTechnology()).thenReturn(TagTechnology.MIFARE_CLASSIC);
+        when(tagEndpoint.getUid()).thenReturn(new byte[]{0x01, 0x02});
+        when(tagEndpoint.getTechList()).thenReturn(
+                new int[]{TagTechnology.MIFARE_CLASSIC, TagTechnology.ISO_DEP});
+        when(tagEndpoint.getTechExtras()).thenReturn(new Bundle[]{new Bundle(), new Bundle()});
+        when(tagEndpoint.getHandle()).thenReturn(1);
+        when(tagEndpoint.connect(TagTechnology.ISO_DEP)).thenReturn(true);
+
+        byte[] respData = new byte[]{(byte) 0x90, 0x00};
+        when(tagEndpoint.transceive(any(), eq(false), any())).thenReturn(respData);
+
+        mNfcService.mGestureExchangeEnabled = true;
+        msg.obj = tagEndpoint;
+
+        when(android.provider.Settings.Secure.getString(
+                any(), eq(NfcService.GESTURE_EXCHANGE_COMPONENT_SETTINGS_KEY)))
+                .thenReturn("some_component");
+        mNfcService.mCookieUpToDate = -1;
+
+        handler.handleMessage(msg);
+
+        verify(tagEndpoint).connect(TagTechnology.ISO_DEP);
+        Assert.assertNotEquals(-1, mNfcService.mCookieUpToDate);
+        verify(tagEndpoint, atLeastOnce()).startPresenceChecking(anyInt(), any());
+        verify(gestureCallback).onTagDiscovered(any());
+    }
+
+    @Test
+    public void testMsg_Ndef_Tag_GestureExchange_MultiProtocol_ConnectIsoDepFails()
+            throws RemoteException {
+        when(SdkLevel.isAtLeastC()).thenReturn(true);
+        Handler handler = mNfcService.getHandler();
+        Assert.assertNotNull(handler);
+        Message msg = handler.obtainMessage(NfcService.MSG_NDEF_TAG);
+
+        android.nfc.IReaderCallback gestureCallback = mock(android.nfc.IReaderCallback.class);
+        mNfcService.mState.set(NfcAdapter.STATE_ON);
+        mNfcService.mNfcAdapter.registerGestureExchangeCallback(gestureCallback);
+
+        DeviceHost.TagEndpoint tagEndpoint = mock(DeviceHost.TagEndpoint.class);
+        when(tagEndpoint.getConnectedTechnology()).thenReturn(TagTechnology.MIFARE_CLASSIC);
+        when(tagEndpoint.getUid()).thenReturn(new byte[]{0x01, 0x02});
+        when(tagEndpoint.getTechList()).thenReturn(
+                new int[]{TagTechnology.MIFARE_CLASSIC, TagTechnology.ISO_DEP});
+        when(tagEndpoint.getTechExtras()).thenReturn(new Bundle[]{new Bundle(), new Bundle()});
+        when(tagEndpoint.getHandle()).thenReturn(1);
+        when(tagEndpoint.connect(TagTechnology.ISO_DEP)).thenReturn(false);
+
+        mNfcService.mGestureExchangeEnabled = true;
+        msg.obj = tagEndpoint;
+
+        handler.handleMessage(msg);
+
+        verify(tagEndpoint).connect(TagTechnology.ISO_DEP);
+        verify(gestureCallback, never()).onTagDiscovered(any());
+    }
+
+    @Test
+    public void testMsg_Ndef_Tag_GestureExchange_NullTechList_NoNpe()
+            throws RemoteException {
+        when(SdkLevel.isAtLeastC()).thenReturn(true);
+        Handler handler = mNfcService.getHandler();
+        Assert.assertNotNull(handler);
+        Message msg = handler.obtainMessage(NfcService.MSG_NDEF_TAG);
+
+        DeviceHost.TagEndpoint tagEndpoint = mock(DeviceHost.TagEndpoint.class);
+        when(tagEndpoint.getTechList()).thenReturn(null);
+
+        mNfcService.mGestureExchangeEnabled = true;
+        msg.obj = tagEndpoint;
+
+        handler.handleMessage(msg);
+
+        verify(tagEndpoint, never()).connect(anyInt());
+    }
+
+    @Test
     public void testGetT4tNfceeAid() {
         byte[] aidBytes = {(byte) 0xD2, 0x76, 0x00, 0x00, (byte) 0x85, 0x01, 0x01};
         when(mDeviceHost.getT4tNfceeAid()).thenReturn(aidBytes);

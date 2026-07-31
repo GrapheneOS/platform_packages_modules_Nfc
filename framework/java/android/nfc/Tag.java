@@ -18,9 +18,7 @@ package android.nfc;
 
 import android.annotation.FlaggedApi;
 import android.annotation.Hide;
-import android.annotation.Nullable;
-import android.annotation.SuppressLint;
-import android.annotation.SystemApi;
+import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
 import android.nfc.tech.IsoDep;
@@ -34,7 +32,6 @@ import android.nfc.tech.NfcBarcode;
 import android.nfc.tech.NfcF;
 import android.nfc.tech.NfcV;
 import android.nfc.tech.TagTechnology;
-import android.nfc.tech.TagTechnology.TagTech;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Parcel;
@@ -357,14 +354,23 @@ public final class Tag implements Parcelable {
     /**
      * Returns the technology-specific extras for the given technology.
      *
-     * @param tech the technology type
-     * @return the technology-specific extras
+     * @param tech the technology name, as returned by {@link #getTechList()}
+     * @return the technology-specific extras, or an empty {@link Bundle} if no extras exist
      */
-    @SystemApi
     @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
-    @Nullable
-    @SuppressLint("NullableCollection")
-    public Bundle getTechExtras(@TagTech int tech) {
+    @NonNull
+    public Bundle getTechExtras(@NonNull String tech) {
+        for (int i = 0; i < mTechStringList.length; i++) {
+            if (mTechStringList[i].equals(tech)) {
+                return mTechExtras[i] != null ? mTechExtras[i] : Bundle.EMPTY;
+            }
+        }
+        return Bundle.EMPTY;
+    }
+
+    /** @hide */
+    @Hide
+    public Bundle getTechExtras(int tech) {
         int pos = -1;
         for (int idx = 0; idx < mTechList.length; idx++) {
           if (mTechList[idx] == tech) {
