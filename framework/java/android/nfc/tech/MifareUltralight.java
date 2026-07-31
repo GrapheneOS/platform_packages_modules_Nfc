@@ -16,7 +16,9 @@
 
 package android.nfc.tech;
 
+import android.annotation.FlaggedApi;
 import android.annotation.Hide;
+import android.annotation.SuppressLint;
 import android.nfc.ErrorCodes;
 import android.nfc.Tag;
 import android.nfc.TagLostException;
@@ -75,7 +77,11 @@ public final class MifareUltralight extends BasicTagTechnology {
     private static final int NXP_MANUFACTURER_ID = 0x04;
     private static final int MAX_PAGE_COUNT = 256;
 
-    @Hide
+    /**
+     * Extra containing boolean indicating whether the tag is MIFARE Ultralight C.
+     */
+    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    @SuppressLint("ActionValue")
     public static final String EXTRA_IS_UL_C = "isulc";
 
     private int mType;

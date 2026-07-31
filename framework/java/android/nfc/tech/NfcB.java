@@ -16,7 +16,9 @@
 
 package android.nfc.tech;
 
+import android.annotation.FlaggedApi;
 import android.annotation.Hide;
+import android.annotation.SuppressLint;
 import android.nfc.Tag;
 import android.nfc.TagLostException;
 import android.os.Bundle;
@@ -36,10 +38,18 @@ import java.io.IOException;
  */
 public final class NfcB extends BasicTagTechnology {
 
-    @Hide
+    /**
+     * Extra containing the application data bytes.
+     */
+    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    @SuppressLint("ActionValue")
     public static final String EXTRA_APPDATA = "appdata";
 
-    @Hide
+    /**
+     * Extra containing the protocol info bytes.
+     */
+    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    @SuppressLint("ActionValue")
     public static final String EXTRA_PROTINFO = "protinfo";
 
     private byte[] mAppData;

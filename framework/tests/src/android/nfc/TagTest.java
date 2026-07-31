@@ -229,6 +229,41 @@ public class TagTest {
     }
 
     @Test
+    public void testGetTechExtrasByStringReturnsCorrectBundle() {
+        int[] techList = new int[]{NFC_A, ISO_DEP};
+        Bundle[] techExtras = new Bundle[techList.length];
+        techExtras[0] = new Bundle();
+        techExtras[0].putString("keyA", "valA");
+        techExtras[1] = new Bundle();
+        techExtras[1].putString("keyIso", "valIso");
+        mTag = createInstance(NFC_A, mTagService, techList, techExtras);
+
+        Bundle resultA = mTag.getTechExtras(NfcA.class.getName());
+        assertNotNull(resultA);
+        assertEquals("valA", resultA.getString("keyA"));
+
+        Bundle resultIso = mTag.getTechExtras(IsoDep.class.getName());
+        assertNotNull(resultIso);
+        assertEquals("valIso", resultIso.getString("keyIso"));
+    }
+
+    @Test
+    public void testGetTechExtrasByStringReturnsEmptyBundleWhenNotFound() {
+        mTag = createInstance(NFC_A, mTagService, new int[]{NFC_A}, new Bundle[]{new Bundle()});
+        Bundle result = mTag.getTechExtras(IsoDep.class.getName());
+        assertNotNull(result);
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    public void testGetTechExtrasByStringReturnsEmptyBundleWhenNullExtras() {
+        mTag = createInstance(NFC_A, mTagService, new int[]{NFC_A}, new Bundle[]{null});
+        Bundle result = mTag.getTechExtras(NfcA.class.getName());
+        assertNotNull(result);
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
     public void testGetTagServiceReturnsServiceWhenTagIsUpToDate() throws Exception {
         when(mTagService.isTagUpToDate(1)).thenReturn(true);
 
