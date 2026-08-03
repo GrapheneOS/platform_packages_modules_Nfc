@@ -3218,6 +3218,39 @@ public final class NfcServiceTest {
     }
 
     @Test
+    public void testOnTagConnected_duplicateCallbackIgnored() throws RemoteException {
+        Handler handler = mNfcService.getHandler();
+        Assert.assertNotNull(handler);
+        Message msg = handler.obtainMessage(NfcService.MSG_NDEF_TAG);
+        mNfcService.mState.set(NfcAdapter.STATE_ON);
+        DeviceHost.TagEndpoint tagEndpoint = mock(DeviceHost.TagEndpoint.class);
+        when(tagEndpoint.getConnectedTechnology()).thenReturn(TagTechnology.NDEF);
+        NdefMessage ndefMessage = mock(NdefMessage.class);
+        when(tagEndpoint.findAndReadNdef()).thenReturn(ndefMessage);
+        msg.obj = tagEndpoint;
+        handler.handleMessage(msg);
+        ArgumentCaptor<DeviceHost.TagDisconnectedCallback> callbackArgumentCaptor =
+                ArgumentCaptor.forClass(DeviceHost.TagDisconnectedCallback.class);
+        verify(tagEndpoint, atLeastOnce()).startPresenceChecking(anyInt(),
+                callbackArgumentCaptor.capture());
+
+        DeviceHost.TagDisconnectedCallback callback = callbackArgumentCaptor.getValue();
+        Assert.assertNotNull(callback);
+        when(mPreferences.getBoolean(eq(PREF_NFC_ON), anyBoolean())).thenReturn(true);
+        INfcOemExtensionCallback oemExtensionCallback = mock(INfcOemExtensionCallback.class);
+        when(oemExtensionCallback.asBinder()).thenReturn(mock(IBinder.class));
+        mNfcService.mNfcAdapter.registerOemExtensionCallback(oemExtensionCallback);
+
+        // First disconnect should trigger onTagConnected(false) once.
+        callback.onTagDisconnected();
+        verify(oemExtensionCallback, times(1)).onTagConnected(false);
+
+        // Second disconnect (duplicate false state) should NOT trigger onTagConnected(false) again.
+        callback.onTagDisconnected();
+        verify(oemExtensionCallback, times(1)).onTagConnected(false);
+    }
+
+    @Test
     public void testSetFirmwareExitFrameTable() throws Exception{
         createNfcServiceWithoutStatsdUtils();
         mNfcService.mState.set(NfcAdapter.STATE_ON);
@@ -3839,5 +3872,35 @@ public final class NfcServiceTest {
     @Test
     public void testStoreNativeCrashLogs() {
         mNfcService.storeNativeCrashLogs();
+    }
+
+    @Test
+    public void testConcurrentApplyRouting_threadSafe() throws Exception {
+        enableAndVerify();
+        int numThreads = 10;
+        java.util.concurrent.CountDownLatch latch =
+                new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.atomic.AtomicInteger successCount =
+                new java.util.concurrent.atomic.AtomicInteger(0);
+        java.util.concurrent.ExecutorService executor =
+                java.util.concurrent.Executors.newFixedThreadPool(numThreads);
+
+        for (int i = 0; i < numThreads; i++) {
+            final boolean force = (i % 2 == 0);
+            executor.submit(() -> {
+                try {
+                    latch.await();
+                    mNfcService.applyRouting(force);
+                    successCount.incrementAndGet();
+                } catch (Exception e) {
+                    // unexpected exception
+                }
+            });
+        }
+
+        latch.countDown();
+        executor.shutdown();
+        assertTrue(executor.awaitTermination(5, java.util.concurrent.TimeUnit.SECONDS));
+        assertEquals(numThreads, successCount.get());
     }
 }

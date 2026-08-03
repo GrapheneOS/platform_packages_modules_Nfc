@@ -222,6 +222,7 @@ static bool gObserveModeEnabled = false;
 static int gPartialInitMode = ENABLE_MODE_DEFAULT;
 static int16_t sMaxPollingWaitTime = DEFAULT_MAX_POLLING_WAIT_TIME;
 Mutex gMutexConfig;
+static Mutex sDiscoveryMutex;
 /////////////////////////////////////////////////////////////
 /////////////////////////////////////////////////////////////
 
@@ -1249,6 +1250,7 @@ static jboolean nfcManager_unrouteAid(JNIEnv* e, jobject, jbyteArray aid) {
 static jint nfcManager_commitRouting(JNIEnv* e, jobject) {
   if (sIsShuttingDown || sIsRecovering || sIsDisabling || !sIsNfaEnabled)
     return -1;
+  AutoMutex lock(sDiscoveryMutex);
   if (sRfEnabled) {
     /*Update routing table only in Idle state.*/
     startRfDiscovery(false);
@@ -1986,6 +1988,7 @@ static void nfcManager_enableDiscovery(
     jbyteArray extra_vendor_annotation, jboolean restart) {
   if (sIsShuttingDown || sIsRecovering || sIsDisabling || !sIsNfaEnabled)
     return;
+  AutoMutex lock(sDiscoveryMutex);
   tNFA_TECHNOLOGY_MASK tech_mask = DEFAULT_TECH_MASK;
   struct nfc_jni_native_data* nat = getNative(e, o);
 
@@ -2131,6 +2134,7 @@ static void nfcManager_enableDiscovery(
 void nfcManager_disableDiscovery(JNIEnv* e, jobject o) {
   if (sIsShuttingDown || sIsRecovering || sIsDisabling || !sIsNfaEnabled)
     return;
+  AutoMutex lock(sDiscoveryMutex);
   tNFA_STATUS status = NFA_STATUS_OK;
   LOG(DEBUG) << StringPrintf("%s: enter;", __func__);
 
@@ -3384,6 +3388,7 @@ void startStopPolling(bool isStartPolling) {
   tNFA_STATUS status = NFA_STATUS_FAILED;
   uint8_t discovry_param = 0;
   LOG(DEBUG) << StringPrintf("%s: enter; isStart=%u", __func__, isStartPolling);
+  AutoMutex lock(sDiscoveryMutex);
 
   if (NFC_GetNCIVersion() >= NCI_VERSION_2_0) {
     gMutexConfig.lock();
@@ -3655,6 +3660,7 @@ static jboolean nfcManager_setFirmwareExitFrameTable(JNIEnv* env, jobject o,
 static void nfcManager_restartRfDiscovery(JNIEnv*, jobject) {
   if (sIsShuttingDown || sIsRecovering || sIsDisabling || !sIsNfaEnabled)
     return;
+  AutoMutex lock(sDiscoveryMutex);
   if (sRfEnabled) {
     android::startRfDiscovery(false);
   }
