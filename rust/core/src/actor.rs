@@ -104,6 +104,8 @@ pub(crate) enum Command {
     },
     /// Transceive data over the active RF endpoint.
     Transceive {
+        /// Target handle.
+        handle: i32,
         /// Outbound data payload.
         data: bytes::Bytes,
         /// Reply channel.
@@ -122,6 +124,15 @@ pub(crate) enum Command {
         handle: i32,
         /// Reply channel.
         reply: oneshot::Sender<Result<crate::tag::NdefInfo, NfcError>>,
+    },
+    /// Write NDEF message to the active RF endpoint.
+    WriteNdef {
+        /// Target handle.
+        handle: i32,
+        /// NDEF data.
+        data: bytes::Bytes,
+        /// Reply channel.
+        reply: oneshot::Sender<Result<(), NfcError>>,
     },
     /// Add an AID routing entry.
     AddAidRouting {
@@ -195,6 +206,9 @@ impl Command {
                 let _ = reply.send(Err(err));
             }
             CheckNdef { reply, .. } => {
+                let _ = reply.send(Err(err));
+            }
+            WriteNdef { reply, .. } => {
                 let _ = reply.send(Err(err));
             }
         }

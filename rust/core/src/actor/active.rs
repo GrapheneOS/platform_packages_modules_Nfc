@@ -25,7 +25,7 @@ use crate::framework;
 use crate::packets::nci;
 use crate::policy::FrameworkPolicy;
 use crate::routing::RoutingManager;
-use crate::tag::spawn_tag_worker;
+use crate::tag::{TagCommand, spawn_tag_worker};
 use tokio::sync::mpsc;
 use tokio::sync::oneshot;
 
@@ -66,6 +66,56 @@ pub(crate) struct Active {
 }
 
 impl Active {
+    pub async fn handle_check_ndef(
+        &mut self,
+        reply: oneshot::Sender<Result<crate::tag::NdefInfo, NfcError>>,
+    ) -> Result<(), StackError> {
+        if let Some(tag_tx) = self.tag_cmd_tx.as_ref() {
+            let _ = tag_tx.send(TagCommand::CheckNdef(reply)).await;
+        } else {
+            let _ = reply.send(Err(NfcError::NoActiveRfConnection));
+        }
+        Ok(())
+    }
+
+    pub async fn handle_read_ndef(
+        &mut self,
+        reply: oneshot::Sender<Result<bytes::Bytes, NfcError>>,
+    ) -> Result<(), StackError> {
+        if let Some(tag_tx) = self.tag_cmd_tx.as_ref() {
+            let _ = tag_tx.send(TagCommand::ReadNdef(reply)).await;
+        } else {
+            let _ = reply.send(Err(NfcError::NoActiveRfConnection));
+        }
+        Ok(())
+    }
+
+    pub async fn handle_write_ndef(
+        &mut self,
+        data: bytes::Bytes,
+        reply: oneshot::Sender<Result<(), NfcError>>,
+    ) -> Result<(), StackError> {
+        if let Some(tag_tx) = self.tag_cmd_tx.as_ref() {
+            let _ = tag_tx.send(TagCommand::WriteNdef { data, reply }).await;
+        } else {
+            let _ = reply.send(Err(NfcError::NoActiveRfConnection));
+        }
+        Ok(())
+    }
+
+    pub async fn handle_transceive(
+        &mut self,
+        data: bytes::Bytes,
+        reply: oneshot::Sender<Result<bytes::Bytes, NfcError>>,
+    ) -> Result<(), StackError> {
+        if let Some(tag_tx) = self.tag_cmd_tx.as_ref() {
+            let _ = tag_tx.send(TagCommand::Transceive { data, reply }).await;
+        } else {
+            let _ = reply.send(Err(NfcError::NoActiveRfConnection));
+        }
+        Ok(())
+    }
+
     pub(crate) fn handle_data(&mut self, packet: &nci::DataPacket) -> Vec<ConnectionEvent> {
         self.connections.handle_data(packet)
     }
@@ -349,14 +399,17 @@ impl Actor {
                 }
                 let _ = reply.send(Ok(true));
             }
-            Command::Transceive { data, reply } => {
-                self.handle_transceive(data, reply).await?;
+            Command::Transceive { handle: _, data, reply } => {
+                active.handle_transceive(data, reply).await?;
             }
             Command::ReadNdef { handle: _, reply } => {
-                self.handle_read_ndef(reply).await?;
+                active.handle_read_ndef(reply).await?;
             }
             Command::CheckNdef { handle: _, reply } => {
-                self.handle_check_ndef(reply).await?;
+                active.handle_check_ndef(reply).await?;
+            }
+            Command::WriteNdef { handle: _, data, reply } => {
+                active.handle_write_ndef(data, reply).await?;
             }
             Command::AddAidRouting { aid, route, aid_info, power_state, reply } => {
                 active.routing.add_aid_routing(
@@ -392,31 +445,6 @@ impl Actor {
             }
         }
         Ok(None)
-    }
-
-    async fn handle_check_ndef(
-        &mut self,
-        reply: oneshot::Sender<Result<crate::tag::NdefInfo, NfcError>>,
-    ) -> Result<(), StackError> {
-        let _ = reply.send(Err(NfcError::CommandFailed));
-        Ok(())
-    }
-
-    async fn handle_read_ndef(
-        &mut self,
-        reply: oneshot::Sender<Result<bytes::Bytes, NfcError>>,
-    ) -> Result<(), StackError> {
-        let _ = reply.send(Err(NfcError::CommandFailed));
-        Ok(())
-    }
-
-    async fn handle_transceive(
-        &mut self,
-        _data: bytes::Bytes,
-        reply: oneshot::Sender<Result<bytes::Bytes, NfcError>>,
-    ) -> Result<(), StackError> {
-        let _ = reply.send(Err(NfcError::CommandFailed));
-        Ok(())
     }
 
     async fn handle_commit_routing(
@@ -1124,20 +1152,40 @@ mod tests {
         // Command::CheckNdef
         let (reply_tx, reply_rx) = oneshot::channel();
         fw_tx.send(Command::CheckNdef { handle: 0, reply: reply_tx }).await.unwrap();
-        assert!(matches!(reply_rx.await.unwrap(), Err(crate::error::NfcError::CommandFailed)));
+        assert!(matches!(
+            reply_rx.await.unwrap(),
+            Err(crate::error::NfcError::NoActiveRfConnection)
+        ));
 
         // Command::ReadNdef
         let (reply_tx, reply_rx) = oneshot::channel();
         fw_tx.send(Command::ReadNdef { handle: 0, reply: reply_tx }).await.unwrap();
-        assert!(matches!(reply_rx.await.unwrap(), Err(crate::error::NfcError::CommandFailed)));
+        assert!(matches!(
+            reply_rx.await.unwrap(),
+            Err(crate::error::NfcError::NoActiveRfConnection)
+        ));
+
+        // Command::WriteNdef
+        let (reply_tx, reply_rx) = oneshot::channel();
+        fw_tx
+            .send(Command::WriteNdef { handle: 0, data: bytes::Bytes::new(), reply: reply_tx })
+            .await
+            .unwrap();
+        assert!(matches!(
+            reply_rx.await.unwrap(),
+            Err(crate::error::NfcError::NoActiveRfConnection)
+        ));
 
         // Command::Transceive
         let (reply_tx, reply_rx) = oneshot::channel();
         fw_tx
-            .send(Command::Transceive { data: bytes::Bytes::new(), reply: reply_tx })
+            .send(Command::Transceive { handle: 0, data: bytes::Bytes::new(), reply: reply_tx })
             .await
             .unwrap();
-        assert!(matches!(reply_rx.await.unwrap(), Err(crate::error::NfcError::CommandFailed)));
+        assert!(matches!(
+            reply_rx.await.unwrap(),
+            Err(crate::error::NfcError::NoActiveRfConnection)
+        ));
 
         // Cleanup
         drop(fw_tx);
