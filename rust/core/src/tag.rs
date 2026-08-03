@@ -18,6 +18,7 @@ mod t4t;
 
 use crate::actor::WorkerCommand;
 use crate::error::NfcError;
+use crate::packets::nci::RfProtocolType;
 use bytes::Bytes;
 use tokio::sync::{mpsc, oneshot};
 
@@ -125,6 +126,25 @@ impl<T: Endpoint> TagWorker<T> {
                 }
             }
         }
+    }
+}
+
+/// Creates the appropriate type of TagWorker, spawns a task to run it,
+/// and returns the command channel.
+pub(crate) fn spawn_tag_worker(
+    protocol: RfProtocolType,
+    worker_tx: mpsc::Sender<WorkerCommand>,
+) -> Option<mpsc::Sender<TagCommand>> {
+    let (tx, rx) = mpsc::channel(8);
+    match protocol {
+        RfProtocolType::IsoDep => {
+            let mut worker = TagWorker::new(rx, worker_tx, t4t::T4t::new());
+            tokio::spawn(async move {
+                worker.run().await;
+            });
+            Some(tx)
+        }
+        _ => None,
     }
 }
 

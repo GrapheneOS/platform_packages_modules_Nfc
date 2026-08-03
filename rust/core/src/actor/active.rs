@@ -25,6 +25,7 @@ use crate::framework;
 use crate::packets::nci;
 use crate::policy::FrameworkPolicy;
 use crate::routing::RoutingManager;
+use crate::tag::spawn_tag_worker;
 use tokio::sync::mpsc;
 use tokio::sync::oneshot;
 
@@ -61,6 +62,7 @@ pub(crate) struct Active {
     policy: FrameworkPolicy,
     routing: RoutingManager,
     event_tx: mpsc::UnboundedSender<framework::Event>,
+    pub(crate) tag_cmd_tx: Option<mpsc::Sender<crate::tag::TagCommand>>,
 }
 
 impl Active {
@@ -109,6 +111,7 @@ impl Active {
                     Ok(ControlOutcome::Handled { connection_events: Vec::new() })
                 }
                 RfDeactivateNotification(ntf) => {
+                    self.tag_cmd_tx = Option::None;
                     let outcome = self.discovery.handle_deactivate_notification(ntf)?;
                     self.connections.reset_static_rf();
                     self.handle_discovery_outcome(outcome)?;
@@ -132,6 +135,7 @@ impl Active {
             routing: RoutingManager::new(&config),
             policy: FrameworkPolicy::default(),
             event_tx,
+            tag_cmd_tx: None,
         }
     }
 
@@ -605,6 +609,7 @@ impl Actor {
         &mut self,
         ntf: nci::RfIntfActivatedNotification,
     ) -> Result<(), StackError> {
+        let worker_tx = self.base.worker_tx.clone();
         let active = self.assume_active();
         let outcome = active.discovery.handle_activation_notification(ntf)?;
         if let Some(DiscoveryEvent::Activated(activation)) = outcome.event.as_ref() {
@@ -612,6 +617,7 @@ impl Actor {
                 activation.max_data_packet_payload_size,
                 activation.initial_number_of_credits,
             );
+            active.tag_cmd_tx = spawn_tag_worker(activation.rf_protocol, worker_tx);
         }
         active.handle_discovery_outcome(outcome)?;
         Ok(())
