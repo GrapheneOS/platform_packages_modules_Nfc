@@ -400,7 +400,8 @@ public class RegisteredAidCache {
 
     boolean isDefaultOrAssociatedWalletService(ApduServiceInfo serviceInfo, int userId) {
         synchronized (mLock) {
-            if (userId != mUserIdDefaultWalletHolder) {
+            if (userId != mUserIdDefaultWalletHolder
+                    && getProfileParentId(userId) != mUserIdDefaultWalletHolder) {
                 return false;
             }
 
@@ -423,7 +424,8 @@ public class RegisteredAidCache {
 
     boolean isDefaultOrAssociatedWalletPackage(String packageName, int userId) {
         synchronized (mLock) {
-            if (userId != mUserIdDefaultWalletHolder) {
+            if (userId != mUserIdDefaultWalletHolder
+                    && getProfileParentId(userId) != mUserIdDefaultWalletHolder) {
                 return false;
             }
 
@@ -1627,8 +1629,9 @@ public class RegisteredAidCache {
 
     public boolean isPreferredServicePackageNameForUser(String packageName, int userId) {
         if (mPreferredForegroundService != null) {
-            if (mPreferredForegroundService.getPackageName().equals(packageName) &&
-                userId == mUserIdPreferredForegroundService) {
+            if (mPreferredForegroundService.getPackageName().equals(packageName)
+                    && (userId == mUserIdPreferredForegroundService
+                            || getProfileParentId(userId) == mUserIdPreferredForegroundService)) {
                 return true;
             } else {
                 Log.i(TAG,
@@ -1647,9 +1650,10 @@ public class RegisteredAidCache {
                         + mDefaultWalletHolderPackageName + "(" + mUserIdDefaultWalletHolder + ")");
                 return false;
             }
-        } else if (mPreferredPaymentService != null &&
-            userId == mUserIdPreferredPaymentService &&
-            mPreferredPaymentService.getPackageName().equals(packageName)) {
+        } else if (mPreferredPaymentService != null
+                && (userId == mUserIdPreferredPaymentService
+                        || getProfileParentId(userId) == mUserIdPreferredPaymentService)
+                && mPreferredPaymentService.getPackageName().equals(packageName)) {
             return true;
         } else {
             Log.i(TAG, "isPreferredServicePackageNameForUser: NfcService:" + packageName + "("
