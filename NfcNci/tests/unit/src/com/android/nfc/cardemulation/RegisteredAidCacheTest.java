@@ -1874,4 +1874,58 @@ public class RegisteredAidCacheTest {
         assertNotNull(paymentResolveInfo.defaultService);
         assertEquals(WALLET_PAYMENT_SERVICE, paymentResolveInfo.defaultService.getComponent());
     }
+
+    @Test
+    public void testAidConflictResolution_walletRolePrefixChildAidDoesNotShadowWalletPrefixRootAid()
+            throws PackageManager.NameNotFoundException {
+        setWalletRoleFlag(true);
+        supportPrefixAndSubset(true);
+        when(Flags.nfcAssociatedRoleServices()).thenReturn(true);
+        when(mPackageManager.getProperty(
+                eq(CardEmulation.PROPERTY_ALLOW_SHARED_ROLE_PRIORITY),
+                eq(WALLET_HOLDER_PACKAGE_NAME)))
+                .thenReturn(new PackageManager.Property(
+                        CardEmulation.PROPERTY_ALLOW_SHARED_ROLE_PRIORITY,
+                        WALLET_HOLDER_2_PACKAGE_NAME, WALLET_HOLDER_PACKAGE_NAME, null));
+
+        mRegisteredAidCache = new RegisteredAidCache(mContext, mWalletRoleObserver,
+                mAidRoutingManager);
+        mRegisteredAidCache.mNfcEnabled = true;
+
+        List<ApduServiceInfo> apduServiceInfos = new ArrayList<>();
+        // Preferred wallet service with root prefix payment AID
+        apduServiceInfos.add(createServiceInfoForAidRouting(
+                WALLET_PAYMENT_SERVICE,
+                true,
+                List.of(PREFIX_PAYMENT_AID),
+                List.of(CardEmulation.CATEGORY_PAYMENT),
+                false,
+                true,
+                USER_ID,
+                true,
+                true));
+        // Another service in the same wallet holder package with child prefix AID
+        apduServiceInfos.add(createServiceInfoForAidRouting(
+                WALLET_PAYMENT_SERVICE_2,
+                true,
+                List.of("A0000000041010*"),
+                List.of(CardEmulation.CATEGORY_PAYMENT),
+                false,
+                true,
+                USER_ID,
+                true,
+                true));
+
+        mRegisteredAidCache.generateUserApduServiceInfoLocked(USER_ID, apduServiceInfos);
+        mRegisteredAidCache.generateServiceMapLocked(apduServiceInfos);
+        mRegisteredAidCache.onWalletRoleHolderChanged(WALLET_HOLDER_PACKAGE_NAME, USER_ID);
+
+        mRegisteredAidCache.generateAidCacheLocked();
+
+        RegisteredAidCache.AidResolveInfo paymentResolveInfo =
+                mRegisteredAidCache.resolveAid("A0000000041010");
+
+        assertNotNull(paymentResolveInfo.defaultService);
+        assertEquals(WALLET_PAYMENT_SERVICE, paymentResolveInfo.defaultService.getComponent());
+    }
 }

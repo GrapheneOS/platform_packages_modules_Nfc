@@ -686,7 +686,7 @@ public class RegisteredAidCache {
                 boolean conflictingHasWallet = false;
                 for (ServiceAidInfo sai : conflictingDefaultInfo.walletDefaults) {
                     if (sai.service.getComponent().getPackageName()
-                            .equals(mDefaultWalletHolderPackageName)) {
+                            .equals(mDefaultWalletHolderPackageName) && isExact(sai.aid)) {
                         conflictingHasWallet = true;
                         break;
                     }
