@@ -927,10 +927,12 @@ tHAL_NFC_ENTRY* NfcAdaptation::GetHalEntryFuncs() { return &mHalEntryFuncs; }
 **
 ** Description: Binder to NFC HAL Service.
 **
-** Returns:     Binder object if success or nullptr if timeout(5s).
+** Returns:     Binder object if success or nullptr if timeout.
 **
 *******************************************************************************/
 std::shared_ptr<INfcAidl> waitForNfcServiceAsync() {
+  constexpr auto kNfcAidlServiceTimeout = std::chrono::seconds(3);
+
   std::packaged_task<std::shared_ptr<INfcAidl>()> task(
       []() -> std::shared_ptr<INfcAidl> {
         ::ndk::SpAIBinder binder(
@@ -940,8 +942,7 @@ std::shared_ptr<INfcAidl> waitForNfcServiceAsync() {
   std::future<std::shared_ptr<INfcAidl>> future = task.get_future();
   std::thread(std::move(task)).detach();
 
-  constexpr auto timeout = std::chrono::seconds(5);
-  if (future.wait_for(timeout) == std::future_status::ready) {
+  if (future.wait_for(kNfcAidlServiceTimeout) == std::future_status::ready) {
     ALOGD("Ready for NFC AIDL service (future).");
     return future.get();
   } else {
