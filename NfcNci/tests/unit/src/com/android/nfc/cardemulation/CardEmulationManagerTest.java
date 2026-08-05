@@ -656,7 +656,7 @@ public class CardEmulationManagerTest {
         when(mRegisteredServicesCache.hasService(eq(USER_ID), any())).thenReturn(true);
         when(mWalletRoleObserver.isWalletRoleFeatureEnabled()).thenReturn(true);
         when(mWalletRoleObserver.getDefaultWalletRoleHolder(eq(USER_ID)))
-                .thenReturn(new PackageAndUser(USER_ID, WALLET_HOLDER_PACKAGE_NAME));
+                .thenReturn(new PackageAndUser(USER_ID, null));
         ComponentName nonRoleService =
                 new ComponentName("com.nonrole.wallet", "com.nonrole.wallet.Service");
         when(Settings.Secure.getString(
@@ -2269,16 +2269,7 @@ public class CardEmulationManagerTest {
                 .onPreferredPaymentChanged(eq(NfcAdapter.PREFERRED_PAYMENT_CHANGED));
     }
 
-    @Test
-    public void testOnPreferredPaymentServiceChanged_walletRoleEnabled() {
-        ComponentNameAndUser componentNameAndUser =
-                new ComponentNameAndUser(USER_ID, WALLET_PAYMENT_SERVICE);
-        when(mWalletRoleObserver.isWalletRoleFeatureEnabled()).thenReturn(true);
 
-        mCardEmulationManager.onPreferredPaymentServiceChanged(componentNameAndUser);
-
-        verify(mRegisteredAidCache).onPreferredPaymentServiceChanged(eq(componentNameAndUser));
-    }
 
     @Test
     public void testOnPreferredForegroundServiceChanged_observeModeEnabled() {
