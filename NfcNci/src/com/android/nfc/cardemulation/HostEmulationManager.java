@@ -227,6 +227,7 @@ public class HostEmulationManager {
     String mLastSelectedAid;
     AtomicInteger mState = new AtomicInteger(STATE_IDLE);
     byte[] mSelectApdu;
+    ComponentNameAndUser mSelectApduTarget;
     Handler mHandler;
 
     boolean mObserveModeEnabledByNDEF = false;
@@ -1152,6 +1153,8 @@ public class HostEmulationManager {
                             Log.d(TAG, "onHostEmulationData: Waiting for new service.");
                             // Queue SELECT APDU to be used
                             mSelectApdu = data;
+                            mSelectApduTarget = new ComponentNameAndUser(
+                                    user.getIdentifier(), resolvedService);
                             mState.set(STATE_W4_SERVICE);
                         }
                         if (mStatsdUtils != null) {
@@ -1187,6 +1190,8 @@ public class HostEmulationManager {
                         } else {
                             // Waiting for service to be bound
                             mSelectApdu = data;
+                            mSelectApduTarget = new ComponentNameAndUser(
+                                    user.getIdentifier(), resolvedService);
                             mState.set(STATE_W4_SERVICE);
                         }
                     } else if (mActiveService != null) {
@@ -1666,6 +1671,8 @@ public class HostEmulationManager {
         mPendingPollingLoopFrames = null;
         mPollingFramesToSend = null;
         mUnprocessedPollingFrames = null;
+        mSelectApdu = null;
+        mSelectApduTarget = null;
         resetActiveService();
         setPollingLoopStateLocked(PollingLoopState.EVALUATING_POLLING_LOOP);
         mState.set(STATE_IDLE);
@@ -1857,7 +1864,8 @@ public class HostEmulationManager {
                 Log.d(TAG, "onServiceConnected: Service bound: " + name);
 
                 // Send pending select APDU
-                if (mSelectApdu != null) {
+                if (mSelectApdu != null && mSelectApduTarget != null
+                        && mSelectApduTarget.equals(new ComponentNameAndUser(mUserId, name))) {
                     if (mStatsdUtils != null) {
                         mStatsdUtils.notifyCardEmulationEventServiceBound();
                     }
@@ -1878,6 +1886,7 @@ public class HostEmulationManager {
                                     .build());
                     sendDataToServiceLocked(messenger, mSelectApdu);
                     mSelectApdu = null;
+                    mSelectApduTarget = null;
                 } else if (mPollingFramesToSend != null && mPollingFramesToSend.containsKey(name)) {
                     sendPollingFramesToServiceLocked(messenger, mPollingFramesToSend.get(name));
                     mPollingFramesToSend.remove(name);
