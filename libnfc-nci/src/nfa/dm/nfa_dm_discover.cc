@@ -924,7 +924,7 @@ static tNFC_STATUS nfa_dm_send_deactivate_cmd(tNFC_DEACT_TYPE deactivate_type) {
 *******************************************************************************/
 void nfa_dm_start_rf_discover(void) {
   tNFC_DISCOVER_PARAMS disc_params[NFA_DM_MAX_DISC_PARAMS];
-  tNFA_DM_DISC_TECH_PROTO_MASK dm_disc_mask = 0, poll_mask, listen_mask;
+  tNFA_DM_DISC_TECH_PROTO_MASK dm_disc_mask = 0, poll_mask = 0, listen_mask = 0;
   uint8_t config_params[10], *p;
   uint8_t num_params, xx;
 
