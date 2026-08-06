@@ -1401,6 +1401,34 @@ public class RegisteredAidCacheTest {
     }
 
     @Test
+    public void testisPreferredServicePackageNameForUserWithWallet_workProfile()
+            throws NoSuchFieldException, IllegalAccessException {
+        int workUserId = 10;
+        UserHandle workUserHandle = UserHandle.of(workUserId);
+        when(mUserManager.getProfileParent(eq(workUserHandle))).thenReturn(USER_HANDLE);
+
+        mRegisteredAidCache = new RegisteredAidCache(mContext, mWalletRoleObserver,
+                mAidRoutingManager);
+        String packageName = WALLET_PAYMENT_SERVICE.getPackageName();
+        Field fieldNfcEnable = RegisteredAidCache.class.getDeclaredField(
+                "mPreferredForegroundService");
+        fieldNfcEnable.setAccessible(true);
+        fieldNfcEnable.set(mRegisteredAidCache, null);
+        Field fieldWalletHolder = RegisteredAidCache.class.getDeclaredField(
+                "mUserIdDefaultWalletHolder");
+        fieldWalletHolder.setAccessible(true);
+        fieldWalletHolder.set(mRegisteredAidCache, USER_ID);
+        Field fieldWalletHolderPackage = RegisteredAidCache.class.getDeclaredField(
+                "mDefaultWalletHolderPackageName");
+        fieldWalletHolderPackage.setAccessible(true);
+        fieldWalletHolderPackage.set(mRegisteredAidCache, packageName);
+        when(mWalletRoleObserver.isWalletRoleFeatureEnabled()).thenReturn(true);
+
+        assertTrue(mRegisteredAidCache.isPreferredServicePackageNameForUser(
+                packageName, workUserId));
+    }
+
+    @Test
     public void testisPreferredServicePackageNameForUserWithDifferentWalletService()
             throws NoSuchFieldException, IllegalAccessException {
         mRegisteredAidCache = new RegisteredAidCache(mContext, mWalletRoleObserver,
