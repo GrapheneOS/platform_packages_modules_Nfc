@@ -1159,6 +1159,56 @@ public class NfcAdapterTest {
     }
 
     @Test
+    @RequiresFlagsEnabled(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
+    public void testOemExtensionCallbackDefaultMethods_26q4() throws Exception {
+        BaseNfcOemExtensionCallback defaultCb =
+                new BaseNfcOemExtensionCallback(new CountDownLatch(1));
+
+        // Test direct invocation of default methods on interface
+        byte[] aid = new byte[] { 0x01, 0x02 };
+        defaultCb.onEeAidSelected(aid, "eSE");
+        defaultCb.onEeProtocolSelected(1, "eSE");
+        defaultCb.onEeTechSelected(2, "eSE");
+
+        Intent intent = new Intent("test.action");
+        Assert.assertThrows(UnsupportedOperationException.class,
+                () -> defaultCb.onLaunchTechListChooserActivity(intent));
+        Assert.assertThrows(UnsupportedOperationException.class,
+                () -> defaultCb.onLaunchConfirmConnectToWifiNetworkActivity(intent));
+        Assert.assertThrows(UnsupportedOperationException.class,
+                () -> defaultCb.onLaunchConfirmConnectActivity(intent));
+
+        // When registered with NfcOemExtension, un-overridden onLaunch* methods
+        // throw RemoteException
+        NfcAdapter nfcAdapter = getDefaultAdapter();
+        assertNotNull(nfcAdapter);
+        NfcOemExtension nfcOemExtension = nfcAdapter.getNfcOemExtension();
+        assertNotNull(nfcOemExtension);
+        try {
+            nfcOemExtension.registerCallback(
+                    Executors.newSingleThreadExecutor(), defaultCb);
+            NfcOemExtension.NfcOemExtensionCallback callback =
+                    nfcOemExtension.getOemNfcExtensionCallback();
+            assertNotNull(callback);
+
+            // Default onEe*Selected callbacks execute cleanly without throwing RemoteException
+            callback.onEeAidSelected(aid, "eSE");
+            callback.onEeProtocolSelected(1, "eSE");
+            callback.onEeTechSelected(2, "eSE");
+
+            // Default onLaunch* callbacks throw RemoteException because they are not implemented
+            Assert.assertThrows(RemoteException.class,
+                    () -> callback.onLaunchTechListChooserActivity(intent));
+            Assert.assertThrows(RemoteException.class,
+                    () -> callback.onLaunchConfirmConnectToWifiNetworkActivity(intent));
+            Assert.assertThrows(RemoteException.class,
+                    () -> callback.onLaunchConfirmConnectActivity(intent));
+        } finally {
+            nfcOemExtension.unregisterCallback(defaultCb);
+        }
+    }
+
+    @Test
     public void testOemExtensionSetControllerAlwaysOn() throws InterruptedException {
         NfcAdapter nfcAdapter = getDefaultAdapter();
         assertNotNull(nfcAdapter);
@@ -1275,25 +1325,10 @@ public class NfcAdapterTest {
         }
     }
 
-    private class NfcOemExtensionCallback implements NfcOemExtension.Callback {
+    private class BaseNfcOemExtensionCallback implements NfcOemExtension.Callback {
         private final CountDownLatch mTagDetectedCountDownLatch;
-        public Intent mLaunchIntentTechList = null;
-        public final CountDownLatch mLaunchTechListLatch = new CountDownLatch(1);
-        public Intent mLaunchIntentWifi = null;
-        public final CountDownLatch mLaunchWifiLatch = new CountDownLatch(1);
-        public Intent mLaunchIntentConnect = null;
-        public final CountDownLatch mLaunchConnectLatch = new CountDownLatch(1);
-        public byte[] mSelectedAid = null;
-        public String mSelectedEeNameAid = null;
-        public final CountDownLatch mEeAidSelectedLatch = new CountDownLatch(1);
-        public int mSelectedProtocol = -1;
-        public String mSelectedEeNameProtocol = null;
-        public final CountDownLatch mEeProtocolSelectedLatch = new CountDownLatch(1);
-        public int mSelectedTech = -1;
-        public String mSelectedEeNameTech = null;
-        public final CountDownLatch mEeTechSelectedLatch = new CountDownLatch(1);
 
-        NfcOemExtensionCallback(CountDownLatch countDownLatch) {
+        BaseNfcOemExtensionCallback(CountDownLatch countDownLatch) {
             mTagDetectedCountDownLatch = countDownLatch;
         }
 
@@ -1396,27 +1431,6 @@ public class NfcAdapterTest {
         }
 
         @Override
-        public void onEeAidSelected(@NonNull byte[] aid, @NonNull String eeName) {
-            mSelectedAid = aid;
-            mSelectedEeNameAid = eeName;
-            mEeAidSelectedLatch.countDown();
-        }
-
-        @Override
-        public void onEeProtocolSelected(int protocol, @NonNull String eeName) {
-            mSelectedProtocol = protocol;
-            mSelectedEeNameProtocol = eeName;
-            mEeProtocolSelectedLatch.countDown();
-        }
-
-        @Override
-        public void onEeTechSelected(int tech, @NonNull String eeName) {
-            mSelectedTech = tech;
-            mSelectedEeNameTech = eeName;
-            mEeTechSelectedLatch.countDown();
-        }
-
-        @Override
         public void onGetOemAppSearchIntent(@NonNull List<String> packages,
                                             @NonNull Consumer<Intent> intentConsumer) {
             intentConsumer.accept(new Intent());
@@ -1459,6 +1473,49 @@ public class NfcAdapterTest {
         public void onExtractOemPackages(@NonNull NdefMessage message,
                 @NonNull Consumer<List<String>> packageConsumer) {
             packageConsumer.accept(new ArrayList<>());
+        }
+    }
+
+    private class NfcOemExtensionCallback extends BaseNfcOemExtensionCallback {
+        public Intent mLaunchIntentTechList = null;
+        public final CountDownLatch mLaunchTechListLatch = new CountDownLatch(1);
+        public Intent mLaunchIntentWifi = null;
+        public final CountDownLatch mLaunchWifiLatch = new CountDownLatch(1);
+        public Intent mLaunchIntentConnect = null;
+        public final CountDownLatch mLaunchConnectLatch = new CountDownLatch(1);
+        public byte[] mSelectedAid = null;
+        public String mSelectedEeNameAid = null;
+        public final CountDownLatch mEeAidSelectedLatch = new CountDownLatch(1);
+        public int mSelectedProtocol = -1;
+        public String mSelectedEeNameProtocol = null;
+        public final CountDownLatch mEeProtocolSelectedLatch = new CountDownLatch(1);
+        public int mSelectedTech = -1;
+        public String mSelectedEeNameTech = null;
+        public final CountDownLatch mEeTechSelectedLatch = new CountDownLatch(1);
+
+        NfcOemExtensionCallback(CountDownLatch countDownLatch) {
+            super(countDownLatch);
+        }
+
+        @Override
+        public void onEeAidSelected(@NonNull byte[] aid, @NonNull String eeName) {
+            mSelectedAid = aid;
+            mSelectedEeNameAid = eeName;
+            mEeAidSelectedLatch.countDown();
+        }
+
+        @Override
+        public void onEeProtocolSelected(int protocol, @NonNull String eeName) {
+            mSelectedProtocol = protocol;
+            mSelectedEeNameProtocol = eeName;
+            mEeProtocolSelectedLatch.countDown();
+        }
+
+        @Override
+        public void onEeTechSelected(int tech, @NonNull String eeName) {
+            mSelectedTech = tech;
+            mSelectedEeNameTech = eeName;
+            mEeTechSelectedLatch.countDown();
         }
 
         @Override
