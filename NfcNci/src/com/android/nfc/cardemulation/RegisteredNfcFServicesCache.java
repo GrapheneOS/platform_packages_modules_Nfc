@@ -355,6 +355,9 @@ public class RegisteredNfcFServicesCache {
             } catch (IOException e) {
                 Log.w(TAG, "getInstalledServices: Unable to load component info "
                         + resolvedService.toString(), e);
+            } catch (IndexOutOfBoundsException e) {
+                Log.e(TAG, "getInstalledServices: Failed to parse service "
+                        + resolvedService.toString(), e);
             }
         }
 
