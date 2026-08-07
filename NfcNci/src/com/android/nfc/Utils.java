@@ -203,6 +203,7 @@ public final class Utils {
     }
 
     public static String aidBytesToString(byte[] aid) {
+        if (aid == null) return "";
         StringBuilder aidString = new StringBuilder();
         for (byte b : aid) {
             aidString.append(String.format("%02X", b));

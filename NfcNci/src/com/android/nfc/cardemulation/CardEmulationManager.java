@@ -414,7 +414,7 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
     }
 
     public void onOffHostAidSelected(@NonNull String aid, @NonNull String eeName) {
-        mHostEmulationManager.onOffHostAidSelectedOrTransaction();
+        mHostEmulationManager.onOffHostAidSelectedOrTransaction(aid, eeName);
         mPreferredServices.onOffHostAidSelected();
         callNfcEventCallbacks(listener -> listener.onOffHostAidSelected(aid, eeName));
     }

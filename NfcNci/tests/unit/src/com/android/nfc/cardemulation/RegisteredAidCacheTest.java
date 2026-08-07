@@ -34,6 +34,7 @@ import static org.mockito.Mockito.when;
 
 import android.app.ActivityManager;
 import android.content.ComponentName;
+import android.content.ContentResolver;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.res.Resources;
@@ -45,6 +46,7 @@ import android.nfc.cardemulation.CardEmulation;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.os.UserManager;
+import android.provider.Settings;
 import android.util.proto.ProtoOutputStream;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -126,6 +128,8 @@ public class RegisteredAidCacheTest {
     @Mock
     private Context mContext;
     @Mock
+    private ContentResolver mContentResolver;
+    @Mock
     private Resources mResources;
     @Mock
     private WalletRoleObserver mWalletRoleObserver;
@@ -197,6 +201,7 @@ public class RegisteredAidCacheTest {
                         .mockStatic(com.android.nfc.module.nonexported.flags.Flags.class)
                         .mockStatic(NfcService.class)
                         .mockStatic(Flags.class)
+                        .mockStatic(Settings.Secure.class)
                         .strictness(Strictness.LENIENT)
                         .initMocks(this)
                         .startMocking();
@@ -207,6 +212,7 @@ public class RegisteredAidCacheTest {
         when(mContext.createContextAsUser(any(), anyInt())).thenReturn(mContext);
         when(mContext.getSystemService(eq(UserManager.class))).thenReturn(mUserManager);
         when(mContext.getPackageManager()).thenReturn(mPackageManager);
+        when(mContext.getContentResolver()).thenReturn(mContentResolver);
         when(mContext.getResources()).thenReturn(mResources);
         when(mResources.getBoolean(R.bool.telephony_subscription_routing_enabled)).thenReturn(true);
     }
@@ -1955,5 +1961,99 @@ public class RegisteredAidCacheTest {
 
         assertNotNull(paymentResolveInfo.defaultService);
         assertEquals(WALLET_PAYMENT_SERVICE, paymentResolveInfo.defaultService.getComponent());
+    }
+
+    @Test
+    public void testUpdateNdefAidRegistered() {
+        supportPrefixAndSubset(true);
+        mRegisteredAidCache =
+                new RegisteredAidCache(mContext, mWalletRoleObserver, mAidRoutingManager);
+
+        ApduServiceInfo ndefServiceInfo = createServiceInfoForAidRouting(
+                FOREGROUND_SERVICE,
+                true,
+                List.of(HostEmulationManager.NDEF_V1_AID),
+                List.of(CardEmulation.CATEGORY_OTHER),
+                false,
+                true,
+                USER_ID,
+                true);
+
+        mRegisteredAidCache.onServicesUpdated(USER_ID, List.of(ndefServiceInfo));
+        ExtendedMockito.verify(() -> Settings.Secure.putInt(
+                eq(mContentResolver),
+                eq(HostEmulationManager.NDEF_AID_REGISTERED_SETTINGS_KEY),
+                eq(1)));
+
+        ApduServiceInfo nonNdefServiceInfo = createServiceInfoForAidRouting(
+                NON_PAYMENT_SERVICE,
+                true,
+                List.of(NON_PAYMENT_AID_1),
+                List.of(CardEmulation.CATEGORY_OTHER),
+                false,
+                true,
+                USER_ID,
+                true);
+
+        mRegisteredAidCache.onServicesUpdated(USER_ID, List.of(nonNdefServiceInfo));
+        ExtendedMockito.verify(() -> Settings.Secure.putInt(
+                eq(mContentResolver),
+                eq(HostEmulationManager.NDEF_AID_REGISTERED_SETTINGS_KEY),
+                eq(0)));
+    }
+
+    @Test
+    public void testUpdateNdefAidRegistered_v2Aid() {
+        supportPrefixAndSubset(true);
+        mRegisteredAidCache =
+                new RegisteredAidCache(mContext, mWalletRoleObserver, mAidRoutingManager);
+
+        ApduServiceInfo ndefServiceInfo = createServiceInfoForAidRouting(
+                FOREGROUND_SERVICE,
+                true,
+                List.of(HostEmulationManager.NDEF_V2_AID),
+                List.of(CardEmulation.CATEGORY_OTHER),
+                false,
+                true,
+                USER_ID,
+                true);
+
+        mRegisteredAidCache.onServicesUpdated(USER_ID, List.of(ndefServiceInfo));
+        assertTrue(mRegisteredAidCache.isNdefRegistrationExist());
+        ExtendedMockito.verify(() -> Settings.Secure.putInt(
+                eq(mContentResolver),
+                eq(HostEmulationManager.NDEF_AID_REGISTERED_SETTINGS_KEY),
+                eq(1)));
+    }
+
+    @Test
+    public void testIsNdefRegistrationExist_bothAids() {
+        supportPrefixAndSubset(true);
+        mRegisteredAidCache =
+                new RegisteredAidCache(mContext, mWalletRoleObserver, mAidRoutingManager);
+
+        ApduServiceInfo ndefServiceInfo = createServiceInfoForAidRouting(
+                FOREGROUND_SERVICE,
+                true,
+                List.of(HostEmulationManager.NDEF_V1_AID, HostEmulationManager.NDEF_V2_AID),
+                List.of(CardEmulation.CATEGORY_OTHER, CardEmulation.CATEGORY_OTHER),
+                false,
+                true,
+                USER_ID,
+                true);
+
+        mRegisteredAidCache.onServicesUpdated(USER_ID, List.of(ndefServiceInfo));
+        assertTrue(mRegisteredAidCache.isNdefRegistrationExist());
+    }
+
+    @Test
+    public void testUpdateNdefAidRegisteredLocked_nullContentResolver() {
+        supportPrefixAndSubset(true);
+        when(mContext.getContentResolver()).thenReturn(null);
+        mRegisteredAidCache =
+                new RegisteredAidCache(mContext, mWalletRoleObserver, mAidRoutingManager);
+
+        // Calling updateNdefAidRegisteredLocked when ContentResolver is null should not throw
+        mRegisteredAidCache.updateNdefAidRegisteredLocked();
     }
 }

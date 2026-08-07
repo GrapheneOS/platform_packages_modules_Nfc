@@ -3903,4 +3903,48 @@ public final class NfcServiceTest {
         assertTrue(executor.awaitTermination(5, java.util.concurrent.TimeUnit.SECONDS));
         assertEquals(numThreads, successCount.get());
     }
+
+    @Test
+    public void testSetPollAOnlyDuringNdefWorkaround() throws Exception {
+        enableAndVerify();
+        mNfcService.setPollAOnlyDuringNdefWorkaround(true);
+        assertTrue(mNfcService.isPollAOnlyDuringNdefWorkaround());
+        // Redundant call (no-op branch)
+        mNfcService.setPollAOnlyDuringNdefWorkaround(true);
+        assertTrue(mNfcService.isPollAOnlyDuringNdefWorkaround());
+        mNfcService.setPollAOnlyDuringNdefWorkaround(false);
+        assertFalse(mNfcService.isPollAOnlyDuringNdefWorkaround());
+    }
+
+    @Test
+    public void testSetPollAOnlyDuringNdefWorkaround_nfcDisabled() {
+        mNfcService.mState.set(NfcAdapter.STATE_OFF);
+        mNfcService.setPollAOnlyDuringNdefWorkaround(true);
+        assertTrue(mNfcService.isPollAOnlyDuringNdefWorkaround());
+        mNfcService.setPollAOnlyDuringNdefWorkaround(false);
+        assertFalse(mNfcService.isPollAOnlyDuringNdefWorkaround());
+    }
+
+    @Test
+    public void testSetPollAOnlyDuringNdefWorkaround_discoveryParameters() throws Exception {
+        enableAndVerify();
+        mNfcService.mScreenState = ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED;
+
+        // Non-reader mode with Poll A only workaround
+        mNfcService.mReaderModeParams = null;
+        mNfcService.setPollAOnlyDuringNdefWorkaround(true);
+        assertTrue(mNfcService.isPollAOnlyDuringNdefWorkaround());
+        mNfcService.applyRouting(true);
+
+        // Reader mode enabled with Poll A only workaround
+        NfcService.ReaderModeParams readerParams = mNfcService.new ReaderModeParams();
+        readerParams.flags = NfcAdapter.FLAG_READER_NFC_A | NfcAdapter.FLAG_READER_NFC_B;
+        mNfcService.mReaderModeParams = readerParams;
+        mNfcService.applyRouting(true);
+
+        // Turn off workaround
+        mNfcService.setPollAOnlyDuringNdefWorkaround(false);
+        assertFalse(mNfcService.isPollAOnlyDuringNdefWorkaround());
+        mNfcService.applyRouting(true);
+    }
 }
