@@ -58,6 +58,7 @@ import android.os.Process;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.os.WorkSource;
+import android.provider.Settings;
 import android.testing.AndroidTestingRunner;
 import android.testing.TestableLooper;
 
@@ -148,6 +149,7 @@ public class HostEmulationManagerTest {
                         .mockStatic(NfcInjector.class)
                         .mockStatic(PerfettoTrigger.class)
                         .mockStatic(ActivityManager.class)
+                        .mockStatic(Settings.Secure.class)
                         .strictness(Strictness.LENIENT)
                         .startMocking();
         MockitoAnnotations.initMocks(this);
@@ -837,9 +839,10 @@ public class HostEmulationManagerTest {
 
         ExtendedMockito.verify(
                 () -> {
-                    NfcStatsLog.write(NfcStatsLog.NFC_AID_CONFLICT_OCCURRED,
-                        MOCK_AID,
-                        new int[]{apduServiceUid});
+                    NfcStatsLog.write(
+                            NfcStatsLog.NFC_AID_CONFLICT_OCCURRED,
+                            MOCK_AID,
+                            new int[]{apduServiceUid});
                 });
         verify(mStatsdUtils).setCardEmulationEventCategory(eq(CardEmulation.CATEGORY_OTHER));
         verify(mStatsdUtils).logCardEmulationWrongSettingEvent();
@@ -1691,6 +1694,346 @@ public class HostEmulationManagerTest {
         assertEquals(flags, intent.getFlags());
         assertEquals(
                 AppChooserActivity.class.getCanonicalName(), intent.getComponent().getClassName());
+    }
+
+    @Test
+    public void testOnOffHostAidSelected_ndefAid_enableObserveMode() {
+        when(mPowerManager.isScreenOn()).thenReturn(true);
+        when(mScreenStateHelper.checkScreenState()).thenReturn(
+                ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED);
+        when(mKeyguardManager.isKeyguardLocked()).thenReturn(false);
+        when(mNfcAdapter.isObserveModeSupported()).thenReturn(true);
+        ContentResolver contentResolver = mock(ContentResolver.class);
+        when(mContext.getContentResolver()).thenReturn(contentResolver);
+        when(Settings.Secure.getString(any(),
+                eq(HostEmulationManager.GESTURE_POLL_FRAME_SETTINGS_KEY)))
+                .thenReturn("true");
+        when(Settings.Secure.getInt(any(),
+                eq(HostEmulationManager.TTX_CONFLICT_HANDLING_SETTINGS_KEY), anyInt()))
+                .thenReturn(1);
+        when(mRegisteredAidCache.isNdefRegistrationExist()).thenReturn(false);
+
+        mHostEmulationManager.onOffHostAidSelectedOrTransaction(
+                HostEmulationManager.NDEF_V1_AID, "eSE1");
+
+        assertTrue(mHostEmulationManager.mObserveModeEnabledByNDEF);
+    }
+
+    @Test
+    public void testOnOffHostAidSelected_ndefAid_scenario3_enableObserveMode() {
+        when(mPowerManager.isScreenOn()).thenReturn(true);
+        when(mScreenStateHelper.checkScreenState()).thenReturn(
+                ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED);
+        when(mKeyguardManager.isKeyguardLocked()).thenReturn(false);
+        when(mNfcAdapter.isObserveModeSupported()).thenReturn(true);
+        ContentResolver contentResolver = mock(ContentResolver.class);
+        when(mContext.getContentResolver()).thenReturn(contentResolver);
+        when(Settings.Secure.getString(any(),
+                eq(HostEmulationManager.GESTURE_POLL_FRAME_SETTINGS_KEY)))
+                .thenReturn("true");
+        when(Settings.Secure.getInt(any(),
+                eq(HostEmulationManager.TTX_CONFLICT_HANDLING_SETTINGS_KEY), anyInt()))
+                .thenReturn(1);
+        when(mRegisteredAidCache.isNdefRegistrationExist()).thenReturn(true);
+
+        mHostEmulationManager.onOffHostAidSelectedOrTransaction(
+                HostEmulationManager.NDEF_V2_AID, "eSE1");
+
+        assertTrue(mHostEmulationManager.mObserveModeEnabledByNDEF);
+        verify(mContext, atLeastOnce()).sendBroadcastAsUser(any(), eq(UserHandle.ALL));
+    }
+
+    @Test
+    public void testOnOffHostAidSelected_ndefAid_enablePollAOnly() {
+        when(mPowerManager.isScreenOn()).thenReturn(true);
+        when(mScreenStateHelper.checkScreenState()).thenReturn(
+                ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED);
+        when(mKeyguardManager.isKeyguardLocked()).thenReturn(false);
+        ContentResolver contentResolver = mock(ContentResolver.class);
+        when(mContext.getContentResolver()).thenReturn(contentResolver);
+        when(Settings.Secure.getString(any(),
+                eq(HostEmulationManager.GESTURE_POLL_FRAME_SETTINGS_KEY)))
+                .thenReturn("true");
+        when(Settings.Secure.getInt(any(),
+                eq(HostEmulationManager.TTX_CONFLICT_HANDLING_SETTINGS_KEY), anyInt()))
+                .thenReturn(1);
+        when(Settings.Secure.getInt(any(),
+                eq(HostEmulationManager.NDEF_WORKAROUND_METHOD_SETTINGS_KEY), anyInt()))
+                .thenReturn(HostEmulationManager.NDEF_WORKAROUND_METHOD_POLL_A_ONLY);
+        when(mRegisteredAidCache.isNdefRegistrationExist()).thenReturn(false);
+
+        mHostEmulationManager.onOffHostAidSelectedOrTransaction(
+                HostEmulationManager.NDEF_V1_AID, "eSE1");
+
+        assertTrue(mHostEmulationManager.mPollAOnlyEnabledByNDEF);
+        assertFalse(mHostEmulationManager.mObserveModeEnabledByNDEF);
+    }
+
+    @Test
+    public void testDisableObserveModeAfterNoActivityRunnable_disablesObserveModeAndPollAOnly() {
+        mHostEmulationManager.mObserveModeEnabledByNDEF = true;
+        mHostEmulationManager.mPollAOnlyEnabledByNDEF = true;
+
+        mHostEmulationManager.mDisableObserveModeAfterNoActivityRunnable.run();
+
+        verify(mNfcService).setObserveMode(false);
+        verify(mNfcService).setPollAOnlyDuringNdefWorkaround(false);
+        assertFalse(mHostEmulationManager.mObserveModeEnabledByNDEF);
+        assertFalse(mHostEmulationManager.mPollAOnlyEnabledByNDEF);
+    }
+
+    @Test
+    public void testOnTagDisconnected_disablesObserveModeAndPollAOnly() {
+        mHostEmulationManager.mObserveModeEnabledByNDEF = true;
+        mHostEmulationManager.mPollAOnlyEnabledByNDEF = true;
+
+        mHostEmulationManager.onTagDisconnected();
+
+        verify(mNfcService).setObserveMode(false);
+        verify(mNfcService).setPollAOnlyDuringNdefWorkaround(false);
+        assertFalse(mHostEmulationManager.mObserveModeEnabledByNDEF);
+        assertFalse(mHostEmulationManager.mPollAOnlyEnabledByNDEF);
+    }
+
+    @Test
+    public void testOnHostEmulationData_lowercaseNdefAid_handledWithIgnoreCase() {
+        when(mPowerManager.isScreenOn()).thenReturn(true);
+        when(mScreenStateHelper.checkScreenState()).thenReturn(
+                ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED);
+        when(mKeyguardManager.isKeyguardLocked()).thenReturn(false);
+        when(mNfcAdapter.isObserveModeSupported()).thenReturn(true);
+        ContentResolver contentResolver = mock(ContentResolver.class);
+        when(mContext.getContentResolver()).thenReturn(contentResolver);
+        when(Settings.Secure.getString(any(),
+                eq(HostEmulationManager.GESTURE_POLL_FRAME_SETTINGS_KEY)))
+                .thenReturn("true");
+        when(Settings.Secure.getInt(any(),
+                eq(HostEmulationManager.TTX_CONFLICT_HANDLING_SETTINGS_KEY), anyInt()))
+                .thenReturn(1);
+        when(mRegisteredAidCache.isNdefRegistrationExist()).thenReturn(false);
+
+        mHostEmulationManager.mState.set(HostEmulationManager.STATE_W4_SELECT);
+        byte[] data = createSelectAidData("d2760000850100");
+        mHostEmulationManager.onHostEmulationData(data);
+
+        assertTrue(mHostEmulationManager.mObserveModeEnabledByNDEF);
+        verify(mNfcService).sendData(eq(HostEmulationManager.AID_NOT_FOUND));
+    }
+
+    @Test
+    public void testOnHostEmulationDeactivated_ndefObserveModeEnabled() {
+        mHostEmulationManager.mObserveModeEnabledByNDEF = true;
+        mHostEmulationManager.onHostEmulationDeactivated();
+        mTestableLooper.processAllMessages();
+
+        verify(mNfcService).setObserveMode(eq(true));
+
+        // When timeout expires, observe mode is disabled
+        mTestableLooper.moveTimeForward(HostEmulationManager.OBSERVE_MODE_MONITOR_TIMEOUT_MS);
+        mTestableLooper.processAllMessages();
+        verify(mNfcService).setObserveMode(eq(false));
+        assertFalse(mHostEmulationManager.mObserveModeEnabledByNDEF);
+    }
+
+    @Test
+    public void testOnHostEmulationDeactivated_ndefPollAOnlyEnabled() {
+        mHostEmulationManager.mPollAOnlyEnabledByNDEF = true;
+        mHostEmulationManager.onHostEmulationDeactivated();
+        mTestableLooper.processAllMessages();
+
+        verify(mNfcService).setPollAOnlyDuringNdefWorkaround(eq(true));
+
+        // When timeout expires, Poll A only is disabled
+        mTestableLooper.moveTimeForward(HostEmulationManager.OBSERVE_MODE_MONITOR_TIMEOUT_MS);
+        mTestableLooper.processAllMessages();
+        verify(mNfcService).setPollAOnlyDuringNdefWorkaround(eq(false));
+        assertFalse(mHostEmulationManager.mPollAOnlyEnabledByNDEF);
+    }
+
+    @Test
+    public void testOnTagDiscovered_cancelsDisableObserveModeRunnable() {
+        mHostEmulationManager.mObserveModeEnabledByNDEF = true;
+        mHostEmulationManager.onHostEmulationDeactivated();
+        mTestableLooper.processAllMessages();
+
+        verify(mNfcService).setObserveMode(eq(true));
+
+        // Tag discovered before timeout cancels the disable runnable
+        mHostEmulationManager.onTagDiscovered();
+
+        mTestableLooper.moveTimeForward(HostEmulationManager.OBSERVE_MODE_MONITOR_TIMEOUT_MS);
+        mTestableLooper.processAllMessages();
+
+        // Verify setObserveMode(false) was NOT called
+        verify(mNfcService, never()).setObserveMode(eq(false));
+    }
+
+    @Test
+    public void testOnPollingLoopDetected_dropsFramesDuringNdefWorkaround() {
+        mHostEmulationManager.mObserveModeEnabledByNDEF = true;
+        mHostEmulationManager.mState.set(HostEmulationManager.STATE_IDLE);
+
+        mHostEmulationManager.onPollingLoopDetected(List.of(mock(PollingFrame.class)));
+
+        assertEquals(HostEmulationManager.STATE_IDLE, mHostEmulationManager.getState());
+
+        mHostEmulationManager.mObserveModeEnabledByNDEF = false;
+        mHostEmulationManager.mPollAOnlyEnabledByNDEF = true;
+
+        mHostEmulationManager.onPollingLoopDetected(List.of(mock(PollingFrame.class)));
+
+        assertEquals(HostEmulationManager.STATE_IDLE, mHostEmulationManager.getState());
+    }
+
+    @Test
+    public void testOnHostEmulationData_ndefSelection_scenario3_conflictHandlingDisabled() {
+        when(mPowerManager.isScreenOn()).thenReturn(true);
+        when(mScreenStateHelper.checkScreenState()).thenReturn(
+                ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED);
+        when(mKeyguardManager.isKeyguardLocked()).thenReturn(false);
+        when(mNfcAdapter.isObserveModeSupported()).thenReturn(true);
+        ContentResolver contentResolver = mock(ContentResolver.class);
+        when(mContext.getContentResolver()).thenReturn(contentResolver);
+        when(Settings.Secure.getString(any(),
+                eq(HostEmulationManager.GESTURE_POLL_FRAME_SETTINGS_KEY)))
+                .thenReturn("true");
+        // Conflict handling disabled
+        when(Settings.Secure.getInt(any(),
+                eq(HostEmulationManager.TTX_CONFLICT_HANDLING_SETTINGS_KEY), anyInt()))
+                .thenReturn(0);
+        when(mRegisteredAidCache.isNdefRegistrationExist()).thenReturn(true);
+        when(mNfcService.getGestureLayerPackageName()).thenReturn("com.android.nfc.gesture");
+
+        ApduServiceInfo ndefService = mock(ApduServiceInfo.class);
+        when(ndefService.getComponent()).thenReturn(
+                new ComponentName("com.example.ndef", "com.example.ndef.Service"));
+        RegisteredAidCache.AidResolveInfo resolveInfo = mRegisteredAidCache.new AidResolveInfo();
+        resolveInfo.services = new ArrayList<>(List.of(ndefService));
+        when(mRegisteredAidCache.resolveAid(HostEmulationManager.NDEF_V1_AID)).thenReturn(resolveInfo);
+
+        mHostEmulationManager.mState.set(HostEmulationManager.STATE_W4_SELECT);
+        byte[] data = createSelectAidData(HostEmulationManager.NDEF_V1_AID);
+        mHostEmulationManager.onHostEmulationData(data);
+
+        // NDEF workaround not enabled because conflict handling is disabled
+        assertFalse(mHostEmulationManager.mObserveModeEnabledByNDEF);
+        // But conflict broadcast is still sent to gesture layer
+        verify(mContext).sendBroadcast(any(Intent.class));
+    }
+
+    @Test
+    public void testOnHostEmulationData_ndefSelection_screenOff_returnsFalse() {
+        when(mPowerManager.isScreenOn()).thenReturn(false);
+        mHostEmulationManager.mState.set(HostEmulationManager.STATE_W4_SELECT);
+        byte[] data = createSelectAidData(HostEmulationManager.NDEF_V1_AID);
+        mHostEmulationManager.onHostEmulationData(data);
+
+        assertFalse(mHostEmulationManager.mObserveModeEnabledByNDEF);
+        assertFalse(mHostEmulationManager.mPollAOnlyEnabledByNDEF);
+    }
+
+    @Test
+    public void testOnHostEmulationData_ndefSelection_ttxDisabled_returnsFalse() {
+        when(mPowerManager.isScreenOn()).thenReturn(true);
+        when(mScreenStateHelper.checkScreenState()).thenReturn(
+                ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED);
+        when(mKeyguardManager.isKeyguardLocked()).thenReturn(false);
+        ContentResolver contentResolver = mock(ContentResolver.class);
+        when(mContext.getContentResolver()).thenReturn(contentResolver);
+        when(Settings.Secure.getString(any(),
+                eq(HostEmulationManager.GESTURE_POLL_FRAME_SETTINGS_KEY)))
+                .thenReturn("false"); // TTX disabled
+
+        mHostEmulationManager.mState.set(HostEmulationManager.STATE_W4_SELECT);
+        byte[] data = createSelectAidData(HostEmulationManager.NDEF_V1_AID);
+        mHostEmulationManager.onHostEmulationData(data);
+
+        assertFalse(mHostEmulationManager.mObserveModeEnabledByNDEF);
+        assertFalse(mHostEmulationManager.mPollAOnlyEnabledByNDEF);
+    }
+
+    @Test
+    public void testOnOffHostAidSelected_noArgOverload() {
+        mHostEmulationManager.onOffHostAidSelectedOrTransaction();
+        verify(mContext).sendBroadcastAsUser(any(Intent.class), eq(UserHandle.ALL));
+    }
+
+    @Test
+    public void testSendNdefConflictBroadcast_gesturePackageNull() {
+        when(mPowerManager.isScreenOn()).thenReturn(true);
+        when(mScreenStateHelper.checkScreenState()).thenReturn(
+                ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED);
+        when(mKeyguardManager.isKeyguardLocked()).thenReturn(false);
+        when(mNfcAdapter.isObserveModeSupported()).thenReturn(true);
+        ContentResolver contentResolver = mock(ContentResolver.class);
+        when(mContext.getContentResolver()).thenReturn(contentResolver);
+        when(Settings.Secure.getString(any(),
+                eq(HostEmulationManager.GESTURE_POLL_FRAME_SETTINGS_KEY)))
+                .thenReturn("true");
+        when(Settings.Secure.getInt(any(),
+                eq(HostEmulationManager.TTX_CONFLICT_HANDLING_SETTINGS_KEY), anyInt()))
+                .thenReturn(1);
+        when(mRegisteredAidCache.isNdefRegistrationExist()).thenReturn(true);
+        when(mNfcService.getGestureLayerPackageName()).thenReturn(null);
+
+        mHostEmulationManager.onOffHostAidSelectedOrTransaction(
+                HostEmulationManager.NDEF_V1_AID, "eSE1");
+
+        assertTrue(mHostEmulationManager.mObserveModeEnabledByNDEF);
+        // sendBroadcast is not called when gesture package is null
+        verify(mContext, never()).sendBroadcast(any(Intent.class));
+    }
+
+    @Test
+    public void testEnableNdefWorkaroundLocked_observeModeNotSupported_doesNotEnable() {
+        when(mPowerManager.isScreenOn()).thenReturn(true);
+        when(mScreenStateHelper.checkScreenState()).thenReturn(
+                ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED);
+        when(mKeyguardManager.isKeyguardLocked()).thenReturn(false);
+        when(mNfcAdapter.isObserveModeSupported()).thenReturn(false);
+        ContentResolver contentResolver = mock(ContentResolver.class);
+        when(mContext.getContentResolver()).thenReturn(contentResolver);
+        when(Settings.Secure.getString(any(),
+                eq(HostEmulationManager.GESTURE_POLL_FRAME_SETTINGS_KEY)))
+                .thenReturn("true");
+        when(Settings.Secure.getInt(any(),
+                eq(HostEmulationManager.TTX_CONFLICT_HANDLING_SETTINGS_KEY), anyInt()))
+                .thenReturn(1);
+        when(Settings.Secure.getInt(any(),
+                eq(HostEmulationManager.NDEF_WORKAROUND_METHOD_SETTINGS_KEY), anyInt()))
+                .thenReturn(HostEmulationManager.NDEF_WORKAROUND_METHOD_OBSERVE_MODE);
+        when(mRegisteredAidCache.isNdefRegistrationExist()).thenReturn(false);
+
+        mHostEmulationManager.onOffHostAidSelectedOrTransaction(
+                HostEmulationManager.NDEF_V1_AID, "eSE1");
+
+        assertFalse(mHostEmulationManager.mObserveModeEnabledByNDEF);
+        assertFalse(mHostEmulationManager.mPollAOnlyEnabledByNDEF);
+    }
+
+    @Test
+    public void testOnHostEmulationData_v2NdefAid() {
+        when(mPowerManager.isScreenOn()).thenReturn(true);
+        when(mScreenStateHelper.checkScreenState()).thenReturn(
+                ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED);
+        when(mKeyguardManager.isKeyguardLocked()).thenReturn(false);
+        when(mNfcAdapter.isObserveModeSupported()).thenReturn(true);
+        ContentResolver contentResolver = mock(ContentResolver.class);
+        when(mContext.getContentResolver()).thenReturn(contentResolver);
+        when(Settings.Secure.getString(any(),
+                eq(HostEmulationManager.GESTURE_POLL_FRAME_SETTINGS_KEY)))
+                .thenReturn("true");
+        when(Settings.Secure.getInt(any(),
+                eq(HostEmulationManager.TTX_CONFLICT_HANDLING_SETTINGS_KEY), anyInt()))
+                .thenReturn(1);
+        when(mRegisteredAidCache.isNdefRegistrationExist()).thenReturn(false);
+
+        mHostEmulationManager.mState.set(HostEmulationManager.STATE_W4_SELECT);
+        byte[] data = createSelectAidData(HostEmulationManager.NDEF_V2_AID);
+        mHostEmulationManager.onHostEmulationData(data);
+
+        assertTrue(mHostEmulationManager.mObserveModeEnabledByNDEF);
+        verify(mNfcService).sendData(eq(HostEmulationManager.AID_NOT_FOUND));
     }
 
     private static byte[] createSelectAidData(String aid) {

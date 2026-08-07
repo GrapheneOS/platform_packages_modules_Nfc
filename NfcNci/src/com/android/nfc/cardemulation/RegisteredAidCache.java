@@ -33,6 +33,7 @@ import android.nfc.cardemulation.Utils;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.os.UserManager;
+import android.provider.Settings;
 import android.sysprop.NfcProperties;
 import android.util.Log;
 import android.util.proto.ProtoOutputStream;
@@ -1265,7 +1266,29 @@ public class RegisteredAidCache {
                         + mAidCache.get(key).toString());
             }
         }
+        updateNdefAidRegisteredLocked();
         updateRoutingLocked(false, false);
+    }
+
+    void updateNdefAidRegisteredLocked() {
+        boolean ndefExists = isNdefRegistrationExist();
+        if (DBG) {
+            Log.d(TAG, "updateNdefAidRegisteredLocked: " + ndefExists);
+        }
+        if (mContext.getContentResolver() != null) {
+            Settings.Secure.putInt(mContext.getContentResolver(),
+                    HostEmulationManager.NDEF_AID_REGISTERED_SETTINGS_KEY,
+                    ndefExists ? 1 : 0);
+        }
+    }
+
+    boolean isNdefRegistrationExist() {
+        AidResolveInfo resolveInfo1 = resolveAid(HostEmulationManager.NDEF_V1_AID);
+        AidResolveInfo resolveInfo2 = resolveAid(HostEmulationManager.NDEF_V2_AID);
+        return (resolveInfo1 != null && resolveInfo1.services != null
+                && !resolveInfo1.services.isEmpty())
+                || (resolveInfo2 != null && resolveInfo2.services != null
+                && !resolveInfo2.services.isEmpty());
     }
 
     private int computeAidPowerState(boolean isOnHost, boolean requiresScreenOn,

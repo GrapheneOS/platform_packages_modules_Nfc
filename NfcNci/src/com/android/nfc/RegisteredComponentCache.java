@@ -210,6 +210,9 @@ public class RegisteredComponentCache {
             } catch (IOException e) {
                 Log.w(TAG, "generateComponentsList: Unable to load component info "
                         + resolveInfo.toString(), e);
+            } catch (IndexOutOfBoundsException e) {
+                Log.e(TAG, "generateComponentsList: Failed to parse component "
+                        + resolveInfo.toString(), e);
             }
         }
 
