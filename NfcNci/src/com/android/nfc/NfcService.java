@@ -321,6 +321,10 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     // goes off
     static final int ROUTING_WATCHDOG_MS = 6000;
 
+    // Time to wait for NFC deinitialization before watchdog
+    // goes off
+    static final int DISABLE_WATCHDOG_MS = 30000;
+
     // Default delay used for presence checks
     static final int DEFAULT_PRESENCE_CHECK_DELAY = 125;
 
@@ -2215,7 +2219,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
              * Implemented with a new thread (instead of a Handler or AsyncTask),
              * because the UI Thread and AsyncTask thread-pools can also get hung
              * when the NFC controller stops responding */
-            WatchDogThread watchDog = new WatchDogThread("disableInternal", ROUTING_WATCHDOG_MS);
+            WatchDogThread watchDog = new WatchDogThread("disableInternal", DISABLE_WATCHDOG_MS);
             watchDog.start();
 
             if (mIsWlcEnabled) {
