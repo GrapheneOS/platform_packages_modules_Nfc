@@ -152,7 +152,6 @@ cc_test {
     ],
 
     include_dirs: [
-        ".",
         "packages/modules/Nfc/libnfc-nci/src/include",
         "packages/modules/Nfc/libnfc-nci/src/gki/common",
         "packages/modules/Nfc/libnfc-nci/src/gki/ulinux",
