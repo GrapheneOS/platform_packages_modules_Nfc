@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<issues format="6" by="lint 8.4.0-alpha08" type="baseline" client="" dependencies="true" name="" variant="all" version="8.4.0-alpha08">
-
+<issues
+    format="6"
+    by="lint 8.4.0-alpha08"
+    type="baseline"
+    client=""
+    dependencies="true"
+    name=""
+    variant="all"
+    version="8.4.0-alpha08">
     <issue
         id="NewApi"
         message="Call requires API level 36.1 (current min is 36): `android.app.KeyguardManager#addDeviceLockedStateListener`"
@@ -351,6 +358,314 @@
             file="packages/modules/Nfc/NfcNci/src/com/android/nfc/NfcService.java"
             line="4073"
             column="21"/>
+    </issue>
+
+    <issue
+        id="FlaggedApi"
+        message="Field `EXTRA_NDEF_MSG` is a flagged API and should be inside an `if (Flags.nfcstack26q4Updates())` check (or annotate the surrounding method `addNdefTechnology` with `@RequiresFlag(Flags.FLAG_NFCSTACK_26Q4_UPDATES) to transfer requirement to caller`)"
+        errorLine1="            extras.putParcelable(Ndef.EXTRA_NDEF_MSG, msg);"
+        errorLine2="                                      ~~~~~~~~~~~~~~">
+        <location
+            file="packages/modules/Nfc/NfcNci/nci/src/com/android/nfc/dhimpl/NativeNfcTag.java"
+            line="626"
+            column="39"/>
+    </issue>
+
+    <issue
+        id="FlaggedApi"
+        message="Field `EXTRA_NDEF_MAXLENGTH` is a flagged API and should be inside an `if (Flags.nfcstack26q4Updates())` check (or annotate the surrounding method `addNdefTechnology` with `@RequiresFlag(Flags.FLAG_NFCSTACK_26Q4_UPDATES) to transfer requirement to caller`)"
+        errorLine1="            extras.putInt(Ndef.EXTRA_NDEF_MAXLENGTH, maxLength);"
+        errorLine2="                               ~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="packages/modules/Nfc/NfcNci/nci/src/com/android/nfc/dhimpl/NativeNfcTag.java"
+            line="627"
+            column="32"/>
+    </issue>
+
+    <issue
+        id="FlaggedApi"
+        message="Field `EXTRA_NDEF_CARDSTATE` is a flagged API and should be inside an `if (Flags.nfcstack26q4Updates())` check (or annotate the surrounding method `addNdefTechnology` with `@RequiresFlag(Flags.FLAG_NFCSTACK_26Q4_UPDATES) to transfer requirement to caller`)"
+        errorLine1="            extras.putInt(Ndef.EXTRA_NDEF_CARDSTATE, cardState);"
+        errorLine2="                               ~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="packages/modules/Nfc/NfcNci/nci/src/com/android/nfc/dhimpl/NativeNfcTag.java"
+            line="628"
+            column="32"/>
+    </issue>
+
+    <issue
+        id="FlaggedApi"
+        message="Field `EXTRA_NDEF_TYPE` is a flagged API and should be inside an `if (Flags.nfcstack26q4Updates())` check (or annotate the surrounding method `addNdefTechnology` with `@RequiresFlag(Flags.FLAG_NFCSTACK_26Q4_UPDATES) to transfer requirement to caller`)"
+        errorLine1="            extras.putInt(Ndef.EXTRA_NDEF_TYPE, getNdefType(libnfcType, javaType));"
+        errorLine2="                               ~~~~~~~~~~~~~~~">
+        <location
+            file="packages/modules/Nfc/NfcNci/nci/src/com/android/nfc/dhimpl/NativeNfcTag.java"
+            line="629"
+            column="32"/>
+    </issue>
+
+    <issue
+        id="FlaggedApi"
+        message="Field `EXTRA_SAK` is a flagged API and should be inside an `if (Flags.nfcstack26q4Updates())` check (or annotate the surrounding method `getTechExtras` with `@RequiresFlag(Flags.FLAG_NFCSTACK_26Q4_UPDATES) to transfer requirement to caller`)"
+        errorLine1="                            extras.putShort(NfcA.EXTRA_SAK,"
+        errorLine2="                                                 ~~~~~~~~~">
+        <location
+            file="packages/modules/Nfc/NfcNci/nci/src/com/android/nfc/dhimpl/NativeNfcTag.java"
+            line="747"
+            column="50"/>
+    </issue>
+
+    <issue
+        id="FlaggedApi"
+        message="Field `EXTRA_ATQA` is a flagged API and should be inside an `if (Flags.nfcstack26q4Updates())` check (or annotate the surrounding method `getTechExtras` with `@RequiresFlag(Flags.FLAG_NFCSTACK_26Q4_UPDATES) to transfer requirement to caller`)"
+        errorLine1="                        extras.putByteArray(NfcA.EXTRA_ATQA, mTechPollBytes[i]);"
+        errorLine2="                                                 ~~~~~~~~~~">
+        <location
+            file="packages/modules/Nfc/NfcNci/nci/src/com/android/nfc/dhimpl/NativeNfcTag.java"
+            line="753"
+            column="50"/>
+    </issue>
+
+    <issue
+        id="FlaggedApi"
+        message="Field `EXTRA_APPDATA` is a flagged API and should be inside an `if (Flags.nfcstack26q4Updates())` check (or annotate the surrounding method `getTechExtras` with `@RequiresFlag(Flags.FLAG_NFCSTACK_26Q4_UPDATES) to transfer requirement to caller`)"
+        errorLine1="                            extras.putByteArray(NfcB.EXTRA_APPDATA, appData);"
+        errorLine2="                                                     ~~~~~~~~~~~~~">
+        <location
+            file="packages/modules/Nfc/NfcNci/nci/src/com/android/nfc/dhimpl/NativeNfcTag.java"
+            line="767"
+            column="54"/>
+    </issue>
+
+    <issue
+        id="FlaggedApi"
+        message="Field `EXTRA_PROTINFO` is a flagged API and should be inside an `if (Flags.nfcstack26q4Updates())` check (or annotate the surrounding method `getTechExtras` with `@RequiresFlag(Flags.FLAG_NFCSTACK_26Q4_UPDATES) to transfer requirement to caller`)"
+        errorLine1="                            extras.putByteArray(NfcB.EXTRA_PROTINFO, protInfo);"
+        errorLine2="                                                     ~~~~~~~~~~~~~~">
+        <location
+            file="packages/modules/Nfc/NfcNci/nci/src/com/android/nfc/dhimpl/NativeNfcTag.java"
+            line="768"
+            column="54"/>
+    </issue>
+
+    <issue
+        id="FlaggedApi"
+        message="Field `EXTRA_PMM` is a flagged API and should be inside an `if (Flags.nfcstack26q4Updates())` check (or annotate the surrounding method `getTechExtras` with `@RequiresFlag(Flags.FLAG_NFCSTACK_26Q4_UPDATES) to transfer requirement to caller`)"
+        errorLine1="                            extras.putByteArray(NfcF.EXTRA_PMM, pmm);"
+        errorLine2="                                                     ~~~~~~~~~">
+        <location
+            file="packages/modules/Nfc/NfcNci/nci/src/com/android/nfc/dhimpl/NativeNfcTag.java"
+            line="778"
+            column="54"/>
+    </issue>
+
+    <issue
+        id="FlaggedApi"
+        message="Field `EXTRA_SC` is a flagged API and should be inside an `if (Flags.nfcstack26q4Updates())` check (or annotate the surrounding method `getTechExtras` with `@RequiresFlag(Flags.FLAG_NFCSTACK_26Q4_UPDATES) to transfer requirement to caller`)"
+        errorLine1="                            extras.putByteArray(NfcF.EXTRA_SC, sc);"
+        errorLine2="                                                     ~~~~~~~~">
+        <location
+            file="packages/modules/Nfc/NfcNci/nci/src/com/android/nfc/dhimpl/NativeNfcTag.java"
+            line="782"
+            column="54"/>
+    </issue>
+
+    <issue
+        id="FlaggedApi"
+        message="Field `EXTRA_HIST_BYTES` is a flagged API and should be inside an `if (Flags.nfcstack26q4Updates())` check (or annotate the surrounding method `getTechExtras` with `@RequiresFlag(Flags.FLAG_NFCSTACK_26Q4_UPDATES) to transfer requirement to caller`)"
+        errorLine1="                            extras.putByteArray(IsoDep.EXTRA_HIST_BYTES, mTechActBytes[i]);"
+        errorLine2="                                                       ~~~~~~~~~~~~~~~~">
+        <location
+            file="packages/modules/Nfc/NfcNci/nci/src/com/android/nfc/dhimpl/NativeNfcTag.java"
+            line="788"
+            column="56"/>
+    </issue>
+
+    <issue
+        id="FlaggedApi"
+        message="Field `EXTRA_HI_LAYER_RESP` is a flagged API and should be inside an `if (Flags.nfcstack26q4Updates())` check (or annotate the surrounding method `getTechExtras` with `@RequiresFlag(Flags.FLAG_NFCSTACK_26Q4_UPDATES) to transfer requirement to caller`)"
+        errorLine1="                            extras.putByteArray(IsoDep.EXTRA_HI_LAYER_RESP, mTechActBytes[i]);"
+        errorLine2="                                                       ~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="packages/modules/Nfc/NfcNci/nci/src/com/android/nfc/dhimpl/NativeNfcTag.java"
+            line="790"
+            column="56"/>
+    </issue>
+
+    <issue
+        id="FlaggedApi"
+        message="Field `EXTRA_RESP_FLAGS` is a flagged API and should be inside an `if (Flags.nfcstack26q4Updates())` check (or annotate the surrounding method `getTechExtras` with `@RequiresFlag(Flags.FLAG_NFCSTACK_26Q4_UPDATES) to transfer requirement to caller`)"
+        errorLine1="                            extras.putByte(NfcV.EXTRA_RESP_FLAGS, mTechPollBytes[i][0]);"
+        errorLine2="                                                ~~~~~~~~~~~~~~~~">
+        <location
+            file="packages/modules/Nfc/NfcNci/nci/src/com/android/nfc/dhimpl/NativeNfcTag.java"
+            line="798"
+            column="49"/>
+    </issue>
+
+    <issue
+        id="FlaggedApi"
+        message="Field `EXTRA_DSFID` is a flagged API and should be inside an `if (Flags.nfcstack26q4Updates())` check (or annotate the surrounding method `getTechExtras` with `@RequiresFlag(Flags.FLAG_NFCSTACK_26Q4_UPDATES) to transfer requirement to caller`)"
+        errorLine1="                            extras.putByte(NfcV.EXTRA_DSFID, mTechPollBytes[i][1]);"
+        errorLine2="                                                ~~~~~~~~~~~">
+        <location
+            file="packages/modules/Nfc/NfcNci/nci/src/com/android/nfc/dhimpl/NativeNfcTag.java"
+            line="799"
+            column="49"/>
+    </issue>
+
+    <issue
+        id="FlaggedApi"
+        message="Field `EXTRA_IS_UL_C` is a flagged API and should be inside an `if (Flags.nfcstack26q4Updates())` check (or annotate the surrounding method `getTechExtras` with `@RequiresFlag(Flags.FLAG_NFCSTACK_26Q4_UPDATES) to transfer requirement to caller`)"
+        errorLine1="                            extras.putBoolean(MifareUltralight.EXTRA_IS_UL_C, isUlc);"
+        errorLine2="                                                               ~~~~~~~~~~~~~">
+        <location
+            file="packages/modules/Nfc/NfcNci/nci/src/com/android/nfc/dhimpl/NativeNfcTag.java"
+            line="806"
+            column="64"/>
+    </issue>
+
+    <issue
+        id="FlaggedApi"
+        message="Field `EXTRA_SAK` is a flagged API and should be inside an `if (Flags.nfcstack26q4Updates())` check (or annotate the surrounding method `getTechExtras` with `@RequiresFlag(Flags.FLAG_NFCSTACK_26Q4_UPDATES) to transfer requirement to caller`)"
+        errorLine1="                            extras.putShort(NfcA.EXTRA_SAK,"
+        errorLine2="                                                 ~~~~~~~~~">
+        <location
+            file="packages/modules/Nfc/NfcNci/nci/src/com/android/nfc/dhimpl/NativeNfcTag.java"
+            line="812"
+            column="50"/>
+    </issue>
+
+    <issue
+        id="FlaggedApi"
+        message="Field `EXTRA_ATQA` is a flagged API and should be inside an `if (Flags.nfcstack26q4Updates())` check (or annotate the surrounding method `getTechExtras` with `@RequiresFlag(Flags.FLAG_NFCSTACK_26Q4_UPDATES) to transfer requirement to caller`)"
+        errorLine1="                        extras.putByteArray(NfcA.EXTRA_ATQA, mTechPollBytes[i]);"
+        errorLine2="                                                 ~~~~~~~~~~">
+        <location
+            file="packages/modules/Nfc/NfcNci/nci/src/com/android/nfc/dhimpl/NativeNfcTag.java"
+            line="815"
+            column="50"/>
+    </issue>
+
+    <issue
+        id="FlaggedApi"
+        message="Field `EXTRA_BARCODE_TYPE` is a flagged API and should be inside an `if (Flags.nfcstack26q4Updates())` check (or annotate the surrounding method `getTechExtras` with `@RequiresFlag(Flags.FLAG_NFCSTACK_26Q4_UPDATES) to transfer requirement to caller`)"
+        errorLine1="                        extras.putInt(NfcBarcode.EXTRA_BARCODE_TYPE, NfcBarcode.TYPE_KOVIO);"
+        errorLine2="                                                 ~~~~~~~~~~~~~~~~~~">
+        <location
+            file="packages/modules/Nfc/NfcNci/nci/src/com/android/nfc/dhimpl/NativeNfcTag.java"
+            line="821"
+            column="50"/>
+    </issue>
+
+    <issue
+        id="FlaggedApi"
+        message="Method `getTechExtras()` is a flagged API and should be inside an `if (Flags.nfcstack26q4Updates())` check (or annotate the surrounding method `getAidFromGestureTag` with `@RequiresFlag(Flags.FLAG_NFCSTACK_26Q4_UPDATES) to transfer requirement to caller`)"
+        errorLine1="        Bundle ndefExtras = tag.getTechExtras(TagTechnology.NDEF);"
+        errorLine2="                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="packages/modules/Nfc/NfcNci/src/com/android/nfc/NfcDispatcher.java"
+            line="959"
+            column="29"/>
+    </issue>
+
+    <issue
+        id="FlaggedApi"
+        message="Method `WlcListenerDeviceInfo()` is a flagged API and should be inside an `if (Flags.enableNfcCharging())` check (or annotate the surrounding method `onWlcData` with `@RequiresFlag(Flags.FLAG_ENABLE_NFC_CHARGING) to transfer requirement to caller`)"
+        errorLine1="            mWlcListenerDeviceInfo = new WlcListenerDeviceInfo("
+        errorLine2="                                     ^">
+        <location
+            file="packages/modules/Nfc/NfcNci/src/com/android/nfc/NfcService.java"
+            line="1092"
+            column="38"/>
+    </issue>
+
+    <issue
+        id="FlaggedApi"
+        message="Field `FLAG_RESET_DEFAULT_TECH` is a flagged API and should be inside an `if (Flags.nfcstack26q4Updates())` check (or annotate the surrounding method `handleSetDefaultTechnology` with `@RequiresFlag(Flags.FLAG_NFCSTACK_26Q4_UPDATES) to transfer requirement to caller`)"
+        errorLine1="                if ((pollTech &amp; NfcAdapter.FLAG_RESET_DEFAULT_TECH) != 0) {"
+        errorLine2="                                           ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="packages/modules/Nfc/NfcNci/src/com/android/nfc/NfcService.java"
+            line="3177"
+            column="44"/>
+    </issue>
+
+    <issue
+        id="FlaggedApi"
+        message="Field `FLAG_RESET_DEFAULT_TECH` is a flagged API and should be inside an `if (Flags.nfcstack26q4Updates())` check (or annotate the surrounding method `handleSetDefaultTechnology` with `@RequiresFlag(Flags.FLAG_NFCSTACK_26Q4_UPDATES) to transfer requirement to caller`)"
+        errorLine1="                if ((listenTech &amp; NfcAdapter.FLAG_RESET_DEFAULT_TECH) != 0) {"
+        errorLine2="                                             ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="packages/modules/Nfc/NfcNci/src/com/android/nfc/NfcService.java"
+            line="3194"
+            column="46"/>
+    </issue>
+
+    <issue
+        id="FlaggedApi"
+        message="Field `FLAG_RESET_DEFAULT_TECH` is a flagged API and should be inside an `if (Flags.nfcstack26q4Updates())` check (or annotate the surrounding method `handleTemporaryTechnologyUpdate` with `@RequiresFlag(Flags.FLAG_NFCSTACK_26Q4_UPDATES) to transfer requirement to caller`)"
+        errorLine1="                    } else if ((pollTech &amp; NfcAdapter.FLAG_RESET_DEFAULT_TECH) == 0) {"
+        errorLine2="                                                      ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="packages/modules/Nfc/NfcNci/src/com/android/nfc/NfcService.java"
+            line="3258"
+            column="55"/>
+    </issue>
+
+    <issue
+        id="FlaggedApi"
+        message="Field `EXTRA_NDEF_MSG` is a flagged API and should be inside an `if (Flags.nfcstack26q4Updates())` check (or annotate the surrounding method `handleMessage` with `@RequiresFlag(Flags.FLAG_NFCSTACK_26Q4_UPDATES) to transfer requirement to caller`)"
+        errorLine1="                    extras.putParcelable(Ndef.EXTRA_NDEF_MSG, ndefMsg);"
+        errorLine2="                                              ~~~~~~~~~~~~~~">
+        <location
+            file="packages/modules/Nfc/NfcNci/src/com/android/nfc/NfcService.java"
+            line="5783"
+            column="47"/>
+    </issue>
+
+    <issue
+        id="FlaggedApi"
+        message="Field `EXTRA_NDEF_MAXLENGTH` is a flagged API and should be inside an `if (Flags.nfcstack26q4Updates())` check (or annotate the surrounding method `handleMessage` with `@RequiresFlag(Flags.FLAG_NFCSTACK_26Q4_UPDATES) to transfer requirement to caller`)"
+        errorLine1="                    extras.putInt(Ndef.EXTRA_NDEF_MAXLENGTH, 0);"
+        errorLine2="                                       ~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="packages/modules/Nfc/NfcNci/src/com/android/nfc/NfcService.java"
+            line="5784"
+            column="40"/>
+    </issue>
+
+    <issue
+        id="FlaggedApi"
+        message="Field `EXTRA_NDEF_CARDSTATE` is a flagged API and should be inside an `if (Flags.nfcstack26q4Updates())` check (or annotate the surrounding method `handleMessage` with `@RequiresFlag(Flags.FLAG_NFCSTACK_26Q4_UPDATES) to transfer requirement to caller`)"
+        errorLine1="                    extras.putInt(Ndef.EXTRA_NDEF_CARDSTATE, Ndef.NDEF_MODE_READ_ONLY);"
+        errorLine2="                                       ~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="packages/modules/Nfc/NfcNci/src/com/android/nfc/NfcService.java"
+            line="5785"
+            column="40"/>
+    </issue>
+
+    <issue
+        id="FlaggedApi"
+        message="Field `EXTRA_NDEF_TYPE` is a flagged API and should be inside an `if (Flags.nfcstack26q4Updates())` check (or annotate the surrounding method `handleMessage` with `@RequiresFlag(Flags.FLAG_NFCSTACK_26Q4_UPDATES) to transfer requirement to caller`)"
+        errorLine1="                    extras.putInt(Ndef.EXTRA_NDEF_TYPE, Ndef.TYPE_OTHER);"
+        errorLine2="                                       ~~~~~~~~~~~~~~~">
+        <location
+            file="packages/modules/Nfc/NfcNci/src/com/android/nfc/NfcService.java"
+            line="5786"
+            column="40"/>
+    </issue>
+
+    <issue
+        id="FlaggedApi"
+        message="Field `EXTRA_NDEF_MSG` is a flagged API and should be inside an `if (Flags.nfcstack26q4Updates())` check (or annotate the surrounding method `buildGestureTag` with `@RequiresFlag(Flags.FLAG_NFCSTACK_26Q4_UPDATES) to transfer requirement to caller`)"
+        errorLine1="            extras.putParcelable(Ndef.EXTRA_NDEF_MSG, applicationMsg);"
+        errorLine2="                                      ~~~~~~~~~~~~~~">
+        <location
+            file="packages/modules/Nfc/NfcNci/src/com/android/nfc/NfcService.java"
+            line="6709"
+            column="39"/>
     </issue>
 
 </issues>

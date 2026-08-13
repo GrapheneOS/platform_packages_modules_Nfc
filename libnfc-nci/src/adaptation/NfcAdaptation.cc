@@ -699,12 +699,27 @@ void NfcAdaptation::Initialize() {
     if (p_config.size() > 4)
       nfa_proprietary_cfg.pro_protocol_kovio = p_config[4];
     if (p_config.size() > 5) nfa_proprietary_cfg.pro_protocol_mfc = p_config[5];
-    if (p_config.size() > 6)
+    if (p_config.size() > 6) {
       nfa_proprietary_cfg.pro_discovery_kovio_poll = p_config[6];
-    if (p_config.size() > 7)
+      if (nfa_proprietary_cfg.pro_discovery_kovio_poll < 0x70 ||
+           nfa_proprietary_cfg.pro_discovery_kovio_poll > 0x7F) {
+        nfa_proprietary_cfg.pro_discovery_kovio_poll = 0xFF;
+      }
+    }
+    if (p_config.size() > 7) {
       nfa_proprietary_cfg.pro_discovery_b_prime_poll = p_config[7];
-    if (p_config.size() > 8)
+      if (nfa_proprietary_cfg.pro_discovery_b_prime_poll < 0x70 ||
+           nfa_proprietary_cfg.pro_discovery_b_prime_poll > 0x7F) {
+        nfa_proprietary_cfg.pro_discovery_b_prime_poll = 0xFF;
+      }
+    }
+    if (p_config.size() > 8) {
       nfa_proprietary_cfg.pro_discovery_b_prime_listen = p_config[8];
+      if (nfa_proprietary_cfg.pro_discovery_b_prime_listen < 0xF0 ||
+          nfa_proprietary_cfg.pro_discovery_b_prime_listen > 0xFF) {
+        nfa_proprietary_cfg.pro_discovery_b_prime_listen = 0xFF;
+      }
+    }
     if (p_config.size() > 9)
       nfa_proprietary_cfg.pro_protocol_chinese_id = p_config[9];
   }
