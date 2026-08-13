@@ -66,6 +66,18 @@ pub(crate) struct Active {
 }
 
 impl Active {
+    pub async fn handle_presence_check(
+        &mut self,
+        reply: oneshot::Sender<Result<bool, NfcError>>,
+    ) -> Result<(), StackError> {
+        if let Some(tag_tx) = self.tag_cmd_tx.as_ref() {
+            let _ = tag_tx.send(TagCommand::PresenceCheck(reply)).await;
+        } else {
+            let _ = reply.send(Err(NfcError::NoActiveRfConnection));
+        }
+        Ok(())
+    }
+
     pub async fn handle_check_ndef(
         &mut self,
         reply: oneshot::Sender<Result<crate::tag::NdefInfo, NfcError>>,
@@ -411,6 +423,9 @@ impl Actor {
             Command::WriteNdef { handle: _, data, reply } => {
                 active.handle_write_ndef(data, reply).await?;
             }
+            Command::PresenceCheck { handle: _, reply } => {
+                active.handle_presence_check(reply).await?;
+            }
             Command::AddAidRouting { aid, route, aid_info, power_state, reply } => {
                 active.routing.add_aid_routing(
                     aid,
@@ -698,6 +713,7 @@ mod tests {
     use tokio::sync::oneshot;
 
     #[tokio::test]
+
     async fn test_enable_discovery_success() {
         let (actor, mock, fw_tx, _event_rx) = setup_actor().await;
         let actor_task = tokio::spawn(actor.run());
@@ -1182,6 +1198,14 @@ mod tests {
             .send(Command::Transceive { handle: 0, data: bytes::Bytes::new(), reply: reply_tx })
             .await
             .unwrap();
+        assert!(matches!(
+            reply_rx.await.unwrap(),
+            Err(crate::error::NfcError::NoActiveRfConnection)
+        ));
+
+        // Command::PresenceCheck
+        let (reply_tx, reply_rx) = oneshot::channel();
+        fw_tx.send(Command::PresenceCheck { handle: 0, reply: reply_tx }).await.unwrap();
         assert!(matches!(
             reply_rx.await.unwrap(),
             Err(crate::error::NfcError::NoActiveRfConnection)

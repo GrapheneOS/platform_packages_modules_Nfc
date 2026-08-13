@@ -224,12 +224,22 @@ impl TagNativeInterface for TagAPI {
         }
     }
     fn do_presence_check<'local>(
-        _env: &mut Env<'local>,
-        _this: Tag<'local>,
+        env: &mut Env<'local>,
+        this: Tag<'local>,
     ) -> Result<bool, Self::Error> {
-        // TODO(b/502469987): Temporary stub.
-        log::warn!("Stub do_presence_check is unimplemented");
-        Ok(true)
+        let Some(stack) = crate::manager::get_stack() else {
+            return Ok(false);
+        };
+
+        let handle = this.connected_handle(env)?;
+
+        match stack.presence_check(handle) {
+            Ok(present) => Ok(present),
+            Err(e) => {
+                log::error!("do_presence_check failed: {:?}", e);
+                Ok(false)
+            }
+        }
     }
     fn do_ndef_format<'local>(
         _env: &mut Env<'local>,

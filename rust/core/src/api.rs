@@ -188,6 +188,11 @@ impl NfcStack {
         self.request(|reply| Command::CheckNdef { handle, reply })
     }
 
+    /// Check if the tag is still present in the RF field.
+    pub fn presence_check(&self, handle: i32) -> Result<bool, NfcError> {
+        self.request(|reply| Command::PresenceCheck { handle, reply })
+    }
+
     /// Write NDEF message over the active RF endpoint.
     pub fn write_ndef(&self, handle: i32, data: bytes::Bytes) -> Result<(), NfcError> {
         self.request(|reply| Command::WriteNdef { handle, data, reply })

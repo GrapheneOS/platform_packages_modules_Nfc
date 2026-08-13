@@ -265,6 +265,13 @@ impl Endpoint for T4t {
             .map_err(NfcError::Timeout)?
             .map_err(|_| NfcError::CommandFailed)?
     }
+
+    async fn presence_check(
+        &mut self,
+        worker_tx: &mpsc::Sender<WorkerCommand>,
+    ) -> Result<bool, NfcError> {
+        Ok(self.transceive(worker_tx, Bytes::from_static(&[])).await.is_ok())
+    }
 }
 
 #[cfg(test)]
@@ -279,7 +286,9 @@ mod tests {
             while let Some(cmd) = worker_rx.recv().await {
                 match cmd {
                     WorkerCommand::TransmitStaticRf { data, reply } => {
-                        let resp = if data.starts_with(&[0x00, 0xa4, 0x04]) {
+                        let resp = if data.is_empty() {
+                            vec![]
+                        } else if data.starts_with(&[0x00, 0xa4, 0x04]) {
                             // Select Application -> 9000
                             vec![0x90, 0x00]
                         } else if data.starts_with(&[0x00, 0xa4, 0x00, 0x0c, 0x02, 0xe1, 0x03]) {
@@ -340,6 +349,9 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(echo, Bytes::from_static(&[0x90, 0x00]));
+
+        // 5. Test presence_check with empty block APDU
+        assert!(t4t.presence_check(&worker_tx).await.unwrap());
 
         drop(worker_tx);
         worker_handle.await.unwrap();

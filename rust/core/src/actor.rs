@@ -134,6 +134,13 @@ pub(crate) enum Command {
         /// Reply channel.
         reply: oneshot::Sender<Result<(), NfcError>>,
     },
+    /// Check presence of the active RF endpoint.
+    PresenceCheck {
+        /// Target handle.
+        handle: i32,
+        /// Reply channel.
+        reply: oneshot::Sender<Result<bool, NfcError>>,
+    },
     /// Add an AID routing entry.
     AddAidRouting {
         aid: Vec<u8>,
@@ -209,6 +216,9 @@ impl Command {
                 let _ = reply.send(Err(err));
             }
             WriteNdef { reply, .. } => {
+                let _ = reply.send(Err(err));
+            }
+            PresenceCheck { reply, .. } => {
                 let _ = reply.send(Err(err));
             }
         }

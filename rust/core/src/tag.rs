@@ -53,6 +53,8 @@ pub(crate) enum TagCommand {
     WriteNdef { data: Bytes, reply: oneshot::Sender<Result<(), NfcError>> },
     /// Transceive raw bytes over the active RF endpoint.
     Transceive { data: Bytes, reply: oneshot::Sender<Result<Bytes, NfcError>> },
+    /// Check if the active RF endpoint is still present in the field.
+    PresenceCheck(oneshot::Sender<Result<bool, NfcError>>),
 }
 
 /// Trait implemented by concrete Tag protocol handlers (e.g. T4t, T2t).
@@ -82,6 +84,12 @@ pub(crate) trait Endpoint {
         worker_tx: &mpsc::Sender<WorkerCommand>,
         data: Bytes,
     ) -> Result<Bytes, NfcError>;
+
+    /// Check if the tag is still present in the RF field.
+    async fn presence_check(
+        &mut self,
+        worker_tx: &mpsc::Sender<WorkerCommand>,
+    ) -> Result<bool, NfcError>;
 }
 
 /// Generic long-lived Tag session worker task.
@@ -124,6 +132,10 @@ impl<T: Endpoint> TagWorker<T> {
                     let result = self.endpoint.transceive(&self.worker_tx, data).await;
                     let _ = reply.send(result);
                 }
+                TagCommand::PresenceCheck(reply) => {
+                    let result = self.endpoint.presence_check(&self.worker_tx).await;
+                    let _ = reply.send(result);
+                }
             }
         }
     }
@@ -157,6 +169,7 @@ mod tests {
         read_called: bool,
         write_called: bool,
         transceive_called: bool,
+        presence_called: bool,
     }
 
     impl MockEndpoint {
@@ -166,6 +179,7 @@ mod tests {
                 read_called: false,
                 write_called: false,
                 transceive_called: false,
+                presence_called: false,
             }
         }
     }
@@ -203,6 +217,14 @@ mod tests {
         ) -> Result<Bytes, NfcError> {
             self.transceive_called = true;
             Ok(data)
+        }
+
+        async fn presence_check(
+            &mut self,
+            _worker_tx: &mpsc::Sender<WorkerCommand>,
+        ) -> Result<bool, NfcError> {
+            self.presence_called = true;
+            Ok(true)
         }
     }
 
@@ -243,22 +265,25 @@ mod tests {
 
         // 4. Test Transceive Command
         let (trans_tx, trans_rx) = oneshot::channel();
+        let payload = Bytes::from_static(&[0x01, 0x02]);
         tag_cmd_tx
-            .send(TagCommand::Transceive {
-                data: Bytes::from_static(&[0x9a, 0xbc]),
-                reply: trans_tx,
-            })
+            .send(TagCommand::Transceive { data: payload.clone(), reply: trans_tx })
             .await
             .unwrap();
-        let echo = trans_rx.await.unwrap().unwrap();
-        assert_eq!(echo, Bytes::from_static(&[0x9a, 0xbc]));
+        let resp = trans_rx.await.unwrap().unwrap();
+        assert_eq!(resp, payload);
 
-        // 5. Drop tag_cmd_tx to trigger graceful worker loop shutdown
+        // 5. Test PresenceCheck Command
+        let (presence_tx, presence_rx) = oneshot::channel();
+        tag_cmd_tx.send(TagCommand::PresenceCheck(presence_tx)).await.unwrap();
+        assert!(presence_rx.await.unwrap().unwrap());
+
         drop(tag_cmd_tx);
-        let finished_endpoint = handle.await.unwrap();
-        assert!(finished_endpoint.check_called);
-        assert!(finished_endpoint.read_called);
-        assert!(finished_endpoint.write_called);
-        assert!(finished_endpoint.transceive_called);
+        let endpoint = handle.await.unwrap();
+        assert!(endpoint.check_called);
+        assert!(endpoint.read_called);
+        assert!(endpoint.write_called);
+        assert!(endpoint.transceive_called);
+        assert!(endpoint.presence_called);
     }
 }
