@@ -385,7 +385,7 @@ public abstract class HostApduService extends Service {
                     break;
                 case MSG_RESPONSE_APDU_ACK:
                     Trace.endAsyncSection(EVENT_HCE_RESPONSE_APDU, msg.arg1);
-                    Log.e(TAG, "Received response apdu ack for " + msg.arg1);
+                    Log.d(TAG, "Received response apdu ack for " + msg.arg1);
                     break;
                 case MSG_DEACTIVATED:
                     // Make sure we won't call into NfcService again
