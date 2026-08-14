@@ -998,7 +998,7 @@ void NfcAdaptation::InitializeHalDeviceContext() {
                                 func, mAidlHalVer);
       // TODO: Enforce VSR API level check later
       // if (get_vsr_api_level() <= __ANDROID_API_V__) {
-      if (mAidlHalVer <= 1 || (get_vsr_api_level() < get_system_api_level())) {
+      if (mAidlHalVer <= 1 && (get_vsr_api_level() < get_system_api_level())) {
         sVndExtnsPresent = sNfcVendorExtn->Initialize(nullptr, mAidlHal);
       }
     } else {
