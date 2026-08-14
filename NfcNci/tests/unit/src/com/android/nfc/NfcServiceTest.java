@@ -3947,4 +3947,204 @@ public final class NfcServiceTest {
         assertFalse(mNfcService.isPollAOnlyDuringNdefWorkaround());
         mNfcService.applyRouting(true);
     }
+
+    @Test
+    public void testSetReaderMode_withPrimaryAnnotation_whenNotSupported() throws Exception {
+        enableAndVerify();
+        when(mDeviceHost.isReaderModeAnnotationSupported()).thenReturn(false);
+
+        Bundle extras = new Bundle();
+        extras.putByteArray(
+                NfcAdapter.EXTRA_READER_TECH_A_POLLING_LOOP_ANNOTATION,
+                new byte[] {0x01, 0x02});
+        IBinder binder = mock(IBinder.class);
+        android.nfc.IAppCallback callback = mock(android.nfc.IAppCallback.class);
+
+        mNfcService.mReaderModeParams = null;
+        mNfcService.mNfcAdapter.setReaderMode(
+                binder, callback, NfcAdapter.FLAG_READER_NFC_A, extras, PKG_NAME);
+        mLooper.dispatchAll();
+
+        Assert.assertNull(mNfcService.mReaderModeParams);
+    }
+
+    @Test
+    public void testSetReaderMode_withVendorExtensionAnnotation_whenNotSupported()
+            throws Exception {
+        enableAndVerify();
+        when(mDeviceHost.isReaderModeAnnotationSupported()).thenReturn(false);
+
+        Bundle extras = new Bundle();
+        extras.putByteArray(
+                NfcAdapter.EXTRA_READER_TECH_A_POLLING_LOOP_ANNOTATION_VENDOR_EXTENSION,
+                new byte[] {0x03, 0x04});
+        IBinder binder = mock(IBinder.class);
+        android.nfc.IAppCallback callback = mock(android.nfc.IAppCallback.class);
+
+        mNfcService.mReaderModeParams = null;
+        mNfcService.mNfcAdapter.setReaderMode(
+                binder, callback, NfcAdapter.FLAG_READER_NFC_A, extras, PKG_NAME);
+        mLooper.dispatchAll();
+
+        Assert.assertNull(mNfcService.mReaderModeParams);
+    }
+
+    @Test
+    public void testSetReaderMode_withBothAnnotations_whenNotSupported() throws Exception {
+        enableAndVerify();
+        when(mDeviceHost.isReaderModeAnnotationSupported()).thenReturn(false);
+
+        Bundle extras = new Bundle();
+        extras.putByteArray(
+                NfcAdapter.EXTRA_READER_TECH_A_POLLING_LOOP_ANNOTATION,
+                new byte[] {0x01, 0x02});
+        extras.putByteArray(
+                NfcAdapter.EXTRA_READER_TECH_A_POLLING_LOOP_ANNOTATION_VENDOR_EXTENSION,
+                new byte[] {0x03, 0x04});
+        IBinder binder = mock(IBinder.class);
+        android.nfc.IAppCallback callback = mock(android.nfc.IAppCallback.class);
+
+        mNfcService.mReaderModeParams = null;
+        mNfcService.mNfcAdapter.setReaderMode(
+                binder, callback, NfcAdapter.FLAG_READER_NFC_A, extras, PKG_NAME);
+        mLooper.dispatchAll();
+
+        Assert.assertNull(mNfcService.mReaderModeParams);
+    }
+
+    @Test
+    public void testSetReaderMode_withPrimaryAnnotation_whenSupported() throws Exception {
+        enableAndVerify();
+        when(mDeviceHost.isReaderModeAnnotationSupported()).thenReturn(true);
+
+        byte[] primaryAnnotation = new byte[] {0x01, 0x02};
+        Bundle extras = new Bundle();
+        extras.putByteArray(
+                NfcAdapter.EXTRA_READER_TECH_A_POLLING_LOOP_ANNOTATION,
+                primaryAnnotation);
+        IBinder binder = mock(IBinder.class);
+        android.nfc.IAppCallback callback = mock(android.nfc.IAppCallback.class);
+
+        mNfcService.mReaderModeParams = null;
+        mNfcService.mNfcAdapter.setReaderMode(
+                binder, callback, NfcAdapter.FLAG_READER_NFC_A, extras, PKG_NAME);
+        mLooper.dispatchAll();
+
+        Assert.assertNotNull(mNfcService.mReaderModeParams);
+        Assert.assertArrayEquals(primaryAnnotation, mNfcService.mReaderModeParams.annotation);
+        Assert.assertNull(mNfcService.mReaderModeParams.extra_annotation);
+    }
+
+    @Test
+    public void testSetReaderMode_withVendorExtensionAnnotation_whenSupported()
+            throws Exception {
+        enableAndVerify();
+        when(mDeviceHost.isReaderModeAnnotationSupported()).thenReturn(true);
+
+        byte[] vendorAnnotation = new byte[] {0x03, 0x04};
+        Bundle extras = new Bundle();
+        extras.putByteArray(
+                NfcAdapter.EXTRA_READER_TECH_A_POLLING_LOOP_ANNOTATION_VENDOR_EXTENSION,
+                vendorAnnotation);
+        IBinder binder = mock(IBinder.class);
+        android.nfc.IAppCallback callback = mock(android.nfc.IAppCallback.class);
+
+        mNfcService.mReaderModeParams = null;
+        mNfcService.mNfcAdapter.setReaderMode(
+                binder, callback, NfcAdapter.FLAG_READER_NFC_A, extras, PKG_NAME);
+        mLooper.dispatchAll();
+
+        Assert.assertNotNull(mNfcService.mReaderModeParams);
+        Assert.assertNull(mNfcService.mReaderModeParams.annotation);
+        Assert.assertArrayEquals(vendorAnnotation, mNfcService.mReaderModeParams.extra_annotation);
+    }
+
+    @Test
+    public void testSetReaderMode_withBothAnnotations_whenSupported() throws Exception {
+        enableAndVerify();
+        when(mDeviceHost.isReaderModeAnnotationSupported()).thenReturn(true);
+
+        byte[] primaryAnnotation = new byte[] {0x01, 0x02};
+        byte[] vendorAnnotation = new byte[] {0x03, 0x04};
+        Bundle extras = new Bundle();
+        extras.putByteArray(
+                NfcAdapter.EXTRA_READER_TECH_A_POLLING_LOOP_ANNOTATION,
+                primaryAnnotation);
+        extras.putByteArray(
+                NfcAdapter.EXTRA_READER_TECH_A_POLLING_LOOP_ANNOTATION_VENDOR_EXTENSION,
+                vendorAnnotation);
+        IBinder binder = mock(IBinder.class);
+        android.nfc.IAppCallback callback = mock(android.nfc.IAppCallback.class);
+
+        mNfcService.mReaderModeParams = null;
+        mNfcService.mNfcAdapter.setReaderMode(
+                binder, callback, NfcAdapter.FLAG_READER_NFC_A, extras, PKG_NAME);
+        mLooper.dispatchAll();
+
+        Assert.assertNotNull(mNfcService.mReaderModeParams);
+        Assert.assertArrayEquals(primaryAnnotation, mNfcService.mReaderModeParams.annotation);
+        Assert.assertArrayEquals(vendorAnnotation, mNfcService.mReaderModeParams.extra_annotation);
+    }
+
+    @Test
+    public void testSetReaderMode_withoutAnnotation_whenNotSupported() throws Exception {
+        enableAndVerify();
+        when(mDeviceHost.isReaderModeAnnotationSupported()).thenReturn(false);
+
+        Bundle extras = new Bundle();
+        extras.putInt(NfcAdapter.EXTRA_READER_PRESENCE_CHECK_DELAY, 500);
+        IBinder binder = mock(IBinder.class);
+        android.nfc.IAppCallback callback = mock(android.nfc.IAppCallback.class);
+
+        mNfcService.mReaderModeParams = null;
+        mNfcService.mNfcAdapter.setReaderMode(
+                binder, callback, NfcAdapter.FLAG_READER_NFC_A, extras, PKG_NAME);
+        mLooper.dispatchAll();
+
+        Assert.assertNotNull(mNfcService.mReaderModeParams);
+        Assert.assertEquals(500, mNfcService.mReaderModeParams.presenceCheckDelay);
+        Assert.assertNull(mNfcService.mReaderModeParams.annotation);
+        Assert.assertNull(mNfcService.mReaderModeParams.extra_annotation);
+    }
+
+    @Test
+    public void testSetReaderMode_withNullExtras_whenNotSupported() throws Exception {
+        enableAndVerify();
+        when(mDeviceHost.isReaderModeAnnotationSupported()).thenReturn(false);
+
+        IBinder binder = mock(IBinder.class);
+        android.nfc.IAppCallback callback = mock(android.nfc.IAppCallback.class);
+
+        mNfcService.mReaderModeParams = null;
+        mNfcService.mNfcAdapter.setReaderMode(
+                binder, callback, NfcAdapter.FLAG_READER_NFC_A, null, PKG_NAME);
+        mLooper.dispatchAll();
+
+        Assert.assertNotNull(mNfcService.mReaderModeParams);
+        Assert.assertNull(mNfcService.mReaderModeParams.annotation);
+        Assert.assertNull(mNfcService.mReaderModeParams.extra_annotation);
+    }
+
+    @Test
+    public void testComputeDiscoveryParameters_withReaderModeAnnotations() {
+        mNfcService.mState.set(NfcAdapter.STATE_ON);
+        mNfcService.mScreenState = ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED;
+        NfcService.ReaderModeParams readerParams = mNfcService.new ReaderModeParams();
+        readerParams.flags = NfcAdapter.FLAG_READER_NFC_A;
+        byte[] annotation = new byte[] {0x01, 0x02};
+        byte[] extraAnnotation = new byte[] {0x03, 0x04};
+        readerParams.annotation = annotation;
+        readerParams.extra_annotation = extraAnnotation;
+        mNfcService.mReaderModeParams = readerParams;
+
+        mNfcService.applyRouting(true);
+
+        ArgumentCaptor<NfcDiscoveryParameters> captor =
+                ArgumentCaptor.forClass(NfcDiscoveryParameters.class);
+        verify(mDeviceHost, atLeastOnce()).enableDiscovery(captor.capture(), anyBoolean());
+        NfcDiscoveryParameters params = captor.getValue();
+        Assert.assertNotNull(params);
+        Assert.assertArrayEquals(annotation, params.techAPollingLoopAnnotation());
+        Assert.assertArrayEquals(extraAnnotation, params.extraAnnotation());
+    }
 }

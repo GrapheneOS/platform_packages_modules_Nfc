@@ -3339,7 +3339,12 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                 return;
             }
             if (extras != null
-                    && extras.containsKey(NfcAdapter.EXTRA_READER_TECH_A_POLLING_LOOP_ANNOTATION)
+                    && (extras.containsKey(
+                                    NfcAdapter.EXTRA_READER_TECH_A_POLLING_LOOP_ANNOTATION)
+                            || extras.containsKey(
+                                    NfcAdapter
+                                       .EXTRA_READER_TECH_A_POLLING_LOOP_ANNOTATION_VENDOR_EXTENSION
+                            ))
                     && !isReaderModeAnnotationSupported()) {
                 Log.e(TAG, "setReaderMode() called with annotation on an unsupported device.");
                 return;
