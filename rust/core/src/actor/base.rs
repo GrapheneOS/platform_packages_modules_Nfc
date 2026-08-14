@@ -25,6 +25,7 @@ use binder_tokio::Tokio;
 use tokio::sync::mpsc;
 
 use super::Command;
+use super::WorkerCommand;
 
 pub(crate) struct Base {
     pub(crate) fw_rx: mpsc::Receiver<Command>,
@@ -33,6 +34,8 @@ pub(crate) struct Base {
     pub(crate) event_tx: mpsc::UnboundedSender<framework::Event>,
     pub(crate) callback: Strong<dyn INfcClientCallback>,
     pub(crate) config: crate::config::Config,
+    pub(crate) worker_tx: mpsc::Sender<WorkerCommand>,
+    pub(crate) worker_rx: mpsc::Receiver<WorkerCommand>,
 }
 
 impl Base {

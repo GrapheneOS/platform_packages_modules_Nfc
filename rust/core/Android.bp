@@ -13,7 +13,7 @@ genrule {
 genrule {
     name: "t4t_packets_rust_gen",
     defaults: ["pdl_rust_generator_defaults"],
-    srcs: ["src/ndef/t4t_packets.pdl"],
+    srcs: ["src/tag/t4t_packets.pdl"],
     out: ["t4t_packets.rs"],
     visibility: ["//visibility:private"],
 }

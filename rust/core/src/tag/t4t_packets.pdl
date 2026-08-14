@@ -24,6 +24,11 @@ packet ReadBinaryApdu : CommandApdu (cla = 0x00, ins = 0xB0) {
   le : 8,
 }
 
+packet UpdateBinaryApdu : CommandApdu (cla = 0x00, ins = 0xD6) {
+  _size_(data) : 8,
+  data : 8[],
+}
+
 // T4T Capability Container (CC) File Header (15 bytes)
 // Defined in NFC Forum Type 4 Tag Specification
 packet CapabilityContainer {

@@ -21,8 +21,8 @@ pub mod config;
 pub mod error;
 pub mod framework;
 pub mod message;
-/// NDEF Protocol handling.
-pub(crate) mod ndef;
+pub mod tag;
+
 pub mod packets;
 
 pub(crate) mod capabilities;

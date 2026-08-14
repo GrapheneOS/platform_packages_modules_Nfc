@@ -124,7 +124,7 @@ impl TagNativeInterface for TagAPI {
     }
     fn do_transceive<'local>(
         env: &mut Env<'local>,
-        _this: Tag<'local>,
+        this: Tag<'local>,
         data: JByteArray<'local>,
         _raw: bool,
         _return_code: JIntArray<'local>,
@@ -135,7 +135,9 @@ impl TagNativeInterface for TagAPI {
         let bytes_vec = env.convert_byte_array(data)?;
         let bytes = bytes::Bytes::from(bytes_vec);
 
-        match stack.transceive(bytes) {
+        let handle = this.connected_handle(env)?;
+
+        match stack.transceive(handle, bytes) {
             Ok(resp) => {
                 let arr = env.new_byte_array(resp.len())?;
                 if !resp.is_empty() {
@@ -198,21 +200,46 @@ impl TagNativeInterface for TagAPI {
         }
     }
     fn do_write<'local>(
-        _env: &mut Env<'local>,
-        _this: Tag<'local>,
-        _buf: JByteArray<'local>,
+        env: &mut Env<'local>,
+        this: Tag<'local>,
+        buf: JByteArray<'local>,
     ) -> Result<bool, Self::Error> {
-        // TODO(b/502469987): Temporary stub.
-        log::warn!("Stub do_write is unimplemented");
-        Ok(true)
+        let Some(stack) = crate::manager::get_stack() else {
+            return Ok(false);
+        };
+
+        let handle = this.connected_handle(env)?;
+        let bytes_vec = env.convert_byte_array(buf)?;
+        let bytes = bytes::Bytes::from(bytes_vec);
+
+        match stack.write_ndef(handle, bytes) {
+            Ok(_) => {
+                log::debug!("do_write: NDEF write succeeded");
+                Ok(true)
+            }
+            Err(e) => {
+                log::error!("do_write failed: {:?}", e);
+                Ok(false)
+            }
+        }
     }
     fn do_presence_check<'local>(
-        _env: &mut Env<'local>,
-        _this: Tag<'local>,
+        env: &mut Env<'local>,
+        this: Tag<'local>,
     ) -> Result<bool, Self::Error> {
-        // TODO(b/502469987): Temporary stub.
-        log::warn!("Stub do_presence_check is unimplemented");
-        Ok(true)
+        let Some(stack) = crate::manager::get_stack() else {
+            return Ok(false);
+        };
+
+        let handle = this.connected_handle(env)?;
+
+        match stack.presence_check(handle) {
+            Ok(present) => Ok(present),
+            Err(e) => {
+                log::error!("do_presence_check failed: {:?}", e);
+                Ok(false)
+            }
+        }
     }
     fn do_ndef_format<'local>(
         _env: &mut Env<'local>,

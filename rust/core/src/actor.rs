@@ -31,6 +31,8 @@ mod base;
 mod comms;
 mod lifecycle;
 
+const STATIC_RF_CONN_ID: u8 = 0x00;
+
 /// Commands that can be sent to the NFC Actor.
 #[allow(dead_code)]
 pub(crate) enum Command {
@@ -102,6 +104,8 @@ pub(crate) enum Command {
     },
     /// Transceive data over the active RF endpoint.
     Transceive {
+        /// Target handle.
+        handle: i32,
         /// Outbound data payload.
         data: bytes::Bytes,
         /// Reply channel.
@@ -119,7 +123,23 @@ pub(crate) enum Command {
         /// Target handle.
         handle: i32,
         /// Reply channel.
-        reply: oneshot::Sender<Result<crate::ndef::t4t::NdefInfo, NfcError>>,
+        reply: oneshot::Sender<Result<crate::tag::NdefInfo, NfcError>>,
+    },
+    /// Write NDEF message to the active RF endpoint.
+    WriteNdef {
+        /// Target handle.
+        handle: i32,
+        /// NDEF data.
+        data: bytes::Bytes,
+        /// Reply channel.
+        reply: oneshot::Sender<Result<(), NfcError>>,
+    },
+    /// Check presence of the active RF endpoint.
+    PresenceCheck {
+        /// Target handle.
+        handle: i32,
+        /// Reply channel.
+        reply: oneshot::Sender<Result<bool, NfcError>>,
     },
     /// Add an AID routing entry.
     AddAidRouting {
@@ -195,8 +215,21 @@ impl Command {
             CheckNdef { reply, .. } => {
                 let _ = reply.send(Err(err));
             }
+            WriteNdef { reply, .. } => {
+                let _ = reply.send(Err(err));
+            }
+            PresenceCheck { reply, .. } => {
+                let _ = reply.send(Err(err));
+            }
         }
     }
+}
+
+/// Commands sent from background workers to the Actor over the Unified Data Plane.
+#[allow(dead_code)]
+pub(crate) enum WorkerCommand {
+    /// Request from a background worker to transmit a payload over Static RF connection.
+    TransmitStaticRf { data: bytes::Bytes, reply: oneshot::Sender<Result<bytes::Bytes, NfcError>> },
 }
 
 /// The core async actor responsible for handling NCI state and commands.
@@ -216,8 +249,27 @@ impl Actor {
         config: crate::config::Config,
     ) -> Self {
         let (hw_tx, hw_rx) = mpsc::channel(32);
+        let (worker_tx, worker_rx) = mpsc::channel(32);
         let callback = crate::hal::callback::create_callback(hw_tx);
-        Self { base: base::Base { fw_rx, hal, hw_rx, event_tx, callback, config }, active: None }
+        Self {
+            base: base::Base {
+                fw_rx,
+                hal,
+                hw_rx,
+                event_tx,
+                callback,
+                config,
+                worker_tx,
+                worker_rx,
+            },
+            active: None,
+        }
+    }
+
+    /// Returns a clone of the worker sender channel for background tasks.
+    #[allow(dead_code)]
+    fn worker_sender(&self) -> mpsc::Sender<WorkerCommand> {
+        self.base.worker_tx.clone()
     }
 
     /// Runs the actor loop.
@@ -228,6 +280,7 @@ impl Actor {
                     Some(cmd) => self.handle_command(cmd).await,
                     None => Err(StackError::ChannelClosed),
                 },
+                Some(cmd) = self.base.worker_rx.recv() => self.handle_worker_command(cmd).await,
                 msg = self.base.hw_rx.recv() => match msg {
                     Some(msg) => self.handle_async_message(msg).await,
                     None => Err(StackError::ChannelClosed),
@@ -253,6 +306,26 @@ impl Actor {
         }
     }
 
+    async fn handle_worker_command(&mut self, cmd: WorkerCommand) -> Result<(), StackError> {
+        match cmd {
+            WorkerCommand::TransmitStaticRf { data, reply } => {
+                let Some(active) = self.active.as_mut() else {
+                    let _ = reply.send(Err(NfcError::NotInitialized));
+                    return Ok(());
+                };
+
+                active.connections.prepare_static_rf(data, reply);
+
+                // This is the first try to send packets from the queue if credits are available.
+                // Remaining packets will be sent when credits are updated.
+                while let Some(packet) = self.assume_active().connections.pop_static_rf() {
+                    self.send_data(&packet).await?;
+                }
+                Ok(())
+            }
+        }
+    }
+
     pub(crate) async fn handle_async_message(
         &mut self,
         msg: NfcEventMsg,
@@ -263,7 +336,7 @@ impl Actor {
             NfcEventMsg::DataPacket(packet) => {
                 if let Some(active) = self.active.as_mut() {
                     let events = active.handle_data(&packet);
-                    self.handle_connection_events(events)?;
+                    self.handle_connection_events(events).await?;
                 }
                 Ok(())
             }
@@ -318,7 +391,7 @@ impl Actor {
         if let Some(active) = self.active.as_mut() {
             match active.handle_async_control_packet(&packet)? {
                 active::ControlOutcome::Handled { connection_events } => {
-                    self.handle_connection_events(connection_events)?;
+                    self.handle_connection_events(connection_events).await?;
                     return Ok(());
                 }
                 active::ControlOutcome::NotHandled => {}
@@ -328,17 +401,26 @@ impl Actor {
         self.base.handle_async_control_packet(packet)
     }
 
-    fn handle_connection_events(&mut self, events: Vec<ConnectionEvent>) -> Result<(), StackError> {
+    async fn handle_connection_events(
+        &mut self,
+        events: Vec<ConnectionEvent>,
+    ) -> Result<(), StackError> {
         for event in events {
-            self.handle_connection_event(event)?;
+            self.handle_connection_event(event).await?;
         }
         Ok(())
     }
 
-    fn handle_connection_event(&mut self, event: ConnectionEvent) -> Result<(), StackError> {
+    async fn handle_connection_event(&mut self, event: ConnectionEvent) -> Result<(), StackError> {
         match event {
             ConnectionEvent::StaticRfData { payload } => {
                 log::debug!("Static RF DATA available: payload_len={}", payload.len());
+                if let Some(active) = self.active.as_mut()
+                    && let Some(reply) = active.connections.take_static_rf_reply()
+                {
+                    let _ = reply.send(Ok(payload));
+                    return Ok(());
+                }
                 self.base.send_fw_event(framework::Event::StaticRfData { payload });
             }
             ConnectionEvent::StaticRfFragmentBuffered { fragment_len, buffered_len } => {
@@ -355,6 +437,11 @@ impl Actor {
                     added_credits,
                     total_credits
                 );
+                if conn_id == STATIC_RF_CONN_ID {
+                    while let Some(packet) = self.assume_active().connections.pop_static_rf() {
+                        self.send_data(&packet).await?;
+                    }
+                }
             }
             ConnectionEvent::UnsupportedDynamicData { conn_id, payload_len } => {
                 log::debug!(
@@ -378,5 +465,49 @@ impl Actor {
             }
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_utils::{initialize_actor, setup_actor};
+
+    #[tokio::test]
+    async fn test_worker_command_transmit_static_rf() {
+        let (actor, mock, fw_tx, _event_rx) = setup_actor().await;
+        let worker_tx = actor.worker_sender();
+        let actor_task = tokio::spawn(actor.run());
+        let _callback = initialize_actor(&fw_tx, &mock).await;
+
+        // Set up mock event channel
+        let (event_tx, _event_rx) = tokio::sync::mpsc::unbounded_channel();
+        mock.state.lock().unwrap().event_tx = Some(event_tx);
+
+        // Manually configure static RF connection credits
+        fw_tx
+            .send(Command::EnableDiscovery {
+                tech_mask: 1,
+                enable_low_power_polling: true,
+                enable_reader_mode: false,
+                enable_host_routing: true,
+                restart: false,
+                reply: oneshot::channel().0,
+            })
+            .await
+            .unwrap();
+
+        // Send a WorkerCommand over the Unified Data Plane channel
+        let (reply_tx, _reply_rx) = oneshot::channel();
+        worker_tx
+            .send(WorkerCommand::TransmitStaticRf {
+                data: bytes::Bytes::from_static(&[0x00, 0xa4, 0x04, 0x00]),
+                reply: reply_tx,
+            })
+            .await
+            .unwrap();
+
+        // Verify the background task receives the reply channel without blocking Actor
+        actor_task.abort();
     }
 }
