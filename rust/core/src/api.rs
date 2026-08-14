@@ -17,6 +17,7 @@
 use crate::actor::Command;
 use crate::error::NfcError;
 use crate::framework::{Callbacks, Notifier};
+use crate::tag::NdefInfo;
 use tokio::runtime::Runtime;
 use tokio::sync::{mpsc, oneshot};
 
@@ -173,8 +174,8 @@ impl NfcStack {
     }
 
     /// Transceive data over the active RF endpoint.
-    pub fn transceive(&self, data: bytes::Bytes) -> Result<bytes::Bytes, NfcError> {
-        self.request(|reply| Command::Transceive { data, reply })
+    pub fn transceive(&self, handle: i32, data: bytes::Bytes) -> Result<bytes::Bytes, NfcError> {
+        self.request(|reply| Command::Transceive { handle, data, reply })
     }
 
     /// Read NDEF message over the active RF endpoint.
@@ -183,8 +184,18 @@ impl NfcStack {
     }
 
     /// Check NDEF message availability over the active RF endpoint.
-    pub fn check_ndef(&self, handle: i32) -> Result<crate::ndef::t4t::NdefInfo, NfcError> {
+    pub fn check_ndef(&self, handle: i32) -> Result<NdefInfo, NfcError> {
         self.request(|reply| Command::CheckNdef { handle, reply })
+    }
+
+    /// Check if the tag is still present in the RF field.
+    pub fn presence_check(&self, handle: i32) -> Result<bool, NfcError> {
+        self.request(|reply| Command::PresenceCheck { handle, reply })
+    }
+
+    /// Write NDEF message over the active RF endpoint.
+    pub fn write_ndef(&self, handle: i32, data: bytes::Bytes) -> Result<(), NfcError> {
+        self.request(|reply| Command::WriteNdef { handle, data, reply })
     }
 
     /// Add an AID routing entry.
@@ -679,8 +690,8 @@ mod tests {
         callback
             .sendData(&to_bytes(nci::RfIntfActivatedNotification {
                 rf_discovery_id: nci::RfDiscoveryId::try_from(1).unwrap(),
-                rf_interface: nci::RfInterfaceType::Frame,
-                rf_protocol: nci::RfProtocolType::T2t,
+                rf_interface: nci::RfInterfaceType::IsoDep,
+                rf_protocol: nci::RfProtocolType::IsoDep,
                 activation_rf_technology_and_mode: nci::RfTechnologyAndMode::NfcAPassivePollMode,
                 max_data_packet_payload_size: 255,
                 initial_number_of_credits: 1,
@@ -698,7 +709,7 @@ mod tests {
         // 4. Perform Transceive
         let stack_clone_tx = stack_shared.clone();
         let tx_handle = rt.spawn_blocking(move || {
-            stack_clone_tx.transceive(bytes::Bytes::from_static(b"\x00\xA4\x04\x00"))
+            stack_clone_tx.transceive(0, bytes::Bytes::from_static(b"\x00\xA4\x04\x00"))
         });
 
         // Expect Outbound DataPacket
@@ -716,5 +727,19 @@ mod tests {
 
         // 5. Deinitialize
         perform_deinit_handshake(&rt, &mut event_rx, &callback, stack_shared);
+    }
+
+    #[test]
+    fn test_api_unconnected_coverage() {
+        let (mock, mock_async) = setup_hal();
+        let (event_tx, _event_rx) = tokio::sync::mpsc::unbounded_channel();
+        mock.state.lock().unwrap().event_tx = Some(event_tx);
+
+        let callbacks = MockCallbacks::new();
+        let nfc = NfcStack::new(Some(mock_async), Box::new(callbacks)).unwrap();
+
+        let _ = nfc.check_ndef(0);
+        let _ = nfc.read_ndef(0);
+        let _ = nfc.transceive(0, bytes::Bytes::new());
     }
 }

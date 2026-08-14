@@ -22,10 +22,10 @@ use crate::discovery::{
 };
 use crate::error::{NfcError, StackError};
 use crate::framework;
-use crate::message::NfcEventMsg;
 use crate::packets::nci;
 use crate::policy::FrameworkPolicy;
 use crate::routing::RoutingManager;
+use crate::tag::{TagCommand, spawn_tag_worker};
 use tokio::sync::mpsc;
 use tokio::sync::oneshot;
 
@@ -62,9 +62,72 @@ pub(crate) struct Active {
     policy: FrameworkPolicy,
     routing: RoutingManager,
     event_tx: mpsc::UnboundedSender<framework::Event>,
+    pub(crate) tag_cmd_tx: Option<mpsc::Sender<crate::tag::TagCommand>>,
 }
 
 impl Active {
+    pub async fn handle_presence_check(
+        &mut self,
+        reply: oneshot::Sender<Result<bool, NfcError>>,
+    ) -> Result<(), StackError> {
+        if let Some(tag_tx) = self.tag_cmd_tx.as_ref() {
+            let _ = tag_tx.send(TagCommand::PresenceCheck(reply)).await;
+        } else {
+            let _ = reply.send(Err(NfcError::NoActiveRfConnection));
+        }
+        Ok(())
+    }
+
+    pub async fn handle_check_ndef(
+        &mut self,
+        reply: oneshot::Sender<Result<crate::tag::NdefInfo, NfcError>>,
+    ) -> Result<(), StackError> {
+        if let Some(tag_tx) = self.tag_cmd_tx.as_ref() {
+            let _ = tag_tx.send(TagCommand::CheckNdef(reply)).await;
+        } else {
+            let _ = reply.send(Err(NfcError::NoActiveRfConnection));
+        }
+        Ok(())
+    }
+
+    pub async fn handle_read_ndef(
+        &mut self,
+        reply: oneshot::Sender<Result<bytes::Bytes, NfcError>>,
+    ) -> Result<(), StackError> {
+        if let Some(tag_tx) = self.tag_cmd_tx.as_ref() {
+            let _ = tag_tx.send(TagCommand::ReadNdef(reply)).await;
+        } else {
+            let _ = reply.send(Err(NfcError::NoActiveRfConnection));
+        }
+        Ok(())
+    }
+
+    pub async fn handle_write_ndef(
+        &mut self,
+        data: bytes::Bytes,
+        reply: oneshot::Sender<Result<(), NfcError>>,
+    ) -> Result<(), StackError> {
+        if let Some(tag_tx) = self.tag_cmd_tx.as_ref() {
+            let _ = tag_tx.send(TagCommand::WriteNdef { data, reply }).await;
+        } else {
+            let _ = reply.send(Err(NfcError::NoActiveRfConnection));
+        }
+        Ok(())
+    }
+
+    pub async fn handle_transceive(
+        &mut self,
+        data: bytes::Bytes,
+        reply: oneshot::Sender<Result<bytes::Bytes, NfcError>>,
+    ) -> Result<(), StackError> {
+        if let Some(tag_tx) = self.tag_cmd_tx.as_ref() {
+            let _ = tag_tx.send(TagCommand::Transceive { data, reply }).await;
+        } else {
+            let _ = reply.send(Err(NfcError::NoActiveRfConnection));
+        }
+        Ok(())
+    }
+
     pub(crate) fn handle_data(&mut self, packet: &nci::DataPacket) -> Vec<ConnectionEvent> {
         self.connections.handle_data(packet)
     }
@@ -110,6 +173,7 @@ impl Active {
                     Ok(ControlOutcome::Handled { connection_events: Vec::new() })
                 }
                 RfDeactivateNotification(ntf) => {
+                    self.tag_cmd_tx = Option::None;
                     let outcome = self.discovery.handle_deactivate_notification(ntf)?;
                     self.connections.reset_static_rf();
                     self.handle_discovery_outcome(outcome)?;
@@ -133,6 +197,7 @@ impl Active {
             routing: RoutingManager::new(&config),
             policy: FrameworkPolicy::default(),
             event_tx,
+            tag_cmd_tx: None,
         }
     }
 
@@ -346,14 +411,20 @@ impl Actor {
                 }
                 let _ = reply.send(Ok(true));
             }
-            Command::Transceive { data, reply } => {
-                self.handle_transceive(data, reply).await?;
+            Command::Transceive { handle: _, data, reply } => {
+                active.handle_transceive(data, reply).await?;
             }
             Command::ReadNdef { handle: _, reply } => {
-                self.handle_read_ndef(reply).await?;
+                active.handle_read_ndef(reply).await?;
             }
             Command::CheckNdef { handle: _, reply } => {
-                self.handle_check_ndef(reply).await?;
+                active.handle_check_ndef(reply).await?;
+            }
+            Command::WriteNdef { handle: _, data, reply } => {
+                active.handle_write_ndef(data, reply).await?;
+            }
+            Command::PresenceCheck { handle: _, reply } => {
+                active.handle_presence_check(reply).await?;
             }
             Command::AddAidRouting { aid, route, aid_info, power_state, reply } => {
                 active.routing.add_aid_routing(
@@ -389,98 +460,6 @@ impl Actor {
             }
         }
         Ok(None)
-    }
-
-    async fn handle_check_ndef(
-        &mut self,
-        reply: oneshot::Sender<Result<crate::ndef::t4t::NdefInfo, NfcError>>,
-    ) -> Result<(), StackError> {
-        match crate::ndef::t4t::check_t4t_ndef(self).await {
-            Ok(info) => {
-                let _ = reply.send(Ok(info));
-                Ok(())
-            }
-            Err(crate::ndef::t4t::NdefError::Timeout) => {
-                let _ = reply.send(Err(NfcError::NdefReadError("Timeout".into())));
-                Ok(())
-            }
-            Err(crate::ndef::t4t::NdefError::InvalidData(msg)) => {
-                let _ = reply.send(Err(NfcError::NdefReadError(msg)));
-                Ok(())
-            }
-            Err(_) => {
-                let _ = reply.send(Err(NfcError::Internal));
-                Ok(())
-            }
-        }
-    }
-
-    async fn handle_read_ndef(
-        &mut self,
-        reply: oneshot::Sender<Result<bytes::Bytes, NfcError>>,
-    ) -> Result<(), StackError> {
-        match crate::ndef::t4t::read_t4t_ndef(self).await {
-            Ok(payload) => {
-                let _ = reply.send(Ok(payload));
-                Ok(())
-            }
-            Err(crate::ndef::t4t::NdefError::Timeout) => {
-                let _ = reply.send(Err(NfcError::NdefReadError("Timeout".into())));
-                Ok(())
-            }
-            Err(crate::ndef::t4t::NdefError::InvalidData(msg)) => {
-                let _ = reply.send(Err(NfcError::NdefReadError(msg)));
-                Ok(())
-            }
-            Err(_) => {
-                let _ = reply.send(Err(NfcError::Internal));
-                Ok(())
-            }
-        }
-    }
-
-    async fn handle_transceive(
-        &mut self,
-        data: bytes::Bytes,
-        reply: oneshot::Sender<Result<bytes::Bytes, NfcError>>,
-    ) -> Result<(), StackError> {
-        let Some(active) = self.active.as_mut() else {
-            let _ = reply.send(Err(NfcError::NotInitialized));
-            return Ok(());
-        };
-        match active.connections.prepare_static_rf_data_packets(data) {
-            Ok(packets) => {
-                for packet in packets {
-                    self.send_data(&packet).await?;
-                }
-                match self.recv_data_packet(std::time::Duration::from_secs(2)).await {
-                    Ok(payload) => {
-                        let _ = reply.send(Ok(payload));
-                        Ok(())
-                    }
-                    Err(StackError::Timeout(elapsed)) => {
-                        let _ = reply.send(Err(NfcError::Timeout(elapsed)));
-                        Ok(())
-                    }
-                    Err(e) => {
-                        let _ = reply.send(Err(NfcError::Internal));
-                        Err(e)
-                    }
-                }
-            }
-            Err(StackError::InsufficientCredits { required, available }) => {
-                let _ = reply.send(Err(NfcError::InsufficientCredits { required, available }));
-                Ok(())
-            }
-            Err(StackError::NoActiveRfConnection) => {
-                let _ = reply.send(Err(NfcError::NoActiveRfConnection));
-                Ok(())
-            }
-            Err(e) => {
-                let _ = reply.send(Err(NfcError::Internal));
-                Err(e)
-            }
-        }
     }
 
     async fn handle_commit_routing(
@@ -673,6 +652,7 @@ impl Actor {
         &mut self,
         ntf: nci::RfIntfActivatedNotification,
     ) -> Result<(), StackError> {
+        let worker_tx = self.base.worker_tx.clone();
         let active = self.assume_active();
         let outcome = active.discovery.handle_activation_notification(ntf)?;
         if let Some(DiscoveryEvent::Activated(activation)) = outcome.event.as_ref() {
@@ -680,12 +660,13 @@ impl Actor {
                 activation.max_data_packet_payload_size,
                 activation.initial_number_of_credits,
             );
+            active.tag_cmd_tx = spawn_tag_worker(activation.rf_protocol, worker_tx);
         }
         active.handle_discovery_outcome(outcome)?;
         Ok(())
     }
 
-    fn assume_active(&mut self) -> &mut Active {
+    pub(super) fn assume_active(&mut self) -> &mut Active {
         self.active.as_mut().expect("We are in an active context")
     }
 
@@ -720,38 +701,6 @@ impl Actor {
             Ok(false)
         }
     }
-
-    /// Wait for an expected NCI data packet to arrive. Other events or messages will be
-    /// handled as though through `handle_async_message`.
-    pub(crate) async fn recv_data_packet(
-        &mut self,
-        timeout: std::time::Duration,
-    ) -> Result<bytes::Bytes, StackError> {
-        tokio::time::timeout(timeout, async {
-            loop {
-                let msg = self.base.hw_rx.recv().await.ok_or(StackError::ChannelClosed)?;
-                match msg {
-                    NfcEventMsg::DataPacket(packet) => {
-                        if let Some(active) = self.active.as_mut() {
-                            let events = active.connections.handle_data(&packet);
-                            for event in events {
-                                match event {
-                                    ConnectionEvent::StaticRfData { payload } => {
-                                        return Ok(payload);
-                                    }
-                                    other => self.handle_connection_event(other)?,
-                                }
-                            }
-                        }
-                    }
-                    other => {
-                        self.handle_async_message(other).await?;
-                    }
-                }
-            }
-        })
-        .await?
-    }
 }
 
 #[cfg(test)]
@@ -764,6 +713,7 @@ mod tests {
     use tokio::sync::oneshot;
 
     #[tokio::test]
+
     async fn test_enable_discovery_success() {
         let (actor, mock, fw_tx, _event_rx) = setup_actor().await;
         let actor_task = tokio::spawn(actor.run());
@@ -1203,6 +1153,63 @@ mod tests {
 
         // 5. Now the commit command should successfully complete!
         reply_rx.await.unwrap().unwrap();
+
+        // Cleanup
+        drop(fw_tx);
+        let _ = actor_task.await;
+    }
+
+    #[tokio::test]
+    async fn test_tag_api_without_active_connection() {
+        let (actor, mock, fw_tx, _event_rx) = setup_actor().await;
+        let actor_task = tokio::spawn(actor.run());
+        let _callback = initialize_actor(&fw_tx, &mock).await;
+
+        // Command::CheckNdef
+        let (reply_tx, reply_rx) = oneshot::channel();
+        fw_tx.send(Command::CheckNdef { handle: 0, reply: reply_tx }).await.unwrap();
+        assert!(matches!(
+            reply_rx.await.unwrap(),
+            Err(crate::error::NfcError::NoActiveRfConnection)
+        ));
+
+        // Command::ReadNdef
+        let (reply_tx, reply_rx) = oneshot::channel();
+        fw_tx.send(Command::ReadNdef { handle: 0, reply: reply_tx }).await.unwrap();
+        assert!(matches!(
+            reply_rx.await.unwrap(),
+            Err(crate::error::NfcError::NoActiveRfConnection)
+        ));
+
+        // Command::WriteNdef
+        let (reply_tx, reply_rx) = oneshot::channel();
+        fw_tx
+            .send(Command::WriteNdef { handle: 0, data: bytes::Bytes::new(), reply: reply_tx })
+            .await
+            .unwrap();
+        assert!(matches!(
+            reply_rx.await.unwrap(),
+            Err(crate::error::NfcError::NoActiveRfConnection)
+        ));
+
+        // Command::Transceive
+        let (reply_tx, reply_rx) = oneshot::channel();
+        fw_tx
+            .send(Command::Transceive { handle: 0, data: bytes::Bytes::new(), reply: reply_tx })
+            .await
+            .unwrap();
+        assert!(matches!(
+            reply_rx.await.unwrap(),
+            Err(crate::error::NfcError::NoActiveRfConnection)
+        ));
+
+        // Command::PresenceCheck
+        let (reply_tx, reply_rx) = oneshot::channel();
+        fw_tx.send(Command::PresenceCheck { handle: 0, reply: reply_tx }).await.unwrap();
+        assert!(matches!(
+            reply_rx.await.unwrap(),
+            Err(crate::error::NfcError::NoActiveRfConnection)
+        ));
 
         // Cleanup
         drop(fw_tx);
