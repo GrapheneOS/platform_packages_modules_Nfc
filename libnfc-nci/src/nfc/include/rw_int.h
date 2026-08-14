@@ -933,6 +933,7 @@ extern void rw_ci_process_timeout(TIMER_LIST_ENT* p_tle);
 
 extern tNFC_STATUS rw_mfc_select(uint8_t selres, uint8_t uid[T1T_CMD_UID_LEN]);
 extern void rw_mfc_process_timeout(TIMER_LIST_ENT* p_tle);
+extern bool rw_nfc_decodeTlv(uint8_t* p_data);
 #if (RW_STATS_INCLUDED == TRUE)
 /* Internal fcns for statistics (from rw_main.c) */
 void rw_main_reset_stats(void);
