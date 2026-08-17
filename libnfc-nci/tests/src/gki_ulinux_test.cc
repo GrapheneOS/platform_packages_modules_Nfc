@@ -69,3 +69,27 @@ TEST_F(GkiUlinuxTest, Memory) {
   GKI_os_free(p_mem);
   GKI_exception(GKI_ERROR_BUF_SIZE_ZERO, "getbuf: Size is zero");
 }
+
+TEST_F(GkiUlinuxTest, SendEventDeadTask) {
+  gki_cb.com.OSRdyTbl[NFC_TASK] = TASK_DEAD;
+  EXPECT_EQ(GKI_send_event(NFC_TASK, NFC_TASK_EVT_TRANSPORT_READY),
+            GKI_FAILURE);
+  EXPECT_EQ(GKI_isend_event(NFC_TASK, NFC_TASK_EVT_TRANSPORT_READY),
+            GKI_FAILURE);
+
+  // Test after task creation and exit
+  GKI_create_task((TASKPTR)TASK_A, NFC_TASK, (int8_t*)"TASK_A", nullptr, 0,
+                  (pthread_cond_t*)nullptr, nullptr);
+  GKI_exit_task(NFC_TASK);
+  EXPECT_EQ(GKI_send_event(NFC_TASK, NFC_TASK_EVT_TRANSPORT_READY),
+            GKI_FAILURE);
+  EXPECT_EQ(GKI_isend_event(NFC_TASK, NFC_TASK_EVT_TRANSPORT_READY),
+            GKI_FAILURE);
+}
+
+TEST_F(GkiUlinuxTest, SendEventInvalidTask) {
+  EXPECT_EQ(GKI_send_event(GKI_MAX_TASKS, NFC_TASK_EVT_TRANSPORT_READY),
+            GKI_FAILURE);
+  EXPECT_EQ(GKI_isend_event(GKI_MAX_TASKS + 1, NFC_TASK_EVT_TRANSPORT_READY),
+            GKI_FAILURE);
+}
