@@ -55,8 +55,8 @@ public class ExitFrameTest {
     public void testPrefixMatchingMaxLength() {
         ExitFrame frame = new ExitFrame("00112233445566778899AABBCCDDEEFF.*");
 
-        assertArrayEquals(HexFormat.of().parseHex("00112233445566778899AABBCCDDEEFF"),
-                frame.getData());
+        assertArrayEquals(
+                HexFormat.of().parseHex("00112233445566778899AABBCCDDEEFF"), frame.getData());
         assertTrue(frame.isPrefixMatchingAllowed());
     }
 
@@ -106,7 +106,8 @@ public class ExitFrameTest {
 
     @Test
     public void testTooLong() {
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(
+                IllegalArgumentException.class,
                 () -> new ExitFrame("00112233445566778899AABBCCDDEEFF00"));
     }
 

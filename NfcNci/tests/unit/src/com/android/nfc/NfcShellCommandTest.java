@@ -17,6 +17,7 @@
 package com.android.nfc;
 
 import static com.android.nfc.NfcShellCommand.SHELL_PACKAGE_NAME;
+
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -55,20 +56,13 @@ import java.io.PrintWriter;
 
 @RunWith(AndroidJUnit4.class)
 public class NfcShellCommandTest {
-    @Mock
-    Context mContext;
-    @Mock
-    NfcService mNfcService;
-    @Mock
-    PrintWriter mPrintWriter;
-    @Mock
-    Binder mBinder;
-    @Mock
-    FileDescriptor mFileDescriptorIn;
-    @Mock
-    FileDescriptor mFileDescriptorOut;
-    @Mock
-    FileDescriptor mFileDescriptorErr;
+    @Mock Context mContext;
+    @Mock NfcService mNfcService;
+    @Mock PrintWriter mPrintWriter;
+    @Mock Binder mBinder;
+    @Mock FileDescriptor mFileDescriptorIn;
+    @Mock FileDescriptor mFileDescriptorOut;
+    @Mock FileDescriptor mFileDescriptorErr;
 
     private NfcShellCommand mNfcShellCommand;
 
@@ -76,17 +70,21 @@ public class NfcShellCommandTest {
 
     @Before
     public void setUp() throws PackageManager.NameNotFoundException {
-        mStaticMockSession = ExtendedMockito.mockitoSession()
-                .mockStatic(ArrayUtils.class)
-                .strictness(Strictness.LENIENT)
-                .startMocking();
+        mStaticMockSession =
+                ExtendedMockito.mockitoSession()
+                        .mockStatic(ArrayUtils.class)
+                        .strictness(Strictness.LENIENT)
+                        .startMocking();
         MockitoAnnotations.initMocks(this);
 
         mNfcShellCommand = new NfcShellCommand(mNfcService, mContext, mPrintWriter);
-        mNfcShellCommand
-                .init(mBinder, mFileDescriptorIn, mFileDescriptorOut,
-                        mFileDescriptorErr,
-                        new String[]{"test", "enable-polling", "disable-polling"}, 0);
+        mNfcShellCommand.init(
+                mBinder,
+                mFileDescriptorIn,
+                mFileDescriptorOut,
+                mFileDescriptorErr,
+                new String[] {"test", "enable-polling", "disable-polling"},
+                0);
     }
 
     @After
@@ -125,12 +123,16 @@ public class NfcShellCommandTest {
         NfcService.NfcAdapterService nfcAdapterService = mock(NfcService.NfcAdapterService.class);
         mNfcService.mNfcAdapter = nfcAdapterService;
         when(ArrayUtils.indexOf(any(), anyString())).thenReturn(0);
-        mNfcShellCommand
-                .init(mBinder, mFileDescriptorIn, mFileDescriptorOut,
-                        mFileDescriptorErr, new String[]{"enable-polling"}, 0);
+        mNfcShellCommand.init(
+                mBinder,
+                mFileDescriptorIn,
+                mFileDescriptorOut,
+                mFileDescriptorErr,
+                new String[] {"enable-polling"},
+                0);
         int status = mNfcShellCommand.onCommand("set-reader-mode");
-        verify(nfcAdapterService).setReaderMode(
-                any(), isNull(), anyInt(), isNull(), eq(SHELL_PACKAGE_NAME));
+        verify(nfcAdapterService)
+                .setReaderMode(any(), isNull(), anyInt(), isNull(), eq(SHELL_PACKAGE_NAME));
         assertThat(status).isEqualTo(0);
     }
 
@@ -139,22 +141,29 @@ public class NfcShellCommandTest {
         NfcService.NfcAdapterService nfcAdapterService = mock(NfcService.NfcAdapterService.class);
         mNfcService.mNfcAdapter = nfcAdapterService;
         when(ArrayUtils.indexOf(any(), anyString())).thenReturn(0);
-        mNfcShellCommand
-                .init(mBinder, mFileDescriptorIn, mFileDescriptorOut,
-                        mFileDescriptorErr, new String[]{"enable"}, 0);
+        mNfcShellCommand.init(
+                mBinder,
+                mFileDescriptorIn,
+                mFileDescriptorOut,
+                mFileDescriptorErr,
+                new String[] {"enable"},
+                0);
         int status = mNfcShellCommand.onCommand("set-observe-mode");
         verify(nfcAdapterService).setObserveMode(anyBoolean(), eq(SHELL_PACKAGE_NAME));
         assertThat(status).isEqualTo(0);
     }
 
-
     @Test
     public void testOnCommandSetControllerAlwaysOn() throws RemoteException {
         NfcService.NfcAdapterService nfcAdapterService = mock(NfcService.NfcAdapterService.class);
         mNfcService.mNfcAdapter = nfcAdapterService;
-        mNfcShellCommand
-                .init(mBinder, mFileDescriptorIn, mFileDescriptorOut,
-                        mFileDescriptorErr, new String[]{"1"}, 0);
+        mNfcShellCommand.init(
+                mBinder,
+                mFileDescriptorIn,
+                mFileDescriptorOut,
+                mFileDescriptorErr,
+                new String[] {"1"},
+                0);
         int status = mNfcShellCommand.onCommand("set-controller-always-on");
         verify(nfcAdapterService).setControllerAlwaysOn(anyInt());
         assertThat(status).isEqualTo(0);
@@ -164,9 +173,13 @@ public class NfcShellCommandTest {
     public void testOnCommandSetDiscoveryTech() throws RemoteException {
         NfcService.NfcAdapterService nfcAdapterService = mock(NfcService.NfcAdapterService.class);
         mNfcService.mNfcAdapter = nfcAdapterService;
-        mNfcShellCommand
-                .init(mBinder, mFileDescriptorIn, mFileDescriptorOut,
-                        mFileDescriptorErr, new String[]{"1", "2"}, 0);
+        mNfcShellCommand.init(
+                mBinder,
+                mFileDescriptorIn,
+                mFileDescriptorOut,
+                mFileDescriptorErr,
+                new String[] {"1", "2"},
+                0);
         int status = mNfcShellCommand.onCommand("set-discovery-tech");
         verify(nfcAdapterService).updateDiscoveryTechnology(any(), anyInt(), anyInt(), anyString());
         assertThat(status).isEqualTo(0);
@@ -176,9 +189,13 @@ public class NfcShellCommandTest {
     public void testOnCommandConfigureDta() throws RemoteException {
         NfcService.NfcAdapterService nfcAdapterService = mock(NfcService.NfcAdapterService.class);
         mNfcService.mNfcAdapter = nfcAdapterService;
-        mNfcShellCommand
-                .init(mBinder, mFileDescriptorIn, mFileDescriptorOut,
-                        mFileDescriptorErr, new String[]{"enable"}, 0);
+        mNfcShellCommand.init(
+                mBinder,
+                mFileDescriptorIn,
+                mFileDescriptorOut,
+                mFileDescriptorErr,
+                new String[] {"enable"},
+                0);
         INfcDta dtaService = mock(INfcDta.class);
         when(nfcAdapterService.getNfcDtaInterface(SHELL_PACKAGE_NAME)).thenReturn(dtaService);
         int status = mNfcShellCommand.onCommand("configure-dta");
@@ -192,10 +209,13 @@ public class NfcShellCommandTest {
     public void testOnCommandSetOffHostSe() throws RemoteException {
         NfcService.NfcAdapterService nfcAdapterService = mock(NfcService.NfcAdapterService.class);
         mNfcService.mNfcAdapter = nfcAdapterService;
-        mNfcShellCommand
-                .init(mBinder, mFileDescriptorIn, mFileDescriptorOut,
-                        mFileDescriptorErr, new String[]{"1", SHELL_PACKAGE_NAME,
-                                "NfcTest", "test"}, 0);
+        mNfcShellCommand.init(
+                mBinder,
+                mFileDescriptorIn,
+                mFileDescriptorOut,
+                mFileDescriptorErr,
+                new String[] {"1", SHELL_PACKAGE_NAME, "NfcTest", "test"},
+                0);
         CardEmulationManager cardEmulationManager = mock(CardEmulationManager.class);
         INfcCardEmulation iNfcCardEmulation = mock(INfcCardEmulation.class);
         when(cardEmulationManager.getNfcCardEmulationInterface()).thenReturn(iNfcCardEmulation);
@@ -210,10 +230,13 @@ public class NfcShellCommandTest {
     public void testOnCommandResetOffHostSe() throws RemoteException {
         NfcService.NfcAdapterService nfcAdapterService = mock(NfcService.NfcAdapterService.class);
         mNfcService.mNfcAdapter = nfcAdapterService;
-        mNfcShellCommand
-                .init(mBinder, mFileDescriptorIn, mFileDescriptorOut,
-                        mFileDescriptorErr, new String[]{"1", SHELL_PACKAGE_NAME,
-                                "NfcTest"}, 0);
+        mNfcShellCommand.init(
+                mBinder,
+                mFileDescriptorIn,
+                mFileDescriptorOut,
+                mFileDescriptorErr,
+                new String[] {"1", SHELL_PACKAGE_NAME, "NfcTest"},
+                0);
         CardEmulationManager cardEmulationManager = mock(CardEmulationManager.class);
         INfcCardEmulation iNfcCardEmulation = mock(INfcCardEmulation.class);
         when(cardEmulationManager.getNfcCardEmulationInterface()).thenReturn(iNfcCardEmulation);
@@ -228,10 +251,15 @@ public class NfcShellCommandTest {
     public void testOnCommandRegisterAidGroup() throws RemoteException {
         NfcService.NfcAdapterService nfcAdapterService = mock(NfcService.NfcAdapterService.class);
         mNfcService.mNfcAdapter = nfcAdapterService;
-        mNfcShellCommand
-                .init(mBinder, mFileDescriptorIn, mFileDescriptorOut,
-                        mFileDescriptorErr, new String[]{"1", SHELL_PACKAGE_NAME,
-                                "NfcTest", "325041592E5359532E4444463031", "payment"}, 0);
+        mNfcShellCommand.init(
+                mBinder,
+                mFileDescriptorIn,
+                mFileDescriptorOut,
+                mFileDescriptorErr,
+                new String[] {
+                    "1", SHELL_PACKAGE_NAME, "NfcTest", "325041592E5359532E4444463031", "payment"
+                },
+                0);
         CardEmulationManager cardEmulationManager = mock(CardEmulationManager.class);
         INfcCardEmulation iNfcCardEmulation = mock(INfcCardEmulation.class);
         when(cardEmulationManager.getNfcCardEmulationInterface()).thenReturn(iNfcCardEmulation);
@@ -242,15 +270,17 @@ public class NfcShellCommandTest {
         assertThat(status).isEqualTo(0);
     }
 
-
     @Test
     public void testOnCommandRemoveAidGroup() throws RemoteException {
         NfcService.NfcAdapterService nfcAdapterService = mock(NfcService.NfcAdapterService.class);
         mNfcService.mNfcAdapter = nfcAdapterService;
-        mNfcShellCommand
-                .init(mBinder, mFileDescriptorIn, mFileDescriptorOut,
-                        mFileDescriptorErr, new String[]{"1", SHELL_PACKAGE_NAME,
-                                "NfcTest", "payment"}, 0);
+        mNfcShellCommand.init(
+                mBinder,
+                mFileDescriptorIn,
+                mFileDescriptorOut,
+                mFileDescriptorErr,
+                new String[] {"1", SHELL_PACKAGE_NAME, "NfcTest", "payment"},
+                0);
         CardEmulationManager cardEmulationManager = mock(CardEmulationManager.class);
         INfcCardEmulation iNfcCardEmulation = mock(INfcCardEmulation.class);
         when(cardEmulationManager.getNfcCardEmulationInterface()).thenReturn(iNfcCardEmulation);
@@ -272,12 +302,16 @@ public class NfcShellCommandTest {
         NfcService.NfcAdapterService nfcAdapterService = mock(NfcService.NfcAdapterService.class);
         mNfcService.mNfcAdapter = nfcAdapterService;
         when(ArrayUtils.indexOf(any(), anyString())).thenReturn(0);
-        mNfcShellCommand
-                .init(mBinder, mFileDescriptorIn, mFileDescriptorOut,
-                        mFileDescriptorErr, new String[]{"disable-polling"}, 0);
+        mNfcShellCommand.init(
+                mBinder,
+                mFileDescriptorIn,
+                mFileDescriptorOut,
+                mFileDescriptorErr,
+                new String[] {"disable-polling"},
+                0);
         int status = mNfcShellCommand.onCommand("set-reader-mode");
-        verify(nfcAdapterService).setReaderMode(
-                any(), isNull(), eq(0x1000), isNull(), eq(SHELL_PACKAGE_NAME));
+        verify(nfcAdapterService)
+                .setReaderMode(any(), isNull(), eq(0x1000), isNull(), eq(SHELL_PACKAGE_NAME));
         assertThat(status).isEqualTo(0);
     }
 
@@ -285,9 +319,13 @@ public class NfcShellCommandTest {
     public void testOnCommandConfigureDtaWithDisable() throws RemoteException {
         NfcService.NfcAdapterService nfcAdapterService = mock(NfcService.NfcAdapterService.class);
         mNfcService.mNfcAdapter = nfcAdapterService;
-        mNfcShellCommand
-                .init(mBinder, mFileDescriptorIn, mFileDescriptorOut,
-                        mFileDescriptorErr, new String[]{"disable"}, 0);
+        mNfcShellCommand.init(
+                mBinder,
+                mFileDescriptorIn,
+                mFileDescriptorOut,
+                mFileDescriptorErr,
+                new String[] {"disable"},
+                0);
         INfcDta dtaService = mock(INfcDta.class);
         when(nfcAdapterService.getNfcDtaInterface(SHELL_PACKAGE_NAME)).thenReturn(dtaService);
         int status = mNfcShellCommand.onCommand("configure-dta");
@@ -301,11 +339,15 @@ public class NfcShellCommandTest {
     public void testOnCommandConfigureDtaWithException() throws RemoteException {
         NfcService.NfcAdapterService nfcAdapterService = mock(NfcService.NfcAdapterService.class);
         mNfcService.mNfcAdapter = nfcAdapterService;
-        mNfcShellCommand
-                .init(mBinder, mFileDescriptorIn, mFileDescriptorOut,
-                        mFileDescriptorErr, new String[]{"enable"}, 0);
-        when(nfcAdapterService.getNfcDtaInterface(SHELL_PACKAGE_NAME)).thenThrow(
-                RemoteException.class);
+        mNfcShellCommand.init(
+                mBinder,
+                mFileDescriptorIn,
+                mFileDescriptorOut,
+                mFileDescriptorErr,
+                new String[] {"enable"},
+                0);
+        when(nfcAdapterService.getNfcDtaInterface(SHELL_PACKAGE_NAME))
+                .thenThrow(RemoteException.class);
         int status = mNfcShellCommand.onCommand("configure-dta");
         verify(mPrintWriter).println("  configure-dta");
         verify(mPrintWriter).println("Exception while executing nfc shell command configureDta():");

@@ -35,16 +35,17 @@ public class NfcProprietaryCapsTest {
     @Test
     public void testCreateFromByteArraySupportWithoutRfDeactivation() {
         byte[] inputCaps = {
-                (byte) PASSIVE_OBSERVE_MODE, 1, 2,
-                (byte) POLLING_FRAME_NTF, 1, 1,
-                (byte) POWER_SAVING_MODE, 1, 0,
-                (byte) AUTOTRANSACT_POLLING_LOOP_FILTER, 1, 1,
-                (byte) NUMBER_OF_EXIT_FRAMES_SUPPORTED, 1, 5
+            (byte) PASSIVE_OBSERVE_MODE, 1, 2,
+            (byte) POLLING_FRAME_NTF, 1, 1,
+            (byte) POWER_SAVING_MODE, 1, 0,
+            (byte) AUTOTRANSACT_POLLING_LOOP_FILTER, 1, 1,
+            (byte) NUMBER_OF_EXIT_FRAMES_SUPPORTED, 1, 5
         };
 
         NfcProprietaryCaps result = NfcProprietaryCaps.createFromByteArray(inputCaps);
         assertNotNull(result);
-        assertEquals(NfcProprietaryCaps.PassiveObserveMode.SUPPORT_WITHOUT_RF_DEACTIVATION,
+        assertEquals(
+                NfcProprietaryCaps.PassiveObserveMode.SUPPORT_WITHOUT_RF_DEACTIVATION,
                 result.getPassiveObserveMode());
         assertTrue(result.isPollingFrameNotificationSupported());
         assertFalse(result.isPowerSavingModeSupported());
@@ -55,16 +56,17 @@ public class NfcProprietaryCapsTest {
     @Test
     public void testCreateFromByteArraySupportWithRfDeactivation() {
         byte[] inputCaps = {
-                (byte) PASSIVE_OBSERVE_MODE, 1, 1,
-                (byte) POLLING_FRAME_NTF, 1, 1,
-                (byte) POWER_SAVING_MODE, 1, 0,
-                (byte) AUTOTRANSACT_POLLING_LOOP_FILTER, 1, 1,
-                (byte) NUMBER_OF_EXIT_FRAMES_SUPPORTED, 1, 5
+            (byte) PASSIVE_OBSERVE_MODE, 1, 1,
+            (byte) POLLING_FRAME_NTF, 1, 1,
+            (byte) POWER_SAVING_MODE, 1, 0,
+            (byte) AUTOTRANSACT_POLLING_LOOP_FILTER, 1, 1,
+            (byte) NUMBER_OF_EXIT_FRAMES_SUPPORTED, 1, 5
         };
 
         NfcProprietaryCaps result = NfcProprietaryCaps.createFromByteArray(inputCaps);
         assertNotNull(result);
-        assertEquals(NfcProprietaryCaps.PassiveObserveMode.SUPPORT_WITH_RF_DEACTIVATION,
+        assertEquals(
+                NfcProprietaryCaps.PassiveObserveMode.SUPPORT_WITH_RF_DEACTIVATION,
                 result.getPassiveObserveMode());
         assertTrue(result.isPollingFrameNotificationSupported());
         assertFalse(result.isPowerSavingModeSupported());
@@ -75,16 +77,17 @@ public class NfcProprietaryCapsTest {
     @Test
     public void testCreateFromByteArrayNotSupported() {
         byte[] inputCaps = {
-                (byte) PASSIVE_OBSERVE_MODE, 1, 0,
-                (byte) POLLING_FRAME_NTF, 1, 1,
-                (byte) POWER_SAVING_MODE, 1, 0,
-                (byte) AUTOTRANSACT_POLLING_LOOP_FILTER, 1, 1,
-                (byte) NUMBER_OF_EXIT_FRAMES_SUPPORTED, 1, 5
+            (byte) PASSIVE_OBSERVE_MODE, 1, 0,
+            (byte) POLLING_FRAME_NTF, 1, 1,
+            (byte) POWER_SAVING_MODE, 1, 0,
+            (byte) AUTOTRANSACT_POLLING_LOOP_FILTER, 1, 1,
+            (byte) NUMBER_OF_EXIT_FRAMES_SUPPORTED, 1, 5
         };
 
         NfcProprietaryCaps result = NfcProprietaryCaps.createFromByteArray(inputCaps);
         assertNotNull(result);
-        assertEquals(NfcProprietaryCaps.PassiveObserveMode.NOT_SUPPORTED,
+        assertEquals(
+                NfcProprietaryCaps.PassiveObserveMode.NOT_SUPPORTED,
                 result.getPassiveObserveMode());
         assertTrue(result.isPollingFrameNotificationSupported());
         assertFalse(result.isPowerSavingModeSupported());
@@ -98,7 +101,8 @@ public class NfcProprietaryCapsTest {
 
         NfcProprietaryCaps result = NfcProprietaryCaps.createFromByteArray(invalidCaps);
         assertNotNull(result);
-        assertEquals(NfcProprietaryCaps.PassiveObserveMode.NOT_SUPPORTED,
+        assertEquals(
+                NfcProprietaryCaps.PassiveObserveMode.NOT_SUPPORTED,
                 result.getPassiveObserveMode());
         assertFalse(result.isPollingFrameNotificationSupported());
         assertFalse(result.isPowerSavingModeSupported());
@@ -112,7 +116,8 @@ public class NfcProprietaryCapsTest {
 
         NfcProprietaryCaps result = NfcProprietaryCaps.createFromByteArray(emptyCaps);
         assertNotNull(result);
-        assertEquals(NfcProprietaryCaps.PassiveObserveMode.NOT_SUPPORTED,
+        assertEquals(
+                NfcProprietaryCaps.PassiveObserveMode.NOT_SUPPORTED,
                 result.getPassiveObserveMode());
         assertFalse(result.isPollingFrameNotificationSupported());
         assertFalse(result.isPowerSavingModeSupported());
@@ -127,7 +132,8 @@ public class NfcProprietaryCapsTest {
         NfcProprietaryCaps result = NfcProprietaryCaps.createFromByteArray(null);
 
         assertNotNull(result);
-        assertEquals(NfcProprietaryCaps.PassiveObserveMode.NOT_SUPPORTED,
+        assertEquals(
+                NfcProprietaryCaps.PassiveObserveMode.NOT_SUPPORTED,
                 result.getPassiveObserveMode());
         assertFalse(result.isPollingFrameNotificationSupported());
         assertFalse(result.isPowerSavingModeSupported());
@@ -139,16 +145,15 @@ public class NfcProprietaryCapsTest {
     @Test
     public void testCreateFromByteArrayReaderModeAnnotationSupported() {
         // Verifies parsing for the READER_MODE_ANNOTATIONS_SUPPORTED capability.
-        byte[] inputCaps = {
-                (byte) READER_MODE_ANNOTATIONS_SUPPORTED, 1, 1
-        };
+        byte[] inputCaps = {(byte) READER_MODE_ANNOTATIONS_SUPPORTED, 1, 1};
 
         NfcProprietaryCaps result = NfcProprietaryCaps.createFromByteArray(inputCaps);
 
         assertNotNull(result);
         assertTrue(result.isReaderModeAnnotationSupported());
         // Verify other properties have their default values.
-        assertEquals(NfcProprietaryCaps.PassiveObserveMode.NOT_SUPPORTED,
+        assertEquals(
+                NfcProprietaryCaps.PassiveObserveMode.NOT_SUPPORTED,
                 result.getPassiveObserveMode());
         assertFalse(result.isPollingFrameNotificationSupported());
         assertFalse(result.isPowerSavingModeSupported());
@@ -165,7 +170,8 @@ public class NfcProprietaryCapsTest {
         NfcProprietaryCaps result = NfcProprietaryCaps.createFromByteArray(invalidCaps);
 
         assertNotNull(result);
-        assertEquals(NfcProprietaryCaps.PassiveObserveMode.NOT_SUPPORTED,
+        assertEquals(
+                NfcProprietaryCaps.PassiveObserveMode.NOT_SUPPORTED,
                 result.getPassiveObserveMode());
         assertFalse(result.isPollingFrameNotificationSupported());
         assertFalse(result.isPowerSavingModeSupported());
@@ -179,14 +185,15 @@ public class NfcProprietaryCapsTest {
         // Verifies that an invalid value for PASSIVE_OBSERVE_MODE is handled correctly.
         // The default value should be retained.
         byte[] inputCaps = {
-                (byte) PASSIVE_OBSERVE_MODE, 1, 99 // Invalid value for passive observe mode
+            (byte) PASSIVE_OBSERVE_MODE, 1, 99 // Invalid value for passive observe mode
         };
 
         NfcProprietaryCaps result = NfcProprietaryCaps.createFromByteArray(inputCaps);
 
         assertNotNull(result);
         // The value should be ignored, and the default should be kept.
-        assertEquals(NfcProprietaryCaps.PassiveObserveMode.NOT_SUPPORTED,
+        assertEquals(
+                NfcProprietaryCaps.PassiveObserveMode.NOT_SUPPORTED,
                 result.getPassiveObserveMode());
     }
 
@@ -194,9 +201,7 @@ public class NfcProprietaryCapsTest {
     public void testCreateFromByteArrayNumberOfExitFramesFallthrough() {
         // Verifies the behavior of the fall-through from NUMBER_OF_EXIT_FRAMES_SUPPORTED
         // to READER_MODE_ANNOTATIONS_SUPPORTED due to a missing break statement in the source.
-        byte[] inputCaps = {
-                (byte) NUMBER_OF_EXIT_FRAMES_SUPPORTED, 1, 1
-        };
+        byte[] inputCaps = {(byte) NUMBER_OF_EXIT_FRAMES_SUPPORTED, 1, 1};
 
         NfcProprietaryCaps result = NfcProprietaryCaps.createFromByteArray(inputCaps);
 
@@ -208,21 +213,22 @@ public class NfcProprietaryCapsTest {
 
     @Test
     public void testToString() {
-        NfcProprietaryCaps caps = new NfcProprietaryCaps(
-                NfcProprietaryCaps.PassiveObserveMode.SUPPORT_WITHOUT_RF_DEACTIVATION,
-                true,
-                false,
-                true,
-                5,
-                false
-        );
-        String expected = "NfcProprietaryCaps{" +
-                "passiveObserveMode=SUPPORT_WITHOUT_RF_DEACTIVATION, " +
-                "isPollingFrameNotificationSupported=true, " +
-                "isPowerSavingModeSupported=false, " +
-                "isAutotransactPollingLoopFilterSupported=true, " +
-                "numberOfExitFramesSupported=5, " +
-                "mIsReaderModeAnnotationSupported=false}";
+        NfcProprietaryCaps caps =
+                new NfcProprietaryCaps(
+                        NfcProprietaryCaps.PassiveObserveMode.SUPPORT_WITHOUT_RF_DEACTIVATION,
+                        true,
+                        false,
+                        true,
+                        5,
+                        false);
+        String expected =
+                "NfcProprietaryCaps{"
+                        + "passiveObserveMode=SUPPORT_WITHOUT_RF_DEACTIVATION, "
+                        + "isPollingFrameNotificationSupported=true, "
+                        + "isPowerSavingModeSupported=false, "
+                        + "isAutotransactPollingLoopFilterSupported=true, "
+                        + "numberOfExitFramesSupported=5, "
+                        + "mIsReaderModeAnnotationSupported=false}";
 
         assertEquals(expected, caps.toString());
     }

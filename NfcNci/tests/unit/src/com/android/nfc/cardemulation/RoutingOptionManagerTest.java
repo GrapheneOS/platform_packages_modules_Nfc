@@ -16,8 +16,8 @@
 package com.android.nfc.cardemulation;
 
 import static com.android.nfc.cardemulation.RoutingOptionManager.KEY_AUTO_CHANGE_CAPABLE;
-import static com.android.nfc.cardemulation.RoutingOptionManager.KEY_DEFAULT_ISO_DEP_ROUTE;
 import static com.android.nfc.cardemulation.RoutingOptionManager.KEY_DEFAULT_FELICA_ROUTE;
+import static com.android.nfc.cardemulation.RoutingOptionManager.KEY_DEFAULT_ISO_DEP_ROUTE;
 import static com.android.nfc.cardemulation.RoutingOptionManager.KEY_DEFAULT_OFFHOST_ROUTE;
 import static com.android.nfc.cardemulation.RoutingOptionManager.KEY_DEFAULT_ROUTE;
 import static com.android.nfc.cardemulation.RoutingOptionManager.KEY_DEFAULT_SC_ROUTE;
@@ -63,16 +63,11 @@ import java.lang.reflect.Field;
 
 @RunWith(AndroidJUnit4.class)
 public class RoutingOptionManagerTest {
-    @Mock
-    private NfcService mNfcService;
-    @Mock
-    private Context mContext;
-    @Mock
-    private Resources mResources;
-    @Mock
-    private NativeNfcManager mNativeNfcManager;
-    @Captor
-    private ArgumentCaptor<Integer> mRouteCaptor;
+    @Mock private NfcService mNfcService;
+    @Mock private Context mContext;
+    @Mock private Resources mResources;
+    @Mock private NativeNfcManager mNativeNfcManager;
+    @Captor private ArgumentCaptor<Integer> mRouteCaptor;
     private static final int DEFAULT_ROUTE = 0;
     private static final int DEFAULT_ISO_DEP_ROUTE = 1;
     private static final int NDEF_NFCEE_ROUTE = 4;
@@ -139,11 +134,12 @@ public class RoutingOptionManagerTest {
 
     @Before
     public void setUp() throws Exception {
-        mStaticMockSession = ExtendedMockito.mockitoSession()
-                .mockStatic(NfcService.class)
-                .mockStatic(NativeNfcManager.class)
-                .strictness(Strictness.LENIENT)
-                .startMocking();
+        mStaticMockSession =
+                ExtendedMockito.mockitoSession()
+                        .mockStatic(NfcService.class)
+                        .mockStatic(NativeNfcManager.class)
+                        .strictness(Strictness.LENIENT)
+                        .startMocking();
         MockitoAnnotations.initMocks(this);
 
         when(mNativeNfcManager.getNdefNfceeRouteId()).thenReturn(NDEF_NFCEE_ROUTE);
@@ -153,53 +149,53 @@ public class RoutingOptionManagerTest {
         when(mContext.getResources()).thenReturn(mResources);
         when(mResources.getBoolean(R.bool.telephony_subscription_routing_enabled)).thenReturn(true);
 
-        mRoutingOptionManager = new RoutingOptionManager() {
-            @Override
-            int doGetDefaultRouteDestination() {
-                return DEFAULT_ROUTE;
-            }
+        mRoutingOptionManager =
+                new RoutingOptionManager() {
+                    @Override
+                    int doGetDefaultRouteDestination() {
+                        return DEFAULT_ROUTE;
+                    }
 
-            @Override
-            int doGetDefaultIsoDepRouteDestination() {
-                return DEFAULT_ISO_DEP_ROUTE;
-            }
+                    @Override
+                    int doGetDefaultIsoDepRouteDestination() {
+                        return DEFAULT_ISO_DEP_ROUTE;
+                    }
 
-            @Override
-            int doGetDefaultOffHostRouteDestination() {
-                return DEFAULT_OFF_HOST_ROUTE;
-            }
+                    @Override
+                    int doGetDefaultOffHostRouteDestination() {
+                        return DEFAULT_OFF_HOST_ROUTE;
+                    }
 
-            @Override
-            int doGetDefaultFelicaRouteDestination() {
-                return DEFAULT_FELICA_ROUTE;
-            }
+                    @Override
+                    int doGetDefaultFelicaRouteDestination() {
+                        return DEFAULT_FELICA_ROUTE;
+                    }
 
-            @Override
-            int doGetDefaultScRouteDestination() {
-                return DEFAULT_SC_ROUTE;
-            }
+                    @Override
+                    int doGetDefaultScRouteDestination() {
+                        return DEFAULT_SC_ROUTE;
+                    }
 
-            @Override
-            byte[] doGetOffHostUiccDestination() {
-                return OFF_HOST_UICC;
-            }
+                    @Override
+                    byte[] doGetOffHostUiccDestination() {
+                        return OFF_HOST_UICC;
+                    }
 
-            @Override
-            byte[] doGetOffHostEseDestination() {
-                return OFF_HOST_ESE;
-            }
+                    @Override
+                    byte[] doGetOffHostEseDestination() {
+                        return OFF_HOST_ESE;
+                    }
 
-            @Override
-            int doGetAidMatchingMode() {
-                return AID_MATCHING_MODE;
-            }
+                    @Override
+                    int doGetAidMatchingMode() {
+                        return AID_MATCHING_MODE;
+                    }
 
-            @Override
-            int doGetEuiccMepMode() {
-                return DEFAULT_EUICC_MEP_MODE;
-            }
-        };
-
+                    @Override
+                    int doGetEuiccMepMode() {
+                        return DEFAULT_EUICC_MEP_MODE;
+                    }
+                };
     }
 
     @After
@@ -348,8 +344,7 @@ public class RoutingOptionManagerTest {
     }
 
     @Test
-    public void testOverwriteRoutingTable()
-            throws NoSuchFieldException, IllegalAccessException {
+    public void testOverwriteRoutingTable() throws NoSuchFieldException, IllegalAccessException {
         SharedPreferences mPrefs = mock(SharedPreferences.class);
         SharedPreferences.Editor editor = mock(SharedPreferences.Editor.class);
         mRoutingOptionManager.overrideDefaultRoute(NDEF_NFCEE_ROUTE);

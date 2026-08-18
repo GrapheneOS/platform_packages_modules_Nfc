@@ -40,12 +40,9 @@ import org.mockito.MockitoAnnotations;
 @RunWith(AndroidJUnit4.class)
 public class NfcWeblinkReceiverTest {
 
-    @Mock
-    private Context mContext;
-    @Mock
-    private NotificationManager mNotificationManager;
-    @Mock
-    private PendingIntent mPendingIntent;
+    @Mock private Context mContext;
+    @Mock private NotificationManager mNotificationManager;
+    @Mock private PendingIntent mPendingIntent;
 
     private NfcWeblinkReceiver mReceiver;
 
@@ -61,14 +58,14 @@ public class NfcWeblinkReceiverTest {
         Intent mockIntent = Mockito.mock(Intent.class);
         when(mockIntent.getAction()).thenReturn(NfcWeblinkReceiver.ACTION_WEBLINK);
         when(mockIntent.getParcelableExtra(
-                eq(NfcWeblinkReceiver.EXTRA_PENDING_INTENT), eq(PendingIntent.class)))
+                        eq(NfcWeblinkReceiver.EXTRA_PENDING_INTENT), eq(PendingIntent.class)))
                 .thenReturn(mPendingIntent);
 
         mReceiver.onReceive(mContext, mockIntent);
 
         verify(mNotificationManager).cancel(eq(NfcWeblinkNotification.NOTIFICATION_ID_NFC));
-        verify(mPendingIntent).send(eq(mContext), anyInt(), isNull(), isNull(), isNull(),
-                isNull(), any());
+        verify(mPendingIntent)
+                .send(eq(mContext), anyInt(), isNull(), isNull(), isNull(), isNull(), any());
     }
 
     @Test

@@ -20,6 +20,7 @@ import static android.nfc.test.TestUtils.createFrame;
 import static android.nfc.test.TestUtils.createFrameWithData;
 import static android.nfc.test.TestUtils.notifyPollingLoopAndWait;
 import static android.nfc.test.TestUtils.supportsHardware;
+
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -36,303 +37,345 @@ import android.nfc.cardemulation.CardEmulation;
 import android.nfc.cardemulation.PollingFrame;
 import android.os.Bundle;
 import android.os.RemoteException;
-import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.util.Log;
+
 import androidx.test.platform.app.InstrumentationRegistry;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.JUnit4;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+
 @RunWith(JUnit4.class)
 public class ObserveModeTests {
-  private Context mContext;
-  final int STRESS_TEST_DURATION = 10000;
+    private Context mContext;
+    private static final int STRESS_TEST_DURATION = 10000;
 
-  static class SetObserveModeThread extends Thread {
-    boolean success = true;
-  }
-
-  @Before
-  public void setUp() throws NoSuchFieldException, RemoteException {
-    assumeTrue(supportsHardware());
-    mContext = InstrumentationRegistry.getInstrumentation().getTargetContext();
-    NfcAdapter adapter = NfcAdapter.getDefaultAdapter(mContext);
-    assertNotNull(adapter);
-    InstrumentationRegistry.getInstrumentation().getUiAutomation()
-        .adoptShellPermissionIdentity(android.Manifest.permission.WRITE_SECURE_SETTINGS);
-    adapter.setDiscoveryTechnology(null, NfcAdapter.FLAG_READER_DISABLE,
-        NfcAdapter.FLAG_LISTEN_DISABLE);
-  }
-
-  @After
-  public void tearDown() {
-    NfcAdapter adapter = NfcAdapter.getDefaultAdapter(mContext);
-    if (adapter != null) {
-      adapter.resetDiscoveryTechnology(null);
-      InstrumentationRegistry.getInstrumentation().getUiAutomation()
-          .dropShellPermissionIdentity();
+    static class SetObserveModeThread extends Thread {
+        public boolean success = true;
     }
-  }
 
-  @Test(timeout = 20000)
-  public void testObserveModeStress() throws InterruptedException {
-    final NfcAdapter adapter = initNfcAdapterWithObserveModeOrSkipTest();
-    adapter.pausePolling(STRESS_TEST_DURATION * 2);
-    CardEmulation cardEmulation = CardEmulation.getInstance(adapter);
-    try {
-      Activity activity = createAndResumeActivity();
-      cardEmulation.setShouldDefaultToObserveModeForService(
-          new ComponentName(mContext, CustomHostApduService.class), true);
-      assertTrue(
-          cardEmulation.setPreferredService(
-              activity, new ComponentName(mContext, CustomHostApduService.class)));
-      TestUtils.ensurePreferredService(CustomHostApduService.class, mContext);
-      long stop = System.currentTimeMillis() + STRESS_TEST_DURATION;
-      SetObserveModeThread thread1 =
-          new SetObserveModeThread() {
-            @Override
-            public void run() {
-              while (System.currentTimeMillis() < stop) {
-                if (!adapter.setObserveModeEnabled(true)) {
-                  success = false;
-                  break;
-                }
-              }
-            }
-          };
-
-      SetObserveModeThread thread2 =
-          new SetObserveModeThread() {
-            @Override
-            public void run() {
-              while (System.currentTimeMillis() < stop) {
-                if (!adapter.setObserveModeEnabled(false)) {
-                  success = false;
-                  break;
-                }
-              }
-            }
-          };
-      thread1.start();
-      thread2.start();
-      thread1.join();
-      thread2.join();
-
-      assertTrue(thread1.success);
-      assertTrue(thread2.success);
-    } finally {
-      cardEmulation.setShouldDefaultToObserveModeForService(
-          new ComponentName(mContext, CustomHostApduService.class), false);
-      adapter.resumePolling();
+    @Before
+    public void setUp() throws NoSuchFieldException, RemoteException {
+        assumeTrue(supportsHardware());
+        mContext = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        NfcAdapter adapter = NfcAdapter.getDefaultAdapter(mContext);
+        assertNotNull(adapter);
+        InstrumentationRegistry.getInstrumentation()
+                .getUiAutomation()
+                .adoptShellPermissionIdentity(android.Manifest.permission.WRITE_SECURE_SETTINGS);
+        adapter.setDiscoveryTechnology(
+                null, NfcAdapter.FLAG_READER_DISABLE, NfcAdapter.FLAG_LISTEN_DISABLE);
     }
-  }
 
-  @Test
-  public void testInterleavePlfAndAid() {
-    final NfcAdapter adapter = initNfcAdapterWithObserveModeOrSkipTest();
-    adapter.notifyHceDeactivated();
-    CardEmulation cardEmulation = CardEmulation.getInstance(adapter);
-    try {
-      Activity activity = createAndResumeActivity();
-      cardEmulation.setShouldDefaultToObserveModeForService(
-          new ComponentName(mContext, CustomHostApduService.class), true);
-      assertTrue(cardEmulation.setPreferredService(
-              activity, new ComponentName(mContext, CustomHostApduService.class)));
-      TestUtils.ensurePreferredService(CustomHostApduService.class, mContext);
-      ArrayList<PollingFrame> frames = new ArrayList<PollingFrame>(6);
-      frames.add(createFrame(PollingFrame.POLLING_LOOP_TYPE_ON));
-      frames.add(createFrame(PollingFrame.POLLING_LOOP_TYPE_A));
-      frames.add(createFrame(PollingFrame.POLLING_LOOP_TYPE_OFF));
-      frames.add(createFrame(PollingFrame.POLLING_LOOP_TYPE_ON));
-      frames.add(createFrame(PollingFrame.POLLING_LOOP_TYPE_A));
-      frames.add(createFrame(PollingFrame.POLLING_LOOP_TYPE_OFF));
-      notifyPollingLoopAndWait(
-          new ArrayList<PollingFrame>(frames), CustomHostApduService.class.getName());
-      byte[] selectAidCmd =
-          new byte[] {
-            0x00, (byte) 0xa4, 0x04, 0x00, (byte) 0xA0, 0x00, 0x00, 0x00, 0x04, 0x10, 0x10, 0x18
-          };
-
-      TestUtils.sCurrentCommandApduProcessor =
-          new TestUtils.CommandApduProcessor() {
-            @Override
-            public byte[] processCommandApdu(String serviceName, byte[] apdu, Bundle extras) {
-              assertEquals(serviceName, CustomHostApduService.class.getName());
-              assertArrayEquals(apdu, selectAidCmd);
-              return new byte[0];
-            }
-          };
-      adapter.notifyTestHceData(1, selectAidCmd);
-      notifyPollingLoopAndWait(
-          new ArrayList<PollingFrame>(frames), CustomHostApduService.class.getName());
-
-      byte[] nextCommandApdu = new byte[] {0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07};
-      TestUtils.sCurrentCommandApduProcessor =
-          new TestUtils.CommandApduProcessor() {
-            @Override
-            public byte[] processCommandApdu(String serviceName, byte[] apdu, Bundle extras) {
-              assertEquals(serviceName, CustomHostApduService.class.getName());
-              assertArrayEquals(apdu, nextCommandApdu);
-              return new byte[0];
-            }
-          };
-      adapter.notifyTestHceData(1, nextCommandApdu);
-    } finally {
-      cardEmulation.setShouldDefaultToObserveModeForService(
-          new ComponentName(mContext, CustomHostApduService.class), false);
-      adapter.notifyHceDeactivated();
+    @After
+    public void tearDown() {
+        NfcAdapter adapter = NfcAdapter.getDefaultAdapter(mContext);
+        if (adapter != null) {
+            adapter.resetDiscoveryTechnology(null);
+            InstrumentationRegistry.getInstrumentation()
+                    .getUiAutomation()
+                    .dropShellPermissionIdentity();
+        }
     }
-  }
 
-  @Test
-  public void testInterleavePlfSecondServiceAndAid() {
-    final NfcAdapter adapter = initNfcAdapterWithObserveModeOrSkipTest();
-    adapter.notifyHceDeactivated();
-    CardEmulation cardEmulation = CardEmulation.getInstance(adapter);
-    try {
-      Activity activity = createAndResumeActivity();
-      cardEmulation.setShouldDefaultToObserveModeForService(
-          new ComponentName(mContext, CustomHostApduService.class), true);
-      assertTrue(
-          cardEmulation.setPreferredService(
-              activity, new ComponentName(mContext, CustomHostApduService.class)));
-      TestUtils.ensurePreferredService(CustomHostApduService.class, mContext);
-      ArrayList<PollingFrame> frames = new ArrayList<PollingFrame>(6);
-      frames.add(createFrame(PollingFrame.POLLING_LOOP_TYPE_ON));
-      frames.add(createFrame(PollingFrame.POLLING_LOOP_TYPE_A));
-      frames.add(createFrame(PollingFrame.POLLING_LOOP_TYPE_OFF));
-      frames.add(createFrame(PollingFrame.POLLING_LOOP_TYPE_ON));
-      frames.add(createFrame(PollingFrame.POLLING_LOOP_TYPE_A));
-      frames.add(createFrame(PollingFrame.POLLING_LOOP_TYPE_OFF));
-      notifyPollingLoopAndWait(
-          new ArrayList<PollingFrame>(frames), CustomHostApduService.class.getName());
-      byte[] selectAidCmd =
-          new byte[] {
-            0x00, (byte) 0xa4, 0x04, 0x00, (byte) 0xA0, 0x00, 0x00, 0x00, 0x04, 0x10, 0x10, 0x18
-          };
+    @Test(timeout = 20000)
+    public void testObserveModeStress() throws InterruptedException {
+        final NfcAdapter adapter = initNfcAdapterWithObserveModeOrSkipTest();
+        adapter.pausePolling(STRESS_TEST_DURATION * 2);
+        CardEmulation cardEmulation = CardEmulation.getInstance(adapter);
+        try {
+            Activity activity = createAndResumeActivity();
+            cardEmulation.setShouldDefaultToObserveModeForService(
+                    new ComponentName(mContext, CustomHostApduService.class), true);
+            assertTrue(
+                    cardEmulation.setPreferredService(
+                            activity, new ComponentName(mContext, CustomHostApduService.class)));
+            TestUtils.ensurePreferredService(CustomHostApduService.class, mContext);
+            long stop = System.currentTimeMillis() + STRESS_TEST_DURATION;
+            SetObserveModeThread thread1 =
+                    new SetObserveModeThread() {
+                        @Override
+                        public void run() {
+                            while (System.currentTimeMillis() < stop) {
+                                if (!adapter.setObserveModeEnabled(true)) {
+                                    success = false;
+                                    break;
+                                }
+                            }
+                        }
+                    };
 
-      TestUtils.sCurrentCommandApduProcessor =
-          new TestUtils.CommandApduProcessor() {
-            @Override
-            public byte[] processCommandApdu(String serviceName, byte[] apdu, Bundle extras) {
-              assertEquals(serviceName, CustomHostApduService.class.getName());
-              assertArrayEquals(apdu, selectAidCmd);
-              return new byte[0];
-            }
-          };
-      adapter.notifyTestHceData(1, selectAidCmd);
-      ArrayList<PollingFrame> oneFrame = new ArrayList<PollingFrame>(6);
-      oneFrame.add(
-          createFrameWithData(
-              PollingFrame.POLLING_LOOP_TYPE_UNKNOWN, new byte[] {0x48, 0x29, 0x40, 0x18}));
-      notifyPollingLoopAndWait(
-          new ArrayList<PollingFrame>(oneFrame), SecondHostApduService.class.getName());
+            SetObserveModeThread thread2 =
+                    new SetObserveModeThread() {
+                        @Override
+                        public void run() {
+                            while (System.currentTimeMillis() < stop) {
+                                if (!adapter.setObserveModeEnabled(false)) {
+                                    success = false;
+                                    break;
+                                }
+                            }
+                        }
+                    };
+            thread1.start();
+            thread2.start();
+            thread1.join();
+            thread2.join();
 
-      byte[] nextCommandApdu = new byte[] {0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07};
-      TestUtils.sCurrentCommandApduProcessor =
-          new TestUtils.CommandApduProcessor() {
-            @Override
-            public byte[] processCommandApdu(String serviceName, byte[] apdu, Bundle extras) {
-              assertEquals(serviceName, CustomHostApduService.class.getName());
-              assertArrayEquals(apdu, nextCommandApdu);
-              return new byte[0];
-            }
-          };
-      adapter.notifyTestHceData(1, nextCommandApdu);
-    } finally {
-      cardEmulation.setShouldDefaultToObserveModeForService(
-          new ComponentName(mContext, CustomHostApduService.class), false);
-      adapter.notifyHceDeactivated();
+            assertTrue(thread1.success);
+            assertTrue(thread2.success);
+        } finally {
+            cardEmulation.setShouldDefaultToObserveModeForService(
+                    new ComponentName(mContext, CustomHostApduService.class), false);
+            adapter.resumePolling();
+        }
     }
-  }
 
-  /**
-   * A regression test for a HostEmulationManager deadlock as seen in b/361084133.
-   */
-  @Test
-  public void testOnPauseAndOnResume() throws InterruptedException {
-    final NfcAdapter adapter = initNfcAdapterWithObserveModeOrSkipTest();
-    final CardEmulation cardEmulation = CardEmulation.getInstance(adapter);
-    boolean nfcIsProbablyStuck = true;
+    @Test
+    public void testInterleavePlfAndAid() {
+        final NfcAdapter adapter = initNfcAdapterWithObserveModeOrSkipTest();
+        adapter.notifyHceDeactivated();
+        CardEmulation cardEmulation = CardEmulation.getInstance(adapter);
+        try {
+            Activity activity = createAndResumeActivity();
+            cardEmulation.setShouldDefaultToObserveModeForService(
+                    new ComponentName(mContext, CustomHostApduService.class), true);
+            assertTrue(
+                    cardEmulation.setPreferredService(
+                            activity, new ComponentName(mContext, CustomHostApduService.class)));
+            TestUtils.ensurePreferredService(CustomHostApduService.class, mContext);
+            ArrayList<PollingFrame> frames = new ArrayList<PollingFrame>(6);
+            frames.add(createFrame(PollingFrame.POLLING_LOOP_TYPE_ON));
+            frames.add(createFrame(PollingFrame.POLLING_LOOP_TYPE_A));
+            frames.add(createFrame(PollingFrame.POLLING_LOOP_TYPE_OFF));
+            frames.add(createFrame(PollingFrame.POLLING_LOOP_TYPE_ON));
+            frames.add(createFrame(PollingFrame.POLLING_LOOP_TYPE_A));
+            frames.add(createFrame(PollingFrame.POLLING_LOOP_TYPE_OFF));
+            notifyPollingLoopAndWait(
+                    new ArrayList<PollingFrame>(frames), CustomHostApduService.class.getName());
+            byte[] selectAidCmd =
+                    new byte[] {
+                        0x00,
+                        (byte) 0xa4,
+                        0x04,
+                        0x00,
+                        (byte) 0xA0,
+                        0x00,
+                        0x00,
+                        0x00,
+                        0x04,
+                        0x10,
+                        0x10,
+                        0x18
+                    };
 
-    try {
-      Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+            TestUtils.sCurrentCommandApduProcessor =
+                    new TestUtils.CommandApduProcessor() {
+                        @Override
+                        public byte[] processCommandApdu(
+                                String serviceName, byte[] apdu, Bundle extras) {
+                            assertEquals(serviceName, CustomHostApduService.class.getName());
+                            assertArrayEquals(apdu, selectAidCmd);
+                            return new byte[0];
+                        }
+                    };
+            adapter.notifyTestHceData(1, selectAidCmd);
+            notifyPollingLoopAndWait(
+                    new ArrayList<PollingFrame>(frames), CustomHostApduService.class.getName());
 
-      for (int i = 0; i < 5; i++) {
-        final ForegroundHceActivity activity =
-            (ForegroundHceActivity)createAndResumeActivity(ForegroundHceActivity.class);
-
-        AtomicBoolean setPreferredServiceResult = new AtomicBoolean(false);
-
-        runInAThreadInCaseItLocksUp("could not set preferred service", () -> {
-          setPreferredServiceResult.set(cardEmulation.setPreferredService(
-                  activity, new ComponentName(mContext, CustomHostApduService.class)));
-        });
-        assertTrue("Could not set preferred service", setPreferredServiceResult.get());
-
-        TestUtils.ensurePreferredService(CustomHostApduService.class, mContext);
-
-        AtomicBoolean setObserveModeResult = new AtomicBoolean(false);
-        runInAThreadInCaseItLocksUp("could not enable observe mode", () -> {
-          setObserveModeResult.set(adapter.setObserveModeEnabled(true));
-        });
-        assertTrue("Could not enable observe mode", setObserveModeResult.get());
-
-        CountDownLatch onPauseLatch = new CountDownLatch(1);
-        Thread disableObserveModeThread = new Thread() {
-          @Override
-          public void run() {
-            adapter.setObserveModeEnabled(false);
-          }
-        };
-        activity.mOnPauseRunnable = () -> {
-          disableObserveModeThread.start();
-          onPauseLatch.countDown();
-        };
-
-        instrumentation.runOnMainSync(() -> {
-          activity.finish();
-        });
-
-        assertTrue(onPauseLatch.await(1000, TimeUnit.MILLISECONDS));
-        disableObserveModeThread.interrupt();
-      }
-      nfcIsProbablyStuck = false;
-    } finally {
-      if (nfcIsProbablyStuck) {
-        Log.w("ObserveModeTests", "NFC is probably stuck, restarting...");
-        TestUtils.killNfcService();
-      }
+            byte[] nextCommandApdu = new byte[] {0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07};
+            TestUtils.sCurrentCommandApduProcessor =
+                    new TestUtils.CommandApduProcessor() {
+                        @Override
+                        public byte[] processCommandApdu(
+                                String serviceName, byte[] apdu, Bundle extras) {
+                            assertEquals(serviceName, CustomHostApduService.class.getName());
+                            assertArrayEquals(apdu, nextCommandApdu);
+                            return new byte[0];
+                        }
+                    };
+            adapter.notifyTestHceData(1, nextCommandApdu);
+        } finally {
+            cardEmulation.setShouldDefaultToObserveModeForService(
+                    new ComponentName(mContext, CustomHostApduService.class), false);
+            adapter.notifyHceDeactivated();
+        }
     }
-  }
 
-  private void runInAThreadInCaseItLocksUp(String message, Runnable runnable)
-      throws InterruptedException {
-    Thread thread = new Thread(runnable);
-    thread.start();
-    thread.join(1000);
-    // if it doesn't finish in 1s, it's probably stuck
-    assertFalse(message, thread.isAlive());
-    thread.interrupt();
-  }
+    @Test
+    public void testInterleavePlfSecondServiceAndAid() {
+        final NfcAdapter adapter = initNfcAdapterWithObserveModeOrSkipTest();
+        adapter.notifyHceDeactivated();
+        CardEmulation cardEmulation = CardEmulation.getInstance(adapter);
+        try {
+            Activity activity = createAndResumeActivity();
+            cardEmulation.setShouldDefaultToObserveModeForService(
+                    new ComponentName(mContext, CustomHostApduService.class), true);
+            assertTrue(
+                    cardEmulation.setPreferredService(
+                            activity, new ComponentName(mContext, CustomHostApduService.class)));
+            TestUtils.ensurePreferredService(CustomHostApduService.class, mContext);
+            ArrayList<PollingFrame> frames = new ArrayList<PollingFrame>(6);
+            frames.add(createFrame(PollingFrame.POLLING_LOOP_TYPE_ON));
+            frames.add(createFrame(PollingFrame.POLLING_LOOP_TYPE_A));
+            frames.add(createFrame(PollingFrame.POLLING_LOOP_TYPE_OFF));
+            frames.add(createFrame(PollingFrame.POLLING_LOOP_TYPE_ON));
+            frames.add(createFrame(PollingFrame.POLLING_LOOP_TYPE_A));
+            frames.add(createFrame(PollingFrame.POLLING_LOOP_TYPE_OFF));
+            notifyPollingLoopAndWait(
+                    new ArrayList<PollingFrame>(frames), CustomHostApduService.class.getName());
+            byte[] selectAidCmd =
+                    new byte[] {
+                        0x00,
+                        (byte) 0xa4,
+                        0x04,
+                        0x00,
+                        (byte) 0xA0,
+                        0x00,
+                        0x00,
+                        0x00,
+                        0x04,
+                        0x10,
+                        0x10,
+                        0x18
+                    };
 
-  private NfcAdapter initNfcAdapterWithObserveModeOrSkipTest() {
-    assertNotNull(mContext);
-    final NfcAdapter adapter = NfcAdapter.getDefaultAdapter(mContext);
-    assertNotNull(adapter);
-    assumeTrue(adapter.isObserveModeSupported());
+            TestUtils.sCurrentCommandApduProcessor =
+                    new TestUtils.CommandApduProcessor() {
+                        @Override
+                        public byte[] processCommandApdu(
+                                String serviceName, byte[] apdu, Bundle extras) {
+                            assertEquals(serviceName, CustomHostApduService.class.getName());
+                            assertArrayEquals(apdu, selectAidCmd);
+                            return new byte[0];
+                        }
+                    };
+            adapter.notifyTestHceData(1, selectAidCmd);
+            ArrayList<PollingFrame> oneFrame = new ArrayList<PollingFrame>(6);
+            oneFrame.add(
+                    createFrameWithData(
+                            PollingFrame.POLLING_LOOP_TYPE_UNKNOWN,
+                            new byte[] {0x48, 0x29, 0x40, 0x18}));
+            notifyPollingLoopAndWait(
+                    new ArrayList<PollingFrame>(oneFrame), SecondHostApduService.class.getName());
 
-    return adapter;
-  }
+            byte[] nextCommandApdu = new byte[] {0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07};
+            TestUtils.sCurrentCommandApduProcessor =
+                    new TestUtils.CommandApduProcessor() {
+                        @Override
+                        public byte[] processCommandApdu(
+                                String serviceName, byte[] apdu, Bundle extras) {
+                            assertEquals(serviceName, CustomHostApduService.class.getName());
+                            assertArrayEquals(apdu, nextCommandApdu);
+                            return new byte[0];
+                        }
+                    };
+            adapter.notifyTestHceData(1, nextCommandApdu);
+        } finally {
+            cardEmulation.setShouldDefaultToObserveModeForService(
+                    new ComponentName(mContext, CustomHostApduService.class), false);
+            adapter.notifyHceDeactivated();
+        }
+    }
 
-  List<PollingFrame> notifyPollingLoopAndWait(ArrayList<PollingFrame> frames, String serviceName) {
-    return TestUtils.notifyPollingLoopAndWait(frames, serviceName, mContext);
-  }
+    /** A regression test for a HostEmulationManager deadlock as seen in b/361084133. */
+    @Test
+    public void testOnPauseAndOnResume() throws InterruptedException {
+        final NfcAdapter adapter = initNfcAdapterWithObserveModeOrSkipTest();
+        final CardEmulation cardEmulation = CardEmulation.getInstance(adapter);
+        boolean nfcIsProbablyStuck = true;
+
+        try {
+            Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+
+            for (int i = 0; i < 5; i++) {
+                final ForegroundHceActivity activity =
+                        (ForegroundHceActivity)
+                                createAndResumeActivity(ForegroundHceActivity.class);
+
+                AtomicBoolean setPreferredServiceResult = new AtomicBoolean(false);
+
+                runInAThreadInCaseItLocksUp(
+                        "could not set preferred service",
+                        () -> {
+                            setPreferredServiceResult.set(
+                                    cardEmulation.setPreferredService(
+                                            activity,
+                                            new ComponentName(
+                                                    mContext, CustomHostApduService.class)));
+                        });
+                assertTrue("Could not set preferred service", setPreferredServiceResult.get());
+
+                TestUtils.ensurePreferredService(CustomHostApduService.class, mContext);
+
+                AtomicBoolean setObserveModeResult = new AtomicBoolean(false);
+                runInAThreadInCaseItLocksUp(
+                        "could not enable observe mode",
+                        () -> {
+                            setObserveModeResult.set(adapter.setObserveModeEnabled(true));
+                        });
+                assertTrue("Could not enable observe mode", setObserveModeResult.get());
+
+                CountDownLatch onPauseLatch = new CountDownLatch(1);
+                Thread disableObserveModeThread =
+                        new Thread() {
+                            @Override
+                            public void run() {
+                                adapter.setObserveModeEnabled(false);
+                            }
+                        };
+                activity.mOnPauseRunnable =
+                        () -> {
+                            disableObserveModeThread.start();
+                            onPauseLatch.countDown();
+                        };
+
+                instrumentation.runOnMainSync(
+                        () -> {
+                            activity.finish();
+                        });
+
+                assertTrue(onPauseLatch.await(1000, TimeUnit.MILLISECONDS));
+                disableObserveModeThread.interrupt();
+            }
+            nfcIsProbablyStuck = false;
+        } finally {
+            if (nfcIsProbablyStuck) {
+                Log.w("ObserveModeTests", "NFC is probably stuck, restarting...");
+                TestUtils.killNfcService();
+            }
+        }
+    }
+
+    private void runInAThreadInCaseItLocksUp(String message, Runnable runnable)
+            throws InterruptedException {
+        Thread thread = new Thread(runnable);
+        thread.start();
+        thread.join(1000);
+        // if it doesn't finish in 1s, it's probably stuck
+        assertFalse(message, thread.isAlive());
+        thread.interrupt();
+    }
+
+    private NfcAdapter initNfcAdapterWithObserveModeOrSkipTest() {
+        assertNotNull(mContext);
+        final NfcAdapter adapter = NfcAdapter.getDefaultAdapter(mContext);
+        assertNotNull(adapter);
+        assumeTrue(adapter.isObserveModeSupported());
+
+        return adapter;
+    }
+
+    List<PollingFrame> notifyPollingLoopAndWait(
+            ArrayList<PollingFrame> frames, String serviceName) {
+        return TestUtils.notifyPollingLoopAndWait(frames, serviceName, mContext);
+    }
 }

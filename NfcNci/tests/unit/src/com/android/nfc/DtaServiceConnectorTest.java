@@ -20,32 +20,22 @@ import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import android.annotation.NonNull;
-import android.annotation.Nullable;
-import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
-import android.content.ContextWrapper;
 import android.content.Intent;
-import android.content.IntentFilter;
 import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
-import android.content.res.Resources;
-import android.os.Handler;
 import android.os.IBinder;
 import android.os.Messenger;
 import android.os.RemoteException;
-import android.util.Log;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
-import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.dx.mockito.inline.extended.ExtendedMockito;
 
@@ -56,7 +46,6 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
-import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
 import org.mockito.MockitoSession;
 import org.mockito.quality.Strictness;
@@ -64,22 +53,17 @@ import org.mockito.quality.Strictness;
 import java.util.ArrayList;
 import java.util.List;
 
-
 @RunWith(AndroidJUnit4.class)
 public class DtaServiceConnectorTest {
-    @Mock
-    Context mContext;
-    @Mock
-    private PackageManager mPackageManager;
+    @Mock Context mContext;
+    @Mock private PackageManager mPackageManager;
     private MockitoSession mStaticMockSession;
     private DtaServiceConnector mDtaServiceConnector;
 
-
     @Before
     public void setUp() throws Exception {
-        mStaticMockSession = ExtendedMockito.mockitoSession()
-                .strictness(Strictness.LENIENT)
-                .startMocking();
+        mStaticMockSession =
+                ExtendedMockito.mockitoSession().strictness(Strictness.LENIENT).startMocking();
         MockitoAnnotations.initMocks(this);
 
         when(mContext.getPackageManager()).thenReturn(mPackageManager);
@@ -101,8 +85,8 @@ public class DtaServiceConnectorTest {
         List<ResolveInfo> resolveInfos = new ArrayList<>();
         resolveInfos.add(resolveInfo);
         when(mPackageManager.queryIntentServices(implicitIntent, 0)).thenReturn(resolveInfos);
-        Intent intent = DtaServiceConnector.createExplicitFromImplicitIntent(mContext,
-                implicitIntent);
+        Intent intent =
+                DtaServiceConnector.createExplicitFromImplicitIntent(mContext, implicitIntent);
         Assert.assertNotNull(intent);
         ComponentName componentName = intent.getComponent();
         Assert.assertNotNull(componentName);
@@ -113,10 +97,13 @@ public class DtaServiceConnectorTest {
     public void testBindService() {
         mDtaServiceConnector.bindService();
         ArgumentCaptor<Intent> intentArgumentCaptor = ArgumentCaptor.forClass(Intent.class);
-        ArgumentCaptor<ServiceConnection> serviceConnectionArgumentCaptor = ArgumentCaptor.forClass(
-                ServiceConnection.class);
-        verify(mContext).bindService(intentArgumentCaptor.capture(),
-                serviceConnectionArgumentCaptor.capture(), anyInt());
+        ArgumentCaptor<ServiceConnection> serviceConnectionArgumentCaptor =
+                ArgumentCaptor.forClass(ServiceConnection.class);
+        verify(mContext)
+                .bindService(
+                        intentArgumentCaptor.capture(),
+                        serviceConnectionArgumentCaptor.capture(),
+                        anyInt());
         ServiceConnection serviceConnection = serviceConnectionArgumentCaptor.getValue();
         Assert.assertNotNull(serviceConnection);
         ComponentName componentName = mock(ComponentName.class);

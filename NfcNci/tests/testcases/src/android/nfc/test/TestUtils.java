@@ -35,191 +35,214 @@ import android.os.PowerManager;
 import android.os.UserManager;
 import android.util.Log;
 import android.view.KeyEvent;
+
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.platform.app.InstrumentationRegistry;
+
 import com.android.compatibility.common.util.CommonTestUtils;
 import com.android.compatibility.common.util.SystemUtil;
+
+import org.junit.Assert;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
-import org.junit.Assert;
 
 public class TestUtils {
-  static boolean supportsHardware() {
-    final PackageManager pm = InstrumentationRegistry.getInstrumentation().getContext()
-        .getPackageManager();
-    return pm.hasSystemFeature(PackageManager.FEATURE_NFC_HOST_CARD_EMULATION);
-  }
-
-  static Activity createAndResumeActivity() {
-    return createAndResumeActivity(NfcFCardEmulationActivity.class);
-  }
-
-  static Activity createAndResumeActivity(Class<? extends Activity> activityClass) {
-    ensureUnlocked();
-    Context context = ApplicationProvider.getApplicationContext();
-    Intent intent = new Intent(context, activityClass);
-    intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-    Activity activity = InstrumentationRegistry.getInstrumentation().startActivitySync(intent);
-    InstrumentationRegistry.getInstrumentation().callActivityOnResume(activity);
-    ComponentName topComponentName = context.getSystemService(ActivityManager.class)
-        .getRunningTasks(1).get(0).topActivity;
-    Assert.assertEquals("Foreground activity not in the foreground",
-        activityClass.getName(), topComponentName.getClassName());
-    return activity;
-  }
-
-  static void ensurePreferredService(Class serviceClass, Context context) {
-    NfcAdapter adapter = NfcAdapter.getDefaultAdapter(context);
-    final CardEmulation cardEmulation = CardEmulation.getInstance(adapter);
-    int resId =
-        serviceClass == CustomHostApduService.class
-            ? android.nfc.test.R.string.CustomPaymentService
-            : -1;
-    final String desc = context.getResources().getString(resId);
-    ensurePreferredService(desc, context);
-  }
-
-  static void ensureUnlocked() {
-    final Context context = InstrumentationRegistry.getInstrumentation().getContext();
-    final UserManager userManager = context.getSystemService(UserManager.class);
-    assumeFalse(userManager.isHeadlessSystemUserMode());
-    final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
-    final PowerManager pm = context.getSystemService(PowerManager.class);
-    final KeyguardManager km = context.getSystemService(KeyguardManager.class);
-    try {
-      if (pm != null && !pm.isInteractive()) {
-        SystemUtil.runShellCommand("input keyevent KEYCODE_WAKEUP");
-        CommonTestUtils.waitUntil(
-            "Device does not wake up after 5 seconds", 5, () -> pm != null && pm.isInteractive());
-      }
-      if (km != null && km.isKeyguardLocked()) {
-        CommonTestUtils.waitUntil(
-            "Device does not unlock after 30 seconds",
-            30,
-            () -> {
-              SystemUtil.runWithShellPermissionIdentity(
-                  () -> instrumentation.sendKeyDownUpSync((KeyEvent.KEYCODE_MENU)));
-              return km != null && !km.isKeyguardLocked();
-            });
-      }
-    } catch (InterruptedException|AssertionError e) {
-    }
-  }
-
-  static void ensurePreferredService(String serviceDesc, Context context) {
-    NfcAdapter adapter = NfcAdapter.getDefaultAdapter(context);
-    final CardEmulation cardEmulation = CardEmulation.getInstance(adapter);
-    try {
-      CommonTestUtils.waitUntil(
-          "Default service hasn't updated",
-          6,
-          () -> serviceDesc.equals(cardEmulation.getDescriptionForPreferredPaymentService()));
-    } catch (InterruptedException|AssertionError e) {
-    }
-  }
-
-  static PollLoopReceiver sCurrentPollLoopReceiver = null;
-
-  static class PollLoopReceiver {
-    int mFrameIndex = 0;
-    ArrayList<PollingFrame> mFrames;
-    String mServiceName;
-    CopyOnWriteArrayList<PollingFrame> mReceivedFrames;
-    String mReceivedServiceName;
-    ArrayList<String> mReceivedServiceNames;
-
-    PollLoopReceiver(ArrayList<PollingFrame> frames, String serviceName) {
-      mFrames = frames;
-      mServiceName = serviceName;
-      mReceivedFrames = new CopyOnWriteArrayList<PollingFrame>();
-      mReceivedServiceNames = new ArrayList<String>();
+    static boolean supportsHardware() {
+        final PackageManager pm =
+                InstrumentationRegistry.getInstrumentation().getContext().getPackageManager();
+        return pm.hasSystemFeature(PackageManager.FEATURE_NFC_HOST_CARD_EMULATION);
     }
 
-    void notifyPollingLoop(String className, List<PollingFrame> receivedFrames) {
-      if (receivedFrames == null) {
-        return;
-      }
-      mReceivedFrames.addAll(receivedFrames);
-      mReceivedServiceName = className;
-      mReceivedServiceNames.add(className);
-      if (mReceivedFrames.size() < mFrames.size()) {
-        return;
-      }
-      synchronized (this) {
-        this.notify();
-      }
+    static Activity createAndResumeActivity() {
+        return createAndResumeActivity(NfcFCardEmulationActivity.class);
     }
 
-    void test() {
-      if (mReceivedFrames.size() > mFrames.size()) {
-        Assert.fail("received more frames than sent");
-      } else if (mReceivedFrames.size() < mFrames.size()) {
-        Assert.fail("received fewer frames than sent");
-      }
-      for (PollingFrame receivedFrame : mReceivedFrames) {
-        Assert.assertEquals(mFrames.get(mFrameIndex).getType(), receivedFrame.getType());
+    static Activity createAndResumeActivity(Class<? extends Activity> activityClass) {
+        ensureUnlocked();
+        Context context = ApplicationProvider.getApplicationContext();
+        Intent intent = new Intent(context, activityClass);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        Activity activity = InstrumentationRegistry.getInstrumentation().startActivitySync(intent);
+        InstrumentationRegistry.getInstrumentation().callActivityOnResume(activity);
+        ComponentName topComponentName =
+                context.getSystemService(ActivityManager.class)
+                        .getRunningTasks(1)
+                        .get(0)
+                        .topActivity;
         Assert.assertEquals(
-            mFrames.get(mFrameIndex).getVendorSpecificGain(),
-            receivedFrame.getVendorSpecificGain());
-        Assert.assertEquals(mFrames.get(mFrameIndex).getTimestamp(), receivedFrame.getTimestamp());
-        Assert.assertArrayEquals(mFrames.get(mFrameIndex).getData(), receivedFrame.getData());
-        mFrameIndex++;
-      }
-      if (mServiceName != null) {
-        Assert.assertEquals(mServiceName, mReceivedServiceName);
-      }
+                "Foreground activity not in the foreground",
+                activityClass.getName(),
+                topComponentName.getClassName());
+        return activity;
     }
-  }
 
-  static List<PollingFrame> notifyPollingLoopAndWait(
-      ArrayList<PollingFrame> frames, String serviceName, Context context) {
-    NfcAdapter adapter = NfcAdapter.getDefaultAdapter(context);
-    sCurrentPollLoopReceiver = new PollLoopReceiver(frames, serviceName);
-    for (PollingFrame frame : frames) {
-      adapter.notifyPollingLoop(frame);
+    static void ensurePreferredService(Class serviceClass, Context context) {
+        NfcAdapter adapter = NfcAdapter.getDefaultAdapter(context);
+        final CardEmulation cardEmulation = CardEmulation.getInstance(adapter);
+        int resId =
+                serviceClass == CustomHostApduService.class
+                        ? android.nfc.test.R.string.CustomPaymentService
+                        : -1;
+        final String desc = context.getResources().getString(resId);
+        ensurePreferredService(desc, context);
     }
-    synchronized (sCurrentPollLoopReceiver) {
-      try {
-        sCurrentPollLoopReceiver.wait(5000);
-      } catch (InterruptedException ie) {
-        Assert.assertNull(ie);
-      }
+
+    static void ensureUnlocked() {
+        final Context context = InstrumentationRegistry.getInstrumentation().getContext();
+        final UserManager userManager = context.getSystemService(UserManager.class);
+        assumeFalse(userManager.isHeadlessSystemUserMode());
+        final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+        final PowerManager pm = context.getSystemService(PowerManager.class);
+        final KeyguardManager km = context.getSystemService(KeyguardManager.class);
+        try {
+            if (pm != null && !pm.isInteractive()) {
+                SystemUtil.runShellCommand("input keyevent KEYCODE_WAKEUP");
+                CommonTestUtils.waitUntil(
+                        "Device does not wake up after 5 seconds",
+                        5,
+                        () -> pm != null && pm.isInteractive());
+            }
+            if (km != null && km.isKeyguardLocked()) {
+                CommonTestUtils.waitUntil(
+                        "Device does not unlock after 30 seconds",
+                        30,
+                        () -> {
+                            SystemUtil.runWithShellPermissionIdentity(
+                                    () ->
+                                            instrumentation.sendKeyDownUpSync(
+                                                    (KeyEvent.KEYCODE_MENU)));
+                            return km != null && !km.isKeyguardLocked();
+                        });
+            }
+        } catch (InterruptedException | AssertionError e) {
+        }
     }
-    sCurrentPollLoopReceiver.test();
-    Assert.assertEquals(frames.size(), sCurrentPollLoopReceiver.mFrameIndex);
-    List<PollingFrame> receivedFrames = sCurrentPollLoopReceiver.mReceivedFrames;
-    sCurrentPollLoopReceiver = null;
-    return receivedFrames;
-  }
 
-  static PollingFrame createFrame(@PollingFrameType int type) {
-    if (type == PollingFrame.POLLING_LOOP_TYPE_ON || type == PollingFrame.POLLING_LOOP_TYPE_OFF) {
-      return new PollingFrame(
-          type,
-          new byte[] {((type == PollingFrame.POLLING_LOOP_TYPE_ON) ? (byte) 0x01 : (byte) 0x00)},
-          8,
-          0,
-          false);
+    static void ensurePreferredService(String serviceDesc, Context context) {
+        NfcAdapter adapter = NfcAdapter.getDefaultAdapter(context);
+        final CardEmulation cardEmulation = CardEmulation.getInstance(adapter);
+        try {
+            CommonTestUtils.waitUntil(
+                    "Default service hasn't updated",
+                    6,
+                    () ->
+                            serviceDesc.equals(
+                                    cardEmulation.getDescriptionForPreferredPaymentService()));
+        } catch (InterruptedException | AssertionError e) {
+        }
     }
-    return new PollingFrame(type, null, 8, 0, false);
-  }
 
-  static PollingFrame createFrameWithData(@PollingFrameType int type, byte[] data) {
-    return new PollingFrame(type, data, 8, (long) Integer.MAX_VALUE + 1L, false);
-  }
+    static PollLoopReceiver sCurrentPollLoopReceiver = null;
 
-  public abstract static class CommandApduProcessor {
-    public abstract byte[] processCommandApdu(String serviceName, byte[] apdu, Bundle extras);
-  }
+    static class PollLoopReceiver {
+        int mFrameIndex = 0;
+        ArrayList<PollingFrame> mFrames;
+        String mServiceName;
+        CopyOnWriteArrayList<PollingFrame> mReceivedFrames;
+        String mReceivedServiceName;
+        ArrayList<String> mReceivedServiceNames;
 
-  static CommandApduProcessor sCurrentCommandApduProcessor = null;
+        PollLoopReceiver(ArrayList<PollingFrame> frames, String serviceName) {
+            mFrames = frames;
+            mServiceName = serviceName;
+            mReceivedFrames = new CopyOnWriteArrayList<PollingFrame>();
+            mReceivedServiceNames = new ArrayList<String>();
+        }
 
-  public static void killNfcService() {
-    Log.w(TAG, "Attempting to kill the NFC service...");
+        void notifyPollingLoop(String className, List<PollingFrame> receivedFrames) {
+            if (receivedFrames == null) {
+                return;
+            }
+            mReceivedFrames.addAll(receivedFrames);
+            mReceivedServiceName = className;
+            mReceivedServiceNames.add(className);
+            if (mReceivedFrames.size() < mFrames.size()) {
+                return;
+            }
+            synchronized (this) {
+                this.notify();
+            }
+        }
 
-    SystemUtil.runShellCommand("killall com.android.nfc");
-  }
+        void test() {
+            if (mReceivedFrames.size() > mFrames.size()) {
+                Assert.fail("received more frames than sent");
+            } else if (mReceivedFrames.size() < mFrames.size()) {
+                Assert.fail("received fewer frames than sent");
+            }
+            for (PollingFrame receivedFrame : mReceivedFrames) {
+                Assert.assertEquals(mFrames.get(mFrameIndex).getType(), receivedFrame.getType());
+                Assert.assertEquals(
+                        mFrames.get(mFrameIndex).getVendorSpecificGain(),
+                        receivedFrame.getVendorSpecificGain());
+                Assert.assertEquals(
+                        mFrames.get(mFrameIndex).getTimestamp(), receivedFrame.getTimestamp());
+                Assert.assertArrayEquals(
+                        mFrames.get(mFrameIndex).getData(), receivedFrame.getData());
+                mFrameIndex++;
+            }
+            if (mServiceName != null) {
+                Assert.assertEquals(mServiceName, mReceivedServiceName);
+            }
+        }
+    }
 
-  private static final String TAG = "TestUtils";
+    static List<PollingFrame> notifyPollingLoopAndWait(
+            ArrayList<PollingFrame> frames, String serviceName, Context context) {
+        NfcAdapter adapter = NfcAdapter.getDefaultAdapter(context);
+        sCurrentPollLoopReceiver = new PollLoopReceiver(frames, serviceName);
+        for (PollingFrame frame : frames) {
+            adapter.notifyPollingLoop(frame);
+        }
+        synchronized (sCurrentPollLoopReceiver) {
+            try {
+                sCurrentPollLoopReceiver.wait(5000);
+            } catch (InterruptedException ie) {
+                Assert.assertNull(ie);
+            }
+        }
+        sCurrentPollLoopReceiver.test();
+        Assert.assertEquals(frames.size(), sCurrentPollLoopReceiver.mFrameIndex);
+        List<PollingFrame> receivedFrames = sCurrentPollLoopReceiver.mReceivedFrames;
+        sCurrentPollLoopReceiver = null;
+        return receivedFrames;
+    }
+
+    static PollingFrame createFrame(@PollingFrameType int type) {
+        if (type == PollingFrame.POLLING_LOOP_TYPE_ON
+                || type == PollingFrame.POLLING_LOOP_TYPE_OFF) {
+            return new PollingFrame(
+                    type,
+                    new byte[] {
+                        ((type == PollingFrame.POLLING_LOOP_TYPE_ON) ? (byte) 0x01 : (byte) 0x00)
+                    },
+                    8,
+                    0,
+                    false);
+        }
+        return new PollingFrame(type, null, 8, 0, false);
+    }
+
+    static PollingFrame createFrameWithData(@PollingFrameType int type, byte[] data) {
+        return new PollingFrame(type, data, 8, (long) Integer.MAX_VALUE + 1L, false);
+    }
+
+    /** Processor for command APDUs. */
+    public abstract static class CommandApduProcessor {
+        /** Processes command APDU. */
+        public abstract byte[] processCommandApdu(String serviceName, byte[] apdu, Bundle extras);
+    }
+
+    static CommandApduProcessor sCurrentCommandApduProcessor = null;
+
+    /** Kills the NFC service for testing. */
+    public static void killNfcService() {
+        Log.w(TAG, "Attempting to kill the NFC service...");
+
+        SystemUtil.runShellCommand("killall com.android.nfc");
+    }
+
+    private static final String TAG = "TestUtils";
 }

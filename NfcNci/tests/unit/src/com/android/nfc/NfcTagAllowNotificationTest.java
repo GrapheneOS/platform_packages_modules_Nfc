@@ -65,9 +65,8 @@ public class NfcTagAllowNotificationTest {
 
     @Before
     public void setUp() throws Exception {
-        mStaticMockSession = ExtendedMockito.mockitoSession()
-                .strictness(Strictness.LENIENT)
-                .startMocking();
+        mStaticMockSession =
+                ExtendedMockito.mockitoSession().strictness(Strictness.LENIENT).startMocking();
         mMockNotificationManager = Mockito.mock(NotificationManager.class);
         Resources mockResources = Mockito.mock(Resources.class);
         when(mockResources.getString(eq(R.string.tag_app_alert_title))).thenReturn(TITLE);
@@ -75,35 +74,39 @@ public class NfcTagAllowNotificationTest {
         mAppNames = new ArrayList<String>();
         mAppNames.add(NAME);
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
-        mMockContext = new ContextWrapper(context) {
-            @Override
-            public Object getSystemService(String name) {
-                if (Context.NOTIFICATION_SERVICE.equals(name)) {
-                    Log.i(TAG, "[Mock] mMockNotificationManager");
-                    return mMockNotificationManager;
-                }
-                return super.getSystemService(name);
-            }
+        mMockContext =
+                new ContextWrapper(context) {
+                    @Override
+                    public Object getSystemService(String name) {
+                        if (Context.NOTIFICATION_SERVICE.equals(name)) {
+                            Log.i(TAG, "[Mock] mMockNotificationManager");
+                            return mMockNotificationManager;
+                        }
+                        return super.getSystemService(name);
+                    }
 
-            @Override
-            public Resources getResources() {
-                Log.i(TAG, "[Mock] getResources");
-                return mockResources;
-            }
+                    @Override
+                    public Resources getResources() {
+                        Log.i(TAG, "[Mock] getResources");
+                        return mockResources;
+                    }
 
-            @Override
-            public Intent registerReceiverForAllUsers(@Nullable BroadcastReceiver receiver,
-                    @NonNull IntentFilter filter, @Nullable String broadcastPermission,
-                    @Nullable Handler scheduler) {
-                Log.i(TAG, "[Mock] getIntent");
-                return Mockito.mock(Intent.class);
-            }
-        };
+                    @Override
+                    public Intent registerReceiverForAllUsers(
+                            @Nullable BroadcastReceiver receiver,
+                            @NonNull IntentFilter filter,
+                            @Nullable String broadcastPermission,
+                            @Nullable Handler scheduler) {
+                        Log.i(TAG, "[Mock] getIntent");
+                        return Mockito.mock(Intent.class);
+                    }
+                };
 
-        InstrumentationRegistry.getInstrumentation().runOnMainSync(
-                () -> mNfcTagAllowNotification = new NfcTagAllowNotification(mMockContext,
-                                                                                 mAppNames,
-                                                                                 true));
+        InstrumentationRegistry.getInstrumentation()
+                .runOnMainSync(
+                        () ->
+                                mNfcTagAllowNotification =
+                                        new NfcTagAllowNotification(mMockContext, mAppNames, true));
         Assert.assertNotNull(mNfcTagAllowNotification);
     }
 

@@ -61,10 +61,11 @@ public final class NfcRoutingTableParseTest {
 
     @Before
     public void setUp() {
-        mStaticMockSession = ExtendedMockito.mockitoSession()
-                .mockStatic(RoutingOptionManager.class)
-                .strictness(Strictness.LENIENT)
-                .startMocking();
+        mStaticMockSession =
+                ExtendedMockito.mockitoSession()
+                        .mockStatic(RoutingOptionManager.class)
+                        .strictness(Strictness.LENIENT)
+                        .startMocking();
         mRoutingTableParser = new RoutingTableParser();
     }
 
@@ -76,8 +77,8 @@ public final class NfcRoutingTableParseTest {
     @Test
     public void testParseValidTechnologyEntry() {
         /**
-         * set qualifier = 0x00 to indicates the routing is allowed for the power modes
-         * where it is not supported
+         * set qualifier = 0x00 to indicates the routing is allowed for the power modes where it is
+         * not supported
          */
         byte qualifier = (byte) 0x00;
         byte type = RoutingTableParser.TYPE_TECHNOLOGY;
@@ -95,8 +96,8 @@ public final class NfcRoutingTableParseTest {
     @Test
     public void testParseInvalidTechnologyEntry() {
         /**
-         * set qualifier = 0x00 to indicates the routing is allowed for the power modes
-         * where it is not supported
+         * set qualifier = 0x00 to indicates the routing is allowed for the power modes where it is
+         * not supported
          */
         byte qualifier = (byte) 0x00;
         byte type = RoutingTableParser.TYPE_TECHNOLOGY;
@@ -114,8 +115,8 @@ public final class NfcRoutingTableParseTest {
     @Test
     public void testParseValidProtocolEntry() {
         /**
-         * set qualifier = 0x00 to indicates the routing is allowed for the power modes
-         * where it is not supported
+         * set qualifier = 0x00 to indicates the routing is allowed for the power modes where it is
+         * not supported
          */
         byte qualifier = (byte) 0x00;
         byte type = RoutingTableParser.TYPE_PROTOCOL;
@@ -133,8 +134,8 @@ public final class NfcRoutingTableParseTest {
     @Test
     public void testParseInvalidProtocolEntry() {
         /**
-         * set qualifier = 0x00 to indicates the routing is allowed for the power modes
-         * where it is not supported
+         * set qualifier = 0x00 to indicates the routing is allowed for the power modes where it is
+         * not supported
          */
         byte qualifier = (byte) 0x00;
         byte type = RoutingTableParser.TYPE_PROTOCOL;
@@ -152,8 +153,8 @@ public final class NfcRoutingTableParseTest {
     @Test
     public void testParseValidAidEntry() {
         /**
-         * set qualifier = 0x40 to indicates the routing is blocked for the power modes
-         * where it is not supported
+         * set qualifier = 0x40 to indicates the routing is blocked for the power modes where it is
+         * not supported
          */
         byte qualifier = (byte) 0x40;
         byte type = TYPE_AID;
@@ -171,8 +172,8 @@ public final class NfcRoutingTableParseTest {
     @Test
     public void testParseInvalidAidEntry() {
         /**
-         * set qualifier = 0x40 to indicates the routing is blocked for the power modes
-         * where it is not supported
+         * set qualifier = 0x40 to indicates the routing is blocked for the power modes where it is
+         * not supported
          */
         byte qualifier = (byte) 0x40;
         byte type = TYPE_AID;
@@ -190,8 +191,8 @@ public final class NfcRoutingTableParseTest {
     @Test
     public void testParseValidSystemCodeEntry() {
         /**
-         * set qualifier = 0x40 to indicates the routing is blocked for the power modes
-         * where it is not supported
+         * set qualifier = 0x40 to indicates the routing is blocked for the power modes where it is
+         * not supported
          */
         byte qualifier = (byte) 0x40;
         byte type = RoutingTableParser.TYPE_SYSTEMCODE;
@@ -209,8 +210,8 @@ public final class NfcRoutingTableParseTest {
     @Test
     public void testParseSeveralValidSystemCodeEntry() {
         /**
-         * set qualifier = 0x40 to indicates the routing is blocked for the power modes
-         * where it is not supported
+         * set qualifier = 0x40 to indicates the routing is blocked for the power modes where it is
+         * not supported
          */
         byte qualifier = (byte) 0x40;
         byte type = RoutingTableParser.TYPE_SYSTEMCODE;
@@ -232,8 +233,8 @@ public final class NfcRoutingTableParseTest {
     @Test
     public void testParseInvalidSystemCodeEntry() {
         /**
-         * set qualifier = 0x40 to indicates the routing is blocked for the power modes
-         * where it is not supported
+         * set qualifier = 0x40 to indicates the routing is blocked for the power modes where it is
+         * not supported
          */
         byte qualifier = (byte) 0x40;
         byte type = RoutingTableParser.TYPE_SYSTEMCODE;
@@ -248,8 +249,8 @@ public final class NfcRoutingTableParseTest {
         assertThat(ret).isEqualTo(mRoutingTableParser.STATS_NOT_FOUND);
     }
 
-    private byte[] generateRoutingEntry(byte qualifier, byte type, byte eeId, byte pwrState,
-            byte[] entry) {
+    private byte[] generateRoutingEntry(
+            byte qualifier, byte type, byte eeId, byte pwrState, byte[] entry) {
         int length = 2 + entry.length;
         byte[] rt = new byte[length + 2];
         rt[0] = (byte) (qualifier | type);
@@ -319,8 +320,13 @@ public final class NfcRoutingTableParseTest {
         when(RoutingOptionManager.getInstance()).thenReturn(routingOptionManager);
 
         List<Entry> entries = mRoutingTableParser.getRoutingTableEntryList(dh);
-        Entry entry = new Entry(getAidStr(entryAll), type, eeId,
-                routingOptionManager.getSecureElementForRoute(eeId), pwrState);
+        Entry entry =
+                new Entry(
+                        getAidStr(entryAll),
+                        type,
+                        eeId,
+                        routingOptionManager.getSecureElementForRoute(eeId),
+                        pwrState);
         assertEquals(entry.getEntry(), entries.getFirst().getEntry());
     }
 
@@ -339,8 +345,13 @@ public final class NfcRoutingTableParseTest {
         when(RoutingOptionManager.getInstance()).thenReturn(routingOptionManager);
 
         List<Entry> entries = mRoutingTableParser.getRoutingTableEntryList(dh);
-        Entry entry = new Entry(getAidStr(entryAll), type, eeId,
-                routingOptionManager.getSecureElementForRoute(eeId), pwrState);
+        Entry entry =
+                new Entry(
+                        getAidStr(entryAll),
+                        type,
+                        eeId,
+                        routingOptionManager.getSecureElementForRoute(eeId),
+                        pwrState);
         assertEquals(entry.getEntry(), entries.getFirst().getEntry());
     }
 
@@ -370,8 +381,8 @@ public final class NfcRoutingTableParseTest {
 
     @Test
     public void testGetPrefixSubsetStrMaskHasPrefixOnly() {
-        assertEquals("Prefix ",
-                mRoutingTableParser.accessGetPrefixSubsetStr((byte) 0x10, TYPE_AID));
+        assertEquals(
+                "Prefix ", mRoutingTableParser.accessGetPrefixSubsetStr((byte) 0x10, TYPE_AID));
     }
 
     @Test
@@ -381,7 +392,8 @@ public final class NfcRoutingTableParseTest {
 
     @Test
     public void testGetPrefixSubsetStrMaskHasBothPrefixAndSubset() {
-        assertEquals("Prefix Subset",
+        assertEquals(
+                "Prefix Subset",
                 mRoutingTableParser.accessGetPrefixSubsetStr((byte) 0x30, TYPE_AID));
     }
 

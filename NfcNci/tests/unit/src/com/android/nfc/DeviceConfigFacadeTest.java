@@ -16,16 +16,20 @@
 
 package com.android.nfc;
 
-import static org.mockito.Mockito.mock;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import android.content.Context;
 import android.content.ContextWrapper;
-import android.content.pm.PackageManager;
 import android.content.res.Resources;
 import android.os.Handler;
 import android.util.Log;
+
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import com.android.dx.mockito.inline.extended.ExtendedMockito;
 
 import org.junit.After;
 import org.junit.Assert;
@@ -34,12 +38,6 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.MockitoSession;
 import org.mockito.quality.Strictness;
-
-import androidx.test.ext.junit.runners.AndroidJUnit4;
-import androidx.test.platform.app.InstrumentationRegistry;
-
-import com.android.dx.mockito.inline.extended.ExtendedMockito;
-
 
 @RunWith(AndroidJUnit4.class)
 public class DeviceConfigFacadeTest {
@@ -51,19 +49,24 @@ public class DeviceConfigFacadeTest {
 
     @Before
     public void setUp() throws Exception {
-        mStaticMockSession = ExtendedMockito.mockitoSession()
-                .strictness(Strictness.LENIENT)
-                .startMocking();
+        mStaticMockSession =
+                ExtendedMockito.mockitoSession().strictness(Strictness.LENIENT).startMocking();
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         Handler handler = mock(Handler.class);
-        InstrumentationRegistry.getInstrumentation().runOnMainSync(
-                () -> mDeviceConfigFacade = new DeviceConfigFacade(getMockedContext(
-                        true, context), handler));
+        InstrumentationRegistry.getInstrumentation()
+                .runOnMainSync(
+                        () ->
+                                mDeviceConfigFacade =
+                                        new DeviceConfigFacade(
+                                                getMockedContext(true, context), handler));
         Assert.assertNotNull(mDeviceConfigFacade);
 
-        InstrumentationRegistry.getInstrumentation().runOnMainSync(
-                () -> mDeviceConfigFacadeFalse = new DeviceConfigFacade(getMockedContext(
-                        false, context), handler));
+        InstrumentationRegistry.getInstrumentation()
+                .runOnMainSync(
+                        () ->
+                                mDeviceConfigFacadeFalse =
+                                        new DeviceConfigFacade(
+                                                getMockedContext(false, context), handler));
         Assert.assertNotNull(mDeviceConfigFacadeFalse);
     }
 
