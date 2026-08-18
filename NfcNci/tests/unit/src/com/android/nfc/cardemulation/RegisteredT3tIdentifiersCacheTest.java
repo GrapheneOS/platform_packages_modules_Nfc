@@ -159,25 +159,22 @@ public class RegisteredT3tIdentifiersCacheTest {
     verify(mRoutingManager, never()).configureRouting(any());
   }
 
-  @Test
-  public void testOnSecureNfcToggledWithNfcEnabled_ConfiguresRouting() {
-    cache = new RegisteredT3tIdentifiersCache(mContext, mRoutingManager);
-    cache.mNfcEnabled = true;
-    cache.mForegroundT3tIdentifiersCache.put(NFCID2, mNfcFServiceInfo);
+    @Test
+    public void testOnTriggerRoutingTableUpdateWithNfcEnabled_ConfiguresRouting() {
+        cache = new RegisteredT3tIdentifiersCache(mContext, mRoutingManager);
+        cache.mNfcEnabled = true;
+        cache.mForegroundT3tIdentifiersCache.put(NFCID2, mNfcFServiceInfo);
 
-    cache.onTriggerRoutingTableUpdate();
+        cache.onTriggerRoutingTableUpdate();
 
-    verify(mRoutingManager, times(2)).configureRouting(identifiersCaptor.capture());
-    List<T3tIdentifier> firstList = identifiersCaptor.getAllValues().get(0);
-    List<T3tIdentifier> secondList = identifiersCaptor.getAllValues().get(1);
-    assertEquals(1, firstList.size());
-    T3tIdentifier identifier = firstList.get(0);
-    assertEquals(SYSTEM_CODE, identifier.systemCode);
-    assertEquals(NFCID2, identifier.nfcid2);
-    assertEquals(T3TPMM, identifier.t3tPmm);
-    assertEquals(1, secondList.size());
-    assertEquals(secondList.get(0), identifier);
-  }
+        verify(mRoutingManager, times(1)).configureRouting(identifiersCaptor.capture());
+        List<T3tIdentifier> firstList = identifiersCaptor.getAllValues().get(0);
+        assertEquals(1, firstList.size());
+        T3tIdentifier identifier = firstList.get(0);
+        assertEquals(SYSTEM_CODE, identifier.systemCode);
+        assertEquals(NFCID2, identifier.nfcid2);
+        assertEquals(T3TPMM, identifier.t3tPmm);
+    }
 
   @Test
   public void testOnServicesUpdated() {

@@ -209,7 +209,7 @@ public class RegisteredT3tIdentifiersCache {
 
     public void onTriggerRoutingTableUpdate() {
         synchronized(mLock) {
-            updateRoutingLocked(true);
+            updateRoutingLocked(false);
         }
     }
 
