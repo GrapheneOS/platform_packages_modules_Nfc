@@ -264,7 +264,7 @@ impl RoutingManager {
             });
         }
 
-        let get_power_state = |route: Route, secure_nfc_enabled: bool| -> u8 {
+        fn get_power_state(route: Route, secure_nfc_enabled: bool) -> u8 {
             if route == Route::DeviceHost {
                 // Device Host does not support Screen Off power states
                 if secure_nfc_enabled {
@@ -279,7 +279,7 @@ impl RoutingManager {
                     PowerState::DEFAULT_SYS_CODE_COMPOUND.bits()
                 }
             }
-        };
+        }
 
         // 2. Add Empty AID Route (must be the last AID route)
         if let Some(entry) = empty_aid_entry {
