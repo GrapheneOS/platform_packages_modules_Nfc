@@ -27,6 +27,7 @@ import android.util.Log;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.concurrent.Executor;
 
 @Hide
@@ -94,18 +95,23 @@ public final class NfcVendorNciCallbackListener extends INfcVendorNciCallback.St
             if (!mCallbackMap.containsKey(callback) || !mIsRegistered) {
                 return;
             }
-            if (mCallbackMap.size() == 1) {
+            mCallbackMap.remove(callback);
+            if (mCallbackMap.isEmpty()) {
+                mIsRegistered = false;
+                final IBinder.DeathRecipient deathRecipient = mDeathRecipient;
+                mDeathRecipient = null;
                 final NfcVendorNciCallbackListener listener = this;
                 NfcAdapter.callService(() -> {
                     NfcAdapter.getService().unregisterVendorExtensionCallback(listener);
-                    if (mDeathRecipient != null) {
-                        NfcAdapter.getService().asBinder().unlinkToDeath(mDeathRecipient, 0);
-                        mDeathRecipient = null;
+                    if (deathRecipient != null) {
+                        try {
+                            NfcAdapter.getService().asBinder().unlinkToDeath(deathRecipient, 0);
+                        } catch (NoSuchElementException e) {
+                            Log.e(TAG, "Failed to unlink death recipient", e);
+                        }
                     }
-                    mIsRegistered = false;
                 });
             }
-            mCallbackMap.remove(callback);
         }
     }
 
