@@ -33,12 +33,9 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
 public class NfcBootCompletedReceiverTest {
-    @Mock
-    private Context mMockContext;
-    @Mock
-    private Intent mMockIntent;
-    @Mock
-    private PackageManager mMockPkgManager;
+    @Mock private Context mMockContext;
+    @Mock private Intent mMockIntent;
+    @Mock private PackageManager mMockPkgManager;
     private NfcBootCompletedReceiver mNfcBootCompletedReceiver;
     private static final String PACKAGE_NAME = "com.android.nfc";
 
@@ -57,9 +54,11 @@ public class NfcBootCompletedReceiverTest {
         when(mMockPkgManager.hasSystemFeature(Constants.FEATURE_NFC_ANY)).thenReturn(false);
 
         mNfcBootCompletedReceiver.onReceive(mMockContext, mMockIntent);
-        verify(mMockPkgManager).setApplicationEnabledSetting(eq(PACKAGE_NAME),
-                eq(PackageManager.COMPONENT_ENABLED_STATE_DISABLED),
-                eq(0));
+        verify(mMockPkgManager)
+                .setApplicationEnabledSetting(
+                        eq(PACKAGE_NAME),
+                        eq(PackageManager.COMPONENT_ENABLED_STATE_DISABLED),
+                        eq(0));
     }
 
     @Test
@@ -68,10 +67,11 @@ public class NfcBootCompletedReceiverTest {
         when(mMockPkgManager.hasSystemFeature(Constants.FEATURE_NFC_ANY)).thenReturn(true);
 
         mNfcBootCompletedReceiver.onReceive(mMockContext, mMockIntent);
-        verify(mMockPkgManager).setComponentEnabledSetting(
-                eq(new ComponentName(mMockContext, NfcBootCompletedReceiver.class)),
-                eq(PackageManager.COMPONENT_ENABLED_STATE_DISABLED),
-                eq(PackageManager.DONT_KILL_APP));
+        verify(mMockPkgManager)
+                .setComponentEnabledSetting(
+                        eq(new ComponentName(mMockContext, NfcBootCompletedReceiver.class)),
+                        eq(PackageManager.COMPONENT_ENABLED_STATE_DISABLED),
+                        eq(PackageManager.DONT_KILL_APP));
     }
 
     @Test

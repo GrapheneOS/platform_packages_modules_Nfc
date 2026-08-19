@@ -67,16 +67,18 @@ public final class NfcAidConflictOccurredTest {
 
     @Rule
     public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
+
     private final TestLooper mTestLooper = new TestLooper();
 
     @Before
     public void setUp() {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
-        mStaticMockSession = ExtendedMockito.mockitoSession()
-                .mockStatic(NfcStatsLog.class)
-                .mockStatic(NfcInjector.class)
-                .strictness(Strictness.LENIENT)
-                .startMocking();
+        mStaticMockSession =
+                ExtendedMockito.mockitoSession()
+                        .mockStatic(NfcStatsLog.class)
+                        .mockStatic(NfcInjector.class)
+                        .strictness(Strictness.LENIENT)
+                        .startMocking();
         RegisteredAidCache mockAidCache = Mockito.mock(RegisteredAidCache.class);
         ApduServiceInfo apduServiceInfo = Mockito.mock(ApduServiceInfo.class);
         AidResolveInfo aidResolveInfo = mockAidCache.new AidResolveInfo();
@@ -90,32 +92,38 @@ public final class NfcAidConflictOccurredTest {
         when(apduServiceInfo.getUid()).thenReturn(APDU_SERVICE_UID);
         when(mockAidCache.resolveAid(anyString())).thenReturn(aidResolveInfo);
         when(NfcInjector.getInstance()).thenReturn(Mockito.mock(NfcInjector.class));
-        when(mockNfcInjector.getDeviceConfigFacade()).
-                thenReturn(Mockito.mock(DeviceConfigFacade.class));
+        when(mockNfcInjector.getDeviceConfigFacade())
+                .thenReturn(Mockito.mock(DeviceConfigFacade.class));
 
-        Context mockContext = new ContextWrapper(context) {
-            @Override
-            public void startActivityAsUser(Intent intent, UserHandle user) {
-                Log.i(TAG, "[Mock] startActivityAsUser");
-            }
+        Context mockContext =
+                new ContextWrapper(context) {
+                    @Override
+                    public void startActivityAsUser(Intent intent, UserHandle user) {
+                        Log.i(TAG, "[Mock] startActivityAsUser");
+                    }
 
-            @Override
-            public void sendBroadcastAsUser(Intent intent, UserHandle user) {
-                Log.i(TAG, "[Mock] sendBroadcastAsUser");
-            }
+                    @Override
+                    public void sendBroadcastAsUser(Intent intent, UserHandle user) {
+                        Log.i(TAG, "[Mock] sendBroadcastAsUser");
+                    }
 
-            @Override
-            public Resources getResources() {
-                return mMockResources;
-            }
-        };
+                    @Override
+                    public Resources getResources() {
+                        return mMockResources;
+                    }
+                };
 
         when(mMockResources.getBoolean(anyInt())).thenReturn(false);
 
-        InstrumentationRegistry.getInstrumentation().runOnMainSync(
-              () -> mHostEmulation = new HostEmulationManager(
-                      mockContext, mTestLooper.getLooper(), mockAidCache,
-                      mockNfcInjector));
+        InstrumentationRegistry.getInstrumentation()
+                .runOnMainSync(
+                        () ->
+                                mHostEmulation =
+                                        new HostEmulationManager(
+                                                mockContext,
+                                                mTestLooper.getLooper(),
+                                                mockAidCache,
+                                                mockNfcInjector));
         assertNotNull(mHostEmulation);
 
         if (android.nfc.Flags.nfcEventListener()) {
@@ -134,30 +142,52 @@ public final class NfcAidConflictOccurredTest {
 
     @Test
     public void testHCEOther() {
-        byte[] aidBytes = new byte[] {
-            0x00, (byte)0xA4, 0x04, 0x00,  // command
-            0x08,  // data length
-            (byte)0xA0, 0x00, 0x00, 0x00, 0x03, 0x00, 0x00,
-            0x00,  // card manager AID
-            0x00  // trailer
-        };
+        byte[] aidBytes =
+                new byte[] {
+                    0x00,
+                    (byte) 0xA4,
+                    0x04,
+                    0x00, // command
+                    0x08, // data length
+                    (byte) 0xA0,
+                    0x00,
+                    0x00,
+                    0x00,
+                    0x03,
+                    0x00,
+                    0x00,
+                    0x00, // card manager AID
+                    0x00 // trailer
+                };
         mHostEmulation.onHostEmulationData(aidBytes);
-        ExtendedMockito.verify(() -> NfcStatsLog.write(
-                NfcStatsLog.NFC_AID_CONFLICT_OCCURRED,
-                "A000000003000000",
-                new int[]{APDU_SERVICE_UID}));
+        ExtendedMockito.verify(
+                () ->
+                        NfcStatsLog.write(
+                                NfcStatsLog.NFC_AID_CONFLICT_OCCURRED,
+                                "A000000003000000",
+                                new int[] {APDU_SERVICE_UID}));
     }
 
     @Test
     @RequiresFlagsEnabled(android.nfc.Flags.FLAG_NFC_EVENT_LISTENER)
     public void testHCEOther_eventListener() {
-        byte[] aidBytes = new byte[] {
-            0x00, (byte)0xA4, 0x04, 0x00,  // command
-            0x08,  // data length
-            (byte)0xA0, 0x00, 0x00, 0x00, 0x03, 0x00, 0x00,
-            0x00,  // card manager AID
-            0x00  // trailer
-        };
+        byte[] aidBytes =
+                new byte[] {
+                    0x00,
+                    (byte) 0xA4,
+                    0x04,
+                    0x00, // command
+                    0x08, // data length
+                    (byte) 0xA0,
+                    0x00,
+                    0x00,
+                    0x00,
+                    0x03,
+                    0x00,
+                    0x00,
+                    0x00, // card manager AID
+                    0x00 // trailer
+                };
         mHostEmulation.onHostEmulationData(aidBytes);
         verify(mMockNfcAidRoutingListener).onAidConflict("A000000003000000");
     }
@@ -165,17 +195,29 @@ public final class NfcAidConflictOccurredTest {
     @Test
     @RequiresFlagsEnabled(Flags.FLAG_TEST_FLAG)
     public void testHCEOtherWithTestFlagEnabled() {
-        byte[] aidBytes = new byte[] {
-                0x00, (byte)0xA4, 0x04, 0x00,  // command
-                0x08,  // data length
-                (byte)0xA0, 0x00, 0x00, 0x00, 0x03, 0x00, 0x00,
-                0x00,  // card manager AID
-                0x00  // trailer
-        };
+        byte[] aidBytes =
+                new byte[] {
+                    0x00,
+                    (byte) 0xA4,
+                    0x04,
+                    0x00, // command
+                    0x08, // data length
+                    (byte) 0xA0,
+                    0x00,
+                    0x00,
+                    0x00,
+                    0x03,
+                    0x00,
+                    0x00,
+                    0x00, // card manager AID
+                    0x00 // trailer
+                };
         mHostEmulation.onHostEmulationData(aidBytes);
-        ExtendedMockito.verify(() -> NfcStatsLog.write(
-                NfcStatsLog.NFC_AID_CONFLICT_OCCURRED,
-                "A000000003000000",
-                new int[]{APDU_SERVICE_UID}));
+        ExtendedMockito.verify(
+                () ->
+                        NfcStatsLog.write(
+                                NfcStatsLog.NFC_AID_CONFLICT_OCCURRED,
+                                "A000000003000000",
+                                new int[] {APDU_SERVICE_UID}));
     }
 }

@@ -37,8 +37,7 @@ import java.lang.reflect.Field;
 @RunWith(AndroidJUnit4.class)
 public class NfcInjectorTest {
 
-    @Rule
-    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private KeyguardManager mMockKeyguardManager;
     private NfcInjector mNfcInjector;

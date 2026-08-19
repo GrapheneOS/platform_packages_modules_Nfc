@@ -44,7 +44,6 @@ import android.os.Bundle;
 import android.os.Message;
 import android.os.Messenger;
 import android.os.RemoteException;
-import android.provider.Settings;
 
 import androidx.test.platform.app.InstrumentationRegistry;
 
@@ -62,52 +61,60 @@ import java.util.HashSet;
 import java.util.Set;
 
 public class PeripheralHandoverServiceTest {
-    @Mock
-    private BluetoothAdapter mMockBluetoothAdapter;
-    @Mock
-    private NfcAdapter mMockNfcAdapter;
-    @Mock
-    private Context mMockContext;
-    @Mock
-    private BluetoothDevice mMockDevice1;
-    @Mock
-    private BluetoothDevice mMockDevice2;
-    @Mock
-    private Messenger mMockClient;
-    @Mock
-    private PeripheralHandoverService.MessageHandler mMockHandler;
-    @Mock
-    private BluetoothPeripheralHandover mMockBluetoothPeripheralHandover;
-    @Mock
-    private ContentResolver mMockContentResolver;
-    @Mock
-    private BluetoothDevice mMockDevice;
-    @Mock
-    private Resources mMockResources;
+    @Mock private BluetoothAdapter mMockBluetoothAdapter;
+    @Mock private NfcAdapter mMockNfcAdapter;
+    @Mock private Context mMockContext;
+    @Mock private BluetoothDevice mMockDevice1;
+    @Mock private BluetoothDevice mMockDevice2;
+    @Mock private Messenger mMockClient;
+    @Mock private PeripheralHandoverService.MessageHandler mMockHandler;
+    @Mock private BluetoothPeripheralHandover mMockBluetoothPeripheralHandover;
+    @Mock private ContentResolver mMockContentResolver;
+    @Mock private BluetoothDevice mMockDevice;
+    @Mock private Resources mMockResources;
     private MockitoSession mStaticMockSession;
     private PeripheralHandoverService mService;
 
     @Before
     public void setUp() {
-        mStaticMockSession = ExtendedMockito.mockitoSession()
-                .mockStatic(NfcAdapter.class)
-                .strictness(Strictness.LENIENT).startMocking();
+        mStaticMockSession =
+                ExtendedMockito.mockitoSession()
+                        .mockStatic(NfcAdapter.class)
+                        .strictness(Strictness.LENIENT)
+                        .startMocking();
         MockitoAnnotations.initMocks(this);
-        mService = createServiceInstance(mMockBluetoothAdapter, mMockNfcAdapter,
-                mMockBluetoothPeripheralHandover, mMockHandler, mMockClient, mMockDevice1, false);
+        mService =
+                createServiceInstance(
+                        mMockBluetoothAdapter,
+                        mMockNfcAdapter,
+                        mMockBluetoothPeripheralHandover,
+                        mMockHandler,
+                        mMockClient,
+                        mMockDevice1,
+                        false);
         when(mMockContext.getApplicationContext()).thenReturn(mMockContext);
         when(mMockContext.getContentResolver()).thenReturn(mMockContentResolver);
         when(mMockContext.getResources()).thenReturn(mMockResources);
         when(NfcAdapter.getDefaultAdapter(mMockContext)).thenReturn(mMockNfcAdapter);
     }
 
-    private PeripheralHandoverService createServiceInstance(BluetoothAdapter bluetoothAdapter,
+    private PeripheralHandoverService createServiceInstance(
+            BluetoothAdapter bluetoothAdapter,
             NfcAdapter nfcAdapter,
             BluetoothPeripheralHandover bluetoothPeripheralHandover,
             PeripheralHandoverService.MessageHandler handler,
-            Messenger messenger, BluetoothDevice device, boolean bluetoothEnabledByNfc) {
-        mService = new PeripheralHandoverService(bluetoothAdapter, nfcAdapter,
-                bluetoothPeripheralHandover, handler, messenger, device, bluetoothEnabledByNfc);
+            Messenger messenger,
+            BluetoothDevice device,
+            boolean bluetoothEnabledByNfc) {
+        mService =
+                new PeripheralHandoverService(
+                        bluetoothAdapter,
+                        nfcAdapter,
+                        bluetoothPeripheralHandover,
+                        handler,
+                        messenger,
+                        device,
+                        bluetoothEnabledByNfc);
         return mService;
     }
 
@@ -167,8 +174,15 @@ public class PeripheralHandoverServiceTest {
 
     @Test
     public void testDisableBluetoothIfNeededWhenConnectedBluetoothDevices() {
-        mService = createServiceInstance(mMockBluetoothAdapter, mMockNfcAdapter,
-                mMockBluetoothPeripheralHandover, mMockHandler, mMockClient, mMockDevice1, true);
+        mService =
+                createServiceInstance(
+                        mMockBluetoothAdapter,
+                        mMockNfcAdapter,
+                        mMockBluetoothPeripheralHandover,
+                        mMockHandler,
+                        mMockClient,
+                        mMockDevice1,
+                        true);
         Set<BluetoothDevice> bondedDevices = new HashSet<>();
         bondedDevices.add(mMockDevice1);
         bondedDevices.add(mMockDevice2);
@@ -182,8 +196,15 @@ public class PeripheralHandoverServiceTest {
 
     @Test
     public void testDisableBluetoothIfNeededWhenBluetoothHeadsetNotConnected() {
-        mService = createServiceInstance(mMockBluetoothAdapter, mMockNfcAdapter,
-                mMockBluetoothPeripheralHandover, mMockHandler, mMockClient, mMockDevice1, true);
+        mService =
+                createServiceInstance(
+                        mMockBluetoothAdapter,
+                        mMockNfcAdapter,
+                        mMockBluetoothPeripheralHandover,
+                        mMockHandler,
+                        mMockClient,
+                        mMockDevice1,
+                        true);
         Set<BluetoothDevice> bondedDevices = new HashSet<>();
         bondedDevices.add(mMockDevice1);
         bondedDevices.add(mMockDevice2);
@@ -197,8 +218,15 @@ public class PeripheralHandoverServiceTest {
 
     @Test
     public void testReplyToClient_ClientIsNull() throws RemoteException {
-        mService = createServiceInstance(mMockBluetoothAdapter, mMockNfcAdapter,
-                mMockBluetoothPeripheralHandover, mMockHandler, null, mMockDevice1, false);
+        mService =
+                createServiceInstance(
+                        mMockBluetoothAdapter,
+                        mMockNfcAdapter,
+                        mMockBluetoothPeripheralHandover,
+                        mMockHandler,
+                        null,
+                        mMockDevice1,
+                        false);
 
         mService.replyToClient(true);
         verify(mMockClient, never()).send(any(Message.class));
@@ -206,8 +234,15 @@ public class PeripheralHandoverServiceTest {
 
     @Test
     public void testReplyToClient_ClientReceivesConnectedMessage() throws RemoteException {
-        mService = createServiceInstance(mMockBluetoothAdapter, mMockNfcAdapter,
-                mMockBluetoothPeripheralHandover, mMockHandler, mMockClient, mMockDevice1, true);
+        mService =
+                createServiceInstance(
+                        mMockBluetoothAdapter,
+                        mMockNfcAdapter,
+                        mMockBluetoothPeripheralHandover,
+                        mMockHandler,
+                        mMockClient,
+                        mMockDevice1,
+                        true);
 
         mService.replyToClient(true);
         verify(mMockClient).send(any(Message.class));
@@ -221,10 +256,17 @@ public class PeripheralHandoverServiceTest {
 
     @Test
     public void testOnBluetoothPeripheralHandoverComplete_Connected() {
-        mService = createServiceInstance(mMockBluetoothAdapter, mMockNfcAdapter,
-                mMockBluetoothPeripheralHandover, mMockHandler, null, mMockDevice1, false);
-        when(mMockBluetoothPeripheralHandover.getTransport()).thenReturn(
-                BluetoothDevice.TRANSPORT_LE);
+        mService =
+                createServiceInstance(
+                        mMockBluetoothAdapter,
+                        mMockNfcAdapter,
+                        mMockBluetoothPeripheralHandover,
+                        mMockHandler,
+                        null,
+                        mMockDevice1,
+                        false);
+        when(mMockBluetoothPeripheralHandover.getTransport())
+                .thenReturn(BluetoothDevice.TRANSPORT_LE);
 
         mService.onBluetoothPeripheralHandoverComplete(true);
         assertEquals(0, mService.mStartId);
@@ -234,11 +276,18 @@ public class PeripheralHandoverServiceTest {
 
     @Test
     public void testOnBluetoothPeripheralHandoverComplete_NotConnected() {
-        mService = createServiceInstance(mMockBluetoothAdapter, mMockNfcAdapter,
-                mMockBluetoothPeripheralHandover, mMockHandler, null, mMockDevice1, false);
+        mService =
+                createServiceInstance(
+                        mMockBluetoothAdapter,
+                        mMockNfcAdapter,
+                        mMockBluetoothPeripheralHandover,
+                        mMockHandler,
+                        null,
+                        mMockDevice1,
+                        false);
         when(mMockHandler.hasMessages(MSG_PAUSE_POLLING)).thenReturn(true);
-        when(mMockBluetoothPeripheralHandover.getTransport()).thenReturn(
-                BluetoothDevice.TRANSPORT_LE);
+        when(mMockBluetoothPeripheralHandover.getTransport())
+                .thenReturn(BluetoothDevice.TRANSPORT_LE);
 
         mService.onBluetoothPeripheralHandoverComplete(false);
         verify(mMockNfcAdapter).resumePolling();
@@ -247,19 +296,25 @@ public class PeripheralHandoverServiceTest {
 
     @Test
     public void testBluetoothStatusReceiver_onReceive() {
-        mService = createServiceInstance(mMockBluetoothAdapter, mMockNfcAdapter,
-                mMockBluetoothPeripheralHandover, mMockHandler, null, mMockDevice1, false);
+        mService =
+                createServiceInstance(
+                        mMockBluetoothAdapter,
+                        mMockNfcAdapter,
+                        mMockBluetoothPeripheralHandover,
+                        mMockHandler,
+                        null,
+                        mMockDevice1,
+                        false);
         Intent mockIntent = mock(Intent.class);
         when(mockIntent.getAction()).thenReturn(BluetoothAdapter.ACTION_STATE_CHANGED);
-        when(mockIntent.getIntExtra(BluetoothAdapter.EXTRA_STATE,
-                BluetoothAdapter.ERROR)).thenReturn(BluetoothAdapter.STATE_ON);
+        when(mockIntent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR))
+                .thenReturn(BluetoothAdapter.STATE_ON);
         when(mMockBluetoothPeripheralHandover.hasStarted()).thenReturn(true);
         when(mMockBluetoothPeripheralHandover.start()).thenReturn(true);
 
         mService.mBluetoothStatusReceiver.onReceive(mMockContext, mockIntent);
         assertEquals(0, mService.mStartId);
-        verify(mockIntent).getIntExtra(BluetoothAdapter.EXTRA_STATE,
-                BluetoothAdapter.ERROR);
+        verify(mockIntent).getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR);
     }
 
     @Test
@@ -279,8 +334,15 @@ public class PeripheralHandoverServiceTest {
 
     @Test
     public void testOnStartCommand_START_STICKY() {
-        mService = createServiceInstance(mMockBluetoothAdapter, mMockNfcAdapter,
-                mMockBluetoothPeripheralHandover, mMockHandler, mMockClient, mMockDevice, false);
+        mService =
+                createServiceInstance(
+                        mMockBluetoothAdapter,
+                        mMockNfcAdapter,
+                        mMockBluetoothPeripheralHandover,
+                        mMockHandler,
+                        mMockClient,
+                        mMockDevice,
+                        false);
         Bundle mockBundle = mock(Bundle.class);
         Intent mockIntent = mock(Intent.class);
         int mStartId = 0;
@@ -292,8 +354,15 @@ public class PeripheralHandoverServiceTest {
 
     @Test
     public void testOnStartCommand_CancelOnGoingHandover() {
-        mService = createServiceInstance(mMockBluetoothAdapter, mMockNfcAdapter,
-                mMockBluetoothPeripheralHandover, mMockHandler, mMockClient, mMockDevice, false);
+        mService =
+                createServiceInstance(
+                        mMockBluetoothAdapter,
+                        mMockNfcAdapter,
+                        mMockBluetoothPeripheralHandover,
+                        mMockHandler,
+                        mMockClient,
+                        mMockDevice,
+                        false);
         Bundle mockBundle = mock(Bundle.class);
         Intent mockIntent = mock(Intent.class);
         int mStartId = 1;
@@ -307,26 +376,36 @@ public class PeripheralHandoverServiceTest {
 
     @Test
     public void testOnStartCommandNonPeripheralHandover_START_NOT_STICKY() {
-        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
-            PeripheralHandoverService peripheralServ = new PeripheralHandoverService(
-                    mMockBluetoothAdapter, mMockNfcAdapter,
-                    mMockBluetoothPeripheralHandover, mMockHandler, null, mMockDevice, false) {
-                @Override
-                boolean doPeripheralHandover(Bundle extras) {
-                    return false; // Override to return false
-                }
-            };
-            Bundle mockBundle = mock(Bundle.class);
-            Intent mockIntent = mock(Intent.class);
-            when(mockIntent.getExtras()).thenReturn(mockBundle).thenReturn(null);
-            when(mockBundle.getParcelable(EXTRA_PERIPHERAL_DEVICE)).thenReturn(mMockDevice);
-            when(mockBundle.getString(EXTRA_PERIPHERAL_NAME)).thenReturn("Test name");
-            when(mMockBluetoothPeripheralHandover.getTransport()).thenReturn(
-                    BluetoothDevice.TRANSPORT_LE);
+        InstrumentationRegistry.getInstrumentation()
+                .runOnMainSync(
+                        () -> {
+                            PeripheralHandoverService peripheralServ =
+                                    new PeripheralHandoverService(
+                                            mMockBluetoothAdapter,
+                                            mMockNfcAdapter,
+                                            mMockBluetoothPeripheralHandover,
+                                            mMockHandler,
+                                            null,
+                                            mMockDevice,
+                                            false) {
+                                        @Override
+                                        boolean doPeripheralHandover(Bundle extras) {
+                                            return false; // Override to return false
+                                        }
+                                    };
+                            Bundle mockBundle = mock(Bundle.class);
+                            Intent mockIntent = mock(Intent.class);
+                            when(mockIntent.getExtras()).thenReturn(mockBundle).thenReturn(null);
+                            when(mockBundle.getParcelable(EXTRA_PERIPHERAL_DEVICE))
+                                    .thenReturn(mMockDevice);
+                            when(mockBundle.getString(EXTRA_PERIPHERAL_NAME))
+                                    .thenReturn("Test name");
+                            when(mMockBluetoothPeripheralHandover.getTransport())
+                                    .thenReturn(BluetoothDevice.TRANSPORT_LE);
 
-            int result = peripheralServ.onStartCommand(mockIntent, 0, 0);
-            assertEquals(START_NOT_STICKY, result);
-            assertEquals(0, peripheralServ.mStartId);
-        });
+                            int result = peripheralServ.onStartCommand(mockIntent, 0, 0);
+                            assertEquals(START_NOT_STICKY, result);
+                            assertEquals(0, peripheralServ.mStartId);
+                        });
     }
 }

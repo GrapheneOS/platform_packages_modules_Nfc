@@ -54,23 +54,21 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class TelephonyUtilsTest {
-    @Mock
-    private Context mContext;
-    @Mock
-    private TelephonyManager mTelephonyManager;
-    @Mock
-    private SubscriptionManager mSubscriptionManager;
+    @Mock private Context mContext;
+    @Mock private TelephonyManager mTelephonyManager;
+    @Mock private SubscriptionManager mSubscriptionManager;
 
     private TelephonyUtils mTelephonyUtils;
     private MockitoSession mStaticMockSession;
 
     @Before
     public void setUp() {
-        mStaticMockSession = ExtendedMockito.mockitoSession()
-                .mockStatic(SubscriptionManager.class)
-                .mockStatic(Executors.class)
-                .strictness(Strictness.LENIENT)
-                .startMocking();
+        mStaticMockSession =
+                ExtendedMockito.mockitoSession()
+                        .mockStatic(SubscriptionManager.class)
+                        .mockStatic(Executors.class)
+                        .strictness(Strictness.LENIENT)
+                        .startMocking();
         MockitoAnnotations.initMocks(this);
         when(SubscriptionManager.from(mContext)).thenReturn(mSubscriptionManager);
         when(mContext.getSystemService(TelephonyManager.class)).thenReturn(mTelephonyManager);
@@ -112,7 +110,8 @@ public class TelephonyUtilsTest {
         List<SubscriptionInfo> list = new ArrayList<>();
         list.add(subscriptionInfo);
         try {
-            FieldSetter.setField(mTelephonyUtils,
+            FieldSetter.setField(
+                    mTelephonyUtils,
                     mTelephonyUtils.getClass().getDeclaredField("mCallback"),
                     callback);
 
@@ -135,8 +134,8 @@ public class TelephonyUtilsTest {
         when(subscriptionInfo.isEmbedded()).thenReturn(true);
         when(subscriptionInfo.getSubscriptionId()).thenReturn(1);
         when(mTelephonyManager.createForSubscriptionId(1)).thenReturn(telephonyManager);
-        when(telephonyManager.iccTransmitApduBasicChannel(0x80, 0x7C, 0x02, 0x00, 0x00,
-                "")).thenReturn("");
+        when(telephonyManager.iccTransmitApduBasicChannel(0x80, 0x7C, 0x02, 0x00, 0x00, ""))
+                .thenReturn("");
         when(mSubscriptionManager.getActiveSubscriptionInfoList()).thenReturn(list);
 
         mTelephonyUtils.updateSwpStatusForEuicc(SIM_TYPE_EUICC_1);
@@ -153,15 +152,15 @@ public class TelephonyUtilsTest {
         when(subscriptionInfo.isEmbedded()).thenReturn(false);
         when(subscriptionInfo.getSubscriptionId()).thenReturn(1);
         when(mTelephonyManager.createForSubscriptionId(1)).thenReturn(telephonyManager);
-        when(telephonyManager.iccTransmitApduBasicChannel(0x80, 0x7C, 0x02, 0x02, 0x00,
-                "")).thenReturn("");
+        when(telephonyManager.iccTransmitApduBasicChannel(0x80, 0x7C, 0x02, 0x02, 0x00, ""))
+                .thenReturn("");
         when(mSubscriptionManager.getActiveSubscriptionInfoList()).thenReturn(list);
         mTelephonyUtils.setMepMode(MEP_MODE_A1);
 
         mTelephonyUtils.updateSwpStatusForEuicc(SIM_TYPE_EUICC_2);
         verify(mTelephonyManager, never()).createForSubscriptionId(1);
-        verify(telephonyManager, never()).iccTransmitApduBasicChannel(0x80, 0x7C, 0x02, 0x02, 0x00,
-                "");
+        verify(telephonyManager, never())
+                .iccTransmitApduBasicChannel(0x80, 0x7C, 0x02, 0x02, 0x00, "");
     }
 
     @Test
@@ -181,8 +180,9 @@ public class TelephonyUtilsTest {
         when(Executors.newSingleThreadExecutor()).thenReturn(executorService);
 
         mTelephonyUtils.registerSubscriptionChangedCallback(callback);
-        verify(mSubscriptionManager).addOnSubscriptionsChangedListener(eq(executorService),
-                any(SubscriptionManager.OnSubscriptionsChangedListener.class));
+        verify(mSubscriptionManager)
+                .addOnSubscriptionsChangedListener(
+                        eq(executorService),
+                        any(SubscriptionManager.OnSubscriptionsChangedListener.class));
     }
-
 }

@@ -22,7 +22,6 @@ import static org.mockito.Mockito.when;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.app.ActivityManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.ContextWrapper;
@@ -39,20 +38,16 @@ import android.os.PowerManager;
 import android.os.UserHandle;
 import android.util.Log;
 
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mockito;
-
-import com.android.nfc.flags.Flags;
-
-import org.mockito.ArgumentMatchers;
 import org.xmlpull.v1.XmlPullParser;
 import org.xmlpull.v1.XmlPullParserException;
-
-import androidx.test.ext.junit.runners.AndroidJUnit4;
-import androidx.test.platform.app.InstrumentationRegistry;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -62,7 +57,7 @@ import java.util.List;
 public final class RegisteredComponentCacheTest {
 
     private RegisteredComponentCache mRegisteredComponentCache;
-    private Context mockContext;
+    private Context mMockContext;
     private static final String TAG = RegisteredComponentCacheTest.class.getSimpleName();
 
     @Before
@@ -71,69 +66,83 @@ public final class RegisteredComponentCacheTest {
         PowerManager mockPowerManager = mock(PowerManager.class);
         when(mockPowerManager.isInteractive()).thenReturn(false);
         Resources mockResources = mock(Resources.class);
-        when(mockResources.getBoolean(eq(R.bool.tag_intent_app_pref_supported)))
-                .thenReturn(false);
+        when(mockResources.getBoolean(eq(R.bool.tag_intent_app_pref_supported))).thenReturn(false);
 
-        mockContext = new ContextWrapper(context) {
-            @Override
-            public Object getSystemService(String name) {
-                if (Context.POWER_SERVICE.equals(name)) {
-                    Log.i(TAG, "[Mock] mockPowerManager");
-                    return mockPowerManager;
-                }
-                return super.getSystemService(name);
-            }
+        mMockContext =
+                new ContextWrapper(context) {
+                    @Override
+                    public Object getSystemService(String name) {
+                        if (Context.POWER_SERVICE.equals(name)) {
+                            Log.i(TAG, "[Mock] mockPowerManager");
+                            return mockPowerManager;
+                        }
+                        return super.getSystemService(name);
+                    }
 
-            @Override
-            public Resources getResources() {
-                Log.i(TAG, "[Mock] getResources");
-                return mockResources;
-            }
+                    @Override
+                    public Resources getResources() {
+                        Log.i(TAG, "[Mock] getResources");
+                        return mockResources;
+                    }
 
-            @Override
-            public Intent registerReceiverForAllUsers(@Nullable BroadcastReceiver receiver,
-                    @NonNull IntentFilter filter, @Nullable String broadcastPermission,
-                    @Nullable Handler scheduler) {
-                Log.i(TAG, "[Mock] getIntent");
-                return mock(Intent.class);
-            }
+                    @Override
+                    public Intent registerReceiverForAllUsers(
+                            @Nullable BroadcastReceiver receiver,
+                            @NonNull IntentFilter filter,
+                            @Nullable String broadcastPermission,
+                            @Nullable Handler scheduler) {
+                        Log.i(TAG, "[Mock] getIntent");
+                        return mock(Intent.class);
+                    }
 
-            @NonNull
-            public Context createPackageContextAsUser(
-                    @NonNull String packageName, @CreatePackageOptions int flags,
-                    @NonNull UserHandle user) {
-                Log.i(TAG, "[Mock] createPackageContextAsUser");
-                Context mockedContext = mock(Context.class);
-                PackageManager packageManager = mock(PackageManager.class);
-                when(mockedContext.getPackageManager()).thenReturn(packageManager);
-                ResolveInfo resolveInfo = mock(ResolveInfo.class);
-                ActivityInfo mockActivityInfo = mock(ActivityInfo.class);
-                mockActivityInfo.packageName = "com.android.nfc";
-                mockActivityInfo.name = "NfcRootActivity";
-                XmlResourceParser parser = mock(XmlResourceParser.class);
-                try {
-                    when(parser.getEventType()).thenReturn(XmlPullParser.START_TAG);
-                    when(parser.next()).thenReturn(XmlPullParser.START_TAG, XmlPullParser.END_TAG,
-                            XmlPullParser.END_DOCUMENT);
-                    when(parser.getName()).thenReturn("tech", "tech-list");
-                } catch (XmlPullParserException | IOException ignored) {
-                }
-                when(mockActivityInfo.loadXmlMetaData(packageManager,
-                        NfcAdapter.ACTION_TECH_DISCOVERED)).thenReturn(parser);
-                resolveInfo.activityInfo = mockActivityInfo;
-                List<ResolveInfo> resolveInfoList = new ArrayList<ResolveInfo>();
-                resolveInfoList.add(resolveInfo);
-                when(packageManager.queryIntentActivitiesAsUser(Mockito.any(Intent.class),
-                        Mockito.any(PackageManager.ResolveInfoFlags.class),
-                        Mockito.any(UserHandle.class))).thenReturn(resolveInfoList);
+                    @NonNull
+                    public Context createPackageContextAsUser(
+                            @NonNull String packageName,
+                            @CreatePackageOptions int flags,
+                            @NonNull UserHandle user) {
+                        Log.i(TAG, "[Mock] createPackageContextAsUser");
+                        Context mockedContext = mock(Context.class);
+                        PackageManager packageManager = mock(PackageManager.class);
+                        when(mockedContext.getPackageManager()).thenReturn(packageManager);
+                        ResolveInfo resolveInfo = mock(ResolveInfo.class);
+                        ActivityInfo mockActivityInfo = mock(ActivityInfo.class);
+                        mockActivityInfo.packageName = "com.android.nfc";
+                        mockActivityInfo.name = "NfcRootActivity";
+                        XmlResourceParser parser = mock(XmlResourceParser.class);
+                        try {
+                            when(parser.getEventType()).thenReturn(XmlPullParser.START_TAG);
+                            when(parser.next())
+                                    .thenReturn(
+                                            XmlPullParser.START_TAG,
+                                            XmlPullParser.END_TAG,
+                                            XmlPullParser.END_DOCUMENT);
+                            when(parser.getName()).thenReturn("tech", "tech-list");
+                        } catch (XmlPullParserException | IOException ignored) {
+                        }
+                        when(mockActivityInfo.loadXmlMetaData(
+                                        packageManager, NfcAdapter.ACTION_TECH_DISCOVERED))
+                                .thenReturn(parser);
+                        resolveInfo.activityInfo = mockActivityInfo;
+                        List<ResolveInfo> resolveInfoList = new ArrayList<ResolveInfo>();
+                        resolveInfoList.add(resolveInfo);
+                        when(packageManager.queryIntentActivitiesAsUser(
+                                        Mockito.any(Intent.class),
+                                        Mockito.any(PackageManager.ResolveInfoFlags.class),
+                                        Mockito.any(UserHandle.class)))
+                                .thenReturn(resolveInfoList);
 
-                return mockedContext;
-            }
-        };
+                        return mockedContext;
+                    }
+                };
 
-        InstrumentationRegistry.getInstrumentation().runOnMainSync(
-                () -> mRegisteredComponentCache = new RegisteredComponentCache(mockContext,
-                        NfcAdapter.ACTION_TECH_DISCOVERED, NfcAdapter.ACTION_TECH_DISCOVERED));
+        InstrumentationRegistry.getInstrumentation()
+                .runOnMainSync(
+                        () ->
+                                mRegisteredComponentCache =
+                                        new RegisteredComponentCache(
+                                                mMockContext,
+                                                NfcAdapter.ACTION_TECH_DISCOVERED,
+                                                NfcAdapter.ACTION_TECH_DISCOVERED));
         Assert.assertNotNull(mRegisteredComponentCache);
     }
 

@@ -18,8 +18,6 @@ package com.android.nfc;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -31,19 +29,14 @@ import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.content.pm.PackageManager;
 import android.content.res.Resources;
-import android.net.wifi.WifiConfiguration;
-import android.nfc.FormatException;
-import android.nfc.NdefMessage;
-import android.nfc.NdefRecord;
-import android.nfc.tech.Ndef;
 import android.os.Handler;
-import android.os.PowerManager;
 import android.util.Log;
 
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+
 import com.android.dx.mockito.inline.extended.ExtendedMockito;
-import com.android.nfc.handover.HandoverDataParser;
 
 import org.junit.After;
 import org.junit.Assert;
@@ -54,57 +47,55 @@ import org.mockito.Mockito;
 import org.mockito.MockitoSession;
 import org.mockito.quality.Strictness;
 
-import androidx.test.ext.junit.runners.AndroidJUnit4;
-import androidx.test.platform.app.InstrumentationRegistry;
-
-
 @RunWith(AndroidJUnit4.class)
 public class NfcDeveloperOptionNotificationTest {
 
     private static final String TAG = NfcDeveloperOptionNotificationTest.class.getSimpleName();
     private MockitoSession mStaticMockSession;
-    private Context mockContext;
+    private Context mMockContext;
     private NfcDeveloperOptionNotification mNfcDevOptionNoti;
-    private  NotificationManager mockNotificationManager;
+    private NotificationManager mMockNotificationManager;
 
     @Before
     public void setUp() throws Exception {
-        mStaticMockSession = ExtendedMockito.mockitoSession()
-                .strictness(Strictness.LENIENT)
-                .startMocking();
-        mockNotificationManager = Mockito.mock(NotificationManager.class);
+        mStaticMockSession =
+                ExtendedMockito.mockitoSession().strictness(Strictness.LENIENT).startMocking();
+        mMockNotificationManager = Mockito.mock(NotificationManager.class);
         Resources mockResources = Mockito.mock(Resources.class);
-        when(mockResources.getBoolean(eq(R.bool.tag_intent_app_pref_supported)))
-                .thenReturn(false);
+        when(mockResources.getBoolean(eq(R.bool.tag_intent_app_pref_supported))).thenReturn(false);
 
-	Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
-        mockContext = new ContextWrapper(context) {
-            @Override
-            public Object getSystemService(String name) {
-                if (Context.NOTIFICATION_SERVICE.equals(name)) {
-                    Log.i(TAG, "[Mock] mockNotificationManager");
-                    return mockNotificationManager;
-                }
-                return super.getSystemService(name);
-            }
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        mMockContext =
+                new ContextWrapper(context) {
+                    @Override
+                    public Object getSystemService(String name) {
+                        if (Context.NOTIFICATION_SERVICE.equals(name)) {
+                            Log.i(TAG, "[Mock] mockNotificationManager");
+                            return mMockNotificationManager;
+                        }
+                        return super.getSystemService(name);
+                    }
 
-            @Override
-            public Resources getResources() {
-                Log.i(TAG, "[Mock] getResources");
-                return mockResources;
-            }
+                    @Override
+                    public Resources getResources() {
+                        Log.i(TAG, "[Mock] getResources");
+                        return mockResources;
+                    }
 
-            @Override
-            public Intent registerReceiverForAllUsers(@Nullable BroadcastReceiver receiver,
-                    @NonNull IntentFilter filter, @Nullable String broadcastPermission,
-                    @Nullable Handler scheduler) {
-                Log.i(TAG, "[Mock] getIntent");
-                return Mockito.mock(Intent.class);
-            }
-        };
+                    @Override
+                    public Intent registerReceiverForAllUsers(
+                            @Nullable BroadcastReceiver receiver,
+                            @NonNull IntentFilter filter,
+                            @Nullable String broadcastPermission,
+                            @Nullable Handler scheduler) {
+                        Log.i(TAG, "[Mock] getIntent");
+                        return Mockito.mock(Intent.class);
+                    }
+                };
 
-        InstrumentationRegistry.getInstrumentation().runOnMainSync(
-                () -> mNfcDevOptionNoti = new NfcDeveloperOptionNotification(mockContext));
+        InstrumentationRegistry.getInstrumentation()
+                .runOnMainSync(
+                        () -> mNfcDevOptionNoti = new NfcDeveloperOptionNotification(mMockContext));
         Assert.assertNotNull(mNfcDevOptionNoti);
     }
 
@@ -116,6 +107,6 @@ public class NfcDeveloperOptionNotificationTest {
     @Test
     public void testStartNotification() {
         mNfcDevOptionNoti.startNotification();
-        verify(mockNotificationManager).createNotificationChannel(any());
+        verify(mMockNotificationManager).createNotificationChannel(any());
     }
 }

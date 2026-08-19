@@ -57,118 +57,114 @@ import java.util.Locale;
 @RunWith(AndroidJUnit4.class)
 public class RegisteredT3tIdentifiersCacheTest {
 
-  private static final String NFCID2 = "nfcid2";
-  private static final String SYSTEM_CODE = "system code";
-  private static final String T3TPMM = "t3tpmm";
-  private static final String ANOTHER_SYSTEM_CODE = "another system code";
-  private static final int USER_ID = 1;
-  private static final String WALLET_HOLDER_PACKAGE_NAME = "com.android.test.walletroleholder";
-  private static final String ON_HOST_SERVICE_NAME
-      = "com.android.test.walletroleholder.OnHostApduService";
-  private static final String NON_PAYMENT_NFC_PACKAGE_NAME = "com.android.test.nonpaymentnfc";
-  private static final String NON_PAYMENT_SERVICE_NAME
-      = "com.android.test.nonpaymentnfc.NonPaymentApduService";
-  private static final ComponentName WALLET_HOLDER_SERVICE_COMPONENT =
-      new ComponentName(WALLET_HOLDER_PACKAGE_NAME, ON_HOST_SERVICE_NAME);
-  private static final ComponentName NON_PAYMENT_SERVICE_COMPONENT =
-      new ComponentName(NON_PAYMENT_NFC_PACKAGE_NAME, NON_PAYMENT_SERVICE_NAME);
-  @Mock
-  private Context mContext;
-  @Mock
-  private NfcFServiceInfo mNfcFServiceInfo;
-  @Mock
-  private PrintWriter mPw;
-  @Mock
-  private ParcelFileDescriptor mPfd;
-  @Mock
-  private SystemCodeRoutingManager mRoutingManager;
-  @Captor
-  ArgumentCaptor<List<T3tIdentifier>> identifiersCaptor;
+    private static final String NFCID2 = "nfcid2";
+    private static final String SYSTEM_CODE = "system code";
+    private static final String T3TPMM = "t3tpmm";
+    private static final String ANOTHER_SYSTEM_CODE = "another system code";
+    private static final int USER_ID = 1;
+    private static final String WALLET_HOLDER_PACKAGE_NAME = "com.android.test.walletroleholder";
+    private static final String ON_HOST_SERVICE_NAME =
+            "com.android.test.walletroleholder.OnHostApduService";
+    private static final String NON_PAYMENT_NFC_PACKAGE_NAME = "com.android.test.nonpaymentnfc";
+    private static final String NON_PAYMENT_SERVICE_NAME =
+            "com.android.test.nonpaymentnfc.NonPaymentApduService";
+    private static final ComponentName WALLET_HOLDER_SERVICE_COMPONENT =
+            new ComponentName(WALLET_HOLDER_PACKAGE_NAME, ON_HOST_SERVICE_NAME);
+    private static final ComponentName NON_PAYMENT_SERVICE_COMPONENT =
+            new ComponentName(NON_PAYMENT_NFC_PACKAGE_NAME, NON_PAYMENT_SERVICE_NAME);
+    @Mock private Context mContext;
+    @Mock private NfcFServiceInfo mNfcFServiceInfo;
+    @Mock private PrintWriter mPw;
+    @Mock private ParcelFileDescriptor mPfd;
+    @Mock private SystemCodeRoutingManager mRoutingManager;
+    @Captor ArgumentCaptor<List<T3tIdentifier>> mIdentifiersCaptor;
 
-  private RegisteredT3tIdentifiersCache cache;
-  private MockitoSession mStaticMockSession;
+    private RegisteredT3tIdentifiersCache mCache;
+    private MockitoSession mStaticMockSession;
 
-  @Before
-  public void setUp() throws Exception {
-    mStaticMockSession = ExtendedMockito.mockitoSession()
-        .mockStatic(ParcelFileDescriptor.class)
-        .strictness(Strictness.LENIENT)
-        .startMocking();
-    MockitoAnnotations.initMocks(this);
-    when(mNfcFServiceInfo.toString()).thenReturn("");
-    when(mNfcFServiceInfo.getSystemCode()).thenReturn(SYSTEM_CODE);
-    when(mNfcFServiceInfo.getNfcid2()).thenReturn(NFCID2);
-    when(mNfcFServiceInfo.getT3tPmm()).thenReturn(T3TPMM);
-    when(mNfcFServiceInfo.getComponent()).thenReturn(NON_PAYMENT_SERVICE_COMPONENT);
-    when(ParcelFileDescriptor.dup(any())).thenReturn(mPfd);
-  }
+    @Before
+    public void setUp() throws Exception {
+        mStaticMockSession =
+                ExtendedMockito.mockitoSession()
+                        .mockStatic(ParcelFileDescriptor.class)
+                        .strictness(Strictness.LENIENT)
+                        .startMocking();
+        MockitoAnnotations.initMocks(this);
+        when(mNfcFServiceInfo.toString()).thenReturn("");
+        when(mNfcFServiceInfo.getSystemCode()).thenReturn(SYSTEM_CODE);
+        when(mNfcFServiceInfo.getNfcid2()).thenReturn(NFCID2);
+        when(mNfcFServiceInfo.getT3tPmm()).thenReturn(T3TPMM);
+        when(mNfcFServiceInfo.getComponent()).thenReturn(NON_PAYMENT_SERVICE_COMPONENT);
+        when(ParcelFileDescriptor.dup(any())).thenReturn(mPfd);
+    }
 
-  @After
-  public void tearDown() {
-    mStaticMockSession.finishMocking();
-  }
+    @After
+    public void tearDown() {
+        mStaticMockSession.finishMocking();
+    }
 
-  @Test
-  public void testConstructor() {
-    cache = new RegisteredT3tIdentifiersCache(mContext);
+    @Test
+    public void testConstructor() {
+        mCache = new RegisteredT3tIdentifiersCache(mContext);
 
-    assertEquals(mContext, cache.mContext);
-    assertNotNull(cache.mRoutingManager);
-  }
+        assertEquals(mContext, mCache.mContext);
+        assertNotNull(mCache.mRoutingManager);
+    }
 
-  @Test
-  public void testT3tIdentifierEquals_ReturnsTrue() {
-    cache = new RegisteredT3tIdentifiersCache(mContext);
-    T3tIdentifier firstIdentifier = cache.new T3tIdentifier(SYSTEM_CODE, NFCID2, T3TPMM);
-    T3tIdentifier secondIdentifier
-        = cache.new T3tIdentifier(SYSTEM_CODE.toUpperCase(Locale.ROOT), NFCID2, "");
+    @Test
+    public void testT3tIdentifierEquals_ReturnsTrue() {
+        mCache = new RegisteredT3tIdentifiersCache(mContext);
+        T3tIdentifier firstIdentifier = mCache.new T3tIdentifier(SYSTEM_CODE, NFCID2, T3TPMM);
+        T3tIdentifier secondIdentifier =
+                mCache.new T3tIdentifier(SYSTEM_CODE.toUpperCase(Locale.ROOT), NFCID2, "");
 
-    boolean result = firstIdentifier.equals(secondIdentifier);
+        boolean result = firstIdentifier.equals(secondIdentifier);
 
-    assertTrue(result);
-  }
+        assertTrue(result);
+    }
 
-  @Test
-  public void testT3tIdentifierEquals_ReturnsFalse() {
-    cache = new RegisteredT3tIdentifiersCache(mContext);
-    T3tIdentifier firstIdentifier = cache.new T3tIdentifier(SYSTEM_CODE, NFCID2, T3TPMM);
-    T3tIdentifier secondIdentifier = cache.new T3tIdentifier(ANOTHER_SYSTEM_CODE, NFCID2, T3TPMM);
+    @Test
+    public void testT3tIdentifierEquals_ReturnsFalse() {
+        mCache = new RegisteredT3tIdentifiersCache(mContext);
+        T3tIdentifier firstIdentifier = mCache.new T3tIdentifier(SYSTEM_CODE, NFCID2, T3TPMM);
+        T3tIdentifier secondIdentifier =
+                mCache.new T3tIdentifier(ANOTHER_SYSTEM_CODE, NFCID2, T3TPMM);
 
-    boolean result = firstIdentifier.equals(secondIdentifier);
+        boolean result = firstIdentifier.equals(secondIdentifier);
 
-    assertFalse(result);
-  }
+        assertFalse(result);
+    }
 
-  @Test
-  public void testResolveNfcid2() {
-    cache = new RegisteredT3tIdentifiersCache(mContext);
-    cache.mForegroundT3tIdentifiersCache.put(NFCID2, mNfcFServiceInfo);
+    @Test
+    public void testResolveNfcid2() {
+        mCache = new RegisteredT3tIdentifiersCache(mContext);
+        mCache.mForegroundT3tIdentifiersCache.put(NFCID2, mNfcFServiceInfo);
 
-    NfcFServiceInfo result = cache.resolveNfcid2(NFCID2);
+        NfcFServiceInfo result = mCache.resolveNfcid2(NFCID2);
 
-    assertEquals(mNfcFServiceInfo, result);
-  }
+        assertEquals(mNfcFServiceInfo, result);
+    }
 
-  @Test
-  public void testOnSecureNfcToggledWithNfcDisabled_ReturnsEarly() {
-    cache = new RegisteredT3tIdentifiersCache(mContext, mRoutingManager);
-    cache.mNfcEnabled = false;
+    @Test
+    public void testOnSecureNfcToggledWithNfcDisabled_ReturnsEarly() {
+        mCache = new RegisteredT3tIdentifiersCache(mContext, mRoutingManager);
+        mCache.mNfcEnabled = false;
 
-    cache.onTriggerRoutingTableUpdate();
+        mCache.onTriggerRoutingTableUpdate();
 
-    verify(mRoutingManager, never()).configureRouting(any());
-  }
+        verify(mRoutingManager, never()).configureRouting(any());
+    }
 
     @Test
     public void testOnTriggerRoutingTableUpdateWithNfcEnabled_ConfiguresRouting() {
-        cache = new RegisteredT3tIdentifiersCache(mContext, mRoutingManager);
-        cache.mNfcEnabled = true;
-        cache.mForegroundT3tIdentifiersCache.put(NFCID2, mNfcFServiceInfo);
+        mCache = new RegisteredT3tIdentifiersCache(mContext, mRoutingManager);
+        mCache.mNfcEnabled = true;
+        mCache.mForegroundT3tIdentifiersCache.put(NFCID2, mNfcFServiceInfo);
 
-        cache.onTriggerRoutingTableUpdate();
+        mCache.onTriggerRoutingTableUpdate();
 
-        verify(mRoutingManager, times(1)).configureRouting(identifiersCaptor.capture());
-        List<T3tIdentifier> firstList = identifiersCaptor.getAllValues().get(0);
+        verify(mRoutingManager, times(1)).configureRouting(mIdentifiersCaptor.capture());
+        List<T3tIdentifier> firstList = mIdentifiersCaptor.getAllValues().get(0);
         assertEquals(1, firstList.size());
         T3tIdentifier identifier = firstList.get(0);
         assertEquals(SYSTEM_CODE, identifier.systemCode);
@@ -176,179 +172,177 @@ public class RegisteredT3tIdentifiersCacheTest {
         assertEquals(T3TPMM, identifier.t3tPmm);
     }
 
-  @Test
-  public void testOnServicesUpdated() {
-    cache = new RegisteredT3tIdentifiersCache(mContext);
-    ArrayList<NfcFServiceInfo> serviceList = getServiceList();
+    @Test
+    public void testOnServicesUpdated() {
+        mCache = new RegisteredT3tIdentifiersCache(mContext);
+        ArrayList<NfcFServiceInfo> serviceList = getServiceList();
 
-    cache.onServicesUpdated(USER_ID, serviceList);
+        mCache.onServicesUpdated(USER_ID, serviceList);
 
-    assertEquals(1, cache.mUserNfcFServiceInfo.size());
-    assertEquals(serviceList, cache.mUserNfcFServiceInfo.get(USER_ID));
-  }
+        assertEquals(1, mCache.mUserNfcFServiceInfo.size());
+        assertEquals(serviceList, mCache.mUserNfcFServiceInfo.get(USER_ID));
+    }
 
-  /**
-   * Tests the case where the component passed in is null and mEnabledForegroundService is also
-   * null. Ultimately, no update is performed.
-   */
-  @Test
-  public void testOnEnabledForegroundNfcFServiceChangedCase1() {
-    cache = new RegisteredT3tIdentifiersCache(mContext, mRoutingManager);
-    cache.mEnabledForegroundService = null;
-    cache.mEnabledForegroundServiceUserId = USER_ID;
-    cache.mNfcEnabled = true;
+    /**
+     * Tests the case where the component passed in is null and mEnabledForegroundService is also
+     * null. Ultimately, no update is performed.
+     */
+    @Test
+    public void testOnEnabledForegroundNfcFServiceChangedCase1() {
+        mCache = new RegisteredT3tIdentifiersCache(mContext, mRoutingManager);
+        mCache.mEnabledForegroundService = null;
+        mCache.mEnabledForegroundServiceUserId = USER_ID;
+        mCache.mNfcEnabled = true;
 
-    cache.onEnabledForegroundNfcFServiceChanged(USER_ID, /* component = */ null);
+        mCache.onEnabledForegroundNfcFServiceChanged(USER_ID, /* component= */ null);
 
-    assertEquals(USER_ID, cache.mEnabledForegroundServiceUserId);
-    assertNull(cache.mEnabledForegroundService);
-    verify(mRoutingManager, never()).configureRouting(any());
-  }
+        assertEquals(USER_ID, mCache.mEnabledForegroundServiceUserId);
+        assertNull(mCache.mEnabledForegroundService);
+        verify(mRoutingManager, never()).configureRouting(any());
+    }
 
-  /**
-   * Tests the case where the component passed in is null and mEnabledForegroundService is non-null.
-   * Ultimately, routing is configured.
-   */
-  @Test
-  public void testOnEnabledForegroundNfcFServiceChangedCase2() {
-    cache = new RegisteredT3tIdentifiersCache(mContext, mRoutingManager);
-    cache.mEnabledForegroundService = WALLET_HOLDER_SERVICE_COMPONENT;
-    cache.mEnabledForegroundServiceUserId = USER_ID;
-    cache.mNfcEnabled = true;
+    /**
+     * Tests the case where the component passed in is null and mEnabledForegroundService is
+     * non-null. Ultimately, routing is configured.
+     */
+    @Test
+    public void testOnEnabledForegroundNfcFServiceChangedCase2() {
+        mCache = new RegisteredT3tIdentifiersCache(mContext, mRoutingManager);
+        mCache.mEnabledForegroundService = WALLET_HOLDER_SERVICE_COMPONENT;
+        mCache.mEnabledForegroundServiceUserId = USER_ID;
+        mCache.mNfcEnabled = true;
 
-    cache.onEnabledForegroundNfcFServiceChanged(USER_ID, /* component = */ null);
+        mCache.onEnabledForegroundNfcFServiceChanged(USER_ID, /* component= */ null);
 
-    assertNull(cache.mEnabledForegroundService);
-    assertEquals(-1, cache.mEnabledForegroundServiceUserId);
-    verify(mRoutingManager).configureRouting(identifiersCaptor.capture());
-    assertTrue(identifiersCaptor.getValue().isEmpty());
-  }
+        assertNull(mCache.mEnabledForegroundService);
+        assertEquals(-1, mCache.mEnabledForegroundServiceUserId);
+        verify(mRoutingManager).configureRouting(mIdentifiersCaptor.capture());
+        assertTrue(mIdentifiersCaptor.getValue().isEmpty());
+    }
 
-  /**
-   * Tests the case where the component passed in is non-null and mEnabledForegroundService is null.
-   * Ultimately, routing is configured.
-   */
-  @Test
-  public void testOnEnabledForegroundNfcFServiceChangedCase3() {
-    cache = new RegisteredT3tIdentifiersCache(mContext, mRoutingManager);
-    cache.mEnabledForegroundService = null;
-    cache.mEnabledForegroundServiceUserId = -1;
-    cache.mUserNfcFServiceInfo.put(USER_ID, getServiceList());
-    cache.mNfcEnabled = true;
+    /**
+     * Tests the case where the component passed in is non-null and mEnabledForegroundService is
+     * null. Ultimately, routing is configured.
+     */
+    @Test
+    public void testOnEnabledForegroundNfcFServiceChangedCase3() {
+        mCache = new RegisteredT3tIdentifiersCache(mContext, mRoutingManager);
+        mCache.mEnabledForegroundService = null;
+        mCache.mEnabledForegroundServiceUserId = -1;
+        mCache.mUserNfcFServiceInfo.put(USER_ID, getServiceList());
+        mCache.mNfcEnabled = true;
 
-    cache.onEnabledForegroundNfcFServiceChanged(USER_ID, NON_PAYMENT_SERVICE_COMPONENT);
+        mCache.onEnabledForegroundNfcFServiceChanged(USER_ID, NON_PAYMENT_SERVICE_COMPONENT);
 
-    assertEquals(NON_PAYMENT_SERVICE_COMPONENT, cache.mEnabledForegroundService);
-    assertEquals(USER_ID, cache.mEnabledForegroundServiceUserId);
-    verify(mRoutingManager).configureRouting(identifiersCaptor.capture());
-    assertEquals(1, identifiersCaptor.getValue().size());
-    T3tIdentifier identifier = identifiersCaptor.getValue().get(0);
-    assertEquals(SYSTEM_CODE, identifier.systemCode);
-    assertEquals(NFCID2, identifier.nfcid2);
-    assertEquals(T3TPMM, identifier.t3tPmm);
-  }
+        assertEquals(NON_PAYMENT_SERVICE_COMPONENT, mCache.mEnabledForegroundService);
+        assertEquals(USER_ID, mCache.mEnabledForegroundServiceUserId);
+        verify(mRoutingManager).configureRouting(mIdentifiersCaptor.capture());
+        assertEquals(1, mIdentifiersCaptor.getValue().size());
+        T3tIdentifier identifier = mIdentifiersCaptor.getValue().get(0);
+        assertEquals(SYSTEM_CODE, identifier.systemCode);
+        assertEquals(NFCID2, identifier.nfcid2);
+        assertEquals(T3TPMM, identifier.t3tPmm);
+    }
 
-  /**
-   * Tests the case where the component passed in is non-null and mEnabledForegroundService is also
-   * non-null. Ultimately, no action is taken.
-   */
-  @Test
-  public void testOnEnabledForegroundNfcFServiceChangedCase4() {
-    cache = new RegisteredT3tIdentifiersCache(mContext, mRoutingManager);
-    cache.mEnabledForegroundService = WALLET_HOLDER_SERVICE_COMPONENT;
-    cache.mEnabledForegroundServiceUserId = USER_ID;
-    cache.mNfcEnabled = true;
+    /**
+     * Tests the case where the component passed in is non-null and mEnabledForegroundService is
+     * also non-null. Ultimately, no action is taken.
+     */
+    @Test
+    public void testOnEnabledForegroundNfcFServiceChangedCase4() {
+        mCache = new RegisteredT3tIdentifiersCache(mContext, mRoutingManager);
+        mCache.mEnabledForegroundService = WALLET_HOLDER_SERVICE_COMPONENT;
+        mCache.mEnabledForegroundServiceUserId = USER_ID;
+        mCache.mNfcEnabled = true;
 
-    cache.onEnabledForegroundNfcFServiceChanged(USER_ID, NON_PAYMENT_SERVICE_COMPONENT);
+        mCache.onEnabledForegroundNfcFServiceChanged(USER_ID, NON_PAYMENT_SERVICE_COMPONENT);
 
-    assertEquals(WALLET_HOLDER_SERVICE_COMPONENT, cache.mEnabledForegroundService);
-    assertEquals(USER_ID, cache.mEnabledForegroundServiceUserId);
-    verify(mRoutingManager, never()).configureRouting(any());
-  }
+        assertEquals(WALLET_HOLDER_SERVICE_COMPONENT, mCache.mEnabledForegroundService);
+        assertEquals(USER_ID, mCache.mEnabledForegroundServiceUserId);
+        verify(mRoutingManager, never()).configureRouting(any());
+    }
 
-  @Test
-  public void testOnNfcEnabled_configuresRouting() {
-    // Verifies that enabling NFC updates mNfcEnabled state and configures T3T routing manager.
-    cache = new RegisteredT3tIdentifiersCache(mContext, mRoutingManager);
-    cache.mForegroundT3tIdentifiersCache.put(NFCID2, mNfcFServiceInfo);
+    @Test
+    public void testOnNfcEnabled_configuresRouting() {
+        // Verifies that enabling NFC updates mNfcEnabled state and configures T3T routing manager.
+        mCache = new RegisteredT3tIdentifiersCache(mContext, mRoutingManager);
+        mCache.mForegroundT3tIdentifiersCache.put(NFCID2, mNfcFServiceInfo);
 
-    cache.onNfcEnabled();
+        mCache.onNfcEnabled();
 
-    assertTrue(cache.mNfcEnabled);
-    verify(mRoutingManager, times(2)).configureRouting(identifiersCaptor.capture());
-    List<T3tIdentifier> identifiers = identifiersCaptor.getValue();
-    assertEquals(1, identifiers.size());
-    T3tIdentifier identifier = identifiers.get(0);
-    assertEquals(SYSTEM_CODE, identifier.systemCode);
-    assertEquals(NFCID2, identifier.nfcid2);
-    assertEquals(T3TPMM, identifier.t3tPmm);
-  }
+        assertTrue(mCache.mNfcEnabled);
+        verify(mRoutingManager, times(2)).configureRouting(mIdentifiersCaptor.capture());
+        List<T3tIdentifier> identifiers = mIdentifiersCaptor.getValue();
+        assertEquals(1, identifiers.size());
+        T3tIdentifier identifier = identifiers.get(0);
+        assertEquals(SYSTEM_CODE, identifier.systemCode);
+        assertEquals(NFCID2, identifier.nfcid2);
+        assertEquals(T3TPMM, identifier.t3tPmm);
+    }
 
-  @Test
-  public void testOnNfcDisabled() {
-    cache = new RegisteredT3tIdentifiersCache(mContext, mRoutingManager);
-    cache.mNfcEnabled = true;
-    cache.mForegroundT3tIdentifiersCache.put(NFCID2, mNfcFServiceInfo);
-    cache.mEnabledForegroundService = WALLET_HOLDER_SERVICE_COMPONENT;
-    cache.mEnabledForegroundServiceUserId = USER_ID;
+    @Test
+    public void testOnNfcDisabled() {
+        mCache = new RegisteredT3tIdentifiersCache(mContext, mRoutingManager);
+        mCache.mNfcEnabled = true;
+        mCache.mForegroundT3tIdentifiersCache.put(NFCID2, mNfcFServiceInfo);
+        mCache.mEnabledForegroundService = WALLET_HOLDER_SERVICE_COMPONENT;
+        mCache.mEnabledForegroundServiceUserId = USER_ID;
 
-    cache.onNfcDisabled();
+        mCache.onNfcDisabled();
 
-    assertFalse(cache.mNfcEnabled);
-    assertTrue(cache.mForegroundT3tIdentifiersCache.isEmpty());
-    assertNull(cache.mEnabledForegroundService);
-    assertEquals(-1, cache.mEnabledForegroundServiceUserId);
-    verify(mRoutingManager).onNfccRoutingTableCleared();
-  }
+        assertFalse(mCache.mNfcEnabled);
+        assertTrue(mCache.mForegroundT3tIdentifiersCache.isEmpty());
+        assertNull(mCache.mEnabledForegroundService);
+        assertEquals(-1, mCache.mEnabledForegroundServiceUserId);
+        verify(mRoutingManager).onNfccRoutingTableCleared();
+    }
 
-  @Test
-  public void testOnUserSwitched() {
-    cache = new RegisteredT3tIdentifiersCache(mContext, mRoutingManager);
-    cache.mNfcEnabled = true;
-    cache.mForegroundT3tIdentifiersCache.put(NFCID2, mNfcFServiceInfo);
-    cache.mEnabledForegroundService = WALLET_HOLDER_SERVICE_COMPONENT;
-    cache.mEnabledForegroundServiceUserId = USER_ID;
+    @Test
+    public void testOnUserSwitched() {
+        mCache = new RegisteredT3tIdentifiersCache(mContext, mRoutingManager);
+        mCache.mNfcEnabled = true;
+        mCache.mForegroundT3tIdentifiersCache.put(NFCID2, mNfcFServiceInfo);
+        mCache.mEnabledForegroundService = WALLET_HOLDER_SERVICE_COMPONENT;
+        mCache.mEnabledForegroundServiceUserId = USER_ID;
 
-    cache.onUserSwitched();
+        mCache.onUserSwitched();
 
-    assertTrue(cache.mForegroundT3tIdentifiersCache.isEmpty());
-    assertNull(cache.mEnabledForegroundService);
-    assertEquals(-1, cache.mEnabledForegroundServiceUserId);
-    verify(mRoutingManager).configureRouting(identifiersCaptor.capture());
-    assertTrue(identifiersCaptor.getValue().isEmpty());
-  }
+        assertTrue(mCache.mForegroundT3tIdentifiersCache.isEmpty());
+        assertNull(mCache.mEnabledForegroundService);
+        assertEquals(-1, mCache.mEnabledForegroundServiceUserId);
+        verify(mRoutingManager).configureRouting(mIdentifiersCaptor.capture());
+        assertTrue(mIdentifiersCaptor.getValue().isEmpty());
+    }
 
-  @Test
-  public void testDump() throws Exception {
-    cache = new RegisteredT3tIdentifiersCache(mContext, mRoutingManager);
-    cache.mForegroundT3tIdentifiersCache.put(NFCID2, mNfcFServiceInfo);
+    @Test
+    public void testDump() throws Exception {
+        mCache = new RegisteredT3tIdentifiersCache(mContext, mRoutingManager);
+        mCache.mForegroundT3tIdentifiersCache.put(NFCID2, mNfcFServiceInfo);
 
-    cache.dump(/* fd = */ null, mPw, /* args = */ null);
+        mCache.dump(/* fd= */ null, mPw, /* args= */ null);
 
-    verify(mPw, times(5)).println(anyString());
-    verify(mPfd).close();
-    verify(mNfcFServiceInfo).dump(any(), any(), any());
-    verify(mRoutingManager).dump(any(), any(), any());
-  }
+        verify(mPw, times(5)).println(anyString());
+        verify(mPfd).close();
+        verify(mNfcFServiceInfo).dump(any(), any(), any());
+        verify(mRoutingManager).dump(any(), any(), any());
+    }
 
     @Test
     public void testGetEnabledForegroundServiceInfo() {
-        cache = new RegisteredT3tIdentifiersCache(mContext, mRoutingManager);
-        cache.mEnabledForegroundService = WALLET_HOLDER_SERVICE_COMPONENT;
-        cache.mEnabledForegroundServiceUserId = USER_ID;
+        mCache = new RegisteredT3tIdentifiersCache(mContext, mRoutingManager);
+        mCache.mEnabledForegroundService = WALLET_HOLDER_SERVICE_COMPONENT;
+        mCache.mEnabledForegroundServiceUserId = USER_ID;
         when(mNfcFServiceInfo.getComponent()).thenReturn(WALLET_HOLDER_SERVICE_COMPONENT);
-        cache.mUserNfcFServiceInfo.put(USER_ID, getServiceList());
+        mCache.mUserNfcFServiceInfo.put(USER_ID, getServiceList());
 
-        NfcFServiceInfo result = cache.getEnabledForegroundServiceInfo();
+        NfcFServiceInfo result = mCache.getEnabledForegroundServiceInfo();
 
         assertEquals(mNfcFServiceInfo, result);
     }
 
-
-  private ArrayList<NfcFServiceInfo> getServiceList() {
-    ArrayList<NfcFServiceInfo> list = new ArrayList<NfcFServiceInfo>();
-    list.add(mNfcFServiceInfo);
-    return list;
-  }
+    private ArrayList<NfcFServiceInfo> getServiceList() {
+        ArrayList<NfcFServiceInfo> list = new ArrayList<NfcFServiceInfo>();
+        list.add(mNfcFServiceInfo);
+        return list;
+    }
 }
-

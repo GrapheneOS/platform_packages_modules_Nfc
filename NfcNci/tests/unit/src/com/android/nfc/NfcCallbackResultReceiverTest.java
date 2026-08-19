@@ -31,17 +31,15 @@ import java.util.concurrent.CountDownLatch;
 
 public class NfcCallbackResultReceiverTest {
 
-    @Mock
-    private CountDownLatch mMockCountDownLatch;
-    @Mock
-    private NfcCallbackResultReceiver.OnReceiveResultListener mMockListener;
+    @Mock private CountDownLatch mMockCountDownLatch;
+    @Mock private NfcCallbackResultReceiver.OnReceiveResultListener mMockListener;
     private NfcCallbackResultReceiver mNfcCallbackResultReceiver;
 
     @Before
     public void setUp() {
         MockitoAnnotations.initMocks(this);
-        mNfcCallbackResultReceiver = new NfcCallbackResultReceiver(mMockCountDownLatch,
-                mMockListener);
+        mNfcCallbackResultReceiver =
+                new NfcCallbackResultReceiver(mMockCountDownLatch, mMockListener);
     }
 
     @Test

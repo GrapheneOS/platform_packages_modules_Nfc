@@ -62,7 +62,8 @@ public final class NfcStateTest {
     @Before
     public void setUp() {
         mContext = InstrumentationRegistry.getTargetContext();
-        InstrumentationRegistry.getInstrumentation().getUiAutomation()
+        InstrumentationRegistry.getInstrumentation()
+                .getUiAutomation()
                 .adoptShellPermissionIdentity();
         IntentFilter filter = new IntentFilter(NfcAdapter.ACTION_ADAPTER_STATE_CHANGED);
         mAdapterStateChangedReceiver = new AdapterStateChangedReceiver();
@@ -82,8 +83,7 @@ public final class NfcStateTest {
         }
         if (mNfcAdapter.isControllerAlwaysOnSupported()) {
             mListener = new AlwaysOnStateListener();
-            mNfcAdapter.registerControllerAlwaysOnListener(new SynchronousExecutor(),
-                    mListener);
+            mNfcAdapter.registerControllerAlwaysOnListener(new SynchronousExecutor(), mListener);
             mIsAlwaysOnEnabled = mNfcAdapter.isControllerAlwaysOn();
         }
         ShellUtils.runShellCommand("setprop persist.nfc.vendor_debug_enabled true");
@@ -95,7 +95,8 @@ public final class NfcStateTest {
         if (mNfcSupported && mNfcAdapter.isControllerAlwaysOnSupported()) {
             mNfcAdapter.unregisterControllerAlwaysOnListener(mListener);
         }
-        InstrumentationRegistry.getInstrumentation().getUiAutomation()
+        InstrumentationRegistry.getInstrumentation()
+                .getUiAutomation()
                 .dropShellPermissionIdentity();
         ShellUtils.runShellCommand("setprop persist.nfc.vendor_debug_enabled false");
     }
@@ -331,12 +332,12 @@ public final class NfcStateTest {
         @Override
         public void onReceive(Context context, Intent intent) {
             if (NfcAdapter.ACTION_ADAPTER_STATE_CHANGED.equals(intent.getAction())) {
-                mState = intent.getIntExtra(NfcAdapter.EXTRA_ADAPTER_STATE,
-                        NfcAdapter.STATE_OFF);
+                mState = intent.getIntExtra(NfcAdapter.EXTRA_ADAPTER_STATE, NfcAdapter.STATE_OFF);
                 Log.i(TAG, "mState = " + mState);
             }
         }
     }
+
     private class AlwaysOnStateListener implements ControllerAlwaysOnListener {
         @Override
         public void onControllerAlwaysOnChanged(boolean isEnabled) {
@@ -344,6 +345,7 @@ public final class NfcStateTest {
             mIsAlwaysOnEnabled = isEnabled;
         }
     }
+
     private void wait_for_state(int targetState) {
         int duration = 100;
         for (int i = 0; i < MAX_TIMEOUT_MS / duration; i++) {
@@ -351,6 +353,7 @@ public final class NfcStateTest {
             if (mState == targetState) break;
         }
     }
+
     private void wait_for_always_on(boolean isEnabled) {
         int duration = 1000;
         for (int i = 0; i < MAX_TIMEOUT_MS / duration; i++) {

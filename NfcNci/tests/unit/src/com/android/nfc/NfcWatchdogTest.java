@@ -40,18 +40,18 @@ import org.mockito.quality.Strictness;
 import java.util.concurrent.CountDownLatch;
 
 public class NfcWatchdogTest {
-    @Mock
-    private Context mContext;
+    @Mock private Context mContext;
     private NfcWatchdog mNfcWatchdog;
     private MockitoSession mStaticMockSession;
 
     @Before
     public void setUp() {
-        mStaticMockSession = ExtendedMockito.mockitoSession()
-                .mockStatic(Flags.class)
-                .mockStatic(PendingIntent.class)
-                .strictness(Strictness.LENIENT)
-                .startMocking();
+        mStaticMockSession =
+                ExtendedMockito.mockitoSession()
+                        .mockStatic(Flags.class)
+                        .mockStatic(PendingIntent.class)
+                        .strictness(Strictness.LENIENT)
+                        .startMocking();
         MockitoAnnotations.initMocks(this);
         when(android.nfc.Flags.nfcWatchdog()).thenReturn(true);
 
@@ -67,7 +67,8 @@ public class NfcWatchdogTest {
     public void testNotifyHasReturned() {
         CountDownLatch mCountDownLatch = mock(CountDownLatch.class);
         try {
-            FieldSetter.setField(mNfcWatchdog,
+            FieldSetter.setField(
+                    mNfcWatchdog,
                     mNfcWatchdog.getClass().getDeclaredField("mCountDownLatch"),
                     mCountDownLatch);
 
@@ -96,8 +97,9 @@ public class NfcWatchdogTest {
         when(android.nfc.Flags.nfcWatchdog()).thenReturn(true);
         when(mContext.getSystemService(AlarmManager.class)).thenReturn(alarmManager);
         when(alarmManager.getNextAlarmClock()).thenReturn(alarmClockInfo);
-        when(PendingIntent.getBroadcast(mContext, 0, mock(Intent.class),
-                PendingIntent.FLAG_IMMUTABLE)).thenReturn(pendingIntent);
+        when(PendingIntent.getBroadcast(
+                        mContext, 0, mock(Intent.class), PendingIntent.FLAG_IMMUTABLE))
+                .thenReturn(pendingIntent);
 
         mNfcWatchdog.ensureWatchdogMonitoring();
         verify(alarmManager).getNextAlarmClock();

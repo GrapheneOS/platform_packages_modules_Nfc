@@ -54,22 +54,20 @@ import java.util.List;
 
 public class NfcPermissionsTest {
 
-    @Mock
-    private Context mMockContext;
-    @Mock
-    private AppOpsManager mMockAppOpsMngr;
-    @Mock
-    private UserManager mMockUserMngr;
-    @Mock
-    private UserHandle mMockUserHandle;
+    @Mock private Context mMockContext;
+    @Mock private AppOpsManager mMockAppOpsMngr;
+    @Mock private UserManager mMockUserMngr;
+    @Mock private UserHandle mMockUserHandle;
     private MockitoSession mStaticMockSession;
     private NfcPermissions mNfcPermissions;
 
     @Before
     public void setUp() {
-        mStaticMockSession = ExtendedMockito.mockitoSession()
-                .mockStatic(UserHandle.class)
-                .strictness(Strictness.LENIENT).startMocking();
+        mStaticMockSession =
+                ExtendedMockito.mockitoSession()
+                        .mockStatic(UserHandle.class)
+                        .strictness(Strictness.LENIENT)
+                        .startMocking();
         MockitoAnnotations.initMocks(this);
         when(mMockContext.getSystemService(AppOpsManager.class)).thenReturn(mMockAppOpsMngr);
 
@@ -112,52 +110,59 @@ public class NfcPermissionsTest {
     @Test
     public void testEnforceAdminPermissions() {
         NfcPermissions.enforceAdminPermissions(mMockContext);
-        verify(mMockContext).enforceCallingOrSelfPermission(
-                android.Manifest.permission.WRITE_SECURE_SETTINGS,
-                "WRITE_SECURE_SETTINGS permission required");
+        verify(mMockContext)
+                .enforceCallingOrSelfPermission(
+                        android.Manifest.permission.WRITE_SECURE_SETTINGS,
+                        "WRITE_SECURE_SETTINGS permission required");
     }
 
     @Test
     public void testCheckAdminPermissions() {
         when(mMockContext.checkCallingOrSelfPermission(
-                android.Manifest.permission.WRITE_SECURE_SETTINGS)).thenReturn(PERMISSION_GRANTED);
+                        android.Manifest.permission.WRITE_SECURE_SETTINGS))
+                .thenReturn(PERMISSION_GRANTED);
 
         assertTrue(NfcPermissions.checkAdminPermissions(mMockContext));
-        verify(mMockContext).checkCallingOrSelfPermission(
-                android.Manifest.permission.WRITE_SECURE_SETTINGS);
+        verify(mMockContext)
+                .checkCallingOrSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS);
     }
 
     @Test
     public void testEnforceUserPermissions() {
         NfcPermissions.enforceUserPermissions(mMockContext);
-        verify(mMockContext).enforceCallingOrSelfPermission(NFC_PERMISSION,
-                "NFC permission required");
+        verify(mMockContext)
+                .enforceCallingOrSelfPermission(NFC_PERMISSION, "NFC permission required");
     }
 
     @Test
     public void testEnforcePreferredPaymentInfoPermissions() {
         NfcPermissions.enforcePreferredPaymentInfoPermissions(mMockContext);
-        verify(mMockContext).enforceCallingOrSelfPermission(NFC_PREFERRED_PAYMENT_INFO_PERMISSION,
-                "NFC_PREFERRED_PAYMENT_INFO permission required");
+        verify(mMockContext)
+                .enforceCallingOrSelfPermission(
+                        NFC_PREFERRED_PAYMENT_INFO_PERMISSION,
+                        "NFC_PREFERRED_PAYMENT_INFO permission required");
     }
 
     @Test
     public void testEnforceSetControllerAlwaysOnPermissions() {
         NfcPermissions.enforceSetControllerAlwaysOnPermissions(mMockContext);
-        verify(mMockContext).enforceCallingOrSelfPermission(NFC_SET_CONTROLLER_ALWAYS_ON,
-                "NFC_SET_CONTROLLER_ALWAYS_ON permission required");
+        verify(mMockContext)
+                .enforceCallingOrSelfPermission(
+                        NFC_SET_CONTROLLER_ALWAYS_ON,
+                        "NFC_SET_CONTROLLER_ALWAYS_ON permission required");
     }
 
     @Test
     public void testRetrieveDevicePolicyManagerFromContext() {
         DevicePolicyManager mockDevicePolicyManager = mock(DevicePolicyManager.class);
         PackageManager mockPkgMagr = mock(PackageManager.class);
-        when(mMockContext.getSystemService(DevicePolicyManager.class)).thenReturn(
-                mockDevicePolicyManager);
+        when(mMockContext.getSystemService(DevicePolicyManager.class))
+                .thenReturn(mockDevicePolicyManager);
         when(mMockContext.getPackageManager()).thenReturn(mockPkgMagr);
         when(mockPkgMagr.hasSystemFeature(PackageManager.FEATURE_DEVICE_ADMIN)).thenReturn(true);
 
-        assertEquals(mockDevicePolicyManager,
+        assertEquals(
+                mockDevicePolicyManager,
                 NfcPermissions.retrieveDevicePolicyManagerFromContext(mMockContext));
     }
 
@@ -185,8 +190,8 @@ public class NfcPermissionsTest {
         when(mockPkgMagr.hasSystemFeature(PackageManager.FEATURE_DEVICE_ADMIN)).thenReturn(true);
         when(UserHandle.getUserHandleForUid(101)).thenReturn(mMockUserHandle);
         when(mMockContext.getPackageName()).thenReturn(packageName);
-        when(mMockContext.createPackageContextAsUser(packageName, 0,
-                mMockUserHandle)).thenReturn(mockUserContext);
+        when(mMockContext.createPackageContextAsUser(packageName, 0, mMockUserHandle))
+                .thenReturn(mockUserContext);
         when(mockUserContext.getSystemService(DevicePolicyManager.class))
                 .thenReturn(mockDevicePolicyManager);
         when(mockUserContext.getPackageManager()).thenReturn(mockPkgMagr);
@@ -232,8 +237,8 @@ public class NfcPermissionsTest {
         when(mockPkgMagr.hasSystemFeature(PackageManager.FEATURE_DEVICE_ADMIN)).thenReturn(true);
         when(UserHandle.getUserHandleForUid(101)).thenReturn(mMockUserHandle);
         when(mMockContext.getPackageName()).thenReturn(packageName);
-        when(mMockContext.createPackageContextAsUser(packageName, 0,
-                mMockUserHandle)).thenReturn(mockUserContext);
+        when(mMockContext.createPackageContextAsUser(packageName, 0, mMockUserHandle))
+                .thenReturn(mockUserContext);
         when(mockUserContext.getSystemService(DevicePolicyManager.class))
                 .thenReturn(mockDevicePolicyManager);
         when(mockUserContext.getPackageManager()).thenReturn(mockPkgMagr);

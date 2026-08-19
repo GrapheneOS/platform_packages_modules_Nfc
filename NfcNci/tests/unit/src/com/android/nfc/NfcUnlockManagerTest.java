@@ -27,6 +27,10 @@ import android.nfc.Tag;
 import android.os.IBinder;
 import android.os.RemoteException;
 
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import com.android.dx.mockito.inline.extended.ExtendedMockito;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -35,21 +39,15 @@ import org.mockito.MockitoAnnotations;
 import org.mockito.MockitoSession;
 import org.mockito.quality.Strictness;
 
-import androidx.test.ext.junit.runners.AndroidJUnit4;
-
-import com.android.dx.mockito.inline.extended.ExtendedMockito;
-
 @RunWith(AndroidJUnit4.class)
 public class NfcUnlockManagerTest {
     private MockitoSession mStaticMockSession;
     private NfcUnlockManager mNfcUnlockManager;
 
-
     @Before
     public void setUp() throws PackageManager.NameNotFoundException {
-        mStaticMockSession = ExtendedMockito.mockitoSession()
-                .strictness(Strictness.LENIENT)
-                .startMocking();
+        mStaticMockSession =
+                ExtendedMockito.mockitoSession().strictness(Strictness.LENIENT).startMocking();
 
         MockitoAnnotations.initMocks(this);
         mNfcUnlockManager = NfcUnlockManager.getInstance();

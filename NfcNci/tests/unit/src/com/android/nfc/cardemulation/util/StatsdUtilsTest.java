@@ -20,6 +20,10 @@ import static android.nfc.cardemulation.PollingFrame.POLLING_LOOP_TYPE_UNKNOWN;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.mockitoSession;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
+import static com.android.nfc.NfcStatsLog.NFC_OBSERVE_MODE_STATE_CHANGED;
+import static com.android.nfc.NfcStatsLog.NFC_OBSERVE_MODE_STATE_CHANGED__STATE__OBSERVE_MODE_ENABLED;
+import static com.android.nfc.NfcStatsLog.NFC_OBSERVE_MODE_STATE_CHANGED__TRIGGER_SOURCE__AUTO_TRANSACT;
+import static com.android.nfc.NfcStatsLog.NFC_OBSERVE_MODE_STATE_CHANGED__TRIGGER_SOURCE__FOREGROUND_APP;
 import static com.android.nfc.NfcStatsLog.NFC_POLLING_LOOP_NOTIFICATION_REPORTED__PROPRIETARY_FRAME_TYPE__ECP_V1;
 import static com.android.nfc.NfcStatsLog.NFC_POLLING_LOOP_NOTIFICATION_REPORTED__PROPRIETARY_FRAME_TYPE__ECP_V2;
 import static com.android.nfc.NfcStatsLog.NFC_POLLING_LOOP_NOTIFICATION_REPORTED__PROPRIETARY_FRAME_TYPE__PROPRIETARY_FRAME_UNKNOWN;
@@ -74,14 +78,17 @@ public class StatsdUtilsTest {
 
     @Test
     public void testGetFrameType() {
-        assertThat(StatsdUtils.getFrameType(ECP_V1_PAYMENT)).isEqualTo(
-                NFC_POLLING_LOOP_NOTIFICATION_REPORTED__PROPRIETARY_FRAME_TYPE__ECP_V1);
+        assertThat(StatsdUtils.getFrameType(ECP_V1_PAYMENT))
+                .isEqualTo(NFC_POLLING_LOOP_NOTIFICATION_REPORTED__PROPRIETARY_FRAME_TYPE__ECP_V1);
 
-        assertThat(StatsdUtils.getFrameType(ECP_V2_TRANSIT_MBTA)).isEqualTo(
-                NFC_POLLING_LOOP_NOTIFICATION_REPORTED__PROPRIETARY_FRAME_TYPE__ECP_V2);
+        assertThat(StatsdUtils.getFrameType(ECP_V2_TRANSIT_MBTA))
+                .isEqualTo(NFC_POLLING_LOOP_NOTIFICATION_REPORTED__PROPRIETARY_FRAME_TYPE__ECP_V2);
 
-        assertThat(StatsdUtils.getFrameType(UNKNOWN_FRAME)).isEqualTo(
-                NFC_POLLING_LOOP_NOTIFICATION_REPORTED__PROPRIETARY_FRAME_TYPE__PROPRIETARY_FRAME_UNKNOWN);
+        // CHECKSTYLE:OFF LineLength
+        int expectedUnknown =
+                NFC_POLLING_LOOP_NOTIFICATION_REPORTED__PROPRIETARY_FRAME_TYPE__PROPRIETARY_FRAME_UNKNOWN;
+        // CHECKSTYLE:ON LineLength
+        assertThat(StatsdUtils.getFrameType(UNKNOWN_FRAME)).isEqualTo(expectedUnknown);
     }
 
     @Test
@@ -189,13 +196,16 @@ public class StatsdUtilsTest {
         MockitoSession session = mockitoSession().spyStatic(NfcStatsLog.class).startMocking();
 
         try {
-            mStatsdUtils.logObserveModeStateChanged(true, StatsdUtils.TRIGGER_SOURCE_FOREGROUND_APP,
-                    LATENCY_MS);
+            mStatsdUtils.logObserveModeStateChanged(
+                    true, StatsdUtils.TRIGGER_SOURCE_FOREGROUND_APP, LATENCY_MS);
 
-            verify(() -> NfcStatsLog.write(NfcStatsLog.NFC_OBSERVE_MODE_STATE_CHANGED,
-                    NfcStatsLog.NFC_OBSERVE_MODE_STATE_CHANGED__STATE__OBSERVE_MODE_ENABLED,
-                    NfcStatsLog.NFC_OBSERVE_MODE_STATE_CHANGED__TRIGGER_SOURCE__FOREGROUND_APP,
-                    LATENCY_MS));
+            verify(
+                    () ->
+                            NfcStatsLog.write(
+                                    NFC_OBSERVE_MODE_STATE_CHANGED,
+                                    NFC_OBSERVE_MODE_STATE_CHANGED__STATE__OBSERVE_MODE_ENABLED,
+                                    NFC_OBSERVE_MODE_STATE_CHANGED__TRIGGER_SOURCE__FOREGROUND_APP,
+                                    LATENCY_MS));
         } finally {
             session.finishMocking();
         }
@@ -207,13 +217,16 @@ public class StatsdUtilsTest {
 
         try {
             mStatsdUtils.setNextObserveModeTriggerSource(StatsdUtils.TRIGGER_SOURCE_AUTO_TRANSACT);
-            mStatsdUtils.logObserveModeStateChanged(true, StatsdUtils.TRIGGER_SOURCE_FOREGROUND_APP,
-                    LATENCY_MS);
+            mStatsdUtils.logObserveModeStateChanged(
+                    true, StatsdUtils.TRIGGER_SOURCE_FOREGROUND_APP, LATENCY_MS);
 
-            verify(() -> NfcStatsLog.write(NfcStatsLog.NFC_OBSERVE_MODE_STATE_CHANGED,
-                    NfcStatsLog.NFC_OBSERVE_MODE_STATE_CHANGED__STATE__OBSERVE_MODE_ENABLED,
-                    NfcStatsLog.NFC_OBSERVE_MODE_STATE_CHANGED__TRIGGER_SOURCE__AUTO_TRANSACT,
-                    LATENCY_MS));
+            verify(
+                    () ->
+                            NfcStatsLog.write(
+                                    NFC_OBSERVE_MODE_STATE_CHANGED,
+                                    NFC_OBSERVE_MODE_STATE_CHANGED__STATE__OBSERVE_MODE_ENABLED,
+                                    NFC_OBSERVE_MODE_STATE_CHANGED__TRIGGER_SOURCE__AUTO_TRANSACT,
+                                    LATENCY_MS));
         } finally {
             session.finishMocking();
         }
@@ -390,15 +403,15 @@ public class StatsdUtilsTest {
         assertEquals(CE_NO_ROUTING, captor.getValue().intValue());
     }
 
-
     @Test
     public void testPollingFrameLogToString() {
         CoverageSample coverageSample = new CoverageSample(ECP_V1_PAYMENT);
-        String expected = "PollingFrameLog{repeatCount="
-                + 1
-                + ", frameType="
-                + NFC_POLLING_LOOP_NOTIFICATION_REPORTED__PROPRIETARY_FRAME_TYPE__ECP_V1
-                + "}";
+        String expected =
+                "PollingFrameLog{repeatCount="
+                        + 1
+                        + ", frameType="
+                        + NFC_POLLING_LOOP_NOTIFICATION_REPORTED__PROPRIETARY_FRAME_TYPE__ECP_V1
+                        + "}";
 
         assertEquals(expected, coverageSample.toString());
     }
@@ -407,8 +420,9 @@ public class StatsdUtilsTest {
     public void testPollingFrameLogHashCode() {
         CoverageSample coverageSample = new CoverageSample(ECP_V1_PAYMENT);
 
-        assertEquals(Objects.hash(1,
-                        NFC_POLLING_LOOP_NOTIFICATION_REPORTED__PROPRIETARY_FRAME_TYPE__ECP_V1),
+        assertEquals(
+                Objects.hash(
+                        1, NFC_POLLING_LOOP_NOTIFICATION_REPORTED__PROPRIETARY_FRAME_TYPE__ECP_V1),
                 coverageSample.hashCode());
     }
 
@@ -463,18 +477,34 @@ public class StatsdUtilsTest {
 
     private static final int GAIN_1 = 42;
     private static final int GAIN_2 = 25;
-    private static final byte[] ECP_V1_PAYMENT = new byte[]{0x6a, 0x01, 0x00, 0x00, 0x00};
+    private static final byte[] ECP_V1_PAYMENT = new byte[] {0x6a, 0x01, 0x00, 0x00, 0x00};
     private static final String ECP_V1_PAYMENT_KEY =
             HexFormat.of().formatHex(ECP_V1_PAYMENT).toUpperCase(Locale.ROOT);
     private static final byte[] ECP_V2_TRANSIT_MBTA =
-            new byte[]{0x6a, 0x02, (byte) 0xc8, 0x01, 0x00, 0x03, 0x00, 0x03, 0x7f, 0x00, 0x00,
-                    0x00, 0x00, 0x71, (byte) 0xe7};
+            new byte[] {
+                0x6a,
+                0x02,
+                (byte) 0xc8,
+                0x01,
+                0x00,
+                0x03,
+                0x00,
+                0x03,
+                0x7f,
+                0x00,
+                0x00,
+                0x00,
+                0x00,
+                0x71,
+                (byte) 0xe7
+            };
     private static final String ECP_V2_TRANSIT_MBTA_KEY =
             HexFormat.of().formatHex(ECP_V2_TRANSIT_MBTA).toUpperCase(Locale.ROOT);
 
     private static final byte[] UNKNOWN_FRAME =
-            new byte[]{0x48, 0x65, 0x6c, 0x6c, 0x6f, 0x20, 0x41, 0x6e, 0x64, 0x72, 0x6f, 0x69, 0x64,
-                    0x21};
+            new byte[] {
+                0x48, 0x65, 0x6c, 0x6c, 0x6f, 0x20, 0x41, 0x6e, 0x64, 0x72, 0x6f, 0x69, 0x64, 0x21
+            };
     private static final String UNKNOWN_FRAME_KEY =
             HexFormat.of().formatHex(UNKNOWN_FRAME).toUpperCase(Locale.ROOT);
     private static final int LATENCY_MS = 100;

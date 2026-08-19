@@ -48,16 +48,14 @@ public class NfcDiscoveryParametersTest {
 
     @Before
     public void setUp() throws Exception {
-        mStaticMockSession = ExtendedMockito.mockitoSession()
-                .strictness(Strictness.LENIENT)
-                .startMocking();
+        mStaticMockSession =
+                ExtendedMockito.mockitoSession().strictness(Strictness.LENIENT).startMocking();
     }
 
     @After
     public void tearDown() throws Exception {
         mStaticMockSession.finishMocking();
     }
-
 
     private NfcDiscoveryParameters computeDiscoveryParameters() {
         // Recompute discovery parameters based on screen state
@@ -101,7 +99,6 @@ public class NfcDiscoveryParametersTest {
         assertFalse(shouldEnableLowPowerDiscovery);
         assertTrue(shouldEnableReaderMode);
         assertTrue(shouldEnableHostRouting);
-
     }
 
     @Test
@@ -121,7 +118,8 @@ public class NfcDiscoveryParametersTest {
         builder.setEnableReaderMode(true);
         builder.setEnableHostRouting(true);
         NfcDiscoveryParameters nfcDiscoveryParameters = builder.build();
-        String stringBuilder = """
+        String stringBuilder =
+                """
                 mTechMask: default
                 mEnableLPD: false
                 mEnableReader: true
@@ -140,7 +138,8 @@ public class NfcDiscoveryParametersTest {
         builder.setEnableHostRouting(true);
         NfcDiscoveryParameters nfcDiscoveryParameters = builder.build();
 
-        String stringBuilder = """
+        String stringBuilder =
+                """
                 mTechMask: 1
                 mEnableLPD: false
                 mEnableReader: true

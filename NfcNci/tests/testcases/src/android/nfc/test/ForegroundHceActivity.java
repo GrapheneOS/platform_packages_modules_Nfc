@@ -19,13 +19,14 @@ package android.nfc.test;
 import android.app.Activity;
 
 public class ForegroundHceActivity extends Activity {
-  public Runnable mOnPauseRunnable = null;
+    public Runnable mOnPauseRunnable = null;
 
-  public void onPause() {
-    super.onPause();
+    @Override
+    public void onPause() {
+        super.onPause();
 
-    if (mOnPauseRunnable != null) {
-      mOnPauseRunnable.run();
+        if (mOnPauseRunnable != null) {
+            mOnPauseRunnable.run();
+        }
     }
-  }
 }
