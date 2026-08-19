@@ -51,14 +51,11 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
 public class UtilsTest {
-    @Mock
-    Context context;
+    @Mock Context mContext;
 
-    @Mock
-    PackageManager packageManager;
+    @Mock PackageManager mPackageManager;
 
-    @Mock
-    PackageInfo packageInfo;
+    @Mock PackageInfo mPackageInfo;
 
     @Before
     public void setUp() {
@@ -90,21 +87,26 @@ public class UtilsTest {
         doReturn(uri).when(intent).getData();
 
         // Mock PackageManager behavior
-        doReturn(context).when(context).createPackageContextAsUser(
-                anyString(), anyInt(), any(UserHandle.class));
-        doReturn(packageManager).when(context).getPackageManager();
-        doReturn(PackageManager.PERMISSION_GRANTED).when(packageManager)
+        doReturn(mContext)
+                .when(mContext)
+                .createPackageContextAsUser(anyString(), anyInt(), any(UserHandle.class));
+        doReturn(mPackageManager).when(mContext).getPackageManager();
+        doReturn(PackageManager.PERMISSION_GRANTED)
+                .when(mPackageManager)
                 .checkPermission(NFC, "com.example.app");
-        doReturn(packageInfo).when(packageManager).getPackageInfo("com.example.app",
-                PackageManager.GET_PERMISSIONS
-                        | PackageManager.GET_SERVICES
-                        | PackageManager.MATCH_DISABLED_COMPONENTS);
+        doReturn(mPackageInfo)
+                .when(mPackageManager)
+                .getPackageInfo(
+                        "com.example.app",
+                        PackageManager.GET_PERMISSIONS
+                                | PackageManager.GET_SERVICES
+                                | PackageManager.MATCH_DISABLED_COMPONENTS);
         ServiceInfo serviceInfo = new ServiceInfo();
         serviceInfo.permission = BIND_NFC_SERVICE;
-        packageInfo.services = new ServiceInfo[]{serviceInfo};
+        mPackageInfo.services = new ServiceInfo[] {serviceInfo};
 
         // Call the method and check the result
-        boolean result = Utils.hasCeServicesWithValidPermissions(context, intent, 123);
+        boolean result = Utils.hasCeServicesWithValidPermissions(mContext, intent, 123);
         assertTrue(result);
     }
 
@@ -222,9 +224,17 @@ public class UtilsTest {
     @Test
     public void testAidBytesToString() {
         assertEquals("", Utils.aidBytesToString(null));
-        assertEquals("D2760000850100", Utils.aidBytesToString(new byte[] {
-                (byte) 0xD2, (byte) 0x76, (byte) 0x00, (byte) 0x00,
-                (byte) 0x85, (byte) 0x01, (byte) 0x00
-        }));
+        assertEquals(
+                "D2760000850100",
+                Utils.aidBytesToString(
+                        new byte[] {
+                            (byte) 0xD2,
+                            (byte) 0x76,
+                            (byte) 0x00,
+                            (byte) 0x00,
+                            (byte) 0x85,
+                            (byte) 0x01,
+                            (byte) 0x00
+                        }));
     }
 }

@@ -97,86 +97,86 @@ public class BluetoothPeripheralHandoverTest {
     @Rule
     public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
-    @Mock
-    BluetoothPeripheralHandover mBluetoothPeripheralHandover;
-    @Mock
-    private Context mockContext;
-    @Mock
-    private BluetoothDevice mockDevice;
-    @Mock
-    private BluetoothAdapter mockBluetoothAdapter;
-    @Mock
-    private AudioManager mockAudioManager;
-    @Mock
-    private ContentResolver mockContentResolver;
-    @Mock
-    private BluetoothClass mockBtClass;
-    @Mock
-    private BluetoothPeripheralHandover.Callback mockCallback;
-    @Mock
-    private INfcOemExtensionCallback mMockOemCallback;
-    @Mock
-    private BluetoothHidHost mockInput;
-    @Mock
-    private Toast mockToast;
-    @Mock
-    OobData mockOobData;
-    @Mock
-    private Resources mockResources;
-    @Mock
-    BluetoothHeadset mockHeadset;
-    @Mock
-    Intent mockIntent;
-    @Mock
-    BluetoothA2dp mockA2dp;
-    @Mock
-    DeviceConfigFacade mDeviceConfigFacade;
+    @Mock BluetoothPeripheralHandover mMockBluetoothPeripheralHandover;
+    @Mock private Context mMockContext;
+    @Mock private BluetoothDevice mMockDevice;
+    @Mock private BluetoothAdapter mMockBluetoothAdapter;
+    @Mock private AudioManager mMockAudioManager;
+    @Mock private ContentResolver mMockContentResolver;
+    @Mock private BluetoothClass mMockBtClass;
+    @Mock private BluetoothPeripheralHandover.Callback mMockCallback;
+    @Mock private INfcOemExtensionCallback mMockOemCallback;
+    @Mock private BluetoothHidHost mMockInput;
+    @Mock private Toast mMockToast;
+    @Mock private OobData mMockOobData;
+    @Mock private Resources mMockResources;
+    @Mock private BluetoothHeadset mMockHeadset;
+    @Mock private Intent mMockIntent;
+    @Mock private BluetoothA2dp mMockA2dp;
+    @Mock private DeviceConfigFacade mDeviceConfigFacade;
     private MockitoSession mStaticMockSession;
-    BluetoothPeripheralHandover bluetoothPeripheralHandover;
+    BluetoothPeripheralHandover mBluetoothPeripheralHandover;
 
     @Before
     public void setUp() {
-        mStaticMockSession = ExtendedMockito.mockitoSession()
-                .mockStatic(Settings.Global.class)
-                .mockStatic(Toast.class)
-                .mockStatic(NfcInjector.class)
-                .mockStatic(DeviceConfigFacade.class)
-                .mockStatic(com.android.nfc.module.flags.Flags.class)
-                .strictness(Strictness.LENIENT).startMocking();
+        mStaticMockSession =
+                ExtendedMockito.mockitoSession()
+                        .mockStatic(Settings.Global.class)
+                        .mockStatic(Toast.class)
+                        .mockStatic(NfcInjector.class)
+                        .mockStatic(DeviceConfigFacade.class)
+                        .mockStatic(com.android.nfc.module.flags.Flags.class)
+                        .strictness(Strictness.LENIENT)
+                        .startMocking();
         MockitoAnnotations.initMocks(this);
-        when(mockContext.getSystemService(AudioManager.class)).thenReturn(mockAudioManager);
-        when(mockContext.getContentResolver()).thenReturn(mockContentResolver);
-        when(mockContext.getResources()).thenReturn(mockResources);
+        when(mMockContext.getSystemService(AudioManager.class)).thenReturn(mMockAudioManager);
+        when(mMockContext.getContentResolver()).thenReturn(mMockContentResolver);
+        when(mMockContext.getResources()).thenReturn(mMockResources);
         NfcInjector nfcInjector = mock(NfcInjector.class);
         when(NfcInjector.getInstance()).thenReturn(nfcInjector);
         when(DeviceConfigFacade.getInstance(any(), any())).thenReturn(mDeviceConfigFacade);
-        when(Toast.makeText(any(), anyString(), anyInt())).thenReturn(mockToast);
-        bluetoothPeripheralHandover = createBluetoothPerHandOvrInstance(
-                BluetoothDevice.TRANSPORT_LE);
+        when(Toast.makeText(any(), anyString(), anyInt())).thenReturn(mMockToast);
+        mBluetoothPeripheralHandover =
+                createBluetoothPerHandOvrInstance(BluetoothDevice.TRANSPORT_LE);
     }
 
     private BluetoothPeripheralHandover createBluetoothPerHandOvrInstance(int transport) {
-        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+        InstrumentationRegistry.getInstrumentation()
+                .runOnMainSync(
+                        () -> {
+                            ParcelUuid[] testUuids = new ParcelUuid[] {};
+                            boolean testHasHeadsetCapability = true;
+                            boolean testHasA2dpCapability = true;
 
-            ParcelUuid[] testUuids = new ParcelUuid[]{};
-            boolean testHasHeadsetCapability = true;
-            boolean testHasA2dpCapability = true;
+                            when(mMockBluetoothPeripheralHandover.hasHeadsetCapability(
+                                            testUuids, mMockBtClass))
+                                    .thenReturn(testHasHeadsetCapability);
+                            when(mMockBluetoothPeripheralHandover.hasA2dpCapability(
+                                            testUuids, mMockBtClass))
+                                    .thenReturn(testHasA2dpCapability);
+                            when(Settings.Global.getInt(
+                                            mMockContentResolver,
+                                            Settings.Global.DEVICE_PROVISIONED,
+                                            0))
+                                    .thenReturn(0);
 
-            when(mBluetoothPeripheralHandover.hasHeadsetCapability(testUuids,
-                    mockBtClass)).thenReturn(testHasHeadsetCapability);
-            when(mBluetoothPeripheralHandover.hasA2dpCapability(testUuids, mockBtClass)).thenReturn(
-                    testHasA2dpCapability);
-            when(Settings.Global.getInt(mockContentResolver, Settings.Global.DEVICE_PROVISIONED,
-                    0)).thenReturn(0);
-
-            bluetoothPeripheralHandover = new BluetoothPeripheralHandover(mockContext, mockDevice,
-                    "Test Device", transport, mockOobData, new ParcelUuid[]{}, mockBtClass,
-                    mockCallback, mockBluetoothAdapter, mMockOemCallback);
-            bluetoothPeripheralHandover.mA2dp = mockA2dp;
-            bluetoothPeripheralHandover.mHeadset = mockHeadset;
-            bluetoothPeripheralHandover.mInput = mockInput;
-        });
-        return bluetoothPeripheralHandover;
+                            mBluetoothPeripheralHandover =
+                                    new BluetoothPeripheralHandover(
+                                            mMockContext,
+                                            mMockDevice,
+                                            "Test Device",
+                                            transport,
+                                            mMockOobData,
+                                            new ParcelUuid[] {},
+                                            mMockBtClass,
+                                            mMockCallback,
+                                            mMockBluetoothAdapter,
+                                            mMockOemCallback);
+                            mBluetoothPeripheralHandover.mA2dp = mMockA2dp;
+                            mBluetoothPeripheralHandover.mHeadset = mMockHeadset;
+                            mBluetoothPeripheralHandover.mInput = mMockInput;
+                        });
+        return mBluetoothPeripheralHandover;
     }
 
     @After
@@ -186,742 +186,798 @@ public class BluetoothPeripheralHandoverTest {
 
     @Test
     public void testComplete() {
-        bluetoothPeripheralHandover.complete(true);
-        assertEquals(STATE_COMPLETE, bluetoothPeripheralHandover.mState);
-        verify(mockCallback).onBluetoothPeripheralHandoverComplete(true);
+        mBluetoothPeripheralHandover.complete(true);
+        assertEquals(STATE_COMPLETE, mBluetoothPeripheralHandover.mState);
+        verify(mMockCallback).onBluetoothPeripheralHandoverComplete(true);
     }
 
     @Test
     public void testComplete_mA2dp() {
-        bluetoothPeripheralHandover.mA2dp = mockA2dp;
-        bluetoothPeripheralHandover.complete(true);
+        mBluetoothPeripheralHandover.mA2dp = mMockA2dp;
+        mBluetoothPeripheralHandover.complete(true);
 
-        assertNull(bluetoothPeripheralHandover.mA2dp);
-        verify(mockCallback).onBluetoothPeripheralHandoverComplete(true);
+        assertNull(mBluetoothPeripheralHandover.mA2dp);
+        verify(mMockCallback).onBluetoothPeripheralHandoverComplete(true);
     }
 
     @Test
     public void testComplete_mInput() {
-        bluetoothPeripheralHandover.mInput = mockInput;
-        bluetoothPeripheralHandover.complete(true);
+        mBluetoothPeripheralHandover.mInput = mMockInput;
+        mBluetoothPeripheralHandover.complete(true);
 
-        assertNull(bluetoothPeripheralHandover.mInput);
-        verify(mockCallback).onBluetoothPeripheralHandoverComplete(true);
+        assertNull(mBluetoothPeripheralHandover.mInput);
+        verify(mMockCallback).onBluetoothPeripheralHandoverComplete(true);
     }
 
     @Test
     public void testComplete_mHeadset() {
-        bluetoothPeripheralHandover.mHeadset = mockHeadset;
-        bluetoothPeripheralHandover.complete(true);
+        mBluetoothPeripheralHandover.mHeadset = mMockHeadset;
+        mBluetoothPeripheralHandover.complete(true);
 
-        assertNull(bluetoothPeripheralHandover.mHeadset);
+        assertNull(mBluetoothPeripheralHandover.mHeadset);
     }
 
     @Test
     public void testNextStepConnect_STATE_INIT_COMPLETE() {
-        bluetoothPeripheralHandover.mState = STATE_INIT_COMPLETE;
-        when(mockDevice.getBondState()).thenReturn(BluetoothDevice.BOND_BONDING);
+        mBluetoothPeripheralHandover.mState = STATE_INIT_COMPLETE;
+        when(mMockDevice.getBondState()).thenReturn(BluetoothDevice.BOND_BONDING);
 
-        bluetoothPeripheralHandover.nextStepConnect();
-        assertEquals(STATE_WAITING_FOR_BOND_CONFIRMATION, bluetoothPeripheralHandover.mState);
+        mBluetoothPeripheralHandover.nextStepConnect();
+        assertEquals(STATE_WAITING_FOR_BOND_CONFIRMATION, mBluetoothPeripheralHandover.mState);
     }
 
     @Test
     public void testNextStepConnect_STATE_INIT_COMPLETE_TRANSPORT_LE() {
-        bluetoothPeripheralHandover.mState = STATE_INIT_COMPLETE;
-        when(mockDevice.getBondState()).thenReturn(BluetoothDevice.BOND_BONDED);
+        mBluetoothPeripheralHandover.mState = STATE_INIT_COMPLETE;
+        when(mMockDevice.getBondState()).thenReturn(BluetoothDevice.BOND_BONDED);
 
-        bluetoothPeripheralHandover.nextStepConnect();
-        assertEquals(STATE_WAITING_FOR_BOND_CONFIRMATION, bluetoothPeripheralHandover.mState);
-        verify(mockDevice).removeBond();
+        mBluetoothPeripheralHandover.nextStepConnect();
+        assertEquals(STATE_WAITING_FOR_BOND_CONFIRMATION, mBluetoothPeripheralHandover.mState);
+        verify(mMockDevice).removeBond();
     }
 
     @Test
     public void testNextStepConnect_STATE_WAITING_FOR_BOND_CONFIRMATION() {
-        bluetoothPeripheralHandover.mState = STATE_WAITING_FOR_BOND_CONFIRMATION;
-        bluetoothPeripheralHandover.mRetryCount = 1;
-        bluetoothPeripheralHandover.mOobData = null;
-        when(mockDevice.getBondState()).thenReturn(BluetoothDevice.BOND_BONDING);
-        when(mockDevice.createBond(anyInt())).thenReturn(true);
+        mBluetoothPeripheralHandover.mState = STATE_WAITING_FOR_BOND_CONFIRMATION;
+        mBluetoothPeripheralHandover.mRetryCount = 1;
+        mBluetoothPeripheralHandover.mOobData = null;
+        when(mMockDevice.getBondState()).thenReturn(BluetoothDevice.BOND_BONDING);
+        when(mMockDevice.createBond(anyInt())).thenReturn(true);
 
-        bluetoothPeripheralHandover.nextStepConnect();
-        assertEquals(STATE_BONDING, bluetoothPeripheralHandover.mState);
+        mBluetoothPeripheralHandover.nextStepConnect();
+        assertEquals(STATE_BONDING, mBluetoothPeripheralHandover.mState);
     }
 
     @Test
     public void testNextStepConnect_STATE_BONDING_RETRY_CONNECT_WAIT_TIME_MS() {
-        bluetoothPeripheralHandover = createBluetoothPerHandOvrInstance(
-                BluetoothDevice.TRANSPORT_AUTO);
-        bluetoothPeripheralHandover.mHeadset = mockHeadset;
-        bluetoothPeripheralHandover.mA2dp = mockA2dp;
-        bluetoothPeripheralHandover.mState = STATE_BONDING;
-        bluetoothPeripheralHandover.mIsHeadsetAvailable = true;
-        bluetoothPeripheralHandover.mIsA2dpAvailable = true;
-        bluetoothPeripheralHandover.mRetryCount = 1;
-        when(mockHeadset.getConnectionState(mockDevice)).thenReturn(
-                BluetoothProfile.STATE_CONNECTING);
-        when(mockA2dp.getConnectionState(mockDevice)).thenReturn(BluetoothProfile.STATE_CONNECTING);
+        mBluetoothPeripheralHandover =
+                createBluetoothPerHandOvrInstance(BluetoothDevice.TRANSPORT_AUTO);
+        mBluetoothPeripheralHandover.mHeadset = mMockHeadset;
+        mBluetoothPeripheralHandover.mA2dp = mMockA2dp;
+        mBluetoothPeripheralHandover.mState = STATE_BONDING;
+        mBluetoothPeripheralHandover.mIsHeadsetAvailable = true;
+        mBluetoothPeripheralHandover.mIsA2dpAvailable = true;
+        mBluetoothPeripheralHandover.mRetryCount = 1;
+        when(mMockHeadset.getConnectionState(mMockDevice))
+                .thenReturn(BluetoothProfile.STATE_CONNECTING);
+        when(mMockA2dp.getConnectionState(mMockDevice))
+                .thenReturn(BluetoothProfile.STATE_CONNECTING);
 
-        bluetoothPeripheralHandover.nextStepConnect();
-        assertEquals(RESULT_PENDING, bluetoothPeripheralHandover.mHfpResult);
-        assertEquals(RESULT_PENDING, bluetoothPeripheralHandover.mA2dpResult);
-        assertEquals(STATE_CONNECTING, bluetoothPeripheralHandover.mState);
+        mBluetoothPeripheralHandover.nextStepConnect();
+        assertEquals(RESULT_PENDING, mBluetoothPeripheralHandover.mHfpResult);
+        assertEquals(RESULT_PENDING, mBluetoothPeripheralHandover.mA2dpResult);
+        assertEquals(STATE_CONNECTING, mBluetoothPeripheralHandover.mState);
     }
 
     @Test
     public void testNextStepConnect_STATE_BONDING_mRetryCount_Zero() {
-        bluetoothPeripheralHandover = createBluetoothPerHandOvrInstance(
-                BluetoothDevice.TRANSPORT_AUTO);
-        bluetoothPeripheralHandover.mHeadset = mockHeadset;
-        bluetoothPeripheralHandover.mA2dp = mockA2dp;
-        bluetoothPeripheralHandover.mState = STATE_BONDING;
-        bluetoothPeripheralHandover.mIsHeadsetAvailable = true;
-        bluetoothPeripheralHandover.mIsA2dpAvailable = true;
-        bluetoothPeripheralHandover.mRetryCount = 0;
-        when(mockHeadset.getConnectionState(mockDevice)).thenReturn(
-                BluetoothProfile.STATE_CONNECTING);
-        when(mockA2dp.getConnectionState(mockDevice)).thenReturn(BluetoothProfile.STATE_CONNECTING);
-        when(Toast.makeText(mockContext, eq(any()), anyInt())).thenReturn(mockToast);
+        mBluetoothPeripheralHandover =
+                createBluetoothPerHandOvrInstance(BluetoothDevice.TRANSPORT_AUTO);
+        mBluetoothPeripheralHandover.mHeadset = mMockHeadset;
+        mBluetoothPeripheralHandover.mA2dp = mMockA2dp;
+        mBluetoothPeripheralHandover.mState = STATE_BONDING;
+        mBluetoothPeripheralHandover.mIsHeadsetAvailable = true;
+        mBluetoothPeripheralHandover.mIsA2dpAvailable = true;
+        mBluetoothPeripheralHandover.mRetryCount = 0;
+        when(mMockHeadset.getConnectionState(mMockDevice))
+                .thenReturn(BluetoothProfile.STATE_CONNECTING);
+        when(mMockA2dp.getConnectionState(mMockDevice))
+                .thenReturn(BluetoothProfile.STATE_CONNECTING);
+        when(Toast.makeText(mMockContext, eq(any()), anyInt())).thenReturn(mMockToast);
 
-        bluetoothPeripheralHandover.nextStepConnect();
-        assertEquals(RESULT_PENDING, bluetoothPeripheralHandover.mHfpResult);
-        assertEquals(RESULT_PENDING, bluetoothPeripheralHandover.mA2dpResult);
-        assertEquals(STATE_CONNECTING, bluetoothPeripheralHandover.mState);
+        mBluetoothPeripheralHandover.nextStepConnect();
+        assertEquals(RESULT_PENDING, mBluetoothPeripheralHandover.mHfpResult);
+        assertEquals(RESULT_PENDING, mBluetoothPeripheralHandover.mA2dpResult);
+        assertEquals(STATE_CONNECTING, mBluetoothPeripheralHandover.mState);
     }
 
     @Test
     public void testNextStepConnect_STATE_BONDING_TRANSPORT_LE_STATE_CONNECTING() {
-        bluetoothPeripheralHandover.mState = STATE_BONDING;
-        bluetoothPeripheralHandover.mInput = mockInput;
-        when(mockInput.getConnectionState(mockDevice)).thenReturn(
-                BluetoothProfile.STATE_CONNECTING);
-        when(Toast.makeText(mockContext, eq(any()), anyInt())).thenReturn(mockToast);
+        mBluetoothPeripheralHandover.mState = STATE_BONDING;
+        mBluetoothPeripheralHandover.mInput = mMockInput;
+        when(mMockInput.getConnectionState(mMockDevice))
+                .thenReturn(BluetoothProfile.STATE_CONNECTING);
+        when(Toast.makeText(mMockContext, eq(any()), anyInt())).thenReturn(mMockToast);
 
-        bluetoothPeripheralHandover.nextStepConnect();
-        assertEquals(RESULT_PENDING, bluetoothPeripheralHandover.mHidResult);
-        assertEquals(STATE_CONNECTING, bluetoothPeripheralHandover.mState);
+        mBluetoothPeripheralHandover.nextStepConnect();
+        assertEquals(RESULT_PENDING, mBluetoothPeripheralHandover.mHidResult);
+        assertEquals(STATE_CONNECTING, mBluetoothPeripheralHandover.mState);
     }
 
     @Test
     public void testNextStepConnect_STATE_BONDING_TRANSPORT_LE_STATE_CONNECTED() {
-        bluetoothPeripheralHandover.mState = STATE_BONDING;
-        bluetoothPeripheralHandover.mInput = mockInput;
-        when(mockInput.getConnectionState(mockDevice)).thenReturn(BluetoothProfile.STATE_CONNECTED);
-        when(Toast.makeText(mockContext, eq(any()), anyInt())).thenReturn(mockToast);
+        mBluetoothPeripheralHandover.mState = STATE_BONDING;
+        mBluetoothPeripheralHandover.mInput = mMockInput;
+        when(mMockInput.getConnectionState(mMockDevice))
+                .thenReturn(BluetoothProfile.STATE_CONNECTED);
+        when(Toast.makeText(mMockContext, eq(any()), anyInt())).thenReturn(mMockToast);
 
-        bluetoothPeripheralHandover.nextStepConnect();
-        assertEquals(RESULT_CONNECTED, bluetoothPeripheralHandover.mHidResult);
-        assertEquals(STATE_COMPLETE, bluetoothPeripheralHandover.mState);
-        verify(mockCallback).onBluetoothPeripheralHandoverComplete(anyBoolean());
+        mBluetoothPeripheralHandover.nextStepConnect();
+        assertEquals(RESULT_CONNECTED, mBluetoothPeripheralHandover.mHidResult);
+        assertEquals(STATE_COMPLETE, mBluetoothPeripheralHandover.mState);
+        verify(mMockCallback).onBluetoothPeripheralHandoverComplete(anyBoolean());
     }
 
     @Test
     public void testNextStepConnect_STATE_BONDING_notTRANSPORT_LE_HeadsetNotAvailable() {
-        bluetoothPeripheralHandover = createBluetoothPerHandOvrInstance(
-                BluetoothDevice.TRANSPORT_AUTO);
-        bluetoothPeripheralHandover.mHeadset = mockHeadset;
-        bluetoothPeripheralHandover.mA2dp = mockA2dp;
-        bluetoothPeripheralHandover.mState = STATE_BONDING;
-        bluetoothPeripheralHandover.mIsHeadsetAvailable = false;
-        bluetoothPeripheralHandover.mIsA2dpAvailable = false;
-        when(mockHeadset.getConnectionState(mockDevice)).thenReturn(
-                BluetoothProfile.STATE_CONNECTING);
-        when(mockA2dp.getConnectionState(mockDevice)).thenReturn(BluetoothProfile.STATE_CONNECTING);
-        when(Toast.makeText(mockContext, eq(any()), anyInt())).thenReturn(mockToast);
+        mBluetoothPeripheralHandover =
+                createBluetoothPerHandOvrInstance(BluetoothDevice.TRANSPORT_AUTO);
+        mBluetoothPeripheralHandover.mHeadset = mMockHeadset;
+        mBluetoothPeripheralHandover.mA2dp = mMockA2dp;
+        mBluetoothPeripheralHandover.mState = STATE_BONDING;
+        mBluetoothPeripheralHandover.mIsHeadsetAvailable = false;
+        mBluetoothPeripheralHandover.mIsA2dpAvailable = false;
+        when(mMockHeadset.getConnectionState(mMockDevice))
+                .thenReturn(BluetoothProfile.STATE_CONNECTING);
+        when(mMockA2dp.getConnectionState(mMockDevice))
+                .thenReturn(BluetoothProfile.STATE_CONNECTING);
+        when(Toast.makeText(mMockContext, eq(any()), anyInt())).thenReturn(mMockToast);
 
-        bluetoothPeripheralHandover.nextStepConnect();
-        assertEquals(RESULT_DISCONNECTED, bluetoothPeripheralHandover.mHfpResult);
-        assertEquals(RESULT_DISCONNECTED, bluetoothPeripheralHandover.mA2dpResult);
-        assertEquals(STATE_COMPLETE, bluetoothPeripheralHandover.mState);
+        mBluetoothPeripheralHandover.nextStepConnect();
+        assertEquals(RESULT_DISCONNECTED, mBluetoothPeripheralHandover.mHfpResult);
+        assertEquals(RESULT_DISCONNECTED, mBluetoothPeripheralHandover.mA2dpResult);
+        assertEquals(STATE_COMPLETE, mBluetoothPeripheralHandover.mState);
     }
 
     @Test
     public void testNextStepConnect_STATE_BONDING_notTRANSPORT_LE_STATE_CONNECTED() {
-        bluetoothPeripheralHandover = createBluetoothPerHandOvrInstance(
-                BluetoothDevice.TRANSPORT_AUTO);
-        bluetoothPeripheralHandover.mHeadset = mockHeadset;
-        bluetoothPeripheralHandover.mA2dp = mockA2dp;
-        when(mockHeadset.getConnectionState(mockDevice)).thenReturn(
-                BluetoothProfile.STATE_CONNECTED);
-        bluetoothPeripheralHandover.mState = STATE_BONDING;
-        when(mockA2dp.getConnectionState(mockDevice)).thenReturn(BluetoothProfile.STATE_CONNECTED);
-        when(Toast.makeText(mockContext, eq(any()), anyInt())).thenReturn(mockToast);
+        mBluetoothPeripheralHandover =
+                createBluetoothPerHandOvrInstance(BluetoothDevice.TRANSPORT_AUTO);
+        mBluetoothPeripheralHandover.mHeadset = mMockHeadset;
+        mBluetoothPeripheralHandover.mA2dp = mMockA2dp;
+        when(mMockHeadset.getConnectionState(mMockDevice))
+                .thenReturn(BluetoothProfile.STATE_CONNECTED);
+        mBluetoothPeripheralHandover.mState = STATE_BONDING;
+        when(mMockA2dp.getConnectionState(mMockDevice))
+                .thenReturn(BluetoothProfile.STATE_CONNECTED);
+        when(Toast.makeText(mMockContext, eq(any()), anyInt())).thenReturn(mMockToast);
 
-        bluetoothPeripheralHandover.nextStepConnect();
-        assertEquals(RESULT_CONNECTED, bluetoothPeripheralHandover.mHfpResult);
-        assertEquals(RESULT_CONNECTED, bluetoothPeripheralHandover.mA2dpResult);
-        assertEquals(STATE_COMPLETE, bluetoothPeripheralHandover.mState);
+        mBluetoothPeripheralHandover.nextStepConnect();
+        assertEquals(RESULT_CONNECTED, mBluetoothPeripheralHandover.mHfpResult);
+        assertEquals(RESULT_CONNECTED, mBluetoothPeripheralHandover.mA2dpResult);
+        assertEquals(STATE_COMPLETE, mBluetoothPeripheralHandover.mState);
     }
 
     @Test
     public void testNextStepConnect_STATE_CONNECTING_TRANSPORT_LE_RESULT_DISCONNECTED() {
-        bluetoothPeripheralHandover.mState = STATE_CONNECTING;
-        bluetoothPeripheralHandover.mHidResult = RESULT_DISCONNECTED;
-        when(mockInput.getConnectionState(mockDevice)).thenReturn(BluetoothProfile.STATE_CONNECTED);
-        when(Toast.makeText(mockContext, eq(any()), anyInt())).thenReturn(mockToast);
+        mBluetoothPeripheralHandover.mState = STATE_CONNECTING;
+        mBluetoothPeripheralHandover.mHidResult = RESULT_DISCONNECTED;
+        when(mMockInput.getConnectionState(mMockDevice))
+                .thenReturn(BluetoothProfile.STATE_CONNECTED);
+        when(Toast.makeText(mMockContext, eq(any()), anyInt())).thenReturn(mMockToast);
 
-        bluetoothPeripheralHandover.nextStepConnect();
-        assertEquals(STATE_COMPLETE, bluetoothPeripheralHandover.mState);
-        verify(mockCallback).onBluetoothPeripheralHandoverComplete(anyBoolean());
+        mBluetoothPeripheralHandover.nextStepConnect();
+        assertEquals(STATE_COMPLETE, mBluetoothPeripheralHandover.mState);
+        verify(mMockCallback).onBluetoothPeripheralHandoverComplete(anyBoolean());
     }
 
     @Test
     public void testHasA2dpCapability_withUuidsContainingA2dpSink() {
-        ParcelUuid[] uuids = new ParcelUuid[]{BluetoothUuid.A2DP_SINK};
-        boolean result = bluetoothPeripheralHandover.hasA2dpCapability(uuids, null);
+        ParcelUuid[] uuids = new ParcelUuid[] {BluetoothUuid.A2DP_SINK};
+        boolean result = mBluetoothPeripheralHandover.hasA2dpCapability(uuids, null);
         assertTrue(result);
     }
 
     @Test
     public void testHasA2dpCapability_withUuidsContainingAdvAudioDist() {
-        ParcelUuid[] uuids = new ParcelUuid[]{BluetoothUuid.ADV_AUDIO_DIST};
+        ParcelUuid[] uuids = new ParcelUuid[] {BluetoothUuid.ADV_AUDIO_DIST};
 
-        boolean result = bluetoothPeripheralHandover.hasA2dpCapability(uuids, null);
+        boolean result = mBluetoothPeripheralHandover.hasA2dpCapability(uuids, null);
         assertTrue(result);
     }
 
     @Test
     public void testHasA2dpCapability_withBluetoothClassMatchingA2dp() {
-        BluetoothClass mockBtClass = mock(BluetoothClass.class);
-        when(mockBtClass.doesClassMatch(BluetoothClass.PROFILE_A2DP)).thenReturn(true);
+        BluetoothClass mMockBtClass = mock(BluetoothClass.class);
+        when(mMockBtClass.doesClassMatch(BluetoothClass.PROFILE_A2DP)).thenReturn(true);
 
-        boolean result = bluetoothPeripheralHandover.hasA2dpCapability(null, mockBtClass);
+        boolean result = mBluetoothPeripheralHandover.hasA2dpCapability(null, mMockBtClass);
         assertTrue(result);
     }
 
     @Test
     public void testHasA2dpCapability_withNoUuidsAndNonMatchingBluetoothClass() {
-        BluetoothClass mockBtClass = mock(BluetoothClass.class);
-        when(mockBtClass.doesClassMatch(BluetoothClass.PROFILE_A2DP)).thenReturn(false);
+        BluetoothClass mMockBtClass = mock(BluetoothClass.class);
+        when(mMockBtClass.doesClassMatch(BluetoothClass.PROFILE_A2DP)).thenReturn(false);
 
-        boolean result = bluetoothPeripheralHandover.hasA2dpCapability(null, mockBtClass);
+        boolean result = mBluetoothPeripheralHandover.hasA2dpCapability(null, mMockBtClass);
         assertFalse(result);
     }
 
     @Test
     public void testHasHeadsetCapability_withUuidsContainingHfp() {
-        ParcelUuid[] uuids = new ParcelUuid[]{BluetoothUuid.HFP};
+        ParcelUuid[] uuids = new ParcelUuid[] {BluetoothUuid.HFP};
 
-        boolean result = bluetoothPeripheralHandover.hasHeadsetCapability(uuids, null);
+        boolean result = mBluetoothPeripheralHandover.hasHeadsetCapability(uuids, null);
         assertTrue(result);
     }
 
     @Test
     public void testHasHeadsetCapability_withUuidsContainingHsp() {
-        ParcelUuid[] uuids = new ParcelUuid[]{BluetoothUuid.HSP};
+        ParcelUuid[] uuids = new ParcelUuid[] {BluetoothUuid.HSP};
 
-        boolean result = bluetoothPeripheralHandover.hasHeadsetCapability(uuids, null);
+        boolean result = mBluetoothPeripheralHandover.hasHeadsetCapability(uuids, null);
         assertTrue(result);
     }
 
     @Test
     public void testHasHeadsetCapability_withNoMatchingUuids() {
-        ParcelUuid[] uuids = new ParcelUuid[]{ParcelUuid.fromString(
-                "0000110D-0000-1000-8000-00805F9B34FB")}; // Some other UUID
+        ParcelUuid[] uuids =
+                new ParcelUuid[] {
+                    ParcelUuid.fromString("0000110D-0000-1000-8000-00805F9B34FB")
+                }; // Some other UUID
 
-        boolean result = bluetoothPeripheralHandover.hasHeadsetCapability(uuids, null);
+        boolean result = mBluetoothPeripheralHandover.hasHeadsetCapability(uuids, null);
         assertFalse(result);
     }
 
     @Test
     public void testHasHeadsetCapability_withBluetoothClassMatchingHeadset() {
-        BluetoothClass mockBtClass = mock(BluetoothClass.class);
-        when(mockBtClass.doesClassMatch(BluetoothClass.PROFILE_HEADSET)).thenReturn(true);
+        BluetoothClass mMockBtClass = mock(BluetoothClass.class);
+        when(mMockBtClass.doesClassMatch(BluetoothClass.PROFILE_HEADSET)).thenReturn(true);
 
-        boolean result = bluetoothPeripheralHandover.hasHeadsetCapability(null, mockBtClass);
+        boolean result = mBluetoothPeripheralHandover.hasHeadsetCapability(null, mMockBtClass);
         assertTrue(result);
     }
 
     @Test
     public void testHasHeadsetCapability_withNoUuidsAndNonMatchingBluetoothClass() {
-        BluetoothClass mockBtClass = mock(BluetoothClass.class);
-        when(mockBtClass.doesClassMatch(BluetoothClass.PROFILE_HEADSET)).thenReturn(false);
+        BluetoothClass mMockBtClass = mock(BluetoothClass.class);
+        when(mMockBtClass.doesClassMatch(BluetoothClass.PROFILE_HEADSET)).thenReturn(false);
 
-        boolean result = bluetoothPeripheralHandover.hasHeadsetCapability(null, mockBtClass);
+        boolean result = mBluetoothPeripheralHandover.hasHeadsetCapability(null, mMockBtClass);
         assertFalse(result);
     }
 
     @Test
     public void testGetProfileProxys_withTransportLE_success() {
-        when(mockBluetoothAdapter.getProfileProxy(eq(mockContext), eq(bluetoothPeripheralHandover),
-                eq(BluetoothProfile.HID_HOST))).thenReturn(true);
-        when(mockBluetoothAdapter.getProfileProxy(eq(mockContext), eq(bluetoothPeripheralHandover),
-                eq(BluetoothProfile.HEADSET))).thenReturn(true);
-        when(mockBluetoothAdapter.getProfileProxy(eq(mockContext), eq(bluetoothPeripheralHandover),
-                eq(BluetoothProfile.A2DP))).thenReturn(true);
+        when(mMockBluetoothAdapter.getProfileProxy(
+                        eq(mMockContext),
+                        eq(mBluetoothPeripheralHandover),
+                        eq(BluetoothProfile.HID_HOST)))
+                .thenReturn(true);
+        when(mMockBluetoothAdapter.getProfileProxy(
+                        eq(mMockContext),
+                        eq(mBluetoothPeripheralHandover),
+                        eq(BluetoothProfile.HEADSET)))
+                .thenReturn(true);
+        when(mMockBluetoothAdapter.getProfileProxy(
+                        eq(mMockContext),
+                        eq(mBluetoothPeripheralHandover),
+                        eq(BluetoothProfile.A2DP)))
+                .thenReturn(true);
 
-        boolean result = bluetoothPeripheralHandover.getProfileProxys();
+        boolean result = mBluetoothPeripheralHandover.getProfileProxys();
         assertTrue(result);
-        verify(mockBluetoothAdapter).getProfileProxy(mockContext, bluetoothPeripheralHandover,
-                BluetoothProfile.HID_HOST);
+        verify(mMockBluetoothAdapter)
+                .getProfileProxy(
+                        mMockContext, mBluetoothPeripheralHandover, BluetoothProfile.HID_HOST);
     }
 
     @Test
     public void testGetProfileProxys_withTransportLE_failure() {
-        when(mockBluetoothAdapter.getProfileProxy(eq(mockContext), eq(bluetoothPeripheralHandover),
-                eq(BluetoothProfile.HID_HOST))).thenReturn(false);
+        when(mMockBluetoothAdapter.getProfileProxy(
+                        eq(mMockContext),
+                        eq(mBluetoothPeripheralHandover),
+                        eq(BluetoothProfile.HID_HOST)))
+                .thenReturn(false);
 
-        boolean result = bluetoothPeripheralHandover.getProfileProxys();
+        boolean result = mBluetoothPeripheralHandover.getProfileProxys();
         assertFalse(result);
-        verify(mockBluetoothAdapter).getProfileProxy(mockContext, bluetoothPeripheralHandover,
-                BluetoothProfile.HID_HOST);
+        verify(mMockBluetoothAdapter)
+                .getProfileProxy(
+                        mMockContext, mBluetoothPeripheralHandover, BluetoothProfile.HID_HOST);
     }
 
     @Test
     public void testGetProfileProxys_withClassicTransport_success() {
-        bluetoothPeripheralHandover = createBluetoothPerHandOvrInstance(
-                BluetoothDevice.TRANSPORT_AUTO);
-        when(mockBluetoothAdapter.getProfileProxy(eq(mockContext), eq(bluetoothPeripheralHandover),
-                eq(BluetoothProfile.HID_HOST))).thenReturn(true);
-        when(mockBluetoothAdapter.getProfileProxy(eq(mockContext), eq(bluetoothPeripheralHandover),
-                eq(BluetoothProfile.HEADSET))).thenReturn(true);
-        when(mockBluetoothAdapter.getProfileProxy(eq(mockContext), eq(bluetoothPeripheralHandover),
-                eq(BluetoothProfile.A2DP))).thenReturn(true);
+        mBluetoothPeripheralHandover =
+                createBluetoothPerHandOvrInstance(BluetoothDevice.TRANSPORT_AUTO);
+        when(mMockBluetoothAdapter.getProfileProxy(
+                        eq(mMockContext),
+                        eq(mBluetoothPeripheralHandover),
+                        eq(BluetoothProfile.HID_HOST)))
+                .thenReturn(true);
+        when(mMockBluetoothAdapter.getProfileProxy(
+                        eq(mMockContext),
+                        eq(mBluetoothPeripheralHandover),
+                        eq(BluetoothProfile.HEADSET)))
+                .thenReturn(true);
+        when(mMockBluetoothAdapter.getProfileProxy(
+                        eq(mMockContext),
+                        eq(mBluetoothPeripheralHandover),
+                        eq(BluetoothProfile.A2DP)))
+                .thenReturn(true);
 
-        boolean result = bluetoothPeripheralHandover.getProfileProxys();
+        boolean result = mBluetoothPeripheralHandover.getProfileProxys();
         assertTrue(result);
-        verify(mockBluetoothAdapter).getProfileProxy(mockContext, bluetoothPeripheralHandover,
-                BluetoothProfile.HID_HOST);
-        verify(mockBluetoothAdapter).getProfileProxy(mockContext, bluetoothPeripheralHandover,
-                BluetoothProfile.HEADSET);
-        verify(mockBluetoothAdapter).getProfileProxy(mockContext, bluetoothPeripheralHandover,
-                BluetoothProfile.A2DP);
+        verify(mMockBluetoothAdapter)
+                .getProfileProxy(
+                        mMockContext, mBluetoothPeripheralHandover, BluetoothProfile.HID_HOST);
+        verify(mMockBluetoothAdapter)
+                .getProfileProxy(
+                        mMockContext, mBluetoothPeripheralHandover, BluetoothProfile.HEADSET);
+        verify(mMockBluetoothAdapter)
+                .getProfileProxy(mMockContext, mBluetoothPeripheralHandover, BluetoothProfile.A2DP);
     }
 
     @Test
     public void testGetProfileProxys_withClassicTransport_failureInHeadset() {
-        bluetoothPeripheralHandover = createBluetoothPerHandOvrInstance(
-                BluetoothDevice.TRANSPORT_AUTO);
-        when(mockBluetoothAdapter.getProfileProxy(eq(mockContext), eq(bluetoothPeripheralHandover),
-                eq(BluetoothProfile.HID_HOST))).thenReturn(true);
-        when(mockBluetoothAdapter.getProfileProxy(eq(mockContext), eq(bluetoothPeripheralHandover),
-                eq(BluetoothProfile.HEADSET))).thenReturn(false);
+        mBluetoothPeripheralHandover =
+                createBluetoothPerHandOvrInstance(BluetoothDevice.TRANSPORT_AUTO);
+        when(mMockBluetoothAdapter.getProfileProxy(
+                        eq(mMockContext),
+                        eq(mBluetoothPeripheralHandover),
+                        eq(BluetoothProfile.HID_HOST)))
+                .thenReturn(true);
+        when(mMockBluetoothAdapter.getProfileProxy(
+                        eq(mMockContext),
+                        eq(mBluetoothPeripheralHandover),
+                        eq(BluetoothProfile.HEADSET)))
+                .thenReturn(false);
 
-        boolean result = bluetoothPeripheralHandover.getProfileProxys();
+        boolean result = mBluetoothPeripheralHandover.getProfileProxys();
         assertFalse(result);
-        verify(mockBluetoothAdapter).getProfileProxy(mockContext, bluetoothPeripheralHandover,
-                BluetoothProfile.HID_HOST);
-        verify(mockBluetoothAdapter).getProfileProxy(mockContext, bluetoothPeripheralHandover,
-                BluetoothProfile.HEADSET);
-        verify(mockBluetoothAdapter, never()).getProfileProxy(mockContext,
-                bluetoothPeripheralHandover, BluetoothProfile.A2DP);
+        verify(mMockBluetoothAdapter)
+                .getProfileProxy(
+                        mMockContext, mBluetoothPeripheralHandover, BluetoothProfile.HID_HOST);
+        verify(mMockBluetoothAdapter)
+                .getProfileProxy(
+                        mMockContext, mBluetoothPeripheralHandover, BluetoothProfile.HEADSET);
+        verify(mMockBluetoothAdapter, never())
+                .getProfileProxy(mMockContext, mBluetoothPeripheralHandover, BluetoothProfile.A2DP);
     }
 
     @Test
     public void testGetProfileProxys_withClassicTransport_failureInA2dp() {
-        bluetoothPeripheralHandover = createBluetoothPerHandOvrInstance(
-                BluetoothDevice.TRANSPORT_AUTO);
-        when(mockBluetoothAdapter.getProfileProxy(eq(mockContext), eq(bluetoothPeripheralHandover),
-                eq(BluetoothProfile.HID_HOST))).thenReturn(true);
-        when(mockBluetoothAdapter.getProfileProxy(eq(mockContext), eq(bluetoothPeripheralHandover),
-                eq(BluetoothProfile.HEADSET))).thenReturn(true);
-        when(mockBluetoothAdapter.getProfileProxy(eq(mockContext), eq(bluetoothPeripheralHandover),
-                eq(BluetoothProfile.A2DP))).thenReturn(false);
-        boolean result = bluetoothPeripheralHandover.getProfileProxys();
+        mBluetoothPeripheralHandover =
+                createBluetoothPerHandOvrInstance(BluetoothDevice.TRANSPORT_AUTO);
+        when(mMockBluetoothAdapter.getProfileProxy(
+                        eq(mMockContext),
+                        eq(mBluetoothPeripheralHandover),
+                        eq(BluetoothProfile.HID_HOST)))
+                .thenReturn(true);
+        when(mMockBluetoothAdapter.getProfileProxy(
+                        eq(mMockContext),
+                        eq(mBluetoothPeripheralHandover),
+                        eq(BluetoothProfile.HEADSET)))
+                .thenReturn(true);
+        when(mMockBluetoothAdapter.getProfileProxy(
+                        eq(mMockContext),
+                        eq(mBluetoothPeripheralHandover),
+                        eq(BluetoothProfile.A2DP)))
+                .thenReturn(false);
+        boolean result = mBluetoothPeripheralHandover.getProfileProxys();
 
         assertFalse(result);
-        verify(mockBluetoothAdapter).getProfileProxy(mockContext, bluetoothPeripheralHandover,
-                BluetoothProfile.HID_HOST);
-        verify(mockBluetoothAdapter).getProfileProxy(mockContext, bluetoothPeripheralHandover,
-                BluetoothProfile.HEADSET);
-        verify(mockBluetoothAdapter).getProfileProxy(mockContext, bluetoothPeripheralHandover,
-                BluetoothProfile.A2DP);
+        verify(mMockBluetoothAdapter)
+                .getProfileProxy(
+                        mMockContext, mBluetoothPeripheralHandover, BluetoothProfile.HID_HOST);
+        verify(mMockBluetoothAdapter)
+                .getProfileProxy(
+                        mMockContext, mBluetoothPeripheralHandover, BluetoothProfile.HEADSET);
+        verify(mMockBluetoothAdapter)
+                .getProfileProxy(mMockContext, mBluetoothPeripheralHandover, BluetoothProfile.A2DP);
     }
 
     @Test
     public void testNextStep_NextStepInit() {
-        bluetoothPeripheralHandover.mAction = ACTION_INIT;
-        bluetoothPeripheralHandover.mA2dp = null;
-        bluetoothPeripheralHandover.mState = STATE_INIT;
+        mBluetoothPeripheralHandover.mAction = ACTION_INIT;
+        mBluetoothPeripheralHandover.mA2dp = null;
+        mBluetoothPeripheralHandover.mState = STATE_INIT;
 
-        bluetoothPeripheralHandover.nextStep();
-        assertEquals(STATE_COMPLETE, bluetoothPeripheralHandover.mState);
+        mBluetoothPeripheralHandover.nextStep();
+        assertEquals(STATE_COMPLETE, mBluetoothPeripheralHandover.mState);
     }
 
     @Test
     public void testNextStep_ACTION_CONNECT() {
-        bluetoothPeripheralHandover.mAction = ACTION_CONNECT;
-        bluetoothPeripheralHandover.mState = STATE_INIT_COMPLETE;
-        when(mockDevice.getBondState()).thenReturn(BluetoothDevice.BOND_BONDING);
+        mBluetoothPeripheralHandover.mAction = ACTION_CONNECT;
+        mBluetoothPeripheralHandover.mState = STATE_INIT_COMPLETE;
+        when(mMockDevice.getBondState()).thenReturn(BluetoothDevice.BOND_BONDING);
 
-        bluetoothPeripheralHandover.nextStep();
-        assertEquals(STATE_WAITING_FOR_BOND_CONFIRMATION, bluetoothPeripheralHandover.mState);
+        mBluetoothPeripheralHandover.nextStep();
+        assertEquals(STATE_WAITING_FOR_BOND_CONFIRMATION, mBluetoothPeripheralHandover.mState);
     }
 
     @Test
     public void testNextStep_NextStepDisconnect() {
-        bluetoothPeripheralHandover = createBluetoothPerHandOvrInstance(
-                BluetoothDevice.TRANSPORT_AUTO);
-        bluetoothPeripheralHandover.mAction = ACTION_DISCONNECT;
-        bluetoothPeripheralHandover.mState = STATE_DISCONNECTING;
-        bluetoothPeripheralHandover.mInput = mockInput;
-        bluetoothPeripheralHandover.mHidResult = RESULT_CONNECTED;
-        when(mockInput.getConnectionState(mockDevice)).thenReturn(
-                BluetoothProfile.STATE_DISCONNECTED);
+        mBluetoothPeripheralHandover =
+                createBluetoothPerHandOvrInstance(BluetoothDevice.TRANSPORT_AUTO);
+        mBluetoothPeripheralHandover.mAction = ACTION_DISCONNECT;
+        mBluetoothPeripheralHandover.mState = STATE_DISCONNECTING;
+        mBluetoothPeripheralHandover.mInput = mMockInput;
+        mBluetoothPeripheralHandover.mHidResult = RESULT_CONNECTED;
+        when(mMockInput.getConnectionState(mMockDevice))
+                .thenReturn(BluetoothProfile.STATE_DISCONNECTED);
 
-        bluetoothPeripheralHandover.nextStep();
-        assertEquals(STATE_DISCONNECTING, bluetoothPeripheralHandover.mState);
+        mBluetoothPeripheralHandover.nextStep();
+        assertEquals(STATE_DISCONNECTING, mBluetoothPeripheralHandover.mState);
     }
 
     @Test
     public void testHandleIntent_ACTION_PAIRING_REQUEST() {
-        when(mockIntent.getAction()).thenReturn(BluetoothDevice.ACTION_PAIRING_REQUEST);
-        when(mockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)).thenReturn(mockDevice);
-        when(mockIntent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_VARIANT,
-                BluetoothDevice.ERROR)).thenReturn(BluetoothDevice.PAIRING_VARIANT_CONSENT);
+        when(mMockIntent.getAction()).thenReturn(BluetoothDevice.ACTION_PAIRING_REQUEST);
+        when(mMockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)).thenReturn(mMockDevice);
+        when(mMockIntent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_VARIANT, BluetoothDevice.ERROR))
+                .thenReturn(BluetoothDevice.PAIRING_VARIANT_CONSENT);
 
-        bluetoothPeripheralHandover.mState = STATE_BONDING;
-        bluetoothPeripheralHandover.handleIntent(mockIntent);
-        verify(mockDevice).setPairingConfirmation(true);
-        assertTrue(bluetoothPeripheralHandover.mShouldAbortBroadcast);
+        mBluetoothPeripheralHandover.mState = STATE_BONDING;
+        mBluetoothPeripheralHandover.handleIntent(mMockIntent);
+        verify(mMockDevice).setPairingConfirmation(true);
+        assertTrue(mBluetoothPeripheralHandover.mShouldAbortBroadcast);
     }
 
     @Test
     public void testHandleIntent_ACTION_ALLOW_CONNECT() {
-        bluetoothPeripheralHandover.mState = STATE_INIT_COMPLETE;
-        when(mockDevice.getBondState()).thenReturn(BluetoothDevice.BOND_BONDING);
-        when(mockIntent.getAction()).thenReturn(ACTION_ALLOW_CONNECT);
-        when(mockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)).thenReturn(mockDevice);
-        when(mockIntent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_VARIANT,
-                BluetoothDevice.ERROR)).thenReturn(BluetoothDevice.PAIRING_VARIANT_CONSENT);
+        mBluetoothPeripheralHandover.mState = STATE_INIT_COMPLETE;
+        when(mMockDevice.getBondState()).thenReturn(BluetoothDevice.BOND_BONDING);
+        when(mMockIntent.getAction()).thenReturn(ACTION_ALLOW_CONNECT);
+        when(mMockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)).thenReturn(mMockDevice);
+        when(mMockIntent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_VARIANT, BluetoothDevice.ERROR))
+                .thenReturn(BluetoothDevice.PAIRING_VARIANT_CONSENT);
 
-        bluetoothPeripheralHandover.handleIntent(mockIntent);
-        assertEquals(STATE_WAITING_FOR_BOND_CONFIRMATION, bluetoothPeripheralHandover.mState);
+        mBluetoothPeripheralHandover.handleIntent(mMockIntent);
+        assertEquals(STATE_WAITING_FOR_BOND_CONFIRMATION, mBluetoothPeripheralHandover.mState);
     }
 
     @Test
     public void testHandleIntent_ACTION_DENY_CONNECT() {
-        when(mockIntent.getAction()).thenReturn(ACTION_DENY_CONNECT);
-        when(mockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)).thenReturn(mockDevice);
-        when(mockIntent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_VARIANT,
-                BluetoothDevice.ERROR)).thenReturn(BluetoothDevice.PAIRING_VARIANT_CONSENT);
+        when(mMockIntent.getAction()).thenReturn(ACTION_DENY_CONNECT);
+        when(mMockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)).thenReturn(mMockDevice);
+        when(mMockIntent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_VARIANT, BluetoothDevice.ERROR))
+                .thenReturn(BluetoothDevice.PAIRING_VARIANT_CONSENT);
 
-        bluetoothPeripheralHandover.handleIntent(mockIntent);
-        assertEquals(STATE_COMPLETE, bluetoothPeripheralHandover.mState);
-        verify(mockCallback).onBluetoothPeripheralHandoverComplete(false);
+        mBluetoothPeripheralHandover.handleIntent(mMockIntent);
+        assertEquals(STATE_COMPLETE, mBluetoothPeripheralHandover.mState);
+        verify(mMockCallback).onBluetoothPeripheralHandoverComplete(false);
     }
 
     @Test
     public void testHandleIntentHidHostStateChangedToBluetoothConnected() {
-        bluetoothPeripheralHandover.mState = STATE_CONNECTING;
-        when(mockIntent.getAction()).thenReturn(BluetoothHidHost.ACTION_CONNECTION_STATE_CHANGED);
-        when(mockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)).thenReturn(mockDevice);
-        when(mockIntent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_VARIANT,
-                BluetoothDevice.ERROR)).thenReturn(BluetoothDevice.PAIRING_VARIANT_CONSENT);
-        when(mockIntent.getIntExtra(BluetoothProfile.EXTRA_STATE,
-                BluetoothDevice.ERROR)).thenReturn(BluetoothProfile.STATE_CONNECTED);
+        mBluetoothPeripheralHandover.mState = STATE_CONNECTING;
+        when(mMockIntent.getAction()).thenReturn(BluetoothHidHost.ACTION_CONNECTION_STATE_CHANGED);
+        when(mMockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)).thenReturn(mMockDevice);
+        when(mMockIntent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_VARIANT, BluetoothDevice.ERROR))
+                .thenReturn(BluetoothDevice.PAIRING_VARIANT_CONSENT);
+        when(mMockIntent.getIntExtra(BluetoothProfile.EXTRA_STATE, BluetoothDevice.ERROR))
+                .thenReturn(BluetoothProfile.STATE_CONNECTED);
 
-        bluetoothPeripheralHandover.handleIntent(mockIntent);
-        assertEquals(RESULT_CONNECTED, bluetoothPeripheralHandover.mHidResult);
+        mBluetoothPeripheralHandover.handleIntent(mMockIntent);
+        assertEquals(RESULT_CONNECTED, mBluetoothPeripheralHandover.mHidResult);
     }
 
     @Test
     public void testHandleIntentHidHostStateChangedToBluetoothDisconnected() {
-        bluetoothPeripheralHandover.mState = STATE_CONNECTING;
-        when(mockIntent.getAction()).thenReturn(BluetoothHidHost.ACTION_CONNECTION_STATE_CHANGED);
-        when(mockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)).thenReturn(mockDevice);
-        when(mockIntent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_VARIANT,
-                BluetoothDevice.ERROR)).thenReturn(BluetoothDevice.PAIRING_VARIANT_CONSENT);
-        when(mockIntent.getIntExtra(BluetoothProfile.EXTRA_STATE,
-                BluetoothDevice.ERROR)).thenReturn(BluetoothProfile.STATE_DISCONNECTED);
+        mBluetoothPeripheralHandover.mState = STATE_CONNECTING;
+        when(mMockIntent.getAction()).thenReturn(BluetoothHidHost.ACTION_CONNECTION_STATE_CHANGED);
+        when(mMockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)).thenReturn(mMockDevice);
+        when(mMockIntent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_VARIANT, BluetoothDevice.ERROR))
+                .thenReturn(BluetoothDevice.PAIRING_VARIANT_CONSENT);
+        when(mMockIntent.getIntExtra(BluetoothProfile.EXTRA_STATE, BluetoothDevice.ERROR))
+                .thenReturn(BluetoothProfile.STATE_DISCONNECTED);
 
-        bluetoothPeripheralHandover.handleIntent(mockIntent);
-        assertEquals(RESULT_DISCONNECTED, bluetoothPeripheralHandover.mHidResult);
+        mBluetoothPeripheralHandover.handleIntent(mMockIntent);
+        assertEquals(RESULT_DISCONNECTED, mBluetoothPeripheralHandover.mHidResult);
     }
 
     @Test
     public void testHandleIntent_A2dpACTION_CONNECTION_STATE_CHANGED_BLUETOOTH_STATE_CONNECTED() {
-        bluetoothPeripheralHandover.mState = STATE_CONNECTING;
-        when(mockIntent.getAction()).thenReturn(BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED);
-        when(mockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)).thenReturn(mockDevice);
-        when(mockIntent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_VARIANT,
-                BluetoothDevice.ERROR)).thenReturn(BluetoothDevice.PAIRING_VARIANT_CONSENT);
-        when(mockIntent.getIntExtra(BluetoothProfile.EXTRA_STATE,
-                BluetoothDevice.ERROR)).thenReturn(BluetoothProfile.STATE_CONNECTED);
+        mBluetoothPeripheralHandover.mState = STATE_CONNECTING;
+        when(mMockIntent.getAction()).thenReturn(BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED);
+        when(mMockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)).thenReturn(mMockDevice);
+        when(mMockIntent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_VARIANT, BluetoothDevice.ERROR))
+                .thenReturn(BluetoothDevice.PAIRING_VARIANT_CONSENT);
+        when(mMockIntent.getIntExtra(BluetoothProfile.EXTRA_STATE, BluetoothDevice.ERROR))
+                .thenReturn(BluetoothProfile.STATE_CONNECTED);
 
-        bluetoothPeripheralHandover.handleIntent(mockIntent);
-        assertEquals(RESULT_CONNECTED, bluetoothPeripheralHandover.mA2dpResult);
+        mBluetoothPeripheralHandover.handleIntent(mMockIntent);
+        assertEquals(RESULT_CONNECTED, mBluetoothPeripheralHandover.mA2dpResult);
     }
 
-    //STATE_DISCONNECTED
+    // STATE_DISCONNECTED
     @Test
     public void testHandleIntentA2dpStateChangedToBluetoothDisconnected() {
-        bluetoothPeripheralHandover.mState = STATE_CONNECTING;
-        when(mockIntent.getAction()).thenReturn(BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED);
-        when(mockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)).thenReturn(mockDevice);
-        when(mockIntent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_VARIANT,
-                BluetoothDevice.ERROR)).thenReturn(BluetoothDevice.PAIRING_VARIANT_CONSENT);
-        when(mockIntent.getIntExtra(BluetoothProfile.EXTRA_STATE,
-                BluetoothDevice.ERROR)).thenReturn(BluetoothProfile.STATE_DISCONNECTED);
+        mBluetoothPeripheralHandover.mState = STATE_CONNECTING;
+        when(mMockIntent.getAction()).thenReturn(BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED);
+        when(mMockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)).thenReturn(mMockDevice);
+        when(mMockIntent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_VARIANT, BluetoothDevice.ERROR))
+                .thenReturn(BluetoothDevice.PAIRING_VARIANT_CONSENT);
+        when(mMockIntent.getIntExtra(BluetoothProfile.EXTRA_STATE, BluetoothDevice.ERROR))
+                .thenReturn(BluetoothProfile.STATE_DISCONNECTED);
 
-        bluetoothPeripheralHandover.handleIntent(mockIntent);
-        assertEquals(RESULT_DISCONNECTED, bluetoothPeripheralHandover.mA2dpResult);
+        mBluetoothPeripheralHandover.handleIntent(mMockIntent);
+        assertEquals(RESULT_DISCONNECTED, mBluetoothPeripheralHandover.mA2dpResult);
     }
 
     @Test
     public void testHandleIntentHeadsetStateChangedToBluetoothConnected() {
-        bluetoothPeripheralHandover.mState = STATE_CONNECTING;
-        when(mockIntent.getAction()).thenReturn(BluetoothHeadset.ACTION_CONNECTION_STATE_CHANGED);
-        when(mockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)).thenReturn(mockDevice);
-        when(mockIntent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_VARIANT,
-                BluetoothDevice.ERROR)).thenReturn(BluetoothDevice.PAIRING_VARIANT_CONSENT);
-        when(mockIntent.getIntExtra(BluetoothProfile.EXTRA_STATE,
-                BluetoothDevice.ERROR)).thenReturn(BluetoothProfile.STATE_CONNECTED);
+        mBluetoothPeripheralHandover.mState = STATE_CONNECTING;
+        when(mMockIntent.getAction()).thenReturn(BluetoothHeadset.ACTION_CONNECTION_STATE_CHANGED);
+        when(mMockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)).thenReturn(mMockDevice);
+        when(mMockIntent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_VARIANT, BluetoothDevice.ERROR))
+                .thenReturn(BluetoothDevice.PAIRING_VARIANT_CONSENT);
+        when(mMockIntent.getIntExtra(BluetoothProfile.EXTRA_STATE, BluetoothDevice.ERROR))
+                .thenReturn(BluetoothProfile.STATE_CONNECTED);
 
-        bluetoothPeripheralHandover.handleIntent(mockIntent);
-        assertEquals(RESULT_CONNECTED, bluetoothPeripheralHandover.mHfpResult);
+        mBluetoothPeripheralHandover.handleIntent(mMockIntent);
+        assertEquals(RESULT_CONNECTED, mBluetoothPeripheralHandover.mHfpResult);
     }
 
     @Test
     public void testHandleIntentHeadsetStateChangedToBluetoothDisconnected() {
-        bluetoothPeripheralHandover.mState = STATE_CONNECTING;
-        when(mockIntent.getAction()).thenReturn(BluetoothHeadset.ACTION_CONNECTION_STATE_CHANGED);
-        when(mockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)).thenReturn(mockDevice);
-        when(mockIntent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_VARIANT,
-                BluetoothDevice.ERROR)).thenReturn(BluetoothDevice.PAIRING_VARIANT_CONSENT);
-        when(mockIntent.getIntExtra(BluetoothProfile.EXTRA_STATE,
-                BluetoothDevice.ERROR)).thenReturn(BluetoothProfile.STATE_DISCONNECTED);
+        mBluetoothPeripheralHandover.mState = STATE_CONNECTING;
+        when(mMockIntent.getAction()).thenReturn(BluetoothHeadset.ACTION_CONNECTION_STATE_CHANGED);
+        when(mMockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)).thenReturn(mMockDevice);
+        when(mMockIntent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_VARIANT, BluetoothDevice.ERROR))
+                .thenReturn(BluetoothDevice.PAIRING_VARIANT_CONSENT);
+        when(mMockIntent.getIntExtra(BluetoothProfile.EXTRA_STATE, BluetoothDevice.ERROR))
+                .thenReturn(BluetoothProfile.STATE_DISCONNECTED);
 
-        bluetoothPeripheralHandover.handleIntent(mockIntent);
-        assertEquals(RESULT_DISCONNECTED, bluetoothPeripheralHandover.mHfpResult);
+        mBluetoothPeripheralHandover.handleIntent(mMockIntent);
+        assertEquals(RESULT_DISCONNECTED, mBluetoothPeripheralHandover.mHfpResult);
     }
 
     @Test
     public void testHandleIntent_BluetoothDevice_ACTION_BOND_STATE_CHANGED_STATE_BONDING() {
-        bluetoothPeripheralHandover.mState = STATE_BONDING;
-        when(mockIntent.getAction()).thenReturn(BluetoothHeadset.ACTION_CONNECTION_STATE_CHANGED);
-        when(mockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)).thenReturn(mockDevice);
-        when(mockIntent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_VARIANT,
-                BluetoothDevice.ERROR)).thenReturn(BluetoothDevice.PAIRING_VARIANT_CONSENT);
-        when(mockIntent.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE,
-                BluetoothDevice.ERROR)).thenReturn(BluetoothDevice.BOND_BONDED);
+        mBluetoothPeripheralHandover.mState = STATE_BONDING;
+        when(mMockIntent.getAction()).thenReturn(BluetoothHeadset.ACTION_CONNECTION_STATE_CHANGED);
+        when(mMockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)).thenReturn(mMockDevice);
+        when(mMockIntent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_VARIANT, BluetoothDevice.ERROR))
+                .thenReturn(BluetoothDevice.PAIRING_VARIANT_CONSENT);
+        when(mMockIntent.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, BluetoothDevice.ERROR))
+                .thenReturn(BluetoothDevice.BOND_BONDED);
 
-        bluetoothPeripheralHandover.handleIntent(mockIntent);
-        assertEquals(0, bluetoothPeripheralHandover.mRetryCount);
+        mBluetoothPeripheralHandover.handleIntent(mMockIntent);
+        assertEquals(0, mBluetoothPeripheralHandover.mRetryCount);
     }
 
     @Test
     public void testHandleBondStateChangedToBondingAndBondNone() {
-        bluetoothPeripheralHandover.mState = STATE_BONDING;
-        when(mockIntent.getAction()).thenReturn(BluetoothHeadset.ACTION_CONNECTION_STATE_CHANGED);
-        when(mockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)).thenReturn(mockDevice);
-        when(mockIntent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_VARIANT,
-                BluetoothDevice.ERROR)).thenReturn(BluetoothDevice.PAIRING_VARIANT_CONSENT);
-        when(mockIntent.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE,
-                BluetoothDevice.ERROR)).thenReturn(BluetoothDevice.BOND_NONE);
+        mBluetoothPeripheralHandover.mState = STATE_BONDING;
+        when(mMockIntent.getAction()).thenReturn(BluetoothHeadset.ACTION_CONNECTION_STATE_CHANGED);
+        when(mMockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)).thenReturn(mMockDevice);
+        when(mMockIntent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_VARIANT, BluetoothDevice.ERROR))
+                .thenReturn(BluetoothDevice.PAIRING_VARIANT_CONSENT);
+        when(mMockIntent.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, BluetoothDevice.ERROR))
+                .thenReturn(BluetoothDevice.BOND_NONE);
 
-        bluetoothPeripheralHandover.handleIntent(mockIntent);
-        assertEquals(0, bluetoothPeripheralHandover.mRetryCount);
+        mBluetoothPeripheralHandover.handleIntent(mMockIntent);
+        assertEquals(0, mBluetoothPeripheralHandover.mRetryCount);
     }
 
     @Test
     public void testNextStepInit_STATE_WAITING_FOR_PROXIES_ACTION_DISCONNECT() {
-        bluetoothPeripheralHandover.mState = STATE_WAITING_FOR_PROXIES;
-        bluetoothPeripheralHandover.mInput = mockInput;
-        when(mockDevice.getBondState()).thenReturn(BluetoothDevice.BOND_BONDING);
-        when(mockA2dp.getConnectionPolicy(mockDevice)).thenReturn(
-                BluetoothProfile.CONNECTION_POLICY_ALLOWED);
+        mBluetoothPeripheralHandover.mState = STATE_WAITING_FOR_PROXIES;
+        mBluetoothPeripheralHandover.mInput = mMockInput;
+        when(mMockDevice.getBondState()).thenReturn(BluetoothDevice.BOND_BONDING);
+        when(mMockA2dp.getConnectionPolicy(mMockDevice))
+                .thenReturn(BluetoothProfile.CONNECTION_POLICY_ALLOWED);
 
-        bluetoothPeripheralHandover.nextStepInit();
-        assertEquals(ACTION_CONNECT, bluetoothPeripheralHandover.mAction);
+        mBluetoothPeripheralHandover.nextStepInit();
+        assertEquals(ACTION_CONNECT, mBluetoothPeripheralHandover.mAction);
     }
 
     @Test
     public void testNextStepInit_STATE_WAITING_FOR_PROXIES_BlDeviceNonTRANSPORT_LE_COMPLETE() {
-        bluetoothPeripheralHandover = createBluetoothPerHandOvrInstance(
-                BluetoothDevice.TRANSPORT_AUTO);
-        bluetoothPeripheralHandover.mState = STATE_WAITING_FOR_PROXIES;
-        bluetoothPeripheralHandover.mHeadset = mockHeadset;
-        bluetoothPeripheralHandover.mA2dp = mockA2dp;
-        bluetoothPeripheralHandover.mInput = mockInput;
+        mBluetoothPeripheralHandover =
+                createBluetoothPerHandOvrInstance(BluetoothDevice.TRANSPORT_AUTO);
+        mBluetoothPeripheralHandover.mState = STATE_WAITING_FOR_PROXIES;
+        mBluetoothPeripheralHandover.mHeadset = mMockHeadset;
+        mBluetoothPeripheralHandover.mA2dp = mMockA2dp;
+        mBluetoothPeripheralHandover.mInput = mMockInput;
 
-        when(mockHeadset.getConnectionPolicy(mockDevice)).thenReturn(
-                BluetoothProfile.CONNECTION_POLICY_FORBIDDEN);
-        when(mockA2dp.getConnectionPolicy(mockDevice)).thenReturn(
-                BluetoothProfile.CONNECTION_POLICY_FORBIDDEN);
+        when(mMockHeadset.getConnectionPolicy(mMockDevice))
+                .thenReturn(BluetoothProfile.CONNECTION_POLICY_FORBIDDEN);
+        when(mMockA2dp.getConnectionPolicy(mMockDevice))
+                .thenReturn(BluetoothProfile.CONNECTION_POLICY_FORBIDDEN);
 
-        bluetoothPeripheralHandover.nextStepInit();
-        assertNull(bluetoothPeripheralHandover.mA2dp);
-        assertNull(bluetoothPeripheralHandover.mHeadset);
-        assertNull(bluetoothPeripheralHandover.mInput);
-        verify(mockCallback).onBluetoothPeripheralHandoverComplete(false);
+        mBluetoothPeripheralHandover.nextStepInit();
+        assertNull(mBluetoothPeripheralHandover.mA2dp);
+        assertNull(mBluetoothPeripheralHandover.mHeadset);
+        assertNull(mBluetoothPeripheralHandover.mInput);
+        verify(mMockCallback).onBluetoothPeripheralHandoverComplete(false);
     }
 
     @Test
-    public void testNextStepInit_STATE_WAITING_FOR_PROXIES_BlDeviceNonTRANSPORT_LE_ACTION_CONNECT() {
-        bluetoothPeripheralHandover = createBluetoothPerHandOvrInstance(
-                BluetoothDevice.TRANSPORT_AUTO);
-        bluetoothPeripheralHandover.mState = STATE_WAITING_FOR_PROXIES;
-        bluetoothPeripheralHandover.mHeadset = mockHeadset;
-        bluetoothPeripheralHandover.mA2dp = mockA2dp;
-        bluetoothPeripheralHandover.mInput = mockInput;
-        when(mockHeadset.getConnectionPolicy(mockDevice)).thenReturn(
-                BluetoothProfile.CONNECTION_POLICY_FORBIDDEN);
-        when(mockA2dp.getConnectionPolicy(mockDevice)).thenReturn(
-                BluetoothProfile.CONNECTION_POLICY_ALLOWED);
+    public void
+            testNextStepInit_STATE_WAITING_FOR_PROXIES_BlDeviceNonTRANSPORT_LE_ACTION_CONNECT() {
+        mBluetoothPeripheralHandover =
+                createBluetoothPerHandOvrInstance(BluetoothDevice.TRANSPORT_AUTO);
+        mBluetoothPeripheralHandover.mState = STATE_WAITING_FOR_PROXIES;
+        mBluetoothPeripheralHandover.mHeadset = mMockHeadset;
+        mBluetoothPeripheralHandover.mA2dp = mMockA2dp;
+        mBluetoothPeripheralHandover.mInput = mMockInput;
+        when(mMockHeadset.getConnectionPolicy(mMockDevice))
+                .thenReturn(BluetoothProfile.CONNECTION_POLICY_FORBIDDEN);
+        when(mMockA2dp.getConnectionPolicy(mMockDevice))
+                .thenReturn(BluetoothProfile.CONNECTION_POLICY_ALLOWED);
 
-        bluetoothPeripheralHandover.nextStepInit();
-        assertEquals(ACTION_CONNECT, bluetoothPeripheralHandover.mAction);
+        mBluetoothPeripheralHandover.nextStepInit();
+        assertEquals(ACTION_CONNECT, mBluetoothPeripheralHandover.mAction);
     }
 
     @Test
     public void testNextStepInitWaitingForProxiesTransportLeDisconnect() {
-        bluetoothPeripheralHandover.mState = STATE_WAITING_FOR_PROXIES;
-        bluetoothPeripheralHandover.mHeadset = mockHeadset;
-        bluetoothPeripheralHandover.mA2dp = mockA2dp;
-        bluetoothPeripheralHandover.mInput = mockInput;
-        when(mockInput.getConnectedDevices()).thenReturn(Collections.singletonList(mockDevice));
-        when(mockInput.getConnectionState(mockDevice)).thenReturn(BluetoothProfile.STATE_CONNECTED);
-        when(Toast.makeText(mockContext, eq(any()), anyInt())).thenReturn(mockToast);
+        mBluetoothPeripheralHandover.mState = STATE_WAITING_FOR_PROXIES;
+        mBluetoothPeripheralHandover.mHeadset = mMockHeadset;
+        mBluetoothPeripheralHandover.mA2dp = mMockA2dp;
+        mBluetoothPeripheralHandover.mInput = mMockInput;
+        when(mMockInput.getConnectedDevices()).thenReturn(Collections.singletonList(mMockDevice));
+        when(mMockInput.getConnectionState(mMockDevice))
+                .thenReturn(BluetoothProfile.STATE_CONNECTED);
+        when(Toast.makeText(mMockContext, eq(any()), anyInt())).thenReturn(mMockToast);
 
-        bluetoothPeripheralHandover.nextStepInit();
-        assertEquals(ACTION_DISCONNECT, bluetoothPeripheralHandover.mAction);
-        assertEquals(RESULT_PENDING, bluetoothPeripheralHandover.mHidResult);
-        verify(mockDevice).disconnect();
+        mBluetoothPeripheralHandover.nextStepInit();
+        assertEquals(ACTION_DISCONNECT, mBluetoothPeripheralHandover.mAction);
+        assertEquals(RESULT_PENDING, mBluetoothPeripheralHandover.mHidResult);
+        verify(mMockDevice).disconnect();
     }
 
     @Test
     public void testNextStepInit_STATE_WAITING_FOR_PROXIES_BlDeviceTRANSPORT_LE_ACTION_CONNECT() {
-        bluetoothPeripheralHandover.mState = STATE_WAITING_FOR_PROXIES;
-        bluetoothPeripheralHandover.mInput = mockInput;
-        when(mockDevice.getBondState()).thenReturn(BluetoothDevice.BOND_BONDING);
-        when(Toast.makeText(mockContext, eq(any()), anyInt())).thenReturn(mockToast);
-        when(mockA2dp.getConnectionPolicy(mockDevice)).thenReturn(
-                BluetoothProfile.CONNECTION_POLICY_ALLOWED);
+        mBluetoothPeripheralHandover.mState = STATE_WAITING_FOR_PROXIES;
+        mBluetoothPeripheralHandover.mInput = mMockInput;
+        when(mMockDevice.getBondState()).thenReturn(BluetoothDevice.BOND_BONDING);
+        when(Toast.makeText(mMockContext, eq(any()), anyInt())).thenReturn(mMockToast);
+        when(mMockA2dp.getConnectionPolicy(mMockDevice))
+                .thenReturn(BluetoothProfile.CONNECTION_POLICY_ALLOWED);
 
-        bluetoothPeripheralHandover.nextStepInit();
-        assertEquals(ACTION_CONNECT, bluetoothPeripheralHandover.mAction);
-        assertEquals(STATE_WAITING_FOR_BOND_CONFIRMATION, bluetoothPeripheralHandover.mState);
+        mBluetoothPeripheralHandover.nextStepInit();
+        assertEquals(ACTION_CONNECT, mBluetoothPeripheralHandover.mAction);
+        assertEquals(STATE_WAITING_FOR_BOND_CONFIRMATION, mBluetoothPeripheralHandover.mState);
     }
 
     @Test
     public void testHasStarted() {
-        bluetoothPeripheralHandover.mState = STATE_INIT;
+        mBluetoothPeripheralHandover.mState = STATE_INIT;
 
-        assertFalse(bluetoothPeripheralHandover.hasStarted());
+        assertFalse(mBluetoothPeripheralHandover.hasStarted());
     }
 
     @Test
     public void testStartBonding_STATE_BONDING() {
-        bluetoothPeripheralHandover.mOobData = mockOobData;
-        when(Toast.makeText(mockContext, eq(any()), anyInt())).thenReturn(mockToast);
-        when(mockDevice.createBondOutOfBand(bluetoothPeripheralHandover.mTransport, null,
-                mockOobData)).thenReturn(false);
+        mBluetoothPeripheralHandover.mOobData = mMockOobData;
+        when(Toast.makeText(mMockContext, eq(any()), anyInt())).thenReturn(mMockToast);
+        when(mMockDevice.createBondOutOfBand(
+                        mBluetoothPeripheralHandover.mTransport, null, mMockOobData))
+                .thenReturn(false);
 
-        bluetoothPeripheralHandover.startBonding();
-        assertEquals(STATE_COMPLETE, bluetoothPeripheralHandover.mState);
+        mBluetoothPeripheralHandover.startBonding();
+        assertEquals(STATE_COMPLETE, mBluetoothPeripheralHandover.mState);
     }
 
     @Test
     public void testStartBonding_STATE_BONDING_oobDataNull() {
-        bluetoothPeripheralHandover.mOobData = null;
-        when(Toast.makeText(mockContext, eq(any()), anyInt())).thenReturn(mockToast);
-        when(mockDevice.createBond(bluetoothPeripheralHandover.mTransport)).thenReturn(false);
+        mBluetoothPeripheralHandover.mOobData = null;
+        when(Toast.makeText(mMockContext, eq(any()), anyInt())).thenReturn(mMockToast);
+        when(mMockDevice.createBond(mBluetoothPeripheralHandover.mTransport)).thenReturn(false);
 
-        bluetoothPeripheralHandover.startBonding();
-        assertEquals(STATE_COMPLETE, bluetoothPeripheralHandover.mState);
+        mBluetoothPeripheralHandover.startBonding();
+        assertEquals(STATE_COMPLETE, mBluetoothPeripheralHandover.mState);
     }
 
     @Test
     public void testNextStepDisconnect_STATE_INIT_COMPLETE_TRANSPORT_LE_STATE_CONNECTED() {
-        bluetoothPeripheralHandover.mState = STATE_INIT_COMPLETE;
-        bluetoothPeripheralHandover.mInput = mockInput;
-        when(mockInput.getConnectionState(mockDevice)).thenReturn(BluetoothProfile.STATE_CONNECTED);
-        when(Toast.makeText(mockContext, eq(any()), anyInt())).thenReturn(mockToast);
+        mBluetoothPeripheralHandover.mState = STATE_INIT_COMPLETE;
+        mBluetoothPeripheralHandover.mInput = mMockInput;
+        when(mMockInput.getConnectionState(mMockDevice))
+                .thenReturn(BluetoothProfile.STATE_CONNECTED);
+        when(Toast.makeText(mMockContext, eq(any()), anyInt())).thenReturn(mMockToast);
 
-        bluetoothPeripheralHandover.nextStepDisconnect();
-        assertEquals(RESULT_PENDING, bluetoothPeripheralHandover.mHidResult);
+        mBluetoothPeripheralHandover.nextStepDisconnect();
+        assertEquals(RESULT_PENDING, mBluetoothPeripheralHandover.mHidResult);
     }
 
     @Test
     public void testNextStepDisconnect_STATE_INIT_COMPLETE_TRANSPORT_LE_STATE_DISCONNECTED() {
-        bluetoothPeripheralHandover.mState = STATE_INIT_COMPLETE;
-        bluetoothPeripheralHandover.mInput = mockInput;
-        when(mockInput.getConnectionState(mockDevice)).thenReturn(
-                BluetoothProfile.STATE_DISCONNECTED);
-        when(Toast.makeText(mockContext, eq(any()), anyInt())).thenReturn(mockToast);
+        mBluetoothPeripheralHandover.mState = STATE_INIT_COMPLETE;
+        mBluetoothPeripheralHandover.mInput = mMockInput;
+        when(mMockInput.getConnectionState(mMockDevice))
+                .thenReturn(BluetoothProfile.STATE_DISCONNECTED);
+        when(Toast.makeText(mMockContext, eq(any()), anyInt())).thenReturn(mMockToast);
 
-        bluetoothPeripheralHandover.nextStepDisconnect();
-        assertEquals(RESULT_DISCONNECTED, bluetoothPeripheralHandover.mHidResult);
-        assertEquals(STATE_COMPLETE, bluetoothPeripheralHandover.mState);
+        mBluetoothPeripheralHandover.nextStepDisconnect();
+        assertEquals(RESULT_DISCONNECTED, mBluetoothPeripheralHandover.mHidResult);
+        assertEquals(STATE_COMPLETE, mBluetoothPeripheralHandover.mState);
     }
 
     @Test
     public void testNextStepDisconnect_STATE_INIT_COMPLETE_Not_TRANSPORT_LE_STATE_CONNECTED() {
-        bluetoothPeripheralHandover = createBluetoothPerHandOvrInstance(
-                BluetoothDevice.TRANSPORT_AUTO);
-        bluetoothPeripheralHandover.mState = STATE_INIT_COMPLETE;
-        bluetoothPeripheralHandover.mHeadset = mockHeadset;
-        bluetoothPeripheralHandover.mA2dp = mockA2dp;
-        when(mockHeadset.getConnectionState(mockDevice)).thenReturn(
-                BluetoothProfile.STATE_CONNECTED);
-        when(mockA2dp.getConnectionState(mockDevice)).thenReturn(BluetoothProfile.STATE_CONNECTED);
-        when(Toast.makeText(mockContext, eq(any()), anyInt())).thenReturn(mockToast);
+        mBluetoothPeripheralHandover =
+                createBluetoothPerHandOvrInstance(BluetoothDevice.TRANSPORT_AUTO);
+        mBluetoothPeripheralHandover.mState = STATE_INIT_COMPLETE;
+        mBluetoothPeripheralHandover.mHeadset = mMockHeadset;
+        mBluetoothPeripheralHandover.mA2dp = mMockA2dp;
+        when(mMockHeadset.getConnectionState(mMockDevice))
+                .thenReturn(BluetoothProfile.STATE_CONNECTED);
+        when(mMockA2dp.getConnectionState(mMockDevice))
+                .thenReturn(BluetoothProfile.STATE_CONNECTED);
+        when(Toast.makeText(mMockContext, eq(any()), anyInt())).thenReturn(mMockToast);
 
-        bluetoothPeripheralHandover.nextStepDisconnect();
-        assertEquals(RESULT_PENDING, bluetoothPeripheralHandover.mA2dpResult);
-        assertEquals(RESULT_PENDING, bluetoothPeripheralHandover.mHfpResult);
-        assertEquals(STATE_DISCONNECTING, bluetoothPeripheralHandover.mState);
+        mBluetoothPeripheralHandover.nextStepDisconnect();
+        assertEquals(RESULT_PENDING, mBluetoothPeripheralHandover.mA2dpResult);
+        assertEquals(RESULT_PENDING, mBluetoothPeripheralHandover.mHfpResult);
+        assertEquals(STATE_DISCONNECTING, mBluetoothPeripheralHandover.mState);
     }
 
     @Test
     public void testNextStepDisconnect_STATE_INIT_COMPLETE_Not_TRANSPORT_LE_STATE_DISCONNECTED() {
-        bluetoothPeripheralHandover = createBluetoothPerHandOvrInstance(
-                BluetoothDevice.TRANSPORT_AUTO);
-        bluetoothPeripheralHandover.mState = STATE_INIT_COMPLETE;
-        bluetoothPeripheralHandover.mHeadset = mockHeadset;
-        bluetoothPeripheralHandover.mA2dp = mockA2dp;
-        when(mockHeadset.getConnectionState(mockDevice)).thenReturn(
-                BluetoothProfile.STATE_DISCONNECTED);
-        when(mockA2dp.getConnectionState(mockDevice)).thenReturn(
-                BluetoothProfile.STATE_DISCONNECTED);
-        when(Toast.makeText(mockContext, eq(any()), anyInt())).thenReturn(mockToast);
+        mBluetoothPeripheralHandover =
+                createBluetoothPerHandOvrInstance(BluetoothDevice.TRANSPORT_AUTO);
+        mBluetoothPeripheralHandover.mState = STATE_INIT_COMPLETE;
+        mBluetoothPeripheralHandover.mHeadset = mMockHeadset;
+        mBluetoothPeripheralHandover.mA2dp = mMockA2dp;
+        when(mMockHeadset.getConnectionState(mMockDevice))
+                .thenReturn(BluetoothProfile.STATE_DISCONNECTED);
+        when(mMockA2dp.getConnectionState(mMockDevice))
+                .thenReturn(BluetoothProfile.STATE_DISCONNECTED);
+        when(Toast.makeText(mMockContext, eq(any()), anyInt())).thenReturn(mMockToast);
 
-        bluetoothPeripheralHandover.nextStepDisconnect();
-        assertEquals(RESULT_DISCONNECTED, bluetoothPeripheralHandover.mA2dpResult);
-        assertEquals(RESULT_DISCONNECTED, bluetoothPeripheralHandover.mHfpResult);
-        assertEquals(STATE_COMPLETE, bluetoothPeripheralHandover.mState);
+        mBluetoothPeripheralHandover.nextStepDisconnect();
+        assertEquals(RESULT_DISCONNECTED, mBluetoothPeripheralHandover.mA2dpResult);
+        assertEquals(RESULT_DISCONNECTED, mBluetoothPeripheralHandover.mHfpResult);
+        assertEquals(STATE_COMPLETE, mBluetoothPeripheralHandover.mState);
     }
 
     @Test
     @RequiresFlagsEnabled(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
     public void testRequestPairConfirmation_triggerOemCallback() throws RemoteException {
         when(com.android.nfc.module.flags.Flags.nfcstack26q4Updates()).thenReturn(true);
-        bluetoothPeripheralHandover = createBluetoothPerHandOvrInstance(
-                BluetoothDevice.TRANSPORT_AUTO);
+        mBluetoothPeripheralHandover =
+                createBluetoothPerHandOvrInstance(BluetoothDevice.TRANSPORT_AUTO);
 
-        bluetoothPeripheralHandover.requestPairConfirmation();
+        mBluetoothPeripheralHandover.requestPairConfirmation();
 
         verify(mMockOemCallback).onLaunchConfirmConnectActivity(any(Intent.class));
-        verify(mockContext, never()).startActivity(any());
+        verify(mMockContext, never()).startActivity(any());
     }
 
     @Test
     @RequiresFlagsEnabled(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
     public void testRequestPairConfirmation_oemCallbackThrows_fallback() throws RemoteException {
         when(com.android.nfc.module.flags.Flags.nfcstack26q4Updates()).thenReturn(true);
-        bluetoothPeripheralHandover = createBluetoothPerHandOvrInstance(
-                BluetoothDevice.TRANSPORT_AUTO);
+        mBluetoothPeripheralHandover =
+                createBluetoothPerHandOvrInstance(BluetoothDevice.TRANSPORT_AUTO);
 
-        doThrow(new RemoteException()).when(mMockOemCallback)
-                .onLaunchConfirmConnectActivity(any());
+        doThrow(new RemoteException()).when(mMockOemCallback).onLaunchConfirmConnectActivity(any());
 
-        bluetoothPeripheralHandover.requestPairConfirmation();
+        mBluetoothPeripheralHandover.requestPairConfirmation();
 
         verify(mMockOemCallback).onLaunchConfirmConnectActivity(any(Intent.class));
-        verify(mockContext).startActivity(any(Intent.class));
+        verify(mMockContext).startActivity(any(Intent.class));
     }
 
     @Test
     @RequiresFlagsDisabled(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_26Q4_UPDATES)
     public void testRequestPairConfirmation_flagDisabled_fallback() throws RemoteException {
         when(com.android.nfc.module.flags.Flags.nfcstack26q4Updates()).thenReturn(false);
-        bluetoothPeripheralHandover = createBluetoothPerHandOvrInstance(
-                BluetoothDevice.TRANSPORT_AUTO);
+        mBluetoothPeripheralHandover =
+                createBluetoothPerHandOvrInstance(BluetoothDevice.TRANSPORT_AUTO);
 
-        bluetoothPeripheralHandover.requestPairConfirmation();
+        mBluetoothPeripheralHandover.requestPairConfirmation();
 
         verify(mMockOemCallback, never()).onLaunchConfirmConnectActivity(any());
-        verify(mockContext).startActivity(any(Intent.class));
+        verify(mMockContext).startActivity(any(Intent.class));
     }
 }

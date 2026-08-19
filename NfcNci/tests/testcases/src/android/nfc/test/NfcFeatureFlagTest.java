@@ -64,12 +64,12 @@ public final class NfcFeatureFlagTest {
     }
 
     @After
-    public void tearDown() throws Exception {
-    }
+    public void tearDown() throws Exception {}
 
     private String getNfcApkPkgName() throws Exception {
         // Check if "com.google.android.nfc" or "com.android.nfc" is installed on the device.
-        return mContext.getPackageManager()
+        return mContext
+                .getPackageManager()
                 .getInstalledPackages(PackageInfoFlags.of(MATCH_ALL))
                 .stream()
                 .filter(p -> p.packageName.equals("com.google.android.nfc"))
@@ -79,23 +79,23 @@ public final class NfcFeatureFlagTest {
     }
 
     private boolean getNfcResourceBooleanByName(String name) throws Exception {
-        Resources resources = mContext.getPackageManager().getResourcesForApplication(
-            getNfcApkPkgName());
+        Resources resources =
+                mContext.getPackageManager().getResourcesForApplication(getNfcApkPkgName());
         int arrayId = resources.getIdentifier(name, "bool", getNfcApkPkgName());
         if (arrayId == 0) {
-            throw new Resources.NotFoundException("Resource array '" + name
-                    + "' not found in package " + getNfcApkPkgName());
+            throw new Resources.NotFoundException(
+                    "Resource array '" + name + "' not found in package " + getNfcApkPkgName());
         }
         return resources.getBoolean(arrayId);
     }
 
     private String[] getNfcResourceStringArrayByName(String name) throws Exception {
-        Resources resources = mContext.getPackageManager().getResourcesForApplication(
-            getNfcApkPkgName());
+        Resources resources =
+                mContext.getPackageManager().getResourcesForApplication(getNfcApkPkgName());
         int arrayId = resources.getIdentifier(name, "array", getNfcApkPkgName());
         if (arrayId == 0) {
-            throw new Resources.NotFoundException("Resource array '" + name
-                    + "' not found in package " + getNfcApkPkgName());
+            throw new Resources.NotFoundException(
+                    "Resource array '" + name + "' not found in package " + getNfcApkPkgName());
         }
         return resources.getStringArray(arrayId);
     }
@@ -120,11 +120,13 @@ public final class NfcFeatureFlagTest {
     @Test
     public void testIsControllerAlwaysOnSupported() throws Exception {
         if (!mNfcSupported) return;
-        InstrumentationRegistry.getInstrumentation().getUiAutomation()
+        InstrumentationRegistry.getInstrumentation()
+                .getUiAutomation()
                 .adoptShellPermissionIdentity();
         assertThat(getNfcResourceBooleanByName("nfcc_always_on_allowed"))
                 .isEqualTo(mNfcAdapter.isControllerAlwaysOnSupported());
-        InstrumentationRegistry.getInstrumentation().getUiAutomation()
+        InstrumentationRegistry.getInstrumentation()
+                .getUiAutomation()
                 .dropShellPermissionIdentity();
     }
 

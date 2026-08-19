@@ -1,10 +1,11 @@
 /*
  * Copyright (C) 2024 The Android Open Source Project
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- * http://www.apache.org/licenses/LICENSE-2.0
+ *      http://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -14,17 +15,18 @@
  */
 
 package com.android.nfc;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertThrows;
+
 import android.nfc.NdefRecord;
 import android.os.Parcel;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.JUnit4;
-
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertThrows;
 
 import java.io.UnsupportedEncodingException;
 import java.util.Locale;
@@ -33,7 +35,7 @@ import java.util.Locale;
 @RunWith(JUnit4.class)
 public class NdefRecordTest {
 
-    private static final byte[] PAYLOAD = new byte[] { 0x01, 0x02, 0x03 };
+    private static final byte[] PAYLOAD = new byte[] {0x01, 0x02, 0x03};
     private static final String LANGUAGE_CODE = "en";
     private static final String TEXT = "Hello, world!";
 
@@ -41,6 +43,7 @@ public class NdefRecordTest {
         byte len = record.getPayload()[0];
         return new String(record.getPayload(), 1, len);
     }
+
     String getText(NdefRecord record) {
         byte langLen = record.getPayload()[0];
         int bufLen = record.getPayload().length;
@@ -73,18 +76,22 @@ public class NdefRecordTest {
 
     @Test
     public void testCreateRecordWithInvalidTnf() {
-        assertThrows(IllegalArgumentException.class, () -> {
-            NdefRecord record = new NdefRecord((short) 21, null, null, PAYLOAD);
-            assertNotNull(record);
-        });
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> {
+                    NdefRecord record = new NdefRecord((short) 21, null, null, PAYLOAD);
+                    assertNotNull(record);
+                });
     }
 
     @Test
     public void testCreateRecordWithNullPayload() {
-        assertThrows(NullPointerException.class, () -> {
-            NdefRecord record = NdefRecord.createTextRecord( null, null);
-            assertNotNull(record);
-        });
+        assertThrows(
+                NullPointerException.class,
+                () -> {
+                    NdefRecord record = NdefRecord.createTextRecord(null, null);
+                    assertNotNull(record);
+                });
     }
 
     @Test
@@ -146,7 +153,8 @@ public class NdefRecordTest {
     @Test
     public void testToString() {
         NdefRecord record = NdefRecord.createTextRecord(LANGUAGE_CODE, TEXT);
-        assertEquals("NdefRecord tnf=1 type=54 payload=02656E48656C6C6F2C20776F726C6421",
+        assertEquals(
+                "NdefRecord tnf=1 type=54 payload=02656E48656C6C6F2C20776F726C6421",
                 record.toString());
     }
 

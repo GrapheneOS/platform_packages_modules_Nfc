@@ -16,7 +16,6 @@
 
 package com.android.nfc;
 
-
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -30,7 +29,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
-import android.nfc.NfcAdapter;
 import android.os.BugreportManager;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -56,20 +54,15 @@ public class NfcDiagnosticsTest {
 
     private MockitoSession mStaticMockSession;
     private NfcDiagnostics mNfcDiagnostics;
-    @Mock
-    Context mContext;
-    @Mock
-    PackageManager mPackageManager;
-    @Mock
-    BugreportManager mBugreportManager;
-    @Captor
-    ArgumentCaptor<Intent> mIntentArgumentCaptor;
+    @Mock Context mContext;
+    @Mock PackageManager mPackageManager;
+    @Mock BugreportManager mBugreportManager;
+    @Captor ArgumentCaptor<Intent> mIntentArgumentCaptor;
 
     @Before
     public void setUp() throws PackageManager.NameNotFoundException {
-        mStaticMockSession = ExtendedMockito.mockitoSession()
-                .strictness(Strictness.LENIENT)
-                .startMocking();
+        mStaticMockSession =
+                ExtendedMockito.mockitoSession().strictness(Strictness.LENIENT).startMocking();
 
         MockitoAnnotations.initMocks(this);
 

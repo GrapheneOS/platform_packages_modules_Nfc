@@ -49,24 +49,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class PreferredSubscriptionServiceTest {
-    @Mock
-    private Context mContext;
-    @Mock
-    private PreferredSubscriptionService.Callback mCallback;
-    @Mock
-    private TelephonyUtils mTelephonyUtils;
-    @Mock
-    private SharedPreferences mSubscriptionPrefs;
-    @Mock
-    private SharedPreferences.Editor mEditor;
-    @Mock
-    private SubscriptionInfo mSubscriptionInfo;
-    @Mock
-    private PackageManager mPackageManager;
-    @Mock
-    private Resources mResources;
-    @Mock
-    private DeviceConfigFacade mDeviceConfigFacade;
+    @Mock private Context mContext;
+    @Mock private PreferredSubscriptionService.Callback mCallback;
+    @Mock private TelephonyUtils mTelephonyUtils;
+    @Mock private SharedPreferences mSubscriptionPrefs;
+    @Mock private SharedPreferences.Editor mEditor;
+    @Mock private SubscriptionInfo mSubscriptionInfo;
+    @Mock private PackageManager mPackageManager;
+    @Mock private Resources mResources;
+    @Mock private DeviceConfigFacade mDeviceConfigFacade;
     private MockitoSession mStaticMockSession;
     private PreferredSubscriptionService mPreferredSubscriptionService;
 
@@ -74,24 +65,26 @@ public class PreferredSubscriptionServiceTest {
     public void setUp() {
         mStaticMockSession =
                 ExtendedMockito.mockitoSession()
-                        .mockStatic(TelephonyUtils.class).strictness(
-                                Strictness.LENIENT).startMocking();
+                        .mockStatic(TelephonyUtils.class)
+                        .strictness(Strictness.LENIENT)
+                        .startMocking();
         MockitoAnnotations.initMocks(this);
         SharedPreferences.Editor editor = mock(SharedPreferences.Editor.class);
         when(mContext.getPackageManager()).thenReturn(mPackageManager);
         when(mPackageManager.hasSystemFeature(
-                PackageManager.FEATURE_NFC_OFF_HOST_CARD_EMULATION_UICC)).thenReturn(true);
+                        PackageManager.FEATURE_NFC_OFF_HOST_CARD_EMULATION_UICC))
+                .thenReturn(true);
         when(mContext.getResources()).thenReturn(mResources);
         when(mResources.getBoolean(anyInt())).thenReturn(true);
         when(TelephonyUtils.getInstance(mContext)).thenReturn(mTelephonyUtils);
-        when(mContext.getSharedPreferences(PREF_SUBSCRIPTION, Context.MODE_PRIVATE)).thenReturn(
-                mSubscriptionPrefs);
-        when(mSubscriptionPrefs.getInt(PREF_PREFERRED_SUB_ID,
-                TelephonyUtils.SUBSCRIPTION_ID_UNKNOWN)).thenReturn(
-                TelephonyUtils.SUBSCRIPTION_ID_UNKNOWN);
+        when(mContext.getSharedPreferences(PREF_SUBSCRIPTION, Context.MODE_PRIVATE))
+                .thenReturn(mSubscriptionPrefs);
+        when(mSubscriptionPrefs.getInt(
+                        PREF_PREFERRED_SUB_ID, TelephonyUtils.SUBSCRIPTION_ID_UNKNOWN))
+                .thenReturn(TelephonyUtils.SUBSCRIPTION_ID_UNKNOWN);
         when(mSubscriptionPrefs.edit()).thenReturn(mEditor);
-        when(mEditor.putInt(PREF_PREFERRED_SUB_ID, TelephonyUtils.SUBSCRIPTION_ID_UICC)).thenReturn(
-                editor);
+        when(mEditor.putInt(PREF_PREFERRED_SUB_ID, TelephonyUtils.SUBSCRIPTION_ID_UICC))
+                .thenReturn(editor);
         when(editor.commit()).thenReturn(true);
         when(mDeviceConfigFacade.shouldDefaultPreferredSubscriptionToUicc()).thenReturn(true);
         mPreferredSubscriptionService =
@@ -105,36 +98,35 @@ public class PreferredSubscriptionServiceTest {
 
     @Test
     public void testGetPreferredSubscriptionId() {
-        when(mSubscriptionPrefs.getInt(PREF_PREFERRED_SUB_ID,
-                TelephonyUtils.SUBSCRIPTION_ID_UNKNOWN)).thenReturn(
-                TelephonyUtils.SUBSCRIPTION_ID_UICC);
+        when(mSubscriptionPrefs.getInt(
+                        PREF_PREFERRED_SUB_ID, TelephonyUtils.SUBSCRIPTION_ID_UNKNOWN))
+                .thenReturn(TelephonyUtils.SUBSCRIPTION_ID_UICC);
 
-        assertEquals(TelephonyUtils.SUBSCRIPTION_ID_UICC,
+        assertEquals(
+                TelephonyUtils.SUBSCRIPTION_ID_UICC,
                 mPreferredSubscriptionService.getPreferredSubscriptionId());
     }
 
     @Test
-    public void testSetPreferredSubscriptionId() throws IllegalAccessException,
-            NoSuchFieldException {
+    public void testSetPreferredSubscriptionId()
+            throws IllegalAccessException, NoSuchFieldException {
         SharedPreferences.Editor editor = mock(SharedPreferences.Editor.class);
         List<SubscriptionInfo> infos = new ArrayList<>();
-        Field fieldForegroundComp = PreferredSubscriptionService.class.getDeclaredField(
-                "mDefaultSubscriptionId");
+        Field fieldForegroundComp =
+                PreferredSubscriptionService.class.getDeclaredField("mDefaultSubscriptionId");
         fieldForegroundComp.setAccessible(true);
-        fieldForegroundComp.set(mPreferredSubscriptionService,
-                TelephonyUtils.SUBSCRIPTION_ID_UNKNOWN);
+        fieldForegroundComp.set(
+                mPreferredSubscriptionService, TelephonyUtils.SUBSCRIPTION_ID_UNKNOWN);
         when(mSubscriptionInfo.isEmbedded()).thenReturn(false);
         when(mSubscriptionInfo.areUiccApplicationsEnabled()).thenReturn(true);
         infos.add(mSubscriptionInfo);
         when(mSubscriptionPrefs.edit()).thenReturn(mEditor);
-        when(mEditor.putInt(PREF_PREFERRED_SUB_ID,
-                TelephonyUtils.SUBSCRIPTION_ID_UICC)).thenReturn(
-                editor);
+        when(mEditor.putInt(PREF_PREFERRED_SUB_ID, TelephonyUtils.SUBSCRIPTION_ID_UICC))
+                .thenReturn(editor);
         when(editor.commit()).thenReturn(true);
         when(mTelephonyUtils.getActiveSubscriptions()).thenReturn(infos);
-        when(mTelephonyUtils.isUiccSubscription(
-                TelephonyUtils.SUBSCRIPTION_ID_UICC)).thenReturn(
-                true);
+        when(mTelephonyUtils.isUiccSubscription(TelephonyUtils.SUBSCRIPTION_ID_UICC))
+                .thenReturn(true);
 
         mPreferredSubscriptionService.setPreferredSubscriptionId(
                 TelephonyUtils.SUBSCRIPTION_ID_UICC, true);
@@ -146,32 +138,31 @@ public class PreferredSubscriptionServiceTest {
     public void testOnActiveSubscriptionsUpdated()
             throws NoSuchFieldException, IllegalAccessException {
         List<SubscriptionInfo> infos = new ArrayList<>();
-        Field fieldForegroundComp = PreferredSubscriptionService.class.getDeclaredField(
-                "mDefaultSubscriptionId");
+        Field fieldForegroundComp =
+                PreferredSubscriptionService.class.getDeclaredField("mDefaultSubscriptionId");
         fieldForegroundComp.setAccessible(true);
-        fieldForegroundComp.set(mPreferredSubscriptionService,
-                TelephonyUtils.SUBSCRIPTION_ID_UICC);
+        fieldForegroundComp.set(mPreferredSubscriptionService, TelephonyUtils.SUBSCRIPTION_ID_UICC);
         when(mSubscriptionInfo.isEmbedded()).thenReturn(false);
         when(mSubscriptionInfo.areUiccApplicationsEnabled()).thenReturn(true);
         infos.add(mSubscriptionInfo);
         when(mTelephonyUtils.getActiveSubscriptions()).thenReturn(infos);
-        when(mTelephonyUtils.isUiccSubscription(TelephonyUtils.SUBSCRIPTION_ID_UICC)).thenReturn(
-                true);
+        when(mTelephonyUtils.isUiccSubscription(TelephonyUtils.SUBSCRIPTION_ID_UICC))
+                .thenReturn(true);
 
         mPreferredSubscriptionService.onActiveSubscriptionsUpdated(infos);
         verify(mTelephonyUtils).isUiccSubscription(TelephonyUtils.SUBSCRIPTION_ID_UICC);
-        verify(mCallback).onPreferredSubscriptionChanged(TelephonyUtils.SUBSCRIPTION_ID_UICC,
-                false);
+        verify(mCallback)
+                .onPreferredSubscriptionChanged(TelephonyUtils.SUBSCRIPTION_ID_UICC, false);
     }
 
     @Test
     public void testInitialize() throws NoSuchFieldException, IllegalAccessException {
         List<SubscriptionInfo> infos = new ArrayList<>();
-        Field fieldForegroundComp = PreferredSubscriptionService.class.getDeclaredField(
-                "mDefaultSubscriptionId");
+        Field fieldForegroundComp =
+                PreferredSubscriptionService.class.getDeclaredField("mDefaultSubscriptionId");
         fieldForegroundComp.setAccessible(true);
-        fieldForegroundComp.set(mPreferredSubscriptionService,
-                TelephonyUtils.SUBSCRIPTION_ID_UNKNOWN);
+        fieldForegroundComp.set(
+                mPreferredSubscriptionService, TelephonyUtils.SUBSCRIPTION_ID_UNKNOWN);
         when(mSubscriptionInfo.isEmbedded()).thenReturn(false);
         when(mSubscriptionInfo.areUiccApplicationsEnabled()).thenReturn(true);
         infos.add(mSubscriptionInfo);
@@ -180,9 +171,7 @@ public class PreferredSubscriptionServiceTest {
 
         mPreferredSubscriptionService.initialize();
         verify(mTelephonyUtils).isUiccSubscription(anyInt());
-        verify(mTelephonyUtils).registerSubscriptionChangedCallback(
-                any(TelephonyUtils.Callback.class));
-
+        verify(mTelephonyUtils)
+                .registerSubscriptionChangedCallback(any(TelephonyUtils.Callback.class));
     }
-
 }

@@ -55,31 +55,29 @@ import org.mockito.quality.Strictness;
 
 @RunWith(AndroidJUnit4.class)
 public class NfcChargingTest {
-    private static String TAG = NfcChargingTest.class.getSimpleName();
+    private static final String TAG = NfcChargingTest.class.getSimpleName();
     private MockitoSession mStaticMockSession;
     private NfcCharging mNfcCharging;
     private Context mContext;
-    @Mock
-    private DeviceHost mDeviceHost;
+    @Mock private DeviceHost mDeviceHost;
 
-    @Mock
-    private DeviceHost.TagEndpoint mTagEndpoint;
+    @Mock private DeviceHost.TagEndpoint mTagEndpoint;
 
     @Before
     public void setUp() throws Exception {
-        mStaticMockSession = ExtendedMockito.mockitoSession()
-                .mockStatic(NfcService.class)
-                .strictness(Strictness.LENIENT)
-                .startMocking();
+        mStaticMockSession =
+                ExtendedMockito.mockitoSession()
+                        .mockStatic(NfcService.class)
+                        .strictness(Strictness.LENIENT)
+                        .startMocking();
         MockitoAnnotations.initMocks(this);
 
-        mContext = new ContextWrapper(
-                InstrumentationRegistry.getInstrumentation().getTargetContext()) {
-        };
+        mContext =
+                new ContextWrapper(
+                        InstrumentationRegistry.getInstrumentation().getTargetContext()) {};
 
-
-        InstrumentationRegistry.getInstrumentation().runOnMainSync(
-                () -> mNfcCharging = new NfcCharging(mContext, mDeviceHost));
+        InstrumentationRegistry.getInstrumentation()
+                .runOnMainSync(() -> mNfcCharging = new NfcCharging(mContext, mDeviceHost));
         mNfcCharging.TagHandler = mTagEndpoint;
         Assert.assertNotNull(mNfcCharging);
     }
@@ -91,7 +89,7 @@ public class NfcChargingTest {
 
     @Test
     public void bytesToHex_convertsByteArrayToHexString() {
-        byte[] bytes = new byte[]{0x01, 0x0A, (byte) 0xFF};
+        byte[] bytes = new byte[] {0x01, 0x0A, (byte) 0xFF};
         String hexString = NfcCharging.bytesToHex(bytes);
         assertThat(hexString).isEqualTo("010AFF");
     }
@@ -114,8 +112,8 @@ public class NfcChargingTest {
     public void testCheckWlcCapMsg_InvalidMessageType() {
         // Construct an NDEF message with an invalid type
         byte[] type = NfcCharging.WLCCTL; // Incorrect type
-        byte[] payload = new byte[]{0x00, 0x01, 0x02, 0x03, 0x04, 0x05};
-        NdefRecord record = new NdefRecord(NdefRecord.TNF_WELL_KNOWN, type, new byte[]{}, payload);
+        byte[] payload = new byte[] {0x00, 0x01, 0x02, 0x03, 0x04, 0x05};
+        NdefRecord record = new NdefRecord(NdefRecord.TNF_WELL_KNOWN, type, new byte[] {}, payload);
         NdefMessage ndefMessage = new NdefMessage(record);
 
         assertFalse(mNfcCharging.checkWlcCapMsg(ndefMessage));
@@ -125,8 +123,8 @@ public class NfcChargingTest {
     public void testCheckWlcCtlMsg_ValidMessage() {
         // Construct a valid WLCCTL NDEF message
         byte[] type = NfcCharging.WLCCTL;
-        byte[] payload = new byte[]{0x00, 0x01, 0x02, 0x03, 0x04, 0x05};
-        NdefRecord record = new NdefRecord(NdefRecord.TNF_WELL_KNOWN, type, new byte[]{}, payload);
+        byte[] payload = new byte[] {0x00, 0x01, 0x02, 0x03, 0x04, 0x05};
+        NdefRecord record = new NdefRecord(NdefRecord.TNF_WELL_KNOWN, type, new byte[] {}, payload);
         NdefMessage ndefMessage = new NdefMessage(record);
 
         assertTrue(mNfcCharging.checkWlcCtlMsg(ndefMessage));
@@ -138,8 +136,8 @@ public class NfcChargingTest {
     public void testCheckWlcCtlMsg_InvalidMessageType() {
         // Construct an NDEF message with an invalid type
         byte[] type = NfcCharging.WLCCAP; // Incorrect type
-        byte[] payload = new byte[]{0x00, 0x01, 0x02, 0x03, 0x04, 0x05};
-        NdefRecord record = new NdefRecord(NdefRecord.TNF_WELL_KNOWN, type, new byte[]{}, payload);
+        byte[] payload = new byte[] {0x00, 0x01, 0x02, 0x03, 0x04, 0x05};
+        NdefRecord record = new NdefRecord(NdefRecord.TNF_WELL_KNOWN, type, new byte[] {}, payload);
         NdefMessage ndefMessage = new NdefMessage(record);
 
         assertFalse(mNfcCharging.checkWlcCtlMsg(ndefMessage));
@@ -148,8 +146,8 @@ public class NfcChargingTest {
     @Test
     public void testCheckWlcCapMsg_ShortPayload() {
         byte[] type = NfcCharging.WLCCAP;
-        byte[] payload = new byte[]{0x00, 0x01}; // Too short, needs 6
-        NdefRecord record = new NdefRecord(NdefRecord.TNF_WELL_KNOWN, type, new byte[]{}, payload);
+        byte[] payload = new byte[] {0x00, 0x01}; // Too short, needs 6
+        NdefRecord record = new NdefRecord(NdefRecord.TNF_WELL_KNOWN, type, new byte[] {}, payload);
         NdefMessage ndefMessage = new NdefMessage(record);
 
         assertFalse(mNfcCharging.checkWlcCapMsg(ndefMessage));
@@ -158,8 +156,8 @@ public class NfcChargingTest {
     @Test
     public void testCheckWlcCtlMsg_ShortPayload() {
         byte[] type = NfcCharging.WLCCTL;
-        byte[] payload = new byte[]{0x00, 0x01}; // Too short, needs 6
-        NdefRecord record = new NdefRecord(NdefRecord.TNF_WELL_KNOWN, type, new byte[]{}, payload);
+        byte[] payload = new byte[] {0x00, 0x01}; // Too short, needs 6
+        NdefRecord record = new NdefRecord(NdefRecord.TNF_WELL_KNOWN, type, new byte[] {}, payload);
         NdefMessage ndefMessage = new NdefMessage(record);
 
         assertFalse(mNfcCharging.checkWlcCtlMsg(ndefMessage));
@@ -167,7 +165,7 @@ public class NfcChargingTest {
 
     @Test
     public void testCheckWlcStaiMsg_EmptyPayload() {
-        byte[] payload = new byte[]{};
+        byte[] payload = new byte[] {};
         // Should not crash
         mNfcCharging.checkWlcStaiMsg(payload);
     }
@@ -177,7 +175,7 @@ public class NfcChargingTest {
         // Set battery level to a known value first
         mNfcCharging.WlcDeviceInfo.put(NfcCharging.BatteryLevel, 50);
 
-        byte[] payload = new byte[]{0x01}; // ControlByte has bit 0 set, but no battery level byte
+        byte[] payload = new byte[] {0x01}; // ControlByte has bit 0 set, but no battery level byte
         // Should not crash
         mNfcCharging.checkWlcStaiMsg(payload);
         // Verify BatteryLevel is NOT updated, it should remain 50
@@ -322,8 +320,8 @@ public class NfcChargingTest {
         mNfcCharging.TWptDuration = 5000;
         mNfcCharging.HandleWLCState();
         Assert.assertEquals(9, mNfcCharging.WLCState);
-        ArgumentCaptor<DeviceHost.TagDisconnectedCallback> captor = ArgumentCaptor
-                .forClass(DeviceHost.TagDisconnectedCallback.class);
+        ArgumentCaptor<DeviceHost.TagDisconnectedCallback> captor =
+                ArgumentCaptor.forClass(DeviceHost.TagDisconnectedCallback.class);
         verify(mNfcCharging.TagHandler).startPresenceChecking(anyInt(), captor.capture());
         Assert.assertNotNull(captor.getValue());
     }
@@ -335,8 +333,8 @@ public class NfcChargingTest {
         mNfcCharging.TWptDuration = 5000;
         mNfcCharging.HandleWLCState();
         Assert.assertEquals(9, mNfcCharging.WLCState);
-        ArgumentCaptor<DeviceHost.TagDisconnectedCallback> captor = ArgumentCaptor
-                .forClass(DeviceHost.TagDisconnectedCallback.class);
+        ArgumentCaptor<DeviceHost.TagDisconnectedCallback> captor =
+                ArgumentCaptor.forClass(DeviceHost.TagDisconnectedCallback.class);
         verify(mNfcCharging.TagHandler).startPresenceChecking(anyInt(), captor.capture());
         DeviceHost.TagDisconnectedCallback callback = captor.getValue();
         Assert.assertNotNull(callback);
@@ -388,10 +386,11 @@ public class NfcChargingTest {
     @Test
     public void testOnEndpointRemoved() {
         int state2 = 0;
-        NfcCharging.PresenceCheckWatchdog mWatchdogWlc = mock(
-                NfcCharging.PresenceCheckWatchdog.class);
+        NfcCharging.PresenceCheckWatchdog mWatchdogWlc =
+                mock(NfcCharging.PresenceCheckWatchdog.class);
         try {
-            FieldSetter.setField(mNfcCharging,
+            FieldSetter.setField(
+                    mNfcCharging,
                     mNfcCharging.getClass().getDeclaredField("mWatchdogWlc"),
                     mWatchdogWlc);
         } catch (NoSuchFieldException nsfe) {
@@ -407,13 +406,15 @@ public class NfcChargingTest {
     public void testOnWlcStoppedWhenTimeCompletedWithReqNegotiated() {
         int state211 = 10;
         int modeReqNegotiated = 1;
-        NfcCharging.PresenceCheckWatchdog mWatchdogWlc = mock(
-                NfcCharging.PresenceCheckWatchdog.class);
+        NfcCharging.PresenceCheckWatchdog mWatchdogWlc =
+                mock(NfcCharging.PresenceCheckWatchdog.class);
         try {
-            FieldSetter.setField(mNfcCharging,
+            FieldSetter.setField(
+                    mNfcCharging,
                     mNfcCharging.getClass().getDeclaredField("mWatchdogWlc"),
                     mWatchdogWlc);
-            FieldSetter.setField(mNfcCharging,
+            FieldSetter.setField(
+                    mNfcCharging,
                     mNfcCharging.getClass().getDeclaredField("WlcCap_ModeReq"),
                     modeReqNegotiated);
         } catch (NoSuchFieldException nsfe) {
@@ -428,15 +429,15 @@ public class NfcChargingTest {
     @Test
     public void testOnWlcStoppedWhenTimeCompleted() {
         int state2 = 0;
-        NfcCharging.PresenceCheckWatchdog mWatchdogWlc = mock(
-                NfcCharging.PresenceCheckWatchdog.class);
+        NfcCharging.PresenceCheckWatchdog mWatchdogWlc =
+                mock(NfcCharging.PresenceCheckWatchdog.class);
         try {
-            FieldSetter.setField(mNfcCharging,
+            FieldSetter.setField(
+                    mNfcCharging,
                     mNfcCharging.getClass().getDeclaredField("mWatchdogWlc"),
                     mWatchdogWlc);
-            FieldSetter.setField(mNfcCharging,
-                    mNfcCharging.getClass().getDeclaredField("WlcCap_ModeReq"),
-                    0);
+            FieldSetter.setField(
+                    mNfcCharging, mNfcCharging.getClass().getDeclaredField("WlcCap_ModeReq"), 0);
         } catch (NoSuchFieldException nsfe) {
             throw new RuntimeException(nsfe);
         }
@@ -450,13 +451,15 @@ public class NfcChargingTest {
     public void testOnWlcStoppedWhenFodDetectionWithReqNegotiated() {
         int state212 = 11;
         int modeReqNegotiated = 1;
-        NfcCharging.PresenceCheckWatchdog mWatchdogWlc = mock(
-                NfcCharging.PresenceCheckWatchdog.class);
+        NfcCharging.PresenceCheckWatchdog mWatchdogWlc =
+                mock(NfcCharging.PresenceCheckWatchdog.class);
         try {
-            FieldSetter.setField(mNfcCharging,
+            FieldSetter.setField(
+                    mNfcCharging,
                     mNfcCharging.getClass().getDeclaredField("mWatchdogWlc"),
                     mWatchdogWlc);
-            FieldSetter.setField(mNfcCharging,
+            FieldSetter.setField(
+                    mNfcCharging,
                     mNfcCharging.getClass().getDeclaredField("WlcCap_ModeReq"),
                     modeReqNegotiated);
         } catch (NoSuchFieldException nsfe) {
@@ -471,15 +474,15 @@ public class NfcChargingTest {
     @Test
     public void testOnWlcStoppedWhenFodDetection() {
         int state2 = 0;
-        NfcCharging.PresenceCheckWatchdog mWatchdogWlc = mock(
-                NfcCharging.PresenceCheckWatchdog.class);
+        NfcCharging.PresenceCheckWatchdog mWatchdogWlc =
+                mock(NfcCharging.PresenceCheckWatchdog.class);
         try {
-            FieldSetter.setField(mNfcCharging,
+            FieldSetter.setField(
+                    mNfcCharging,
                     mNfcCharging.getClass().getDeclaredField("mWatchdogWlc"),
                     mWatchdogWlc);
-            FieldSetter.setField(mNfcCharging,
-                    mNfcCharging.getClass().getDeclaredField("WlcCap_ModeReq"),
-                    0);
+            FieldSetter.setField(
+                    mNfcCharging, mNfcCharging.getClass().getDeclaredField("WlcCap_ModeReq"), 0);
         } catch (NoSuchFieldException nsfe) {
             throw new RuntimeException(nsfe);
         }
@@ -492,10 +495,11 @@ public class NfcChargingTest {
     @Test
     public void testOnWlcStoppedWhenError() {
         int state212 = 11;
-        NfcCharging.PresenceCheckWatchdog mWatchdogWlc = mock(
-                NfcCharging.PresenceCheckWatchdog.class);
+        NfcCharging.PresenceCheckWatchdog mWatchdogWlc =
+                mock(NfcCharging.PresenceCheckWatchdog.class);
         try {
-            FieldSetter.setField(mNfcCharging,
+            FieldSetter.setField(
+                    mNfcCharging,
                     mNfcCharging.getClass().getDeclaredField("mWatchdogWlc"),
                     mWatchdogWlc);
         } catch (NoSuchFieldException nsfe) {
@@ -509,12 +513,13 @@ public class NfcChargingTest {
 
     @Test
     public void testStartNfcChargingPresenceChecking() {
-        NfcCharging.PresenceCheckWatchdog mWatchdogWlc = mock(
-                NfcCharging.PresenceCheckWatchdog.class);
+        NfcCharging.PresenceCheckWatchdog mWatchdogWlc =
+                mock(NfcCharging.PresenceCheckWatchdog.class);
         try {
-            FieldSetter.setField(mNfcCharging, mNfcCharging.getClass().getDeclaredField("DBG"),
-                    true);
-            FieldSetter.setField(mNfcCharging,
+            FieldSetter.setField(
+                    mNfcCharging, mNfcCharging.getClass().getDeclaredField("DBG"), true);
+            FieldSetter.setField(
+                    mNfcCharging,
                     mNfcCharging.getClass().getDeclaredField("mWatchdogWlc"),
                     mWatchdogWlc);
         } catch (NoSuchFieldException nsfe) {
@@ -527,17 +532,19 @@ public class NfcChargingTest {
 
     @Test
     public void testStopNfcCharging() {
-        NfcCharging.PresenceCheckWatchdog mWatchdogWlc = mock(
-                NfcCharging.PresenceCheckWatchdog.class);
+        NfcCharging.PresenceCheckWatchdog mWatchdogWlc =
+                mock(NfcCharging.PresenceCheckWatchdog.class);
         NfcService nfcService = mock(NfcService.class);
         DeviceHost.TagEndpoint TagHandler = mock(DeviceHost.TagEndpoint.class);
         try {
-            FieldSetter.setField(mNfcCharging, mNfcCharging.getClass().getDeclaredField("DBG"),
-                    true);
-            FieldSetter.setField(mNfcCharging,
+            FieldSetter.setField(
+                    mNfcCharging, mNfcCharging.getClass().getDeclaredField("DBG"), true);
+            FieldSetter.setField(
+                    mNfcCharging,
                     mNfcCharging.getClass().getDeclaredField("mWatchdogWlc"),
                     mWatchdogWlc);
-            FieldSetter.setField(mNfcCharging,
+            FieldSetter.setField(
+                    mNfcCharging,
                     mNfcCharging.getClass().getDeclaredField("TagHandler"),
                     TagHandler);
         } catch (NoSuchFieldException nsfe) {
@@ -552,10 +559,11 @@ public class NfcChargingTest {
 
     @Test
     public void testStopNfcChargingPresenceChecking() {
-        NfcCharging.PresenceCheckWatchdog mWatchdogWlc = mock(
-                NfcCharging.PresenceCheckWatchdog.class);
+        NfcCharging.PresenceCheckWatchdog mWatchdogWlc =
+                mock(NfcCharging.PresenceCheckWatchdog.class);
         try {
-            FieldSetter.setField(mNfcCharging,
+            FieldSetter.setField(
+                    mNfcCharging,
                     mNfcCharging.getClass().getDeclaredField("mWatchdogWlc"),
                     mWatchdogWlc);
         } catch (NoSuchFieldException nsfe) {

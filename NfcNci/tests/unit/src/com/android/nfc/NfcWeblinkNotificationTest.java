@@ -28,9 +28,7 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.pm.ApplicationInfo;
-import android.content.pm.PackageManager;
 import android.content.res.Resources;
-import android.os.Process;
 import android.util.DisplayMetrics;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -48,7 +46,6 @@ import org.mockito.Mockito;
 import org.mockito.MockitoSession;
 import org.mockito.quality.Strictness;
 
-
 @RunWith(AndroidJUnit4.class)
 public class NfcWeblinkNotificationTest {
 
@@ -60,10 +57,11 @@ public class NfcWeblinkNotificationTest {
 
     @Before
     public void setUp() throws Exception {
-        mStaticMockSession = ExtendedMockito.mockitoSession()
-                .mockStatic(PendingIntent.class)
-                .strictness(Strictness.LENIENT)
-                .startMocking();
+        mStaticMockSession =
+                ExtendedMockito.mockitoSession()
+                        .mockStatic(PendingIntent.class)
+                        .strictness(Strictness.LENIENT)
+                        .startMocking();
         mMockNotificationManager = Mockito.mock(NotificationManager.class);
 
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
@@ -75,35 +73,36 @@ public class NfcWeblinkNotificationTest {
         mockDisplayMetrics.density = 1.0f;
         when(mockResources.getDisplayMetrics()).thenReturn(mockDisplayMetrics);
 
-        mMockContext = new ContextWrapper(context) {
-            @Override
-            public Object getSystemService(String name) {
-                if (Context.NOTIFICATION_SERVICE.equals(name)) {
-                    return mMockNotificationManager;
-                }
-                return super.getSystemService(name);
-            }
+        mMockContext =
+                new ContextWrapper(context) {
+                    @Override
+                    public Object getSystemService(String name) {
+                        if (Context.NOTIFICATION_SERVICE.equals(name)) {
+                            return mMockNotificationManager;
+                        }
+                        return super.getSystemService(name);
+                    }
 
-            @Override
-            public Resources getResources() {
-                return mockResources;
-            }
+                    @Override
+                    public Resources getResources() {
+                        return mockResources;
+                    }
 
-            @Override
-            public ApplicationInfo getApplicationInfo() {
-                ApplicationInfo info = new ApplicationInfo();
-                info.packageName = "com.android.nfc";
-                return info;
-            }
-        };
+                    @Override
+                    public ApplicationInfo getApplicationInfo() {
+                        ApplicationInfo info = new ApplicationInfo();
+                        info.packageName = "com.android.nfc";
+                        return info;
+                    }
+                };
 
         PendingIntent mockBroadcastPendingIntent = Mockito.mock(PendingIntent.class);
         when(PendingIntent.getBroadcast(any(), anyInt(), any(), anyInt()))
                 .thenReturn(mockBroadcastPendingIntent);
 
         PendingIntent mockPendingIntent = Mockito.mock(PendingIntent.class);
-        mWeblinkNotification = new NfcWeblinkNotification(
-                mMockContext, "https://example.com", mockPendingIntent);
+        mWeblinkNotification =
+                new NfcWeblinkNotification(mMockContext, "https://example.com", mockPendingIntent);
         Assert.assertNotNull(mWeblinkNotification);
     }
 
@@ -122,7 +121,7 @@ public class NfcWeblinkNotificationTest {
         Assert.assertEquals("nfc_weblink_channel", channel.getId());
         Assert.assertEquals("test_string", channel.getName().toString());
         Assert.assertEquals(NotificationManager.IMPORTANCE_HIGH, channel.getImportance());
-        verify(mMockNotificationManager).notify(
-                eq(NfcWeblinkNotification.NOTIFICATION_ID_NFC), any());
+        verify(mMockNotificationManager)
+                .notify(eq(NfcWeblinkNotification.NOTIFICATION_ID_NFC), any());
     }
 }

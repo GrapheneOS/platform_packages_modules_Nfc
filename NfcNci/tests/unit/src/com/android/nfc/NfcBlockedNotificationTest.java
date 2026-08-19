@@ -29,7 +29,6 @@ import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.content.pm.PackageManager;
 import android.content.res.Resources;
 import android.os.Handler;
 import android.util.Log;
@@ -48,54 +47,55 @@ import org.mockito.Mockito;
 import org.mockito.MockitoSession;
 import org.mockito.quality.Strictness;
 
-
 @RunWith(AndroidJUnit4.class)
 public class NfcBlockedNotificationTest {
 
     private static final String TAG = NfcBlockedNotificationTest.class.getSimpleName();
     private MockitoSession mStaticMockSession;
-    private Context mockContext;
+    private Context mMockContext;
     private NfcBlockedNotification mBlockedNotification;
-    private  NotificationManager mockNotificationManager;
+    private NotificationManager mMockNotificationManager;
 
     @Before
     public void setUp() throws Exception {
-        mStaticMockSession = ExtendedMockito.mockitoSession()
-                .strictness(Strictness.LENIENT)
-                .startMocking();
-        mockNotificationManager = Mockito.mock(NotificationManager.class);
+        mStaticMockSession =
+                ExtendedMockito.mockitoSession().strictness(Strictness.LENIENT).startMocking();
+        mMockNotificationManager = Mockito.mock(NotificationManager.class);
         Resources mockResources = Mockito.mock(Resources.class);
-        when(mockResources.getBoolean(eq(R.bool.tag_intent_app_pref_supported)))
-                .thenReturn(false);
+        when(mockResources.getBoolean(eq(R.bool.tag_intent_app_pref_supported))).thenReturn(false);
 
-	Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
-        mockContext = new ContextWrapper(context) {
-            @Override
-            public Object getSystemService(String name) {
-                if (Context.NOTIFICATION_SERVICE.equals(name)) {
-                    Log.i(TAG, "[Mock] mockNotificationManager");
-                    return mockNotificationManager;
-                }
-                return super.getSystemService(name);
-            }
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        mMockContext =
+                new ContextWrapper(context) {
+                    @Override
+                    public Object getSystemService(String name) {
+                        if (Context.NOTIFICATION_SERVICE.equals(name)) {
+                            Log.i(TAG, "[Mock] mockNotificationManager");
+                            return mMockNotificationManager;
+                        }
+                        return super.getSystemService(name);
+                    }
 
-            @Override
-            public Resources getResources() {
-                Log.i(TAG, "[Mock] getResources");
-                return mockResources;
-            }
+                    @Override
+                    public Resources getResources() {
+                        Log.i(TAG, "[Mock] getResources");
+                        return mockResources;
+                    }
 
-            @Override
-            public Intent registerReceiverForAllUsers(@Nullable BroadcastReceiver receiver,
-                    @NonNull IntentFilter filter, @Nullable String broadcastPermission,
-                    @Nullable Handler scheduler) {
-                Log.i(TAG, "[Mock] getIntent");
-                return Mockito.mock(Intent.class);
-            }
-        };
+                    @Override
+                    public Intent registerReceiverForAllUsers(
+                            @Nullable BroadcastReceiver receiver,
+                            @NonNull IntentFilter filter,
+                            @Nullable String broadcastPermission,
+                            @Nullable Handler scheduler) {
+                        Log.i(TAG, "[Mock] getIntent");
+                        return Mockito.mock(Intent.class);
+                    }
+                };
 
-        InstrumentationRegistry.getInstrumentation().runOnMainSync(
-                () -> mBlockedNotification = new NfcBlockedNotification(mockContext));
+        InstrumentationRegistry.getInstrumentation()
+                .runOnMainSync(
+                        () -> mBlockedNotification = new NfcBlockedNotification(mMockContext));
         Assert.assertNotNull(mBlockedNotification);
     }
 
@@ -107,6 +107,6 @@ public class NfcBlockedNotificationTest {
     @Test
     public void testStartNotification() {
         mBlockedNotification.startNotification();
-        verify(mockNotificationManager).createNotificationChannel(any());
+        verify(mMockNotificationManager).createNotificationChannel(any());
     }
 }

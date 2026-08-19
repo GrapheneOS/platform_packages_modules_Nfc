@@ -49,10 +49,11 @@ public class NfcFileUtilsTest {
 
     @Before
     public void setUp() throws PackageManager.NameNotFoundException {
-        mStaticMockSession = ExtendedMockito.mockitoSession()
-                .mockStatic(Files.class)
-                .strictness(Strictness.LENIENT)
-                .startMocking();
+        mStaticMockSession =
+                ExtendedMockito.mockitoSession()
+                        .mockStatic(Files.class)
+                        .strictness(Strictness.LENIENT)
+                        .startMocking();
 
         MockitoAnnotations.initMocks(this);
     }
@@ -62,12 +63,11 @@ public class NfcFileUtilsTest {
         mStaticMockSession.finishMocking();
     }
 
-
     @Test
     public void testIsEmptyDir() {
         File fileDir = mock(File.class);
         File file = mock(File.class);
-        when(fileDir.listFiles()).thenReturn(new File[]{file});
+        when(fileDir.listFiles()).thenReturn(new File[] {file});
         boolean isEmptyDir = NfcFileUtils.isEmptyDir(fileDir);
         assertThat(isEmptyDir).isFalse();
     }
@@ -77,7 +77,7 @@ public class NfcFileUtilsTest {
         File sourceDir = mock(File.class);
         File file = mock(File.class);
         when(file.getName()).thenReturn("test");
-        when(sourceDir.listFiles()).thenReturn(new File[]{file});
+        when(sourceDir.listFiles()).thenReturn(new File[] {file});
         File targetDir = new File("test");
         when(sourceDir.toPath()).thenReturn(mock(Path.class));
         when(Files.move(any(), any(), any())).thenReturn(mock(Path.class));
@@ -98,7 +98,7 @@ public class NfcFileUtilsTest {
         File sourceDir = mock(File.class);
         File file = mock(File.class);
         when(file.getName()).thenReturn("test");
-        when(sourceDir.listFiles()).thenReturn(new File[]{file});
+        when(sourceDir.listFiles()).thenReturn(new File[] {file});
         File targetDir = new File("test");
         when(sourceDir.toPath()).thenReturn(mock(Path.class));
         when(Files.move(any(), any(), any())).thenThrow(IOException.class);

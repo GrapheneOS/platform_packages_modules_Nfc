@@ -50,92 +50,106 @@ import java.util.ArrayList;
 @RunWith(AndroidJUnit4.class)
 public class ListAdapterTest {
 
-  private Context context;
-  private Context mockContext;
-  private View viewInput;
-  @Mock
-  private ApduServiceInfo mockService;
-  @Mock
-  private LayoutInflater mockInflater;
+    private Context mContext;
+    private Context mMockContext;
+    private View mViewInput;
+    @Mock private ApduServiceInfo mMockService;
+    @Mock private LayoutInflater mMockInflater;
 
-  @Before
-  public void setUp() {
-    MockitoAnnotations.initMocks(this);
-    context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+    @Before
+    public void setUp() {
+        MockitoAnnotations.initMocks(this);
+        mContext = InstrumentationRegistry.getInstrumentation().getTargetContext();
 
-    // Set up mocks for onView()
-    viewInput
-        = spy(LayoutInflater.from(context).inflate(R.layout.activity_layout_test, null, false));
-    ViewHolder viewHolder = new ViewHolder(viewInput);
-    viewHolder.text = viewInput.findViewById(R.id.applabel);
-    viewHolder.icon = viewInput.findViewById(R.id.appicon);
-    viewHolder.banner = viewInput.findViewById(R.id.banner);
-    doReturn(viewHolder).when(viewInput).getTag();
-    when(mockInflater.inflate(anyInt(), any(), anyBoolean())).thenReturn(viewInput);
+        // Set up mocks for onView()
+        mViewInput =
+                spy(
+                        LayoutInflater.from(mContext)
+                                .inflate(R.layout.activity_layout_test, null, false));
+        ViewHolder viewHolder = new ViewHolder(mViewInput);
+        viewHolder.text = mViewInput.findViewById(R.id.applabel);
+        viewHolder.icon = mViewInput.findViewById(R.id.appicon);
+        viewHolder.banner = mViewInput.findViewById(R.id.banner);
+        doReturn(viewHolder).when(mViewInput).getTag();
+        when(mMockInflater.inflate(anyInt(), any(), anyBoolean())).thenReturn(mViewInput);
 
-    // Set up mockService
-    when(mockService.getDescription()).thenReturn("");
-    when(mockService.loadIcon(any(PackageManager.class))).thenReturn(null);
-    when(mockService.loadBanner(any(PackageManager.class))).thenReturn(null);
-    when(mockService.getUid()).thenReturn(0);
+        // Set up mockService
+        when(mMockService.getDescription()).thenReturn("");
+        when(mMockService.loadIcon(any(PackageManager.class))).thenReturn(null);
+        when(mMockService.loadBanner(any(PackageManager.class))).thenReturn(null);
+        when(mMockService.getUid()).thenReturn(0);
 
-    mockContext = new ContextWrapper(context) {
-      @Override
-      public Object getSystemService(String name) {
-        return mockInflater;
-      }
-    };
-  }
+        mMockContext =
+                new ContextWrapper(mContext) {
+                    @Override
+                    public Object getSystemService(String name) {
+                        return mMockInflater;
+                    }
+                };
+    }
 
-  @Test
-  public void testListAdapterConstructor() throws Throwable {
-    InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
-      ListAdapter adapter =
-          new ListAdapter(mockContext, context.getPackageManager(), false,
-              getMockServiceList());
+    @Test
+    public void testListAdapterConstructor() throws Throwable {
+        InstrumentationRegistry.getInstrumentation()
+                .runOnMainSync(
+                        () -> {
+                            ListAdapter adapter =
+                                    new ListAdapter(
+                                            mMockContext,
+                                            mContext.getPackageManager(),
+                                            false,
+                                            getMockServiceList());
 
-      assertThat(adapter.getCount()).isEqualTo(1);
-      assertThat(adapter.getItem(0)).isNotNull();
-    });
-  }
+                            assertThat(adapter.getCount()).isEqualTo(1);
+                            assertThat(adapter.getItem(0)).isNotNull();
+                        });
+    }
 
-  @Test
-  public void testListAdapterGetViewWithNullConvertView() throws Throwable {
-    InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
-      ListAdapter adapter =
-          new ListAdapter(mockContext, context.getPackageManager(), false,
-              getMockServiceList());
-      View viewResult = adapter.getView(0, null, null);
+    @Test
+    public void testListAdapterGetViewWithNullConvertView() throws Throwable {
+        InstrumentationRegistry.getInstrumentation()
+                .runOnMainSync(
+                        () -> {
+                            ListAdapter adapter =
+                                    new ListAdapter(
+                                            mMockContext,
+                                            mContext.getPackageManager(),
+                                            false,
+                                            getMockServiceList());
+                            View viewResult = adapter.getView(0, null, null);
 
-      assertThat(viewResult).isEqualTo(viewInput);
-      ViewHolder viewHolderResult =
-          (ViewHolder) viewResult.getTag();
-      assertThat(viewHolderResult).isNotNull();
-      assertThat(viewHolderResult.icon).isNotNull();
-      assertThat(viewHolderResult.text).isNotNull();
-    });
-  }
+                            assertThat(viewResult).isEqualTo(mViewInput);
+                            ViewHolder viewHolderResult = (ViewHolder) viewResult.getTag();
+                            assertThat(viewHolderResult).isNotNull();
+                            assertThat(viewHolderResult.icon).isNotNull();
+                            assertThat(viewHolderResult.text).isNotNull();
+                        });
+    }
 
-  @Test
-  public void testListAdapterGetViewWithNonNullConvertView() throws Throwable {
-    InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
-      ListAdapter adapter =
-          new ListAdapter(mockContext, context.getPackageManager(), false,
-              getMockServiceList());
-      View viewResult = adapter.getView(0, viewInput, null);
+    @Test
+    public void testListAdapterGetViewWithNonNullConvertView() throws Throwable {
+        InstrumentationRegistry.getInstrumentation()
+                .runOnMainSync(
+                        () -> {
+                            ListAdapter adapter =
+                                    new ListAdapter(
+                                            mMockContext,
+                                            mContext.getPackageManager(),
+                                            false,
+                                            getMockServiceList());
+                            View viewResult = adapter.getView(0, mViewInput, null);
 
-      assertThat(viewResult).isEqualTo(viewInput);
-      ViewHolder viewHolderResult =
-          (ViewHolder) viewResult.getTag();
-      assertThat(viewHolderResult).isNotNull();
-      assertThat(viewHolderResult.icon).isNotNull();
-      assertThat(viewHolderResult.text).isNotNull();
-    });
-  }
+                            assertThat(viewResult).isEqualTo(mViewInput);
+                            ViewHolder viewHolderResult = (ViewHolder) viewResult.getTag();
+                            assertThat(viewHolderResult).isNotNull();
+                            assertThat(viewHolderResult.icon).isNotNull();
+                            assertThat(viewHolderResult.text).isNotNull();
+                        });
+    }
 
-  private ArrayList<ApduServiceInfo> getMockServiceList() {
-    ArrayList<ApduServiceInfo> serviceList = new ArrayList<>();
-    serviceList.add(mockService);
-    return serviceList;
-  }
+    private ArrayList<ApduServiceInfo> getMockServiceList() {
+        ArrayList<ApduServiceInfo> serviceList = new ArrayList<>();
+        serviceList.add(mMockService);
+        return serviceList;
+    }
 }

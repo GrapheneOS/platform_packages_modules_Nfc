@@ -17,7 +17,6 @@
 package com.android.nfc;
 
 import static com.android.nfc.cardemulation.AidRoutingManager.CONFIGURE_ROUTING_FAILURE_TABLE_FULL;
-import static com.android.nfc.cardemulation.AidRoutingManager.CONFIGURE_ROUTING_SUCCESS;
 
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -48,16 +47,17 @@ public class AidRoutingManagerTest {
 
     @Before
     public void setUp() throws Exception {
-        mStaticMockSession = ExtendedMockito.mockitoSession()
-                .mockStatic(RoutingOptionManager.class)
-                .mockStatic(NfcService.class)
-                .mockStatic(NfcStatsLog.class)
-                .strictness(Strictness.LENIENT)
-                .startMocking();
+        mStaticMockSession =
+                ExtendedMockito.mockitoSession()
+                        .mockStatic(RoutingOptionManager.class)
+                        .mockStatic(NfcService.class)
+                        .mockStatic(NfcStatsLog.class)
+                        .strictness(Strictness.LENIENT)
+                        .startMocking();
         RoutingOptionManager routingOptionManager = mock(RoutingOptionManager.class);
         when(RoutingOptionManager.getInstance()).thenReturn(routingOptionManager);
-        InstrumentationRegistry.getInstrumentation().runOnMainSync(
-                () -> mAidRoutingManager = new AidRoutingManager());
+        InstrumentationRegistry.getInstrumentation()
+                .runOnMainSync(() -> mAidRoutingManager = new AidRoutingManager());
         Assert.assertNotNull(mAidRoutingManager);
     }
 
@@ -104,11 +104,13 @@ public class AidRoutingManagerTest {
         HashMap<String, AidRoutingManager.AidEntry> aidEntryMap = new HashMap<>();
         int configureRoutingStatus = mAidRoutingManager.configureRouting(aidEntryMap, true, false);
         Assert.assertEquals(configureRoutingStatus, CONFIGURE_ROUTING_FAILURE_TABLE_FULL);
-        ExtendedMockito.verify(() -> NfcStatsLog.write(
-                NfcStatsLog.NFC_ERROR_OCCURRED,
-                NfcStatsLog.NFC_ERROR_OCCURRED__TYPE__AID_OVERFLOW,
-                0,
-                0));
+        ExtendedMockito.verify(
+                () ->
+                        NfcStatsLog.write(
+                                NfcStatsLog.NFC_ERROR_OCCURRED,
+                                NfcStatsLog.NFC_ERROR_OCCURRED__TYPE__AID_OVERFLOW,
+                                0,
+                                0));
     }
 
     @Test
@@ -120,10 +122,12 @@ public class AidRoutingManagerTest {
         aidEntryMap.put("aidEntry", mock(AidRoutingManager.AidEntry.class));
         int configureRoutingStatus = mAidRoutingManager.configureRouting(aidEntryMap, true, false);
         Assert.assertEquals(configureRoutingStatus, CONFIGURE_ROUTING_FAILURE_TABLE_FULL);
-        ExtendedMockito.verify(() -> NfcStatsLog.write(
-                NfcStatsLog.NFC_ERROR_OCCURRED,
-                NfcStatsLog.NFC_ERROR_OCCURRED__TYPE__AID_OVERFLOW,
-                0,
-                0));
+        ExtendedMockito.verify(
+                () ->
+                        NfcStatsLog.write(
+                                NfcStatsLog.NFC_ERROR_OCCURRED,
+                                NfcStatsLog.NFC_ERROR_OCCURRED__TYPE__AID_OVERFLOW,
+                                0,
+                                0));
     }
 }

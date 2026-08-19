@@ -28,18 +28,17 @@ import android.content.res.Resources;
 import android.os.test.TestLooper;
 import android.util.AtomicFile;
 
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
 import com.android.nfc.proto.NfcEventProto;
 
 import org.junit.After;
-import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.AdditionalMatchers;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
-
-import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import java.io.FileOutputStream;
 import java.time.LocalDateTime;
@@ -66,26 +65,25 @@ public class NfcEventLogTest {
     }
 
     @After
-    public void tearDown() throws Exception {
-    }
+    public void tearDown() throws Exception {}
 
     @Test
     public void testLogEvent() throws Exception {
         NfcEventProto.EventType eventType =
                 NfcEventProto.EventType.newBuilder()
-                        .setBootupState(NfcEventProto.NfcBootupState.newBuilder()
-                                .setEnabled(true)
-                                .build())
+                        .setBootupState(
+                                NfcEventProto.NfcBootupState.newBuilder().setEnabled(true).build())
                         .build();
         LocalDateTime localDateTime = LocalDateTime.MIN;
         when(mNfcInjector.getLocalDateTime()).thenReturn(localDateTime);
         mNfcEventLog.logEvent(eventType);
         mLooper.dispatchAll();
 
-        NfcEventProto.Event expectedEvent = NfcEventProto.Event.newBuilder()
-                .setTimestamp(localDateTime.format(FORMATTER))
-                .setEventType(eventType)
-                .build();
+        NfcEventProto.Event expectedEvent =
+                NfcEventProto.Event.newBuilder()
+                        .setTimestamp(localDateTime.format(FORMATTER))
+                        .setEventType(eventType)
+                        .build();
         NfcEventProto.EventList expectedEventList =
                 NfcEventProto.EventList.newBuilder().addEvents(expectedEvent).build();
         verify(mFileOutputStream).write(AdditionalMatchers.aryEq(expectedEventList.toByteArray()));
@@ -95,9 +93,8 @@ public class NfcEventLogTest {
     public void testMultipleLogEvents() throws Exception {
         NfcEventProto.EventType eventType =
                 NfcEventProto.EventType.newBuilder()
-                        .setBootupState(NfcEventProto.NfcBootupState.newBuilder()
-                                .setEnabled(true)
-                                .build())
+                        .setBootupState(
+                                NfcEventProto.NfcBootupState.newBuilder().setEnabled(true).build())
                         .build();
         LocalDateTime localDateTime = LocalDateTime.MIN;
         when(mNfcInjector.getLocalDateTime()).thenReturn(localDateTime);
@@ -109,10 +106,11 @@ public class NfcEventLogTest {
         mNfcEventLog.logEvent(eventType);
         mLooper.dispatchAll();
 
-        NfcEventProto.Event expectedEvent = NfcEventProto.Event.newBuilder()
-                .setTimestamp(localDateTime.format(FORMATTER))
-                .setEventType(eventType)
-                .build();
+        NfcEventProto.Event expectedEvent =
+                NfcEventProto.Event.newBuilder()
+                        .setTimestamp(localDateTime.format(FORMATTER))
+                        .setEventType(eventType)
+                        .build();
         NfcEventProto.EventList expectedEventList =
                 NfcEventProto.EventList.newBuilder()
                         .addEvents(expectedEvent)
@@ -126,19 +124,16 @@ public class NfcEventLogTest {
         LocalDateTime localDateTime = LocalDateTime.MIN;
         NfcEventProto.EventType eventType =
                 NfcEventProto.EventType.newBuilder()
-                        .setBootupState(NfcEventProto.NfcBootupState.newBuilder()
-                                .setEnabled(true)
-                                .build())
+                        .setBootupState(
+                                NfcEventProto.NfcBootupState.newBuilder().setEnabled(true).build())
                         .build();
-        NfcEventProto.Event event = NfcEventProto.Event.newBuilder()
-                .setTimestamp(localDateTime.format(FORMATTER))
-                .setEventType(eventType)
-                .build();
+        NfcEventProto.Event event =
+                NfcEventProto.Event.newBuilder()
+                        .setTimestamp(localDateTime.format(FORMATTER))
+                        .setEventType(eventType)
+                        .build();
         NfcEventProto.EventList eventList =
-                NfcEventProto.EventList.newBuilder()
-                        .addEvents(event)
-                        .addEvents(event)
-                        .build();
+                NfcEventProto.EventList.newBuilder().addEvents(event).addEvents(event).build();
 
         when(mLogFile.readFully()).thenReturn(eventList.toByteArray());
         // Recreate the instance to simulate reading the log file.
@@ -151,6 +146,5 @@ public class NfcEventLogTest {
 
         ArrayDeque<NfcEventProto.Event> retrievedEventsList = mNfcEventLog.getEventsList();
         assertThat(retrievedEventsList.toString()).isEqualTo(expectedEventList.toString());
-
     }
 }

@@ -72,26 +72,25 @@ public final class NfcReaderConflictOccurredTest {
     private static final String TAG = NfcReaderConflictOccurredTest.class.getSimpleName();
     private NfcInjector mNfcInjector;
     AtomicBoolean mAtomicBoolean;
-    @Mock
-    DeviceConfigFacade mDeviceConfigFacade;
+    @Mock DeviceConfigFacade mDeviceConfigFacade;
 
     private MockitoSession mStaticMockSession;
     private NfcDispatcher mNfcDispatcher;
 
     @Before
     public void setUp() {
-        mStaticMockSession = ExtendedMockito.mockitoSession()
-                .mockStatic(NfcStatsLog.class)
-                .strictness(Strictness.LENIENT)
-                .startMocking();
+        mStaticMockSession =
+                ExtendedMockito.mockitoSession()
+                        .mockStatic(NfcStatsLog.class)
+                        .strictness(Strictness.LENIENT)
+                        .startMocking();
         MockitoAnnotations.initMocks(this);
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         PackageManager mockPackageManager = Mockito.mock(PackageManager.class);
         // multiple resolveInfos for Tag
         when(mockPackageManager.queryIntentActivitiesAsUser(
-                any(Intent.class),
-                any(ResolveInfoFlags.class),
-                any(UserHandle.class))).thenReturn(constructConflictingResolveInfos());
+                        any(Intent.class), any(ResolveInfoFlags.class), any(UserHandle.class)))
+                .thenReturn(constructConflictingResolveInfos());
         PowerManager mockPowerManager = Mockito.mock(PowerManager.class);
         when(mockPowerManager.isInteractive()).thenReturn(false);
         DisplayManager mockDisplayManager = Mockito.mock(DisplayManager.class);
@@ -100,50 +99,59 @@ public final class NfcReaderConflictOccurredTest {
         when(mockDisplayManager.getDisplay(anyInt())).thenReturn(mockDisplay);
         when(mockDisplayManager.getDisplays(any())).thenReturn(new Display[0]);
         Resources mockResources = Mockito.mock(Resources.class);
-        when(mockResources.getBoolean(eq(R.bool.tag_intent_app_pref_supported)))
-                .thenReturn(false);
+        when(mockResources.getBoolean(eq(R.bool.tag_intent_app_pref_supported))).thenReturn(false);
 
-        Context mockContext = new ContextWrapper(context) {
-            @Override
-            public PackageManager getPackageManager() {
-                Log.i(TAG, "[Mock] getPackageManager");
-                return mockPackageManager;
-            }
+        Context mockContext =
+                new ContextWrapper(context) {
+                    @Override
+                    public PackageManager getPackageManager() {
+                        Log.i(TAG, "[Mock] getPackageManager");
+                        return mockPackageManager;
+                    }
 
-            @Override
-            public Object getSystemService(String name) {
-                if (Context.POWER_SERVICE.equals(name)) {
-                    Log.i(TAG, "[Mock] mockPowerManager");
-                    return mockPowerManager;
-                }
-                if (Context.DISPLAY_SERVICE.equals(name)) {
-                    Log.i(TAG, "[Mock] mockDisplayManager");
-                    return mockDisplayManager;
-                }
-                return super.getSystemService(name);
-            }
+                    @Override
+                    public Object getSystemService(String name) {
+                        if (Context.POWER_SERVICE.equals(name)) {
+                            Log.i(TAG, "[Mock] mockPowerManager");
+                            return mockPowerManager;
+                        }
+                        if (Context.DISPLAY_SERVICE.equals(name)) {
+                            Log.i(TAG, "[Mock] mockDisplayManager");
+                            return mockDisplayManager;
+                        }
+                        return super.getSystemService(name);
+                    }
 
-            @Override
-            public Resources getResources() {
-                Log.i(TAG, "[Mock] getResources");
-                return mockResources;
-            }
-            @Override
-            public Intent registerReceiverForAllUsers(@Nullable BroadcastReceiver receiver,
-                    @NonNull IntentFilter filter, @Nullable String broadcastPermission,
-                    @Nullable Handler scheduler) {
-                Log.i(TAG, "[Mock] getIntent");
-                return Mockito.mock(Intent.class);
-            }
-        };
+                    @Override
+                    public Resources getResources() {
+                        Log.i(TAG, "[Mock] getResources");
+                        return mockResources;
+                    }
+
+                    @Override
+                    public Intent registerReceiverForAllUsers(
+                            @Nullable BroadcastReceiver receiver,
+                            @NonNull IntentFilter filter,
+                            @Nullable String broadcastPermission,
+                            @Nullable Handler scheduler) {
+                        Log.i(TAG, "[Mock] getIntent");
+                        return Mockito.mock(Intent.class);
+                    }
+                };
         mNfcInjector = mock(NfcInjector.class);
         NfcInjector.setNfcInjector(mNfcInjector);
         mAtomicBoolean = mock(AtomicBoolean.class);
         when(mNfcInjector.createAtomicBoolean()).thenReturn(mAtomicBoolean);
-        InstrumentationRegistry.getInstrumentation().runOnMainSync(
-              () -> mNfcDispatcher = new NfcDispatcher(
-                      mockContext, new HandoverDataParser(), mNfcInjector, false,
-                      mDeviceConfigFacade));
+        InstrumentationRegistry.getInstrumentation()
+                .runOnMainSync(
+                        () ->
+                                mNfcDispatcher =
+                                        new NfcDispatcher(
+                                                mockContext,
+                                                new HandoverDataParser(),
+                                                mNfcInjector,
+                                                false,
+                                                mDeviceConfigFacade));
         Assert.assertNotNull(mNfcDispatcher);
     }
 
@@ -156,33 +164,31 @@ public final class NfcReaderConflictOccurredTest {
     public void testLogReaderConflict() {
         Tag tag = Tag.createMockTag(null, new int[0], new Bundle[0], 0L);
         int result = mNfcDispatcher.dispatchTag(tag);
-        ExtendedMockito.verify(() -> NfcStatsLog.write(
-                NfcStatsLog.NFC_READER_CONFLICT_OCCURRED));
+        ExtendedMockito.verify(() -> NfcStatsLog.write(NfcStatsLog.NFC_READER_CONFLICT_OCCURRED));
     }
-
 
     @Test
     public void testLogReaderSuccess() {
         Tag tag = Tag.createMockTag(null, new int[0], new Bundle[0], 0L);
         int result = mNfcDispatcher.dispatchTag(tag);
-        Assert.assertEquals(result,DISPATCH_SUCCESS);
+        Assert.assertEquals(result, DISPATCH_SUCCESS);
     }
 
-    public List<ResolveInfo> constructConflictingResolveInfos() {
+    private List<ResolveInfo> constructConflictingResolveInfos() {
         List<ResolveInfo> mockResolves = new ArrayList<>();
         mockResolves.add(constructResolveInfo("appName1", "packageName1", 111));
         mockResolves.add(constructResolveInfo("appName2", "packageName2", 112));
         return mockResolves;
     }
 
-    public ResolveInfo constructResolveInfo(String appName, String packageName, int uid) {
+    private ResolveInfo constructResolveInfo(String appName, String packageName, int uid) {
         ResolveInfo resolveInfo = new ResolveInfo();
         resolveInfo.activityInfo = new ActivityInfo();
         resolveInfo.activityInfo.applicationInfo =
-            ApplicationInfoBuilder.newBuilder()
-                .setName(appName)
-                .setPackageName(packageName)
-                .build();
+                ApplicationInfoBuilder.newBuilder()
+                        .setName(appName)
+                        .setPackageName(packageName)
+                        .build();
         resolveInfo.activityInfo.applicationInfo.uid = uid;
         resolveInfo.activityInfo.exported = true;
         return resolveInfo;

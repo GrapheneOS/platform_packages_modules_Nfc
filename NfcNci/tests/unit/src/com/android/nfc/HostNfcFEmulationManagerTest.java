@@ -16,16 +16,12 @@
 
 package com.android.nfc;
 
-
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.when;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
-import android.app.ActivityManager;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.ContentResolver;
@@ -34,29 +30,21 @@ import android.content.ContextWrapper;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.ServiceConnection;
-import android.content.pm.PackageManager;
-import android.nfc.Constants;
 import android.nfc.cardemulation.HostNfcFService;
 import android.nfc.cardemulation.NfcFServiceInfo;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Message;
-import android.os.Messenger;
 import android.os.UserHandle;
-import android.provider.Settings;
-import android.util.Log;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.dx.mockito.inline.extended.ExtendedMockito;
-import com.android.nfc.cardemulation.AidRoutingManager;
-import com.android.nfc.cardemulation.CardEmulationManager;
 import com.android.nfc.cardemulation.HostNfcFEmulationManager;
-import com.android.nfc.cardemulation.RegisteredAidCache;
 import com.android.nfc.cardemulation.RegisteredT3tIdentifiersCache;
-import com.android.nfc.cardemulation.RoutingOptionManager;
+import com.android.nfc.flags.Flags;
 
 import org.junit.After;
 import org.junit.Assert;
@@ -66,65 +54,64 @@ import org.junit.runner.RunWith;
 import org.mockito.MockitoSession;
 import org.mockito.quality.Strictness;
 
-import com.android.nfc.flags.Flags;
-
 @RunWith(AndroidJUnit4.class)
 public class HostNfcFEmulationManagerTest {
 
     private static final String TAG = HostNfcFEmulationManagerTest.class.getSimpleName();
     private MockitoSession mStaticMockSession;
     private HostNfcFEmulationManager mHostNfcFEmulationManager;
-    private ComponentName componentName;
+    private ComponentName mComponentName;
 
     @Before
     public void setUp() throws Exception {
-        mStaticMockSession = ExtendedMockito.mockitoSession()
-                .mockStatic(Flags.class)
-                .mockStatic(NfcStatsLog.class)
-                .mockStatic(Message.class)
-                .strictness(Strictness.LENIENT)
-                .startMocking();
+        mStaticMockSession =
+                ExtendedMockito.mockitoSession()
+                        .mockStatic(Flags.class)
+                        .mockStatic(NfcStatsLog.class)
+                        .mockStatic(Message.class)
+                        .strictness(Strictness.LENIENT)
+                        .startMocking();
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
-        Context mockContext = new ContextWrapper(context) {
+        Context mockContext =
+                new ContextWrapper(context) {
 
-            public Context createContextAsUser(@NonNull UserHandle user,
-                    @CreatePackageOptions int flags) {
-                if (Build.IS_ENG) {
-                    throw new IllegalStateException("createContextAsUser not overridden!");
-                }
-                return this;
-            }
+                    public Context createContextAsUser(
+                            @NonNull UserHandle user, @CreatePackageOptions int flags) {
+                        if (Build.IS_ENG) {
+                            throw new IllegalStateException("createContextAsUser not overridden!");
+                        }
+                        return this;
+                    }
 
-            public Intent registerReceiverForAllUsers(@Nullable BroadcastReceiver receiver,
-                    @NonNull IntentFilter filter, @Nullable String broadcastPermission,
-                    @Nullable Handler scheduler) {
-                return mock(Intent.class);
-            }
+                    public Intent registerReceiverForAllUsers(
+                            @Nullable BroadcastReceiver receiver,
+                            @NonNull IntentFilter filter,
+                            @Nullable String broadcastPermission,
+                            @Nullable Handler scheduler) {
+                        return mock(Intent.class);
+                    }
 
-            public ContentResolver getContentResolver() {
-                return mock(ContentResolver.class);
-            }
+                    public ContentResolver getContentResolver() {
+                        return mock(ContentResolver.class);
+                    }
 
-            public boolean bindServiceAsUser(
-                    @NonNull @RequiresPermission Intent service, @NonNull ServiceConnection conn,
-                    int flags,
-                    @NonNull UserHandle user) {
-                return true;
-            }
+                    public boolean bindServiceAsUser(
+                            @NonNull @RequiresPermission Intent service,
+                            @NonNull ServiceConnection conn,
+                            int flags,
+                            @NonNull UserHandle user) {
+                        return true;
+                    }
 
-            public void unbindService(@NonNull ServiceConnection conn) {
-
-            }
-
-
-        };
+                    public void unbindService(@NonNull ServiceConnection conn) {}
+                };
 
         when(Flags.statsdCeEventsFlag()).thenReturn(false);
-        RegisteredT3tIdentifiersCache t3tIdentifiersCache = mock(
-                RegisteredT3tIdentifiersCache.class);
+        RegisteredT3tIdentifiersCache t3tIdentifiersCache =
+                mock(RegisteredT3tIdentifiersCache.class);
         NfcFServiceInfo nfcFServiceInfo = mock(NfcFServiceInfo.class);
-        componentName = mock(ComponentName.class);
-        when(nfcFServiceInfo.getComponent()).thenReturn(componentName);
+        mComponentName = mock(ComponentName.class);
+        when(nfcFServiceInfo.getComponent()).thenReturn(mComponentName);
         when(t3tIdentifiersCache.resolveNfcid2("6D2E616E64726F69")).thenReturn(nfcFServiceInfo);
         Message message = new Message();
         when(Message.obtain(null, HostNfcFService.MSG_COMMAND_PACKET))
@@ -132,9 +119,12 @@ public class HostNfcFEmulationManagerTest {
         when(Message.obtain(null, HostNfcFService.MSG_DEACTIVATED)).thenAnswer(i -> new Message());
         when(Message.obtain()).thenAnswer(i -> new Message());
 
-        InstrumentationRegistry.getInstrumentation().runOnMainSync(
-                () -> mHostNfcFEmulationManager =
-                        new HostNfcFEmulationManager(mockContext, t3tIdentifiersCache));
+        InstrumentationRegistry.getInstrumentation()
+                .runOnMainSync(
+                        () ->
+                                mHostNfcFEmulationManager =
+                                        new HostNfcFEmulationManager(
+                                                mockContext, t3tIdentifiersCache));
         Assert.assertNotNull(mHostNfcFEmulationManager);
     }
 
@@ -147,22 +137,24 @@ public class HostNfcFEmulationManagerTest {
     public void testOnEnabledForegroundNfcFServiceChanged() {
         String packageName = mHostNfcFEmulationManager.getEnabledFgServiceName();
         Assert.assertNull(packageName);
-        when(componentName.getPackageName()).thenReturn("com.android.nfc");
-        mHostNfcFEmulationManager.onEnabledForegroundNfcFServiceChanged(0, componentName);
+        when(mComponentName.getPackageName()).thenReturn("com.android.nfc");
+        mHostNfcFEmulationManager.onEnabledForegroundNfcFServiceChanged(0, mComponentName);
         packageName = mHostNfcFEmulationManager.getEnabledFgServiceName();
         Assert.assertNotNull(packageName);
         Assert.assertEquals("com.android.nfc", packageName);
-
     }
 
     @Test
     public void testOnHostEmulationData() {
         testOnEnabledForegroundNfcFServiceChanged();
         mHostNfcFEmulationManager.onHostEmulationData("com.android.nfc".getBytes());
-        ExtendedMockito.verify(() -> NfcStatsLog.write(NfcStatsLog.NFC_CARDEMULATION_OCCURRED,
-                NfcStatsLog.NFC_CARDEMULATION_OCCURRED__CATEGORY__HCE_PAYMENT,
-                "HCEF",
-                0));
+        ExtendedMockito.verify(
+                () ->
+                        NfcStatsLog.write(
+                                NfcStatsLog.NFC_CARDEMULATION_OCCURRED,
+                                NfcStatsLog.NFC_CARDEMULATION_OCCURRED__CATEGORY__HCE_PAYMENT,
+                                "HCEF",
+                                0));
     }
 
     @Test
@@ -179,7 +171,6 @@ public class HostNfcFEmulationManagerTest {
         Assert.assertEquals(-1, userId);
         ExtendedMockito.verify(() -> Message.obtain(null, HostNfcFService.MSG_COMMAND_PACKET));
     }
-
 
     @Test
     public void testOnUserSwitched() {

@@ -57,509 +57,518 @@ import org.mockito.MockitoAnnotations;
 
 import java.io.PrintWriter;
 
-
 @RunWith(AndroidJUnit4.class)
 public class HostNfcFEmulationManagerTest {
 
-  private HostNfcFEmulationManager manager;
+    private HostNfcFEmulationManager mManager;
 
-  @Mock
-  private RegisteredT3tIdentifiersCache mockIdentifiersCache;
-  @Mock
-  private Messenger mockActiveService;
-  @Mock
-  private Context mockContext;
-  @Mock
-  private IBinder mockIBinder;
-  @Mock
-  private PrintWriter mockPrintWriter;
-  @Mock
-  private ProtoOutputStream mockProto;
-  @Mock
-  private NfcFServiceInfo mockResolvedService;
+    @Mock private RegisteredT3tIdentifiersCache mMockIdentifiersCache;
+    @Mock private Messenger mMockActiveService;
+    @Mock private Context mMockContext;
+    @Mock private IBinder mMockIBinder;
+    @Mock private PrintWriter mMockPrintWriter;
+    @Mock private ProtoOutputStream mMockProto;
+    @Mock private NfcFServiceInfo mMockResolvedService;
 
-  @Captor
-  ArgumentCaptor<Message> msgCaptor;
-  @Captor
-  ArgumentCaptor<Intent> intentCaptor;
-  @Captor
-  ArgumentCaptor<UserHandle> userHandleCaptor;
-  @Captor
-  ArgumentCaptor<ServiceConnection> serviceConnectionCaptor;
-  @Captor
-  ArgumentCaptor<Integer> flagsCaptor;
+    @Captor ArgumentCaptor<Message> mMsgCaptor;
+    @Captor ArgumentCaptor<Intent> mIntentCaptor;
+    @Captor ArgumentCaptor<UserHandle> mUserHandleCaptor;
+    @Captor ArgumentCaptor<ServiceConnection> mServiceConnectionCaptor;
+    @Captor ArgumentCaptor<Integer> mFlagsCaptor;
 
-  private static final ComponentName testService = new ComponentName(
-      "com.android.test.walletroleholder",
-      "com.android.test.walletroleholder.WalletRoleHolderApduService");
-  private static final byte[] DATA = new byte[]{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};
-  private static final int USER_ID = 2;
+    private static final ComponentName TEST_SERVICE =
+            new ComponentName(
+                    "com.android.test.walletroleholder",
+                    "com.android.test.walletroleholder.WalletRoleHolderApduService");
+    private static final byte[] DATA = new byte[] {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};
+    private static final int USER_ID = 2;
 
-  @Before
-  public void setUp() {
-    MockitoAnnotations.initMocks(this);
-    when(mockIdentifiersCache.resolveNfcid2(anyString())).thenReturn(null);
-    when(mockActiveService.getBinder()).thenReturn(mockIBinder);
-    when(mockIdentifiersCache.resolveNfcid2(anyString())).thenReturn(mockResolvedService);
-    when(mockResolvedService.getUid()).thenReturn(USER_ID);
-    doNothing().when(mockPrintWriter).println(anyString());
-    doNothing().when(mockProto).write(anyLong(), anyString());
-    doNothing().when(mockProto).end(anyLong());
-  }
-
-  @Test
-  public void testConstructor() {
-    Looper.prepare();
-
-    manager = new HostNfcFEmulationManager(mockContext, mockIdentifiersCache);
-
-    assertThat(manager.mContext).isEqualTo(mockContext);
-    assertThat(manager.mLock).isNotNull();
-    assertThat(manager.mEnabledFgServiceName).isNull();
-    assertThat(manager.mT3tIdentifiersCache).isEqualTo(mockIdentifiersCache);
-    assertThat(manager.mState).isEqualTo(STATE_IDLE);
-  }
-
-  @Test
-  public void testOnEnabledForegroundNfcFServiceChangedWithNonNullService() throws Exception {
-    Looper.prepare();
-    manager = new HostNfcFEmulationManager(mockContext, mockIdentifiersCache);
-
-    manager.onEnabledForegroundNfcFServiceChanged(USER_ID, testService);
-
-    assertThat(manager.mEnabledFgServiceUserId).isEqualTo(USER_ID);
-    assertThat(manager.mEnabledFgServiceName).isEqualTo(testService);
-  }
-
-  @Test
-  public void testOnEnabledForegroundNfcFServiceChangedWithNullService() throws Exception {
-    Looper.prepare();
-    manager = new HostNfcFEmulationManager(mockContext, mockIdentifiersCache);
-    manager.mActiveService = mockActiveService;
-    manager.mServiceBound = true;
-
-    manager.onEnabledForegroundNfcFServiceChanged(USER_ID, /* service = */ null);
-
-    verify(mockActiveService).send(any(Message.class));
-    verify(mockContext).unbindService(any(ServiceConnection.class));
-    assertThat(manager.mEnabledFgServiceUserId).isEqualTo(USER_ID);
-    assertThat(manager.mEnabledFgServiceName).isNull();
-    assertThat(manager.mServiceBound).isFalse();
-    assertThat(manager.mService).isNull();
-    assertThat(manager.mServiceName).isNull();
-    assertThat(manager.mServiceUserId).isEqualTo(-1);
-  }
-
-  @Test
-  public void testOnHostEmulationDataWithNullDataAndNoActiveService_ReturnsEarly()
-      throws Exception {
-    Looper.prepare();
-    manager = new HostNfcFEmulationManager(mockContext, mockIdentifiersCache);
-    manager.mActiveServiceName = null;
-
-    manager.onHostEmulationData(/* data = */ null);
-
-    assertThat(manager.mState).isEqualTo(STATE_IDLE);
-  }
-
-  @Test
-  public void testOnHostEmulationDataWithDisabledResolvedServiceFromActiveService_ReturnsEarly()
-      throws Exception {
-    Looper.prepare();
-    manager = new HostNfcFEmulationManager(mockContext, mockIdentifiersCache);
-    manager.mActiveServiceName = testService;
-    manager.mEnabledFgServiceName = null;
-
-    manager.onHostEmulationData(/* data = */ null);
-
-    assertThat(manager.mState).isEqualTo(STATE_IDLE);
-  }
-
-  @Test
-  public void testOnHostEmulationDataWithEnabledResolvedServiceFromCache_BindToService()
-      throws Exception {
-    Looper.prepare();
-    manager = new HostNfcFEmulationManager(mockContext, mockIdentifiersCache);
-    manager.mActiveServiceName = testService;
-    manager.mEnabledFgServiceName = testService;
-    manager.mServiceBound = true;
-    manager.mServiceName = testService;
-    manager.mServiceUserId = 0;
-    manager.mService = mockActiveService;
-
-    manager.onHostEmulationData(DATA);
-
-    verify(mockActiveService).send(any(Message.class));
-    assertThat(manager.mState).isEqualTo(STATE_XFER);
-  }
-
-  @Test
-  public void testOnHostEmulationDataWithValidExistingService_BindToService() throws Exception {
-    Looper.prepare();
-    manager = new HostNfcFEmulationManager(mockContext, mockIdentifiersCache);
-    manager.mActiveServiceName = testService;
-    manager.mEnabledFgServiceName = testService;
-    manager.mEnabledFgServiceUserId = USER_ID;
-    manager.mServiceBound = true;
-    manager.mServiceName = testService;
-    manager.mServiceUserId = USER_ID;
-    manager.mService = mockActiveService;
-
-    manager.onHostEmulationData(/* data = */ null);
-
-    verify(mockActiveService).send(any(Message.class));
-    assertThat(manager.mState).isEqualTo(STATE_XFER);
-  }
-
-  @Test
-  public void testOnHostEmulationDataWithInvalidExistingService_WaitingForNewService()
-      throws Exception {
-    Looper.prepare();
-    manager = new HostNfcFEmulationManager(mockContext, mockIdentifiersCache);
-    manager.mActiveServiceName = testService;
-    manager.mEnabledFgServiceName = testService;
-
-    manager.onHostEmulationData(DATA);
-
-    assertThat(manager.mState).isEqualTo(STATE_W4_SERVICE);
-    assertThat(manager.mPendingPacket).isEqualTo(DATA);
-  }
-
-    @Test
-    public void testOnHostEmulationDataWithUnresolvedNfcid2AndEnabledFgService()
-            throws Exception {
-        Looper.prepare();
-        when(mockIdentifiersCache.resolveNfcid2(anyString())).thenReturn(null);
-        when(mockIdentifiersCache.getEnabledForegroundServiceInfo())
-                .thenReturn(mockResolvedService);
-        when(mockResolvedService.getComponent()).thenReturn(testService);
-
-        manager = new HostNfcFEmulationManager(mockContext, mockIdentifiersCache);
-        manager.mEnabledFgServiceName = testService;
-        manager.mEnabledFgServiceUserId = USER_ID;
-        when(mockContext.bindServiceAsUser(any(Intent.class), any(ServiceConnection.class),
-                anyInt(), any(UserHandle.class))).thenReturn(true);
-
-        manager.onHostEmulationData(DATA);
-
-        assertThat(manager.mState).isEqualTo(STATE_W4_SERVICE);
-        assertThat(manager.mPendingPacket).isEqualTo(DATA);
-        verify(mockIdentifiersCache).getEnabledForegroundServiceInfo();
+    @Before
+    public void setUp() {
+        MockitoAnnotations.initMocks(this);
+        when(mMockIdentifiersCache.resolveNfcid2(anyString())).thenReturn(null);
+        when(mMockActiveService.getBinder()).thenReturn(mMockIBinder);
+        when(mMockIdentifiersCache.resolveNfcid2(anyString())).thenReturn(mMockResolvedService);
+        when(mMockResolvedService.getUid()).thenReturn(USER_ID);
+        doNothing().when(mMockPrintWriter).println(anyString());
+        doNothing().when(mMockProto).write(anyLong(), anyString());
+        doNothing().when(mMockProto).end(anyLong());
     }
 
-
-
-  @Test
-  public void testOnHostEmulationDataWithXFERState_SendRegularPacketData() throws Exception {
-    Looper.prepare();
-    manager = new HostNfcFEmulationManager(mockContext, mockIdentifiersCache);
-    manager.mActiveServiceName = testService;
-    manager.mEnabledFgServiceName = testService;
-    manager.mState = STATE_XFER;
-    manager.mActiveService = mockActiveService;
-
-    manager.onHostEmulationData(DATA);
-
-    verify(mockActiveService).send(any(Message.class));
-  }
-
-  @Test
-  public void testOnHostEmulationDataWithW4ServiceState_DoNothing() throws Exception {
-    Looper.prepare();
-    manager = new HostNfcFEmulationManager(mockContext, mockIdentifiersCache);
-    manager.mActiveServiceName = testService;
-    manager.mEnabledFgServiceName = testService;
-    manager.mState = STATE_W4_SERVICE;
-
-    manager.onHostEmulationData(DATA);
-
-    assertThat(manager.mState).isEqualTo(STATE_W4_SERVICE);
-  }
-
-  @Test
-  public void testOnHostEmulationDeactivated() throws Exception {
-    Looper.prepare();
-    manager = new HostNfcFEmulationManager(mockContext, mockIdentifiersCache);
-    manager.mActiveService = mockActiveService;
-
-    manager.onHostEmulationDeactivated();
-
-    verify(mockActiveService).send(any(Message.class));
-    assertThat(manager.mActiveService).isNull();
-    assertThat(manager.mActiveServiceName).isNull();
-    assertThat(manager.mState).isEqualTo(STATE_IDLE);
-  }
-
-  @Test
-  public void testOnNfcDisabled() throws Exception {
-    Looper.prepare();
-    manager = new HostNfcFEmulationManager(mockContext, mockIdentifiersCache);
-    manager.mActiveService = mockActiveService;
-
-    manager.onNfcDisabled();
-
-    verify(mockActiveService).send(any(Message.class));
-    assertThat(manager.mEnabledFgServiceName).isNull();
-    assertThat(manager.mActiveService).isNull();
-    assertThat(manager.mActiveServiceName).isNull();
-    assertThat(manager.mState).isEqualTo(STATE_IDLE);
-  }
-
-  @Test
-  public void testOnUserSwitched() throws Exception {
-    Looper.prepare();
-    manager = new HostNfcFEmulationManager(mockContext, mockIdentifiersCache);
-    manager.mActiveService = mockActiveService;
-
-    manager.onUserSwitched();
-
-    verify(mockActiveService).send(any(Message.class));
-    assertThat(manager.mEnabledFgServiceName).isNull();
-    assertThat(manager.mActiveService).isNull();
-    assertThat(manager.mActiveServiceName).isNull();
-    assertThat(manager.mState).isEqualTo(STATE_IDLE);
-  }
-
-  @Test
-  public void testSendDataToServiceLockedWithNewService() throws Exception {
-    Looper.prepare();
-    manager = new HostNfcFEmulationManager(mockContext, mockIdentifiersCache);
-
-    manager.sendDataToServiceLocked(mockActiveService, DATA);
-
-    verify(mockActiveService).send(msgCaptor.capture());
-    Message msg = msgCaptor.getValue();
-    assertThat(msg.getTarget()).isNull();
-    assertThat(msg.what).isEqualTo(HostNfcFService.MSG_COMMAND_PACKET);
-    assertThat(msg.getData().getByteArray("data")).isEqualTo(DATA);
-  }
-
-  @Test
-  public void testSendDataToServiceLockedWithExistingService() throws Exception {
-    Looper.prepare();
-    manager = new HostNfcFEmulationManager(mockContext, mockIdentifiersCache);
-    manager.mActiveService = mockActiveService;
-
-    manager.sendDataToServiceLocked(mockActiveService, DATA);
-
-    verify(mockActiveService).send(msgCaptor.capture());
-    Message msg = msgCaptor.getValue();
-    assertThat(msg.getTarget()).isNull();
-    assertThat(msg.what).isEqualTo(HostNfcFService.MSG_COMMAND_PACKET);
-    assertThat(msg.getData().getByteArray("data")).isEqualTo(DATA);
-  }
-
-  @Test
-  public void testDeactivateToActiveServiceLockedWithNullActiveService() throws Exception {
-    Looper.prepare();
-    manager = new HostNfcFEmulationManager(mockContext, mockIdentifiersCache);
-
-    manager.sendDeactivateToActiveServiceLocked(HostNfcFService.DEACTIVATION_LINK_LOSS);
-
-    verify(mockActiveService, times(0)).send(any(Message.class));
-  }
-
-  @Test
-  public void testDeactivateToActiveServiceLockedWithNonNullActiveService() throws Exception {
-    Looper.prepare();
-    manager = new HostNfcFEmulationManager(mockContext, mockIdentifiersCache);
-    manager.mActiveService = mockActiveService;
-
-    manager.sendDeactivateToActiveServiceLocked(HostNfcFService.DEACTIVATION_LINK_LOSS);
-
-    verify(mockActiveService).send(msgCaptor.capture());
-    Message msg = msgCaptor.getValue();
-    assertThat(msg.getTarget()).isNull();
-    assertThat(msg.what).isEqualTo(HostNfcFService.MSG_DEACTIVATED);
-    assertThat(msg.arg1).isEqualTo(HostNfcFService.DEACTIVATION_LINK_LOSS);
-  }
-
-  @Test
-  public void testBindServiceWithNewService_SuccessfullyBindsToService() throws Exception {
-    Looper.prepare();
-    manager = new HostNfcFEmulationManager(mockContext, mockIdentifiersCache);
-    when(mockContext.bindServiceAsUser(any(Intent.class), any(ServiceConnection.class), anyInt(),
-        any(UserHandle.class))).thenReturn(true);
-
-    Messenger result = manager.bindServiceIfNeededLocked(USER_ID, testService);
-
-    verify(mockContext).bindServiceAsUser(intentCaptor.capture(), serviceConnectionCaptor.capture(),
-        flagsCaptor.capture(), userHandleCaptor.capture());
-    Intent bindIntent = intentCaptor.getValue();
-    assertThat(bindIntent.getAction()).isEqualTo(HostNfcFService.SERVICE_INTERFACE);
-    assertThat(bindIntent.getComponent()).isEqualTo(testService);
-    assertThat(serviceConnectionCaptor.getValue()).isNotNull();
-    assertThat(flagsCaptor.getValue()).isEqualTo(Context.BIND_AUTO_CREATE);
-    assertThat(userHandleCaptor.getValue()).isEqualTo(UserHandle.of(USER_ID));
-    assertThat(manager.mServiceUserId).isEqualTo(USER_ID);
-    assertThat(result).isNull();
-  }
-
-  @Test
-  public void testBindServiceWithNewService_FailsToBindToService() throws Exception {
-    Looper.prepare();
-    manager = new HostNfcFEmulationManager(mockContext, mockIdentifiersCache);
-    when(mockContext.bindServiceAsUser(any(Intent.class), any(ServiceConnection.class), anyInt(),
-        any(UserHandle.class))).thenReturn(false);
-
-    Messenger result = manager.bindServiceIfNeededLocked(USER_ID, testService);
-
-    assertThat(manager.mServiceUserId).isEqualTo(0);
-    assertThat(result).isNull();
-  }
-
-  @Test
-  public void testBindServiceWithExistingService_ServiceAlreadyBound() throws Exception {
-    Looper.prepare();
-    manager = new HostNfcFEmulationManager(mockContext, mockIdentifiersCache);
-    manager.mService = mockActiveService;
-    manager.mServiceBound = true;
-    manager.mServiceName = testService;
-    manager.mServiceUserId = USER_ID;
-
-    Messenger result = manager.bindServiceIfNeededLocked(USER_ID, testService);
-
-    assertThat(result).isEqualTo(mockActiveService);
-  }
-
-  @Test
-  public void testUnbindService() throws Exception {
-    Looper.prepare();
-    manager = new HostNfcFEmulationManager(mockContext, mockIdentifiersCache);
-    manager.mServiceBound = true;
-
-    manager.unbindServiceIfNeededLocked();
-
-    verify(mockContext).unbindService(any(ServiceConnection.class));
-    assertThat(manager.mServiceBound).isFalse();
-    assertThat(manager.mService).isNull();
-    assertThat(manager.mServiceName).isNull();
-    assertThat(manager.mServiceUserId).isEqualTo(-1);
-  }
-
-  @Test
-  public void testFindNfcid2WithNullData() throws Exception {
-    Looper.prepare();
-    manager = new HostNfcFEmulationManager(mockContext, mockIdentifiersCache);
-
-    String result = manager.findNfcid2(/* data = */ null);
-
-    assertThat(result).isNull();
-  }
-
-  @Test
-  public void testFindNfcid2WithNonNullData() throws Exception {
-    Looper.prepare();
-    manager = new HostNfcFEmulationManager(mockContext, mockIdentifiersCache);
-
-    String result = manager.findNfcid2(DATA);
-
-    assertThat(result).isEqualTo("0203040506070809");
-  }
-
-  @Test
-  public void testServiceConnectionOnConnected() throws Exception {
-    Looper.prepare();
-    manager = new HostNfcFEmulationManager(mockContext, mockIdentifiersCache);
-    manager.mPendingPacket = DATA;
-    manager.bindServiceIfNeededLocked(USER_ID, testService);
-    verify(mockContext).bindServiceAsUser(any(Intent.class), serviceConnectionCaptor.capture(),
-        anyInt(), any(UserHandle.class));
-    ServiceConnection connection = serviceConnectionCaptor.getValue();
-
-    connection.onServiceConnected(testService, mockIBinder);
-
-    assertThat(manager.mService).isNotNull();
-    assertThat(manager.mServiceBound).isTrue();
-    assertThat(manager.mServiceName).isEqualTo(testService);
-    assertThat(manager.mState).isEqualTo(STATE_XFER);
-    assertThat(manager.mPendingPacket).isNull();
-  }
-
-  @Test
-  public void testServiceConnectionOnDisconnected() throws Exception {
-    Looper.prepare();
-    manager = new HostNfcFEmulationManager(mockContext, mockIdentifiersCache);
-    manager.bindServiceIfNeededLocked(USER_ID, testService);
-    verify(mockContext).bindServiceAsUser(any(Intent.class), serviceConnectionCaptor.capture(),
-        anyInt(), any(UserHandle.class));
-    ServiceConnection connection = serviceConnectionCaptor.getValue();
-
-    connection.onServiceDisconnected(testService);
-
-    assertThat(manager.mService).isNull();
-    assertThat(manager.mServiceBound).isFalse();
-    assertThat(manager.mServiceName).isNull();
-  }
-
-  @Test
-  public void testMessageHandler() throws Exception {
-    Looper.prepare();
-    manager = new HostNfcFEmulationManager(mockContext, mockIdentifiersCache);
-    manager.mActiveService = mockActiveService;
-    Message msg = new Message();
-    msg.replyTo = mockActiveService;
-    msg.what = HostNfcFService.MSG_RESPONSE_PACKET;
-    Bundle dataBundle = new Bundle();
-    dataBundle.putByteArray("data", new byte[]{});
-    msg.setData(dataBundle);
-    HostNfcFEmulationManager.MessageHandler messageHandler = manager.new MessageHandler();
-
-    messageHandler.handleMessage(msg);
-  }
-
-  @Test
-  public void testBytesToString() throws Exception {
-    Looper.prepare();
-    manager = new HostNfcFEmulationManager(mockContext, mockIdentifiersCache);
-
-    String result = manager.bytesToString(DATA, /* offset = */ 0, DATA.length);
-
-    assertThat(result).isEqualTo("000102030405060708090A0B");
-  }
-
-  @Test
-  public void testDumpWithBoundService() throws Exception {
-    Looper.prepare();
-    manager = new HostNfcFEmulationManager(mockContext, mockIdentifiersCache);
-    manager.mServiceBound = true;
-
-    manager.dump(/* fd = */ null, mockPrintWriter, /* args = */ null);
-
-    verify(mockPrintWriter, times(2)).println(anyString());
-  }
-
-  @Test
-  public void testDumpWithoutBoundService() throws Exception {
-    Looper.prepare();
-    manager = new HostNfcFEmulationManager(mockContext, mockIdentifiersCache);
-
-    manager.dump(/* fd = */ null, mockPrintWriter, /* args = */ null);
-
-    verify(mockPrintWriter).println(anyString());
-  }
-
-  @Test
-  public void testDumpDebugWithBoundService() throws Exception {
-    Looper.prepare();
-    manager = new HostNfcFEmulationManager(mockContext, mockIdentifiersCache);
-    manager.mServiceBound = true;
-    manager.mServiceName = testService;
-
-    manager.dumpDebug(mockProto);
-
-    verify(mockProto, times(2)).write(anyLong(), anyString());
-    verify(mockProto, times(1)).end(anyLong());
-  }
-
-  @Test
-  public void testDumpDebugWithoutBoundService() throws Exception {
-    Looper.prepare();
-    manager = new HostNfcFEmulationManager(mockContext, mockIdentifiersCache);
-
-    manager.dumpDebug(mockProto);
-
-    verify(mockProto, times(0)).write(anyLong(), anyString());
-    verify(mockProto, times(0)).end(anyLong());
-  }
+    @Test
+    public void testConstructor() {
+        Looper.prepare();
+
+        mManager = new HostNfcFEmulationManager(mMockContext, mMockIdentifiersCache);
+
+        assertThat(mManager.mContext).isEqualTo(mMockContext);
+        assertThat(mManager.mLock).isNotNull();
+        assertThat(mManager.mEnabledFgServiceName).isNull();
+        assertThat(mManager.mT3tIdentifiersCache).isEqualTo(mMockIdentifiersCache);
+        assertThat(mManager.mState).isEqualTo(STATE_IDLE);
+    }
+
+    @Test
+    public void testOnEnabledForegroundNfcFServiceChangedWithNonNullService() throws Exception {
+        Looper.prepare();
+        mManager = new HostNfcFEmulationManager(mMockContext, mMockIdentifiersCache);
+
+        mManager.onEnabledForegroundNfcFServiceChanged(USER_ID, TEST_SERVICE);
+
+        assertThat(mManager.mEnabledFgServiceUserId).isEqualTo(USER_ID);
+        assertThat(mManager.mEnabledFgServiceName).isEqualTo(TEST_SERVICE);
+    }
+
+    @Test
+    public void testOnEnabledForegroundNfcFServiceChangedWithNullService() throws Exception {
+        Looper.prepare();
+        mManager = new HostNfcFEmulationManager(mMockContext, mMockIdentifiersCache);
+        mManager.mActiveService = mMockActiveService;
+        mManager.mServiceBound = true;
+
+        mManager.onEnabledForegroundNfcFServiceChanged(USER_ID, /* service= */ null);
+
+        verify(mMockActiveService).send(any(Message.class));
+        verify(mMockContext).unbindService(any(ServiceConnection.class));
+        assertThat(mManager.mEnabledFgServiceUserId).isEqualTo(USER_ID);
+        assertThat(mManager.mEnabledFgServiceName).isNull();
+        assertThat(mManager.mServiceBound).isFalse();
+        assertThat(mManager.mService).isNull();
+        assertThat(mManager.mServiceName).isNull();
+        assertThat(mManager.mServiceUserId).isEqualTo(-1);
+    }
+
+    @Test
+    public void testOnHostEmulationDataWithNullDataAndNoActiveService_ReturnsEarly()
+            throws Exception {
+        Looper.prepare();
+        mManager = new HostNfcFEmulationManager(mMockContext, mMockIdentifiersCache);
+        mManager.mActiveServiceName = null;
+
+        mManager.onHostEmulationData(/* data= */ null);
+
+        assertThat(mManager.mState).isEqualTo(STATE_IDLE);
+    }
+
+    @Test
+    public void testOnHostEmulationDataWithDisabledResolvedServiceFromActiveService_ReturnsEarly()
+            throws Exception {
+        Looper.prepare();
+        mManager = new HostNfcFEmulationManager(mMockContext, mMockIdentifiersCache);
+        mManager.mActiveServiceName = TEST_SERVICE;
+        mManager.mEnabledFgServiceName = null;
+
+        mManager.onHostEmulationData(/* data= */ null);
+
+        assertThat(mManager.mState).isEqualTo(STATE_IDLE);
+    }
+
+    @Test
+    public void testOnHostEmulationDataWithEnabledResolvedServiceFromCache_BindToService()
+            throws Exception {
+        Looper.prepare();
+        mManager = new HostNfcFEmulationManager(mMockContext, mMockIdentifiersCache);
+        mManager.mActiveServiceName = TEST_SERVICE;
+        mManager.mEnabledFgServiceName = TEST_SERVICE;
+        mManager.mServiceBound = true;
+        mManager.mServiceName = TEST_SERVICE;
+        mManager.mServiceUserId = 0;
+        mManager.mService = mMockActiveService;
+
+        mManager.onHostEmulationData(DATA);
+
+        verify(mMockActiveService).send(any(Message.class));
+        assertThat(mManager.mState).isEqualTo(STATE_XFER);
+    }
+
+    @Test
+    public void testOnHostEmulationDataWithValidExistingService_BindToService() throws Exception {
+        Looper.prepare();
+        mManager = new HostNfcFEmulationManager(mMockContext, mMockIdentifiersCache);
+        mManager.mActiveServiceName = TEST_SERVICE;
+        mManager.mEnabledFgServiceName = TEST_SERVICE;
+        mManager.mEnabledFgServiceUserId = USER_ID;
+        mManager.mServiceBound = true;
+        mManager.mServiceName = TEST_SERVICE;
+        mManager.mServiceUserId = USER_ID;
+        mManager.mService = mMockActiveService;
+
+        mManager.onHostEmulationData(/* data= */ null);
+
+        verify(mMockActiveService).send(any(Message.class));
+        assertThat(mManager.mState).isEqualTo(STATE_XFER);
+    }
+
+    @Test
+    public void testOnHostEmulationDataWithInvalidExistingService_WaitingForNewService()
+            throws Exception {
+        Looper.prepare();
+        mManager = new HostNfcFEmulationManager(mMockContext, mMockIdentifiersCache);
+        mManager.mActiveServiceName = TEST_SERVICE;
+        mManager.mEnabledFgServiceName = TEST_SERVICE;
+
+        mManager.onHostEmulationData(DATA);
+
+        assertThat(mManager.mState).isEqualTo(STATE_W4_SERVICE);
+        assertThat(mManager.mPendingPacket).isEqualTo(DATA);
+    }
+
+    @Test
+    public void testOnHostEmulationDataWithUnresolvedNfcid2AndEnabledFgService() throws Exception {
+        Looper.prepare();
+        when(mMockIdentifiersCache.resolveNfcid2(anyString())).thenReturn(null);
+        when(mMockIdentifiersCache.getEnabledForegroundServiceInfo())
+                .thenReturn(mMockResolvedService);
+        when(mMockResolvedService.getComponent()).thenReturn(TEST_SERVICE);
+
+        mManager = new HostNfcFEmulationManager(mMockContext, mMockIdentifiersCache);
+        mManager.mEnabledFgServiceName = TEST_SERVICE;
+        mManager.mEnabledFgServiceUserId = USER_ID;
+        when(mMockContext.bindServiceAsUser(
+                        any(Intent.class),
+                        any(ServiceConnection.class),
+                        anyInt(),
+                        any(UserHandle.class)))
+                .thenReturn(true);
+
+        mManager.onHostEmulationData(DATA);
+
+        assertThat(mManager.mState).isEqualTo(STATE_W4_SERVICE);
+        assertThat(mManager.mPendingPacket).isEqualTo(DATA);
+        verify(mMockIdentifiersCache).getEnabledForegroundServiceInfo();
+    }
+
+    @Test
+    public void testOnHostEmulationDataWithXFERState_SendRegularPacketData() throws Exception {
+        Looper.prepare();
+        mManager = new HostNfcFEmulationManager(mMockContext, mMockIdentifiersCache);
+        mManager.mActiveServiceName = TEST_SERVICE;
+        mManager.mEnabledFgServiceName = TEST_SERVICE;
+        mManager.mState = STATE_XFER;
+        mManager.mActiveService = mMockActiveService;
+
+        mManager.onHostEmulationData(DATA);
+
+        verify(mMockActiveService).send(any(Message.class));
+    }
+
+    @Test
+    public void testOnHostEmulationDataWithW4ServiceState_DoNothing() throws Exception {
+        Looper.prepare();
+        mManager = new HostNfcFEmulationManager(mMockContext, mMockIdentifiersCache);
+        mManager.mActiveServiceName = TEST_SERVICE;
+        mManager.mEnabledFgServiceName = TEST_SERVICE;
+        mManager.mState = STATE_W4_SERVICE;
+
+        mManager.onHostEmulationData(DATA);
+
+        assertThat(mManager.mState).isEqualTo(STATE_W4_SERVICE);
+    }
+
+    @Test
+    public void testOnHostEmulationDeactivated() throws Exception {
+        Looper.prepare();
+        mManager = new HostNfcFEmulationManager(mMockContext, mMockIdentifiersCache);
+        mManager.mActiveService = mMockActiveService;
+
+        mManager.onHostEmulationDeactivated();
+
+        verify(mMockActiveService).send(any(Message.class));
+        assertThat(mManager.mActiveService).isNull();
+        assertThat(mManager.mActiveServiceName).isNull();
+        assertThat(mManager.mState).isEqualTo(STATE_IDLE);
+    }
+
+    @Test
+    public void testOnNfcDisabled() throws Exception {
+        Looper.prepare();
+        mManager = new HostNfcFEmulationManager(mMockContext, mMockIdentifiersCache);
+        mManager.mActiveService = mMockActiveService;
+
+        mManager.onNfcDisabled();
+
+        verify(mMockActiveService).send(any(Message.class));
+        assertThat(mManager.mEnabledFgServiceName).isNull();
+        assertThat(mManager.mActiveService).isNull();
+        assertThat(mManager.mActiveServiceName).isNull();
+        assertThat(mManager.mState).isEqualTo(STATE_IDLE);
+    }
+
+    @Test
+    public void testOnUserSwitched() throws Exception {
+        Looper.prepare();
+        mManager = new HostNfcFEmulationManager(mMockContext, mMockIdentifiersCache);
+        mManager.mActiveService = mMockActiveService;
+
+        mManager.onUserSwitched();
+
+        verify(mMockActiveService).send(any(Message.class));
+        assertThat(mManager.mEnabledFgServiceName).isNull();
+        assertThat(mManager.mActiveService).isNull();
+        assertThat(mManager.mActiveServiceName).isNull();
+        assertThat(mManager.mState).isEqualTo(STATE_IDLE);
+    }
+
+    @Test
+    public void testSendDataToServiceLockedWithNewService() throws Exception {
+        Looper.prepare();
+        mManager = new HostNfcFEmulationManager(mMockContext, mMockIdentifiersCache);
+
+        mManager.sendDataToServiceLocked(mMockActiveService, DATA);
+
+        verify(mMockActiveService).send(mMsgCaptor.capture());
+        Message msg = mMsgCaptor.getValue();
+        assertThat(msg.getTarget()).isNull();
+        assertThat(msg.what).isEqualTo(HostNfcFService.MSG_COMMAND_PACKET);
+        assertThat(msg.getData().getByteArray("data")).isEqualTo(DATA);
+    }
+
+    @Test
+    public void testSendDataToServiceLockedWithExistingService() throws Exception {
+        Looper.prepare();
+        mManager = new HostNfcFEmulationManager(mMockContext, mMockIdentifiersCache);
+        mManager.mActiveService = mMockActiveService;
+
+        mManager.sendDataToServiceLocked(mMockActiveService, DATA);
+
+        verify(mMockActiveService).send(mMsgCaptor.capture());
+        Message msg = mMsgCaptor.getValue();
+        assertThat(msg.getTarget()).isNull();
+        assertThat(msg.what).isEqualTo(HostNfcFService.MSG_COMMAND_PACKET);
+        assertThat(msg.getData().getByteArray("data")).isEqualTo(DATA);
+    }
+
+    @Test
+    public void testDeactivateToActiveServiceLockedWithNullActiveService() throws Exception {
+        Looper.prepare();
+        mManager = new HostNfcFEmulationManager(mMockContext, mMockIdentifiersCache);
+
+        mManager.sendDeactivateToActiveServiceLocked(HostNfcFService.DEACTIVATION_LINK_LOSS);
+
+        verify(mMockActiveService, times(0)).send(any(Message.class));
+    }
+
+    @Test
+    public void testDeactivateToActiveServiceLockedWithNonNullActiveService() throws Exception {
+        Looper.prepare();
+        mManager = new HostNfcFEmulationManager(mMockContext, mMockIdentifiersCache);
+        mManager.mActiveService = mMockActiveService;
+
+        mManager.sendDeactivateToActiveServiceLocked(HostNfcFService.DEACTIVATION_LINK_LOSS);
+
+        verify(mMockActiveService).send(mMsgCaptor.capture());
+        Message msg = mMsgCaptor.getValue();
+        assertThat(msg.getTarget()).isNull();
+        assertThat(msg.what).isEqualTo(HostNfcFService.MSG_DEACTIVATED);
+        assertThat(msg.arg1).isEqualTo(HostNfcFService.DEACTIVATION_LINK_LOSS);
+    }
+
+    @Test
+    public void testBindServiceWithNewService_SuccessfullyBindsToService() throws Exception {
+        Looper.prepare();
+        mManager = new HostNfcFEmulationManager(mMockContext, mMockIdentifiersCache);
+        when(mMockContext.bindServiceAsUser(
+                        any(Intent.class),
+                        any(ServiceConnection.class),
+                        anyInt(),
+                        any(UserHandle.class)))
+                .thenReturn(true);
+
+        Messenger result = mManager.bindServiceIfNeededLocked(USER_ID, TEST_SERVICE);
+
+        verify(mMockContext)
+                .bindServiceAsUser(
+                        mIntentCaptor.capture(),
+                        mServiceConnectionCaptor.capture(),
+                        mFlagsCaptor.capture(),
+                        mUserHandleCaptor.capture());
+        Intent bindIntent = mIntentCaptor.getValue();
+        assertThat(bindIntent.getAction()).isEqualTo(HostNfcFService.SERVICE_INTERFACE);
+        assertThat(bindIntent.getComponent()).isEqualTo(TEST_SERVICE);
+        assertThat(mServiceConnectionCaptor.getValue()).isNotNull();
+        assertThat(mFlagsCaptor.getValue()).isEqualTo(Context.BIND_AUTO_CREATE);
+        assertThat(mUserHandleCaptor.getValue()).isEqualTo(UserHandle.of(USER_ID));
+        assertThat(mManager.mServiceUserId).isEqualTo(USER_ID);
+        assertThat(result).isNull();
+    }
+
+    @Test
+    public void testBindServiceWithNewService_FailsToBindToService() throws Exception {
+        Looper.prepare();
+        mManager = new HostNfcFEmulationManager(mMockContext, mMockIdentifiersCache);
+        when(mMockContext.bindServiceAsUser(
+                        any(Intent.class),
+                        any(ServiceConnection.class),
+                        anyInt(),
+                        any(UserHandle.class)))
+                .thenReturn(false);
+
+        Messenger result = mManager.bindServiceIfNeededLocked(USER_ID, TEST_SERVICE);
+
+        assertThat(mManager.mServiceUserId).isEqualTo(0);
+        assertThat(result).isNull();
+    }
+
+    @Test
+    public void testBindServiceWithExistingService_ServiceAlreadyBound() throws Exception {
+        Looper.prepare();
+        mManager = new HostNfcFEmulationManager(mMockContext, mMockIdentifiersCache);
+        mManager.mService = mMockActiveService;
+        mManager.mServiceBound = true;
+        mManager.mServiceName = TEST_SERVICE;
+        mManager.mServiceUserId = USER_ID;
+
+        Messenger result = mManager.bindServiceIfNeededLocked(USER_ID, TEST_SERVICE);
+
+        assertThat(result).isEqualTo(mMockActiveService);
+    }
+
+    @Test
+    public void testUnbindService() throws Exception {
+        Looper.prepare();
+        mManager = new HostNfcFEmulationManager(mMockContext, mMockIdentifiersCache);
+        mManager.mServiceBound = true;
+
+        mManager.unbindServiceIfNeededLocked();
+
+        verify(mMockContext).unbindService(any(ServiceConnection.class));
+        assertThat(mManager.mServiceBound).isFalse();
+        assertThat(mManager.mService).isNull();
+        assertThat(mManager.mServiceName).isNull();
+        assertThat(mManager.mServiceUserId).isEqualTo(-1);
+    }
+
+    @Test
+    public void testFindNfcid2WithNullData() throws Exception {
+        Looper.prepare();
+        mManager = new HostNfcFEmulationManager(mMockContext, mMockIdentifiersCache);
+
+        String result = mManager.findNfcid2(/* data= */ null);
+
+        assertThat(result).isNull();
+    }
+
+    @Test
+    public void testFindNfcid2WithNonNullData() throws Exception {
+        Looper.prepare();
+        mManager = new HostNfcFEmulationManager(mMockContext, mMockIdentifiersCache);
+
+        String result = mManager.findNfcid2(DATA);
+
+        assertThat(result).isEqualTo("0203040506070809");
+    }
+
+    @Test
+    public void testServiceConnectionOnConnected() throws Exception {
+        Looper.prepare();
+        mManager = new HostNfcFEmulationManager(mMockContext, mMockIdentifiersCache);
+        mManager.mPendingPacket = DATA;
+        mManager.bindServiceIfNeededLocked(USER_ID, TEST_SERVICE);
+        verify(mMockContext)
+                .bindServiceAsUser(
+                        any(Intent.class),
+                        mServiceConnectionCaptor.capture(),
+                        anyInt(),
+                        any(UserHandle.class));
+        ServiceConnection connection = mServiceConnectionCaptor.getValue();
+
+        connection.onServiceConnected(TEST_SERVICE, mMockIBinder);
+
+        assertThat(mManager.mService).isNotNull();
+        assertThat(mManager.mServiceBound).isTrue();
+        assertThat(mManager.mServiceName).isEqualTo(TEST_SERVICE);
+        assertThat(mManager.mState).isEqualTo(STATE_XFER);
+        assertThat(mManager.mPendingPacket).isNull();
+    }
+
+    @Test
+    public void testServiceConnectionOnDisconnected() throws Exception {
+        Looper.prepare();
+        mManager = new HostNfcFEmulationManager(mMockContext, mMockIdentifiersCache);
+        mManager.bindServiceIfNeededLocked(USER_ID, TEST_SERVICE);
+        verify(mMockContext)
+                .bindServiceAsUser(
+                        any(Intent.class),
+                        mServiceConnectionCaptor.capture(),
+                        anyInt(),
+                        any(UserHandle.class));
+        ServiceConnection connection = mServiceConnectionCaptor.getValue();
+
+        connection.onServiceDisconnected(TEST_SERVICE);
+
+        assertThat(mManager.mService).isNull();
+        assertThat(mManager.mServiceBound).isFalse();
+        assertThat(mManager.mServiceName).isNull();
+    }
+
+    @Test
+    public void testMessageHandler() throws Exception {
+        Looper.prepare();
+        mManager = new HostNfcFEmulationManager(mMockContext, mMockIdentifiersCache);
+        mManager.mActiveService = mMockActiveService;
+        Message msg = new Message();
+        msg.replyTo = mMockActiveService;
+        msg.what = HostNfcFService.MSG_RESPONSE_PACKET;
+        Bundle dataBundle = new Bundle();
+        dataBundle.putByteArray("data", new byte[] {});
+        msg.setData(dataBundle);
+        HostNfcFEmulationManager.MessageHandler messageHandler = mManager.new MessageHandler();
+
+        messageHandler.handleMessage(msg);
+    }
+
+    @Test
+    public void testBytesToString() throws Exception {
+        Looper.prepare();
+        mManager = new HostNfcFEmulationManager(mMockContext, mMockIdentifiersCache);
+
+        String result = mManager.bytesToString(DATA, /* offset= */ 0, DATA.length);
+
+        assertThat(result).isEqualTo("000102030405060708090A0B");
+    }
+
+    @Test
+    public void testDumpWithBoundService() throws Exception {
+        Looper.prepare();
+        mManager = new HostNfcFEmulationManager(mMockContext, mMockIdentifiersCache);
+        mManager.mServiceBound = true;
+
+        mManager.dump(/* fd= */ null, mMockPrintWriter, /* args= */ null);
+
+        verify(mMockPrintWriter, times(2)).println(anyString());
+    }
+
+    @Test
+    public void testDumpWithoutBoundService() throws Exception {
+        Looper.prepare();
+        mManager = new HostNfcFEmulationManager(mMockContext, mMockIdentifiersCache);
+
+        mManager.dump(/* fd= */ null, mMockPrintWriter, /* args= */ null);
+
+        verify(mMockPrintWriter).println(anyString());
+    }
+
+    @Test
+    public void testDumpDebugWithBoundService() throws Exception {
+        Looper.prepare();
+        mManager = new HostNfcFEmulationManager(mMockContext, mMockIdentifiersCache);
+        mManager.mServiceBound = true;
+        mManager.mServiceName = TEST_SERVICE;
+
+        mManager.dumpDebug(mMockProto);
+
+        verify(mMockProto, times(2)).write(anyLong(), anyString());
+        verify(mMockProto, times(1)).end(anyLong());
+    }
+
+    @Test
+    public void testDumpDebugWithoutBoundService() throws Exception {
+        Looper.prepare();
+        mManager = new HostNfcFEmulationManager(mMockContext, mMockIdentifiersCache);
+
+        mManager.dumpDebug(mMockProto);
+
+        verify(mMockProto, times(0)).write(anyLong(), anyString());
+        verify(mMockProto, times(0)).end(anyLong());
+    }
 }

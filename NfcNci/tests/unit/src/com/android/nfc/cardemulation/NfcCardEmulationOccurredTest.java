@@ -75,10 +75,10 @@ public final class NfcCardEmulationOccurredTest {
     private static final String TAG = NfcCardEmulationOccurredTest.class.getSimpleName();
     private MockitoSession mStaticMockSession;
     private HostEmulationManager mHostEmulation;
-    private RegisteredAidCache mockAidCache;
-    private NfcInjector mockNfcInjector;
-    private Context mockContext;
-    private PackageManager packageManager;
+    private RegisteredAidCache mMockAidCache;
+    private NfcInjector mMockNfcInjector;
+    private Context mMockContext;
+    private PackageManager mPackageManager;
     private NfcAdapter mNfcAdapter;
     private final TestLooper mTestLooper = new TestLooper();
 
@@ -101,46 +101,46 @@ public final class NfcCardEmulationOccurredTest {
                         .startMocking();
         initMockContext(context);
 
-        mockAidCache = Mockito.mock(RegisteredAidCache.class);
-        mockNfcInjector = Mockito.mock(NfcInjector.class);
+        mMockAidCache = Mockito.mock(RegisteredAidCache.class);
+        mMockNfcInjector = Mockito.mock(NfcInjector.class);
         mNfcAdapter = Mockito.mock(NfcAdapter.class);
-        when(NfcAdapter.getDefaultAdapter(mockContext)).thenReturn(mNfcAdapter);
+        when(NfcAdapter.getDefaultAdapter(mMockContext)).thenReturn(mNfcAdapter);
         when(mNfcAdapter.getAdapterState()).thenReturn(NfcAdapter.STATE_ON);
-        when(mockNfcInjector.getDeviceConfigFacade()).
-                thenReturn(Mockito.mock(DeviceConfigFacade.class));
+        when(mMockNfcInjector.getDeviceConfigFacade())
+                .thenReturn(Mockito.mock(DeviceConfigFacade.class));
         ApduServiceInfo apduServiceInfo = Mockito.mock(ApduServiceInfo.class);
         when(apduServiceInfo.requiresUnlock()).thenReturn(false);
         when(apduServiceInfo.requiresScreenOn()).thenReturn(false);
         when(apduServiceInfo.isOnHost()).thenReturn(true);
         when(apduServiceInfo.getComponent()).thenReturn(new ComponentName("packageName", "name"));
         when(apduServiceInfo.getUid()).thenReturn(UID_1);
-        AidResolveInfo aidResolveInfo = mockAidCache.new AidResolveInfo();
+        AidResolveInfo aidResolveInfo = mMockAidCache.new AidResolveInfo();
         aidResolveInfo.defaultService = apduServiceInfo;
         aidResolveInfo.category = CardEmulation.CATEGORY_OTHER;
         aidResolveInfo.services = new ArrayList<ApduServiceInfo>();
         aidResolveInfo.services.add(apduServiceInfo);
-        when(mockAidCache.resolveAid(anyString())).thenReturn(aidResolveInfo);
-        when(mockAidCache.getPreferredPaymentService())
+        when(mMockAidCache.resolveAid(anyString())).thenReturn(aidResolveInfo);
+        when(mMockAidCache.getPreferredPaymentService())
                 .thenReturn(new ComponentNameAndUser(0, null));
         when(NfcService.getInstance()).thenReturn(mock(NfcService.class));
         when(Flags.statsdCeEventsFlag()).thenReturn(false);
-        when(NfcInjector.getInstance()).thenReturn(mockNfcInjector);
+        when(NfcInjector.getInstance()).thenReturn(mMockNfcInjector);
 
         InstrumentationRegistry.getInstrumentation()
                 .runOnMainSync(
                         () ->
                                 mHostEmulation =
                                         new HostEmulationManager(
-                                                mockContext,
+                                                mMockContext,
                                                 mTestLooper.getLooper(),
-                                                mockAidCache,
-                                                mockNfcInjector));
+                                                mMockAidCache,
+                                                mMockNfcInjector));
         assertNotNull(mHostEmulation);
         mHostEmulation.onHostEmulationActivated();
     }
 
     private void initMockContext(Context context) {
-        mockContext =
+        mMockContext =
                 new ContextWrapper(context) {
                     @Override
                     public void sendBroadcastAsUser(Intent intent, UserHandle user) {
@@ -150,7 +150,7 @@ public final class NfcCardEmulationOccurredTest {
                     @Override
                     public PackageManager getPackageManager() {
                         Log.i(TAG, "[Mock] getPackageManager");
-                        return packageManager;
+                        return mPackageManager;
                     }
 
                     public boolean bindServiceAsUser(
@@ -218,7 +218,7 @@ public final class NfcCardEmulationOccurredTest {
         pollingFrames.add(pollingFrame);
         ComponentName componentName = mock(ComponentName.class);
         when(componentName.getPackageName()).thenReturn("com.android.nfc");
-        when(mockAidCache.getPreferredService())
+        when(mMockAidCache.getPreferredService())
                 .thenReturn(new ComponentNameAndUser(0, componentName));
         mHostEmulation.onPollingLoopDetected(pollingFrames);
         PollingFrame resultPollingFrame = mHostEmulation.mPendingPollingLoopFrames.get(0);
@@ -239,10 +239,9 @@ public final class NfcCardEmulationOccurredTest {
         when(componentName.getPackageName()).thenReturn("com.android.nfc");
         ApduServiceInfo service = mock(ApduServiceInfo.class);
         when(service.isOnHost()).thenReturn(true);
-        when(mockAidCache.getPreferredService())
+        when(mMockAidCache.getPreferredService())
                 .thenReturn(new ComponentNameAndUser(0, componentName));
-        when(mockAidCache.getPreferredServiceInfo())
-                .thenReturn(service);
+        when(mMockAidCache.getPreferredServiceInfo()).thenReturn(service);
         IBinder iBinder = new Binder();
         ServiceConnection serviceConnection = mHostEmulation.new HostEmulationServiceConnection(0);
         serviceConnection.onServiceConnected(componentName, iBinder);

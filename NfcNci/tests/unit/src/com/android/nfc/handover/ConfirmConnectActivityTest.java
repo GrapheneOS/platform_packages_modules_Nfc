@@ -38,26 +38,27 @@ import org.junit.runner.RunWith;
 
 @RunWith(AndroidJUnit4.class)
 public class ConfirmConnectActivityTest {
-    private Context context;
+    private Context mContext;
 
     @Before
     public void setUp() {
-        context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        mContext = InstrumentationRegistry.getInstrumentation().getTargetContext();
     }
 
     @Test
     @Ignore // TODO(rpius): Fix these tests.
     public void testOnCreate_createAlertDialog() {
-        Intent intent = new Intent(context, ConfirmConnectActivity.class);
-        BluetoothDevice mockDevice = BluetoothAdapter.getDefaultAdapter()
-                .getRemoteDevice("00:11:22:33:44:55");
+        Intent intent = new Intent(mContext, ConfirmConnectActivity.class);
+        BluetoothDevice mockDevice =
+                BluetoothAdapter.getDefaultAdapter().getRemoteDevice("00:11:22:33:44:55");
         intent.putExtra(BluetoothDevice.EXTRA_DEVICE, mockDevice);
         intent.putExtra(BluetoothDevice.EXTRA_NAME, "Mock Device");
 
         try (ActivityScenario<ConfirmConnectActivity> scenario = ActivityScenario.launch(intent)) {
-            scenario.onActivity(activity -> {
-                assertNotNull(activity.mAlert);
-            });
+            scenario.onActivity(
+                    activity -> {
+                        assertNotNull(activity.mAlert);
+                    });
             assertThat(scenario.getState()).isAtLeast(Lifecycle.State.CREATED);
         }
     }
@@ -65,7 +66,7 @@ public class ConfirmConnectActivityTest {
     @Test
     @Ignore // TODO(rpius): Fix these tests.
     public void testOnCreate_NullBtDeviceFinishActivity() {
-        Intent intent = new Intent(context, ConfirmConnectActivity.class);
+        Intent intent = new Intent(mContext, ConfirmConnectActivity.class);
         intent.putExtra(BluetoothDevice.EXTRA_DEVICE, (android.os.Parcelable) null);
         intent.putExtra(BluetoothDevice.EXTRA_NAME, "Mock Device");
 
@@ -77,9 +78,9 @@ public class ConfirmConnectActivityTest {
     @Test
     @Ignore // TODO(rpius): Fix these tests.
     public void testOnDestroy() {
-        Intent intent = new Intent(context, ConfirmConnectActivity.class);
-        BluetoothDevice mockDevice = BluetoothAdapter.getDefaultAdapter()
-                .getRemoteDevice("00:11:22:33:44:55");
+        Intent intent = new Intent(mContext, ConfirmConnectActivity.class);
+        BluetoothDevice mockDevice =
+                BluetoothAdapter.getDefaultAdapter().getRemoteDevice("00:11:22:33:44:55");
         intent.putExtra(BluetoothDevice.EXTRA_DEVICE, mockDevice);
         intent.putExtra(BluetoothDevice.EXTRA_NAME, "Mock Device");
 

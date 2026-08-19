@@ -68,38 +68,43 @@ public class EnableNfcFServiceTest {
 
     @Before
     public void setUp() throws Exception {
-        mStaticMockSession = ExtendedMockito.mockitoSession()
-                .mockStatic(RoutingOptionManager.class)
-                .mockStatic(NfcService.class)
-                .mockStatic(NfcStatsLog.class)
-                .mockStatic(UserHandle.class)
-                .mockStatic(ForegroundUtils.class)
-                .strictness(Strictness.LENIENT)
-                .startMocking();
+        mStaticMockSession =
+                ExtendedMockito.mockitoSession()
+                        .mockStatic(RoutingOptionManager.class)
+                        .mockStatic(NfcService.class)
+                        .mockStatic(NfcStatsLog.class)
+                        .mockStatic(UserHandle.class)
+                        .mockStatic(ForegroundUtils.class)
+                        .strictness(Strictness.LENIENT)
+                        .startMocking();
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
-        Context mockContext = new ContextWrapper(context) {
-        };
+        Context mockContext = new ContextWrapper(context) {};
 
         mForegroundUtils = mock(ForegroundUtils.class);
-        when(ForegroundUtils.getInstance(
-                mockContext.getSystemService(ActivityManager.class))).thenReturn(mForegroundUtils);
-        RegisteredNfcFServicesCache registeredNfcFServicesCache = mock(
-                RegisteredNfcFServicesCache.class);
+        when(ForegroundUtils.getInstance(mockContext.getSystemService(ActivityManager.class)))
+                .thenReturn(mForegroundUtils);
+        RegisteredNfcFServicesCache registeredNfcFServicesCache =
+                mock(RegisteredNfcFServicesCache.class);
         mComponentName = mock(ComponentName.class);
         mNfcFServiceInfo = mock(NfcFServiceInfo.class);
-        when(registeredNfcFServicesCache.getService(1, mComponentName)).thenReturn(
-                mNfcFServiceInfo);
-        RegisteredT3tIdentifiersCache registeredT3tIdentifiersCache = mock(
-                RegisteredT3tIdentifiersCache.class);
+        when(registeredNfcFServicesCache.getService(1, mComponentName))
+                .thenReturn(mNfcFServiceInfo);
+        RegisteredT3tIdentifiersCache registeredT3tIdentifiersCache =
+                mock(RegisteredT3tIdentifiersCache.class);
 
         RoutingOptionManager routingOptionManager = mock(RoutingOptionManager.class);
         when(RoutingOptionManager.getInstance()).thenReturn(routingOptionManager);
 
         mCallback = mock(EnabledNfcFServices.Callback.class);
-        InstrumentationRegistry.getInstrumentation().runOnMainSync(
-                () -> mEnabledNfcFServices = new EnabledNfcFServices(mockContext,
-                        registeredNfcFServicesCache, registeredT3tIdentifiersCache,
-                        mCallback));
+        InstrumentationRegistry.getInstrumentation()
+                .runOnMainSync(
+                        () ->
+                                mEnabledNfcFServices =
+                                        new EnabledNfcFServices(
+                                                mockContext,
+                                                registeredNfcFServicesCache,
+                                                registeredT3tIdentifiersCache,
+                                                mCallback));
         Assert.assertNotNull(mEnabledNfcFServices);
     }
 
@@ -135,13 +140,12 @@ public class EnableNfcFServiceTest {
         when(mNfcFServiceInfo.getSystemCode()).thenReturn("Nfc");
         when(mNfcFServiceInfo.getNfcid2()).thenReturn("NfcId");
         when(mNfcFServiceInfo.getT3tPmm()).thenReturn("T3");
-        when(mForegroundUtils.registerUidToBackgroundCallback(mEnabledNfcFServices, 1)).thenReturn(
-                true);
-        boolean isRegistered = mEnabledNfcFServices.registerEnabledForegroundService(mComponentName,
-                1);
+        when(mForegroundUtils.registerUidToBackgroundCallback(mEnabledNfcFServices, 1))
+                .thenReturn(true);
+        boolean isRegistered =
+                mEnabledNfcFServices.registerEnabledForegroundService(mComponentName, 1);
         assertTrue(isRegistered);
     }
-
 
     @Test
     public void testOnNfcDisabled() {
@@ -155,7 +159,6 @@ public class EnableNfcFServiceTest {
         mEnabledNfcFServices.onUserSwitched(0);
         boolean isUserSwitched = mEnabledNfcFServices.isUserSwitched();
         assertTrue(isUserSwitched);
-
     }
 
     @Test
@@ -163,16 +166,16 @@ public class EnableNfcFServiceTest {
         ProtoOutputStream proto = mock(ProtoOutputStream.class);
         ComponentName mForegroundComponent = mock(ComponentName.class);
         ComponentName mForegroundRequested = mock(ComponentName.class);
-        Field fieldForegroundComp = EnabledNfcFServices.class.getDeclaredField(
-                "mForegroundComponent");
+        Field fieldForegroundComp =
+                EnabledNfcFServices.class.getDeclaredField("mForegroundComponent");
         fieldForegroundComp.setAccessible(true);
         fieldForegroundComp.set(mEnabledNfcFServices, mForegroundComponent);
-        Field fieldForegroundReq = EnabledNfcFServices.class.getDeclaredField(
-                "mForegroundRequested");
+        Field fieldForegroundReq =
+                EnabledNfcFServices.class.getDeclaredField("mForegroundRequested");
         fieldForegroundReq.setAccessible(true);
         fieldForegroundReq.set(mEnabledNfcFServices, mForegroundRequested);
-        mEnabledNfcFServices.dump(mock(FileDescriptor.class), mock(PrintWriter.class),
-                new String[]{});
+        mEnabledNfcFServices.dump(
+                mock(FileDescriptor.class), mock(PrintWriter.class), new String[] {});
 
         mEnabledNfcFServices.dumpDebug(proto);
         verify(proto).write(eq(EnabledNfcFServicesProto.ACTIVATED), anyBoolean());
@@ -186,16 +189,15 @@ public class EnableNfcFServiceTest {
         ComponentName mForegroundComponent = mock(ComponentName.class);
         ComponentName mForegroundRequested = mock(ComponentName.class);
         UserHandle userHandle = mock(UserHandle.class);
-        Field fieldForegroundUid = EnabledNfcFServices.class.getDeclaredField(
-                "mForegroundUid");
+        Field fieldForegroundUid = EnabledNfcFServices.class.getDeclaredField("mForegroundUid");
         fieldForegroundUid.setAccessible(true);
         fieldForegroundUid.set(mEnabledNfcFServices, mForegroundUid);
-        Field fieldForegroundComp = EnabledNfcFServices.class.getDeclaredField(
-                "mForegroundComponent");
+        Field fieldForegroundComp =
+                EnabledNfcFServices.class.getDeclaredField("mForegroundComponent");
         fieldForegroundComp.setAccessible(true);
         fieldForegroundComp.set(mEnabledNfcFServices, mForegroundComponent);
-        Field fieldForegroundReq = EnabledNfcFServices.class.getDeclaredField(
-                "mForegroundRequested");
+        Field fieldForegroundReq =
+                EnabledNfcFServices.class.getDeclaredField("mForegroundRequested");
         fieldForegroundReq.setAccessible(true);
         fieldForegroundReq.set(mEnabledNfcFServices, mForegroundRequested);
         when(UserHandle.getUserHandleForUid(anyInt())).thenReturn(userHandle);
@@ -215,16 +217,15 @@ public class EnableNfcFServiceTest {
         ComponentName mForegroundComponent = mock(ComponentName.class);
         ComponentName mForegroundRequested = mock(ComponentName.class);
         UserHandle userHandle = mock(UserHandle.class);
-        Field fieldForegroundUid = EnabledNfcFServices.class.getDeclaredField(
-                "mForegroundUid");
+        Field fieldForegroundUid = EnabledNfcFServices.class.getDeclaredField("mForegroundUid");
         fieldForegroundUid.setAccessible(true);
         fieldForegroundUid.set(mEnabledNfcFServices, mForegroundUid);
-        Field fieldForegroundComp = EnabledNfcFServices.class.getDeclaredField(
-                "mForegroundComponent");
+        Field fieldForegroundComp =
+                EnabledNfcFServices.class.getDeclaredField("mForegroundComponent");
         fieldForegroundComp.setAccessible(true);
         fieldForegroundComp.set(mEnabledNfcFServices, mForegroundComponent);
-        Field fieldForegroundReq = EnabledNfcFServices.class.getDeclaredField(
-                "mForegroundRequested");
+        Field fieldForegroundReq =
+                EnabledNfcFServices.class.getDeclaredField("mForegroundRequested");
         fieldForegroundReq.setAccessible(true);
         fieldForegroundReq.set(mEnabledNfcFServices, mForegroundRequested);
         when(UserHandle.getUserHandleForUid(anyInt())).thenReturn(userHandle);
@@ -251,12 +252,12 @@ public class EnableNfcFServiceTest {
         ComponentName mForegroundComponent = mock(ComponentName.class);
         ComponentName mForegroundRequested = mock(ComponentName.class);
         UserHandle userHandle = mock(UserHandle.class);
-        Field fieldForegroundComp = EnabledNfcFServices.class.getDeclaredField(
-                "mForegroundComponent");
+        Field fieldForegroundComp =
+                EnabledNfcFServices.class.getDeclaredField("mForegroundComponent");
         fieldForegroundComp.setAccessible(true);
         fieldForegroundComp.set(mEnabledNfcFServices, mForegroundComponent);
-        Field fieldForegroundReq = EnabledNfcFServices.class.getDeclaredField(
-                "mForegroundRequested");
+        Field fieldForegroundReq =
+                EnabledNfcFServices.class.getDeclaredField("mForegroundRequested");
         fieldForegroundReq.setAccessible(true);
         fieldForegroundReq.set(mEnabledNfcFServices, mForegroundRequested);
         when(UserHandle.getUserHandleForUid(anyInt())).thenReturn(userHandle);
@@ -274,16 +275,16 @@ public class EnableNfcFServiceTest {
         int userId = 1;
         ComponentName mForegroundRequested = mock(ComponentName.class);
         UserHandle userHandle = mock(UserHandle.class);
-        Field fieldForegroundUid = EnabledNfcFServices.class.getDeclaredField(
-                "mComputeFgRequested");
+        Field fieldForegroundUid =
+                EnabledNfcFServices.class.getDeclaredField("mComputeFgRequested");
         fieldForegroundUid.setAccessible(true);
         fieldForegroundUid.set(mEnabledNfcFServices, mComputeFgRequested);
-        Field fieldForegroundComp = EnabledNfcFServices.class.getDeclaredField(
-                "mForegroundComponent");
+        Field fieldForegroundComp =
+                EnabledNfcFServices.class.getDeclaredField("mForegroundComponent");
         fieldForegroundComp.setAccessible(true);
         fieldForegroundComp.set(mEnabledNfcFServices, null);
-        Field fieldForegroundReq = EnabledNfcFServices.class.getDeclaredField(
-                "mForegroundRequested");
+        Field fieldForegroundReq =
+                EnabledNfcFServices.class.getDeclaredField("mForegroundRequested");
         fieldForegroundReq.setAccessible(true);
         fieldForegroundReq.set(mEnabledNfcFServices, mForegroundRequested);
         when(UserHandle.getUserHandleForUid(anyInt())).thenReturn(userHandle);
@@ -294,5 +295,4 @@ public class EnableNfcFServiceTest {
         verify(userHandle).getIdentifier();
         verify(mForegroundRequested).equals(null);
     }
-
 }

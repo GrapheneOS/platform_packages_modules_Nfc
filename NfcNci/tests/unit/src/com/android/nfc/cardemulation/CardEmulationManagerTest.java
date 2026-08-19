@@ -112,37 +112,37 @@ public class CardEmulationManagerTest {
 
     private static final int USER_ID = 0;
     private static final UserHandle USER_HANDLE = UserHandle.of(USER_ID);
-    private static final byte[] TEST_DATA_1 = new byte[]{(byte) 0xd2};
-    private static final byte[] TEST_DATA_2 = new byte[]{(byte) 0xd3};
+    private static final byte[] TEST_DATA_1 = new byte[] {(byte) 0xd2};
+    private static final byte[] TEST_DATA_2 = new byte[] {(byte) 0xd3};
     private static final byte[] PROPER_SKIP_DATA_NDF1_HEADER =
-            new byte[]{
-                    0x00,
-                    (byte) 0xa4,
-                    0x04,
-                    0x00,
-                    (byte) 0x07,
-                    (byte) 0xd2,
-                    0x76,
-                    0x00,
-                    0x00,
-                    (byte) 0x85,
-                    0x01,
-                    0x00
+            new byte[] {
+                0x00,
+                (byte) 0xa4,
+                0x04,
+                0x00,
+                (byte) 0x07,
+                (byte) 0xd2,
+                0x76,
+                0x00,
+                0x00,
+                (byte) 0x85,
+                0x01,
+                0x00
             };
     private static final byte[] PROPER_SKIP_DATA_NDF2_HEADER =
-            new byte[]{
-                    0x00,
-                    (byte) 0xa4,
-                    0x04,
-                    0x00,
-                    (byte) 0x07,
-                    (byte) 0xd2,
-                    0x76,
-                    0x00,
-                    0x00,
-                    (byte) 0x85,
-                    0x01,
-                    0x01
+            new byte[] {
+                0x00,
+                (byte) 0xa4,
+                0x04,
+                0x00,
+                (byte) 0x07,
+                (byte) 0xd2,
+                0x76,
+                0x00,
+                0x00,
+                (byte) 0x85,
+                0x01,
+                0x01
             };
     private static final String WALLET_HOLDER_PACKAGE_NAME = "com.android.test.walletroleholder";
     private static final List<PollingFrame> POLLING_LOOP_FRAMES = List.of();
@@ -155,58 +155,32 @@ public class CardEmulationManagerTest {
     private static final String PAYMENT_AID_1 = "A000000004101012";
 
     private TestLooper mLooper;
-    @Mock
-    private Context mContext;
-    @Mock
-    private Resources mResources;
-    @Mock
-    private ForegroundUtils mForegroundUtils;
-    @Mock
-    private WalletRoleObserver mWalletRoleObserver;
-    @Mock
-    private RegisteredAidCache mRegisteredAidCache;
-    @Mock
-    private RegisteredT3tIdentifiersCache mRegisteredT3tIdentifiersCache;
-    @Mock
-    private HostEmulationManager mHostEmulationManager;
-    @Mock
-    private HostNfcFEmulationManager mHostNfcFEmulationManager;
-    @Mock
-    private RegisteredServicesCache mRegisteredServicesCache;
-    @Mock
-    private RegisteredNfcFServicesCache mRegisteredNfcFServicesCache;
-    @Mock
-    private PreferredServices mPreferredServices;
-    @Mock
-    private EnabledNfcFServices mEnabledNfcFServices;
-    @Mock
-    private RoutingOptionManager mRoutingOptionManager;
-    @Mock
-    private PowerManager mPowerManager;
-    @Mock
-    private NfcService mNfcService;
-    @Mock
-    private UserManager mUserManager;
-    @Mock
-    private NfcAdapter mNfcAdapter;
-    @Mock
-    private NfcEventLog mNfcEventLog;
-    @Mock
-    private PreferredSubscriptionService mPreferredSubscriptionService;
-    @Mock
-    private StatsdUtils mStatsdUtils;
-    @Mock
-    private DeviceConfigFacade mDeviceConfigFacade;
-    @Mock
-    private NfcInjector mNfcInjector;
-    @Captor
-    private ArgumentCaptor<List<PollingFrame>> mPollingLoopFrameCaptor;
-    @Captor
-    private ArgumentCaptor<byte[]> mDataCaptor;
-    @Captor
-    private ArgumentCaptor<List<ApduServiceInfo>> mServiceListCaptor;
-    @Captor
-    private ArgumentCaptor<List<NfcFServiceInfo>> mNfcServiceListCaptor;
+    @Mock private Context mContext;
+    @Mock private Resources mResources;
+    @Mock private ForegroundUtils mForegroundUtils;
+    @Mock private WalletRoleObserver mWalletRoleObserver;
+    @Mock private RegisteredAidCache mRegisteredAidCache;
+    @Mock private RegisteredT3tIdentifiersCache mRegisteredT3tIdentifiersCache;
+    @Mock private HostEmulationManager mHostEmulationManager;
+    @Mock private HostNfcFEmulationManager mHostNfcFEmulationManager;
+    @Mock private RegisteredServicesCache mRegisteredServicesCache;
+    @Mock private RegisteredNfcFServicesCache mRegisteredNfcFServicesCache;
+    @Mock private PreferredServices mPreferredServices;
+    @Mock private EnabledNfcFServices mEnabledNfcFServices;
+    @Mock private RoutingOptionManager mRoutingOptionManager;
+    @Mock private PowerManager mPowerManager;
+    @Mock private NfcService mNfcService;
+    @Mock private UserManager mUserManager;
+    @Mock private NfcAdapter mNfcAdapter;
+    @Mock private NfcEventLog mNfcEventLog;
+    @Mock private PreferredSubscriptionService mPreferredSubscriptionService;
+    @Mock private StatsdUtils mStatsdUtils;
+    @Mock private DeviceConfigFacade mDeviceConfigFacade;
+    @Mock private NfcInjector mNfcInjector;
+    @Captor private ArgumentCaptor<List<PollingFrame>> mPollingLoopFrameCaptor;
+    @Captor private ArgumentCaptor<byte[]> mDataCaptor;
+    @Captor private ArgumentCaptor<List<ApduServiceInfo>> mServiceListCaptor;
+    @Captor private ArgumentCaptor<List<NfcFServiceInfo>> mNfcServiceListCaptor;
     private MockitoSession mStaticMockSession;
     private CardEmulationManager mCardEmulationManager;
 
@@ -302,10 +276,8 @@ public class CardEmulationManagerTest {
         field.set(mCardEmulationManager, telephonyUtils);
 
         int targetSubId = 2;
-        when(mPreferredSubscriptionService.getPreferredSubscriptionId())
-                .thenReturn(targetSubId);
-        when(telephonyUtils.isUiccSubscription(targetSubId))
-                .thenReturn(false);
+        when(mPreferredSubscriptionService.getPreferredSubscriptionId()).thenReturn(targetSubId);
+        when(telephonyUtils.isUiccSubscription(targetSubId)).thenReturn(false);
 
         SubscriptionInfo subInfo = mock(SubscriptionInfo.class);
         when(subInfo.isEmbedded()).thenReturn(true);
@@ -806,7 +778,7 @@ public class CardEmulationManagerTest {
             throws RemoteException {
         when(mRegisteredServicesCache.hasService(eq(USER_ID), any())).thenReturn(true);
         when(mRegisteredServicesCache.setShouldDefaultToObserveModeForService(
-                anyInt(), anyInt(), any(), anyBoolean()))
+                        anyInt(), anyInt(), any(), anyBoolean()))
                 .thenReturn(true);
         when(mRegisteredServicesCache.doesServiceShouldDefaultToObserveMode(anyInt(), any()))
                 .thenReturn(false);
@@ -840,7 +812,7 @@ public class CardEmulationManagerTest {
             throws RemoteException {
         when(mRegisteredServicesCache.hasService(eq(USER_ID), any())).thenReturn(true);
         when(mRegisteredServicesCache.setShouldDefaultToObserveModeForService(
-                anyInt(), anyInt(), any(), anyBoolean()))
+                        anyInt(), anyInt(), any(), anyBoolean()))
                 .thenReturn(true);
         when(mRegisteredServicesCache.doesServiceShouldDefaultToObserveMode(anyInt(), any()))
                 .thenReturn(false);
@@ -906,7 +878,7 @@ public class CardEmulationManagerTest {
     public void testCardEmulationRegisterAidGroupForService_serviceExists() throws RemoteException {
         when(mRegisteredServicesCache.hasService(eq(USER_ID), any())).thenReturn(true);
         when(mRegisteredServicesCache.registerAidGroupForService(
-                eq(USER_ID), anyInt(), any(), any()))
+                        eq(USER_ID), anyInt(), any(), any()))
                 .thenReturn(true);
         AidGroup aidGroup = Mockito.mock(AidGroup.class);
 
@@ -937,7 +909,7 @@ public class CardEmulationManagerTest {
             throws RemoteException {
         when(mRegisteredServicesCache.hasService(eq(USER_ID), any())).thenReturn(false);
         when(mRegisteredServicesCache.registerAidGroupForService(
-                eq(USER_ID), anyInt(), any(), any()))
+                        eq(USER_ID), anyInt(), any(), any()))
                 .thenReturn(true);
         AidGroup aidGroup = Mockito.mock(AidGroup.class);
 
@@ -967,7 +939,7 @@ public class CardEmulationManagerTest {
             throws RemoteException {
         when(mRegisteredServicesCache.hasService(eq(USER_ID), any())).thenReturn(true);
         when(mRegisteredServicesCache.registerPollingLoopFilterForService(
-                eq(USER_ID), anyInt(), any(), any(), anyBoolean()))
+                        eq(USER_ID), anyInt(), any(), any(), anyBoolean()))
                 .thenReturn(true);
         String pollingLoopFilter = "filter";
 
@@ -1003,7 +975,7 @@ public class CardEmulationManagerTest {
             throws RemoteException {
         when(mRegisteredServicesCache.hasService(eq(USER_ID), any())).thenReturn(false);
         when(mRegisteredServicesCache.registerPollingLoopFilterForService(
-                eq(USER_ID), anyInt(), any(), any(), anyBoolean()))
+                        eq(USER_ID), anyInt(), any(), any(), anyBoolean()))
                 .thenReturn(true);
         String pollingLoopFilter = "filter";
 
@@ -1033,7 +1005,7 @@ public class CardEmulationManagerTest {
             throws RemoteException {
         when(mRegisteredServicesCache.hasService(eq(USER_ID), any())).thenReturn(true);
         when(mRegisteredServicesCache.removePollingLoopFilterForService(
-                eq(USER_ID), anyInt(), any(), any()))
+                        eq(USER_ID), anyInt(), any(), any()))
                 .thenReturn(true);
         String pollingLoopFilter = "filter";
 
@@ -1065,7 +1037,7 @@ public class CardEmulationManagerTest {
             throws RemoteException {
         when(mRegisteredServicesCache.hasService(eq(USER_ID), any())).thenReturn(false);
         when(mRegisteredServicesCache.removePollingLoopFilterForService(
-                eq(USER_ID), anyInt(), any(), any()))
+                        eq(USER_ID), anyInt(), any(), any()))
                 .thenReturn(true);
         String pollingLoopFilter = "filter";
 
@@ -1095,7 +1067,7 @@ public class CardEmulationManagerTest {
             throws RemoteException {
         when(mRegisteredServicesCache.hasService(eq(USER_ID), any())).thenReturn(true);
         when(mRegisteredServicesCache.registerPollingLoopPatternFilterForService(
-                eq(USER_ID), anyInt(), any(), any(), anyBoolean()))
+                        eq(USER_ID), anyInt(), any(), any(), anyBoolean()))
                 .thenReturn(true);
         String pollingLoopFilter = "filter";
 
@@ -1131,7 +1103,7 @@ public class CardEmulationManagerTest {
             throws RemoteException {
         when(mRegisteredServicesCache.hasService(eq(USER_ID), any())).thenReturn(false);
         when(mRegisteredServicesCache.registerPollingLoopPatternFilterForService(
-                eq(USER_ID), anyInt(), any(), any(), anyBoolean()))
+                        eq(USER_ID), anyInt(), any(), any(), anyBoolean()))
                 .thenReturn(true);
         String pollingLoopFilter = "filter";
 
@@ -1161,7 +1133,7 @@ public class CardEmulationManagerTest {
             throws RemoteException {
         when(mRegisteredServicesCache.hasService(eq(USER_ID), any())).thenReturn(true);
         when(mRegisteredServicesCache.removePollingLoopPatternFilterForService(
-                eq(USER_ID), anyInt(), any(), any()))
+                        eq(USER_ID), anyInt(), any(), any()))
                 .thenReturn(true);
         String pollingLoopFilter = "filter";
 
@@ -1193,7 +1165,7 @@ public class CardEmulationManagerTest {
             throws RemoteException {
         when(mRegisteredServicesCache.hasService(eq(USER_ID), any())).thenReturn(false);
         when(mRegisteredServicesCache.removePollingLoopPatternFilterForService(
-                eq(USER_ID), anyInt(), any(), any()))
+                        eq(USER_ID), anyInt(), any(), any()))
                 .thenReturn(true);
         String pollingLoopFilter = "filter";
 
@@ -1335,7 +1307,7 @@ public class CardEmulationManagerTest {
         AidGroup aidGroup = Mockito.mock(AidGroup.class);
         when(mRegisteredServicesCache.hasService(eq(USER_ID), any())).thenReturn(true);
         when(mRegisteredServicesCache.getAidGroupForService(
-                eq(USER_ID), anyInt(), any(), eq(CardEmulation.CATEGORY_PAYMENT)))
+                        eq(USER_ID), anyInt(), any(), eq(CardEmulation.CATEGORY_PAYMENT)))
                 .thenReturn(aidGroup);
 
         assertEquals(
@@ -1371,7 +1343,7 @@ public class CardEmulationManagerTest {
         AidGroup aidGroup = Mockito.mock(AidGroup.class);
         when(mRegisteredServicesCache.hasService(eq(USER_ID), any())).thenReturn(false);
         when(mRegisteredServicesCache.getAidGroupForService(
-                eq(USER_ID), anyInt(), any(), eq(CardEmulation.CATEGORY_PAYMENT)))
+                        eq(USER_ID), anyInt(), any(), eq(CardEmulation.CATEGORY_PAYMENT)))
                 .thenReturn(aidGroup);
 
         assertNull(
@@ -1400,7 +1372,7 @@ public class CardEmulationManagerTest {
         AidGroup aidGroup = Mockito.mock(AidGroup.class);
         when(mRegisteredServicesCache.hasService(eq(USER_ID), any())).thenReturn(true);
         when(mRegisteredServicesCache.removeAidGroupForService(
-                eq(USER_ID), anyInt(), any(), eq(CardEmulation.CATEGORY_PAYMENT)))
+                        eq(USER_ID), anyInt(), any(), eq(CardEmulation.CATEGORY_PAYMENT)))
                 .thenReturn(true);
         assertTrue(
                 mCardEmulationManager
@@ -1434,7 +1406,7 @@ public class CardEmulationManagerTest {
             throws RemoteException {
         when(mRegisteredServicesCache.hasService(eq(USER_ID), any())).thenReturn(false);
         when(mRegisteredServicesCache.removeAidGroupForService(
-                eq(USER_ID), anyInt(), any(), eq(CardEmulation.CATEGORY_PAYMENT)))
+                        eq(USER_ID), anyInt(), any(), eq(CardEmulation.CATEGORY_PAYMENT)))
                 .thenReturn(true);
 
         assertFalse(
@@ -1462,7 +1434,7 @@ public class CardEmulationManagerTest {
     public void testCardEmulationGetServices() throws RemoteException {
         when(mRegisteredServicesCache.hasService(eq(USER_ID), any())).thenReturn(false);
         when(mRegisteredServicesCache.getServicesForCategory(
-                eq(USER_ID), eq(CardEmulation.CATEGORY_PAYMENT)))
+                        eq(USER_ID), eq(CardEmulation.CATEGORY_PAYMENT)))
                 .thenReturn(UPDATED_SERVICES);
 
         assertEquals(
@@ -1489,7 +1461,7 @@ public class CardEmulationManagerTest {
     public void testCardEmulationSetPreferredService_serviceExists() throws RemoteException {
         when(mRegisteredServicesCache.hasService(eq(USER_ID), any())).thenReturn(true);
         when(mPreferredServices.registerPreferredForegroundService(
-                eq(WALLET_PAYMENT_SERVICE), anyInt()))
+                        eq(WALLET_PAYMENT_SERVICE), anyInt()))
                 .thenReturn(true);
 
         assertTrue(
@@ -1516,7 +1488,7 @@ public class CardEmulationManagerTest {
     public void testCardEmulationSetPreferredService_serviceDoesNotExists() throws RemoteException {
         when(mRegisteredServicesCache.hasService(eq(USER_ID), any())).thenReturn(false);
         when(mPreferredServices.registerPreferredForegroundService(
-                eq(WALLET_PAYMENT_SERVICE), anyInt()))
+                        eq(WALLET_PAYMENT_SERVICE), anyInt()))
                 .thenReturn(false);
 
         assertFalse(
@@ -1543,8 +1515,8 @@ public class CardEmulationManagerTest {
         when(mRegisteredServicesCache.hasService(eq(USER_ID), any())).thenReturn(true);
         when(mPreferredServices.unregisteredPreferredForegroundService(anyInt())).thenReturn(true);
 
-        assertTrue(mCardEmulationManager.getNfcCardEmulationInterface()
-                .unsetPreferredService(true));
+        assertTrue(
+                mCardEmulationManager.getNfcCardEmulationInterface().unsetPreferredService(true));
 
         ExtendedMockito.verify(
                 () -> {
@@ -1561,8 +1533,8 @@ public class CardEmulationManagerTest {
             throws RemoteException {
         when(mPreferredServices.unregisteredPreferredForegroundService(anyInt())).thenReturn(false);
 
-        assertFalse(mCardEmulationManager.getNfcCardEmulationInterface()
-                .unsetPreferredService(true));
+        assertFalse(
+                mCardEmulationManager.getNfcCardEmulationInterface().unsetPreferredService(true));
 
         ExtendedMockito.verify(
                 () -> {
@@ -1642,11 +1614,11 @@ public class CardEmulationManagerTest {
         when(mRegisteredServicesCache.registerOtherForService(anyInt(), any(), anyBoolean()))
                 .thenReturn(SET_SERVICE_ENABLED_STATUS_OK);
 
-        assertEquals(SET_SERVICE_ENABLED_STATUS_OK,
+        assertEquals(
+                SET_SERVICE_ENABLED_STATUS_OK,
                 mCardEmulationManager
                         .getNfcCardEmulationInterface()
-                        .setServiceEnabledForCategoryOther(USER_ID, WALLET_PAYMENT_SERVICE, true)
-        );
+                        .setServiceEnabledForCategoryOther(USER_ID, WALLET_PAYMENT_SERVICE, true));
 
         ExtendedMockito.verify(
                 () -> {
@@ -1665,11 +1637,11 @@ public class CardEmulationManagerTest {
         when(mRegisteredServicesCache.registerOtherForService(anyInt(), any(), anyBoolean()))
                 .thenReturn(SET_SERVICE_ENABLED_STATUS_OK);
 
-        assertEquals(SET_SERVICE_ENABLED_STATUS_FAILURE_FEATURE_UNSUPPORTED,
+        assertEquals(
+                SET_SERVICE_ENABLED_STATUS_FAILURE_FEATURE_UNSUPPORTED,
                 mCardEmulationManager
                         .getNfcCardEmulationInterface()
-                        .setServiceEnabledForCategoryOther(USER_ID, WALLET_PAYMENT_SERVICE, true)
-        );
+                        .setServiceEnabledForCategoryOther(USER_ID, WALLET_PAYMENT_SERVICE, true));
 
         verify(mRegisteredServicesCache).initialize();
         verifyNoMoreInteractions(mRegisteredServicesCache);
@@ -1694,8 +1666,8 @@ public class CardEmulationManagerTest {
     public void testCardEmulationIsDefaultPaymentRegistered_walletRoleEnabledWalletNone()
             throws RemoteException {
         when(mWalletRoleObserver.isWalletRoleFeatureEnabled()).thenReturn(true);
-        when(mWalletRoleObserver.getDefaultWalletRoleHolder(anyInt())).thenReturn(
-                new PackageAndUser(USER_ID, null));
+        when(mWalletRoleObserver.getDefaultWalletRoleHolder(anyInt()))
+                .thenReturn(new PackageAndUser(USER_ID, null));
         when(Binder.getCallingUserHandle()).thenReturn(USER_HANDLE);
 
         assertFalse(
@@ -1918,7 +1890,7 @@ public class CardEmulationManagerTest {
         String systemCode = "systemCode";
         when(mRegisteredNfcFServicesCache.hasService(eq(USER_ID), any())).thenReturn(true);
         when(mRegisteredNfcFServicesCache.registerSystemCodeForService(
-                anyInt(), anyInt(), any(), anyString()))
+                        anyInt(), anyInt(), any(), anyString()))
                 .thenReturn(true);
 
         assertTrue(
@@ -1949,7 +1921,7 @@ public class CardEmulationManagerTest {
         String systemCode = "systemCode";
         when(mRegisteredNfcFServicesCache.hasService(eq(USER_ID), any())).thenReturn(false);
         when(mRegisteredNfcFServicesCache.registerSystemCodeForService(
-                anyInt(), anyInt(), any(), anyString()))
+                        anyInt(), anyInt(), any(), anyString()))
                 .thenReturn(true);
 
         assertFalse(
@@ -2089,7 +2061,7 @@ public class CardEmulationManagerTest {
         String nfcid2 = "nfcid2";
         when(mRegisteredNfcFServicesCache.hasService(eq(USER_ID), any())).thenReturn(true);
         when(mRegisteredNfcFServicesCache.setNfcid2ForService(
-                anyInt(), anyInt(), any(), anyString()))
+                        anyInt(), anyInt(), any(), anyString()))
                 .thenReturn(true);
 
         assertTrue(
@@ -2119,7 +2091,7 @@ public class CardEmulationManagerTest {
         String nfcid2 = "nfcid2";
         when(mRegisteredNfcFServicesCache.hasService(eq(USER_ID), any())).thenReturn(false);
         when(mRegisteredNfcFServicesCache.setNfcid2ForService(
-                anyInt(), anyInt(), any(), anyString()))
+                        anyInt(), anyInt(), any(), anyString()))
                 .thenReturn(true);
 
         assertFalse(
@@ -2232,11 +2204,11 @@ public class CardEmulationManagerTest {
 
     @Test
     public void testNfcFCardEmulationGetMaxNumOfRegisterableSystemCodes() throws RemoteException {
-        int MAX = 3;
-        when(mNfcService.getLfT3tMax()).thenReturn(MAX);
+        int max = 3;
+        when(mNfcService.getLfT3tMax()).thenReturn(max);
 
         assertEquals(
-                MAX,
+                max,
                 mCardEmulationManager
                         .getNfcFCardEmulationInterface()
                         .getMaxNumOfRegisterableSystemCodes());
@@ -2265,11 +2237,8 @@ public class CardEmulationManagerTest {
                 .onWalletRoleHolderChanged(eq(WALLET_HOLDER_PACKAGE_NAME), eq(USER_ID));
         verify(mRegisteredAidCache).onPreferredPaymentServiceChanged(eq(componentNameAndUser));
         verify(mRegisteredServicesCache).initialize();
-        verify(mNfcService)
-                .onPreferredPaymentChanged(eq(NfcAdapter.PREFERRED_PAYMENT_CHANGED));
+        verify(mNfcService).onPreferredPaymentChanged(eq(NfcAdapter.PREFERRED_PAYMENT_CHANGED));
     }
-
-
 
     @Test
     public void testOnPreferredForegroundServiceChanged_observeModeEnabled() {
@@ -2285,8 +2254,7 @@ public class CardEmulationManagerTest {
 
         verify(mRegisteredAidCache)
                 .onWalletRoleHolderChanged(eq(WALLET_HOLDER_PACKAGE_NAME), eq(USER_ID));
-        verify(mHostEmulationManager)
-                .onPreferredForegroundServiceChanged(eq(componentNameAndUser));
+        verify(mHostEmulationManager).onPreferredForegroundServiceChanged(eq(componentNameAndUser));
         verify(mRegisteredServicesCache).initialize();
         verify(mNfcService).onPreferredPaymentChanged(eq(NfcAdapter.PREFERRED_PAYMENT_CHANGED));
     }
@@ -2385,10 +2353,10 @@ public class CardEmulationManagerTest {
     private CardEmulationManager createInstanceWithMockParams() {
         when(mRoutingOptionManager.getOffHostRouteEse()).thenReturn(TEST_DATA_1);
         when(mRoutingOptionManager.getOffHostRouteUicc()).thenReturn(TEST_DATA_2);
-        when(mRoutingOptionManager.getRouteForSecureElement("eSE1")).thenReturn(
-                TEST_DATA_1[0] & 0xFF);
-        when(mRoutingOptionManager.getRouteForSecureElement("SIM1")).thenReturn(
-                TEST_DATA_2[0] & 0xFF);
+        when(mRoutingOptionManager.getRouteForSecureElement("eSE1"))
+                .thenReturn(TEST_DATA_1[0] & 0xFF);
+        when(mRoutingOptionManager.getRouteForSecureElement("SIM1"))
+                .thenReturn(TEST_DATA_2[0] & 0xFF);
         when(mWalletRoleObserver.isWalletRoleFeatureEnabled()).thenReturn(true);
         when(mWalletRoleObserver.getDefaultWalletRoleHolder(eq(USER_ID)))
                 .thenReturn(new PackageAndUser(USER_ID, WALLET_HOLDER_PACKAGE_NAME));
@@ -2419,14 +2387,13 @@ public class CardEmulationManagerTest {
     public void testIsDefaultServiceForCategory() throws RemoteException {
         INfcCardEmulation iNfcCardEmulation = mCardEmulationManager.getNfcCardEmulationInterface();
         assertThat(iNfcCardEmulation).isNotNull();
-        ComponentName componentName = ComponentName
-                .unflattenFromString("com.android.test.component/.Component");
+        ComponentName componentName =
+                ComponentName.unflattenFromString("com.android.test.component/.Component");
         when(mRegisteredServicesCache.hasService(anyInt(), any())).thenReturn(true);
         when(mWalletRoleObserver.isWalletRoleFeatureEnabled()).thenReturn(false);
         when(Settings.Secure.getString(any(), anyString()))
                 .thenReturn("com.android.test.component/.Component");
-        boolean result = iNfcCardEmulation
-                .isDefaultServiceForCategory(1, componentName, "payment");
+        boolean result = iNfcCardEmulation.isDefaultServiceForCategory(1, componentName, "payment");
         assertThat(result).isTrue();
     }
 
@@ -2435,12 +2402,10 @@ public class CardEmulationManagerTest {
         INfcCardEmulation iNfcCardEmulation = mCardEmulationManager.getNfcCardEmulationInterface();
         assertThat(iNfcCardEmulation).isNotNull();
         when(mRegisteredServicesCache.hasService(anyInt(), any())).thenReturn(true);
-        ComponentName componentName = ComponentName
-                .unflattenFromString("com.android.test.component/.Component");
-        when(mRegisteredAidCache.isDefaultServiceForAid(1, componentName, "test"))
-                .thenReturn(true);
-        boolean result = iNfcCardEmulation
-                .isDefaultServiceForAid(1, componentName, "test");
+        ComponentName componentName =
+                ComponentName.unflattenFromString("com.android.test.component/.Component");
+        when(mRegisteredAidCache.isDefaultServiceForAid(1, componentName, "test")).thenReturn(true);
+        boolean result = iNfcCardEmulation.isDefaultServiceForAid(1, componentName, "test");
         assertThat(result).isTrue();
     }
 
@@ -2449,12 +2414,11 @@ public class CardEmulationManagerTest {
         INfcCardEmulation iNfcCardEmulation = mCardEmulationManager.getNfcCardEmulationInterface();
         assertThat(iNfcCardEmulation).isNotNull();
         when(mRegisteredServicesCache.hasService(anyInt(), any())).thenReturn(true);
-        ComponentName componentName = ComponentName
-                .unflattenFromString("com.android.test.component/.Component");
-        when(mRegisteredAidCache.isDefaultServiceForAid(1, componentName, "test"))
-                .thenReturn(true);
-        boolean result = iNfcCardEmulation
-                .setDefaultServiceForCategory(1, componentName, "payment");
+        ComponentName componentName =
+                ComponentName.unflattenFromString("com.android.test.component/.Component");
+        when(mRegisteredAidCache.isDefaultServiceForAid(1, componentName, "test")).thenReturn(true);
+        boolean result =
+                iNfcCardEmulation.setDefaultServiceForCategory(1, componentName, "payment");
         assertThat(result).isTrue();
     }
 
@@ -2463,10 +2427,9 @@ public class CardEmulationManagerTest {
         INfcCardEmulation iNfcCardEmulation = mCardEmulationManager.getNfcCardEmulationInterface();
         assertThat(iNfcCardEmulation).isNotNull();
         when(mRegisteredServicesCache.hasService(anyInt(), any())).thenReturn(true);
-        ComponentName componentName = ComponentName
-                .unflattenFromString("com.android.test.component/.Component");
-        when(mRegisteredAidCache.isDefaultServiceForAid(1, componentName, "test"))
-                .thenReturn(true);
+        ComponentName componentName =
+                ComponentName.unflattenFromString("com.android.test.component/.Component");
+        when(mRegisteredAidCache.isDefaultServiceForAid(1, componentName, "test")).thenReturn(true);
         iNfcCardEmulation.setDefaultForNextTap(1, componentName);
         verify(mPreferredServices).setDefaultForNextTap(1, componentName);
     }
@@ -2476,14 +2439,13 @@ public class CardEmulationManagerTest {
         INfcCardEmulation iNfcCardEmulation = mCardEmulationManager.getNfcCardEmulationInterface();
         assertThat(iNfcCardEmulation).isNotNull();
         when(mRegisteredServicesCache.hasService(anyInt(), any())).thenReturn(true);
-        ComponentName componentName = ComponentName
-                .unflattenFromString("com.android.test.component/.Component");
-        when(mRegisteredAidCache.isDefaultServiceForAid(1, componentName, "test"))
-                .thenReturn(true);
+        ComponentName componentName =
+                ComponentName.unflattenFromString("com.android.test.component/.Component");
+        when(mRegisteredAidCache.isDefaultServiceForAid(1, componentName, "test")).thenReturn(true);
         when(mRegisteredServicesCache.doesServiceShouldDefaultToObserveMode(1, componentName))
                 .thenReturn(true);
-        boolean result = iNfcCardEmulation
-                .setShouldDefaultToObserveModeForService(1, componentName, true);
+        boolean result =
+                iNfcCardEmulation.setShouldDefaultToObserveModeForService(1, componentName, true);
         assertThat(result).isTrue();
     }
 
@@ -2494,11 +2456,10 @@ public class CardEmulationManagerTest {
         when(mRegisteredServicesCache.hasService(anyInt(), any())).thenReturn(true);
         when(mRegisteredServicesCache.registerAidGroupForService(anyInt(), anyInt(), any(), any()))
                 .thenReturn(true);
-        ComponentName componentName = ComponentName
-                .unflattenFromString("com.android.test.component/.Component");
+        ComponentName componentName =
+                ComponentName.unflattenFromString("com.android.test.component/.Component");
         AidGroup aidGroup = mock(AidGroup.class);
-        boolean result = iNfcCardEmulation
-                .registerAidGroupForService(1, componentName, aidGroup);
+        boolean result = iNfcCardEmulation.registerAidGroupForService(1, componentName, aidGroup);
         assertThat(result).isTrue();
     }
 
@@ -2507,12 +2468,14 @@ public class CardEmulationManagerTest {
         INfcCardEmulation iNfcCardEmulation = mCardEmulationManager.getNfcCardEmulationInterface();
         assertThat(iNfcCardEmulation).isNotNull();
         when(mRegisteredServicesCache.hasService(anyInt(), any())).thenReturn(true);
-        when(mRegisteredServicesCache.registerPollingLoopFilterForService(anyInt(),
-                anyInt(), any(), anyString(), anyBoolean())).thenReturn(true);
-        ComponentName componentName = ComponentName
-                .unflattenFromString("com.android.test.component/.Component");
-        boolean result = iNfcCardEmulation.registerPollingLoopFilterForService(1,
-                componentName, "test", true);
+        when(mRegisteredServicesCache.registerPollingLoopFilterForService(
+                        anyInt(), anyInt(), any(), anyString(), anyBoolean()))
+                .thenReturn(true);
+        ComponentName componentName =
+                ComponentName.unflattenFromString("com.android.test.component/.Component");
+        boolean result =
+                iNfcCardEmulation.registerPollingLoopFilterForService(
+                        1, componentName, "test", true);
         assertThat(true).isTrue();
     }
 
@@ -2521,12 +2484,14 @@ public class CardEmulationManagerTest {
         INfcCardEmulation iNfcCardEmulation = mCardEmulationManager.getNfcCardEmulationInterface();
         assertThat(iNfcCardEmulation).isNotNull();
         when(mRegisteredServicesCache.hasService(anyInt(), any())).thenReturn(true);
-        when(mRegisteredServicesCache.removePollingLoopFilterForService(anyInt(),
-                anyInt(), any(), anyString())).thenReturn(true);
-        ComponentName componentName = ComponentName
-                .unflattenFromString("com.android.test.component/.Component");
-        boolean result = iNfcCardEmulation.removePollingLoopPatternFilterForService(1,
-                componentName, "test");
+        when(mRegisteredServicesCache.removePollingLoopFilterForService(
+                        anyInt(), anyInt(), any(), anyString()))
+                .thenReturn(true);
+        ComponentName componentName =
+                ComponentName.unflattenFromString("com.android.test.component/.Component");
+        boolean result =
+                iNfcCardEmulation.removePollingLoopPatternFilterForService(
+                        1, componentName, "test");
         assertThat(true).isTrue();
     }
 
@@ -2535,12 +2500,12 @@ public class CardEmulationManagerTest {
         INfcCardEmulation iNfcCardEmulation = mCardEmulationManager.getNfcCardEmulationInterface();
         assertThat(iNfcCardEmulation).isNotNull();
         when(mRegisteredServicesCache.hasService(anyInt(), any())).thenReturn(true);
-        when(mRegisteredServicesCache.setOffHostSecureElement(anyInt(),
-                anyInt(), any(), anyString())).thenReturn(true);
-        ComponentName componentName = ComponentName
-                .unflattenFromString("com.android.test.component/.Component");
-        boolean result = iNfcCardEmulation
-                .setOffHostForService(1, componentName, "test");
+        when(mRegisteredServicesCache.setOffHostSecureElement(
+                        anyInt(), anyInt(), any(), anyString()))
+                .thenReturn(true);
+        ComponentName componentName =
+                ComponentName.unflattenFromString("com.android.test.component/.Component");
+        boolean result = iNfcCardEmulation.setOffHostForService(1, componentName, "test");
         assertThat(result).isTrue();
         verify(mNfcService).onPreferredPaymentChanged(NfcAdapter.PREFERRED_PAYMENT_UPDATED);
     }
@@ -2550,10 +2515,10 @@ public class CardEmulationManagerTest {
         INfcCardEmulation iNfcCardEmulation = mCardEmulationManager.getNfcCardEmulationInterface();
         assertThat(iNfcCardEmulation).isNotNull();
         when(mRegisteredServicesCache.hasService(anyInt(), any())).thenReturn(true);
-        when(mRegisteredServicesCache.resetOffHostSecureElement(anyInt(),
-                anyInt(), any())).thenReturn(true);
-        ComponentName componentName = ComponentName
-                .unflattenFromString("com.android.test.component/.Component");
+        when(mRegisteredServicesCache.resetOffHostSecureElement(anyInt(), anyInt(), any()))
+                .thenReturn(true);
+        ComponentName componentName =
+                ComponentName.unflattenFromString("com.android.test.component/.Component");
         boolean result = iNfcCardEmulation.unsetOffHostForService(1, componentName);
         assertThat(result).isTrue();
         verify(mNfcService).onPreferredPaymentChanged(NfcAdapter.PREFERRED_PAYMENT_UPDATED);
@@ -2565,12 +2530,11 @@ public class CardEmulationManagerTest {
         assertThat(iNfcCardEmulation).isNotNull();
         when(mRegisteredServicesCache.hasService(anyInt(), any())).thenReturn(true);
         AidGroup aidGroup = mock(AidGroup.class);
-        when(mRegisteredServicesCache.getAidGroupForService(anyInt(),
-                anyInt(), any(), anyString())).thenReturn(aidGroup);
-        ComponentName componentName = ComponentName
-                .unflattenFromString("com.android.test.component/.Component");
-        AidGroup result = iNfcCardEmulation
-                .getAidGroupForService(1, componentName, "test");
+        when(mRegisteredServicesCache.getAidGroupForService(anyInt(), anyInt(), any(), anyString()))
+                .thenReturn(aidGroup);
+        ComponentName componentName =
+                ComponentName.unflattenFromString("com.android.test.component/.Component");
+        AidGroup result = iNfcCardEmulation.getAidGroupForService(1, componentName, "test");
         assertThat(result).isEqualTo(aidGroup);
     }
 
@@ -2579,12 +2543,12 @@ public class CardEmulationManagerTest {
         INfcCardEmulation iNfcCardEmulation = mCardEmulationManager.getNfcCardEmulationInterface();
         assertThat(iNfcCardEmulation).isNotNull();
         when(mRegisteredServicesCache.hasService(anyInt(), any())).thenReturn(true);
-        when(mRegisteredServicesCache.removeAidGroupForService(anyInt(),
-                anyInt(), any(), anyString())).thenReturn(true);
-        ComponentName componentName = ComponentName
-                .unflattenFromString("com.android.test.component/.Component");
-        boolean result = iNfcCardEmulation
-                .removeAidGroupForService(1, componentName, "payment");
+        when(mRegisteredServicesCache.removeAidGroupForService(
+                        anyInt(), anyInt(), any(), anyString()))
+                .thenReturn(true);
+        ComponentName componentName =
+                ComponentName.unflattenFromString("com.android.test.component/.Component");
+        boolean result = iNfcCardEmulation.removeAidGroupForService(1, componentName, "payment");
         assertThat(result).isTrue();
         verify(mNfcService).onPreferredPaymentChanged(NfcAdapter.PREFERRED_PAYMENT_UPDATED);
         verify(mNfcEventLog).logEvent(any());
@@ -2595,8 +2559,8 @@ public class CardEmulationManagerTest {
         INfcCardEmulation iNfcCardEmulation = mCardEmulationManager.getNfcCardEmulationInterface();
         assertThat(iNfcCardEmulation).isNotNull();
         when(mRegisteredServicesCache.hasService(anyInt(), any())).thenReturn(true);
-        ComponentName componentName = ComponentName
-                .unflattenFromString("com.android.test.component/.Component");
+        ComponentName componentName =
+                ComponentName.unflattenFromString("com.android.test.component/.Component");
         when(mPreferredServices.registerPreferredForegroundService(any(), anyInt()))
                 .thenReturn(true);
         boolean result = iNfcCardEmulation.setPreferredService(componentName, true);
@@ -2612,8 +2576,7 @@ public class CardEmulationManagerTest {
         apduServiceInfoList.add(apduServiceInfo);
         when(mRegisteredServicesCache.getServicesForCategory(1, "payment"))
                 .thenReturn(apduServiceInfoList);
-        List<ApduServiceInfo> result = iNfcCardEmulation
-                .getServices(1, "payment");
+        List<ApduServiceInfo> result = iNfcCardEmulation.getServices(1, "payment");
         assertThat(result).isEqualTo(apduServiceInfoList);
     }
 
@@ -2621,8 +2584,7 @@ public class CardEmulationManagerTest {
     public void testUnsetPreferredService() throws RemoteException {
         INfcCardEmulation iNfcCardEmulation = mCardEmulationManager.getNfcCardEmulationInterface();
         assertThat(iNfcCardEmulation).isNotNull();
-        when(mPreferredServices
-                .unregisteredPreferredForegroundService(anyInt())).thenReturn(true);
+        when(mPreferredServices.unregisteredPreferredForegroundService(anyInt())).thenReturn(true);
         boolean result = iNfcCardEmulation.unsetPreferredService(true);
         assertThat(result).isTrue();
     }
@@ -2631,8 +2593,7 @@ public class CardEmulationManagerTest {
     public void testSupportsAidPrefixRegistration() throws RemoteException {
         INfcCardEmulation iNfcCardEmulation = mCardEmulationManager.getNfcCardEmulationInterface();
         assertThat(iNfcCardEmulation).isNotNull();
-        when(mRegisteredAidCache
-                .supportsAidPrefixRegistration()).thenReturn(true);
+        when(mRegisteredAidCache.supportsAidPrefixRegistration()).thenReturn(true);
         boolean result = iNfcCardEmulation.supportsAidPrefixRegistration();
         assertThat(result).isTrue();
     }
@@ -2642,13 +2603,12 @@ public class CardEmulationManagerTest {
         INfcCardEmulation iNfcCardEmulation = mCardEmulationManager.getNfcCardEmulationInterface();
         assertThat(iNfcCardEmulation).isNotNull();
         ComponentNameAndUser componentNameAndUser = mock(ComponentNameAndUser.class);
-        ComponentName componentName = ComponentName
-                .unflattenFromString("com.android.test.component/.Component");
+        ComponentName componentName =
+                ComponentName.unflattenFromString("com.android.test.component/.Component");
         when(componentNameAndUser.getComponentName()).thenReturn(componentName);
         when(mRegisteredAidCache.getPreferredService()).thenReturn(componentNameAndUser);
         ApduServiceInfo apduServiceInfo = mock(ApduServiceInfo.class);
-        when(mRegisteredServicesCache.getService(1, componentName))
-                .thenReturn(apduServiceInfo);
+        when(mRegisteredServicesCache.getService(1, componentName)).thenReturn(apduServiceInfo);
         ApduServiceInfo result = iNfcCardEmulation.getPreferredPaymentService(1);
         assertThat(result).isNotNull();
         assertThat(result).isEqualTo(apduServiceInfo);
@@ -2659,16 +2619,14 @@ public class CardEmulationManagerTest {
     public void testSetServiceEnabledForCategoryOther() throws RemoteException {
         INfcCardEmulation iNfcCardEmulation = mCardEmulationManager.getNfcCardEmulationInterface();
         assertThat(iNfcCardEmulation).isNotNull();
-        ComponentName componentName = ComponentName
-                .unflattenFromString("com.android.test.component/.Component");
+        ComponentName componentName =
+                ComponentName.unflattenFromString("com.android.test.component/.Component");
         when(mDeviceConfigFacade.getEnableServiceOther()).thenReturn(true);
-        when(mRegisteredServicesCache.registerOtherForService(1,
-                componentName, true)).thenReturn(1);
-        int result = iNfcCardEmulation
-                .setServiceEnabledForCategoryOther(1, componentName, true);
+        when(mRegisteredServicesCache.registerOtherForService(1, componentName, true))
+                .thenReturn(1);
+        int result = iNfcCardEmulation.setServiceEnabledForCategoryOther(1, componentName, true);
         assertThat(result).isEqualTo(1);
-        verify(mRegisteredServicesCache)
-                .registerOtherForService(1, componentName, true);
+        verify(mRegisteredServicesCache).registerOtherForService(1, componentName, true);
     }
 
     @Test
@@ -2693,10 +2651,8 @@ public class CardEmulationManagerTest {
         INfcCardEmulation iNfcCardEmulation = mCardEmulationManager.getNfcCardEmulationInterface();
         assertThat(iNfcCardEmulation).isNotNull();
         when(android.nfc.Flags.nfcOverrideRecoverRoutingTable()).thenReturn(false);
-        when(mForegroundUtils.registerUidToBackgroundCallback(any(), anyInt()))
-                .thenReturn(true);
-        iNfcCardEmulation.overrideRoutingTable(1,
-                "eSE", "SIM", "com.android.test");
+        when(mForegroundUtils.registerUidToBackgroundCallback(any(), anyInt())).thenReturn(true);
+        iNfcCardEmulation.overrideRoutingTable(1, "eSE", "SIM", "com.android.test");
         verify(mRoutingOptionManager).overrideDefaultIsoDepRoute(anyInt());
         verify(mRoutingOptionManager).overrideDefaultOffHostRoute(anyInt());
         verify(mRegisteredAidCache).onRoutingOverridedOrRecovered();
@@ -2765,8 +2721,7 @@ public class CardEmulationManagerTest {
                 .thenReturn(true);
         when(mContext.getPackageManager()).thenReturn(packageManager);
         int result = iNfcCardEmulation.setDefaultNfcSubscriptionId(1, "com.android.test");
-        assertThat(result)
-                .isEqualTo(CardEmulation.SET_SUBSCRIPTION_ID_STATUS_SUCCESS);
+        assertThat(result).isEqualTo(CardEmulation.SET_SUBSCRIPTION_ID_STATUS_SUCCESS);
     }
 
     @Test
@@ -2780,8 +2735,7 @@ public class CardEmulationManagerTest {
         when(mPreferredSubscriptionService.getPreferredSubscriptionId())
                 .thenReturn(SubscriptionManager.INVALID_SUBSCRIPTION_ID);
         int result = iNfcCardEmulation.getDefaultNfcSubscriptionId("com.android.test");
-        assertThat(result)
-                .isEqualTo(SubscriptionManager.INVALID_SUBSCRIPTION_ID);
+        assertThat(result).isEqualTo(SubscriptionManager.INVALID_SUBSCRIPTION_ID);
     }
 
     @Test
@@ -2804,19 +2758,19 @@ public class CardEmulationManagerTest {
         ApduServiceInfo service1 = mock(ApduServiceInfo.class);
         ApduServiceInfo service2 = mock(ApduServiceInfo.class);
         // Service 1 is role associated, service 2 is not
-        when(mRegisteredServicesCache.getServices(anyInt())).thenReturn(
-                List.of(service1, service2));
-        when(mRegisteredAidCache.isDefaultOrAssociatedWalletService(eq(service1),
-                anyInt())).thenReturn(true);
-        when(mRegisteredAidCache.isDefaultOrAssociatedWalletService(eq(service2),
-                anyInt())).thenReturn(false);
+        when(mRegisteredServicesCache.getServices(anyInt()))
+                .thenReturn(List.of(service1, service2));
+        when(mRegisteredAidCache.isDefaultOrAssociatedWalletService(eq(service1), anyInt()))
+                .thenReturn(true);
+        when(mRegisteredAidCache.isDefaultOrAssociatedWalletService(eq(service2), anyInt()))
+                .thenReturn(false);
 
         // Setup filters,
         when(service1.getPollingLoopFilters()).thenReturn(List.of("aa", "bb", "ee"));
         when(service1.getShouldAutoTransact(any())).thenReturn(true);
         // Second filter should not become exit frame, but should also not throw
-        when(service1.getPollingLoopPatternFilters()).thenReturn(
-                List.of(Pattern.compile("1122.*"), Pattern.compile("1?")));
+        when(service1.getPollingLoopPatternFilters())
+                .thenReturn(List.of(Pattern.compile("1122.*"), Pattern.compile("1?")));
         // Set a filter that should not be included because it doesn't autotransact.
         when(service1.getShouldAutoTransact(eq("ee"))).thenReturn(false);
 
@@ -2843,13 +2797,12 @@ public class CardEmulationManagerTest {
         when(mNfcService.getNumberOfFirmwareExitFramesSupported()).thenReturn(5);
         ApduServiceInfo service1 = mock(ApduServiceInfo.class);
         // Service 1 is role associated, service 2 is not
-        when(mRegisteredServicesCache.getServices(anyInt())).thenReturn(
-                List.of(service1));
-        when(mRegisteredAidCache.isDefaultOrAssociatedWalletService(eq(service1),
-                anyInt())).thenReturn(true);
+        when(mRegisteredServicesCache.getServices(anyInt())).thenReturn(List.of(service1));
+        when(mRegisteredAidCache.isDefaultOrAssociatedWalletService(eq(service1), anyInt()))
+                .thenReturn(true);
 
-        when(service1.getPollingLoopFilters()).thenReturn(
-                List.of("aa", "bb", "cc", "dd", "ee", "ff"));
+        when(service1.getPollingLoopFilters())
+                .thenReturn(List.of("aa", "bb", "cc", "dd", "ee", "ff"));
         when(service1.getShouldAutoTransact(any())).thenReturn(true);
 
         mCardEmulationManager.onWalletRoleHolderChanged("com.android.test", 0);
@@ -2865,7 +2818,7 @@ public class CardEmulationManagerTest {
     public void testDump() {
         FileDescriptor fd = mock(FileDescriptor.class);
         PrintWriter pw = mock(PrintWriter.class);
-        String[] args = new String[]{"test"};
+        String[] args = new String[] {"test"};
 
         mCardEmulationManager.dump(fd, pw, args);
         verify(mRegisteredServicesCache).dump(fd, pw, args);
@@ -3011,8 +2964,8 @@ public class CardEmulationManagerTest {
                 CardEmulationManager.NFC_HCE_NFCF, PROPER_SKIP_DATA_NDF1_HEADER);
         verify(nfcOemExtensionCallback).onHceEventReceived(NfcOemExtension.HCE_DATA_TRANSFERRED);
         verify(mHostNfcFEmulationManager).onHostEmulationData(PROPER_SKIP_DATA_NDF1_HEADER);
-        verify(mPowerManager).userActivity(anyLong(), eq(PowerManager.USER_ACTIVITY_EVENT_TOUCH),
-                eq(0));
+        verify(mPowerManager)
+                .userActivity(anyLong(), eq(PowerManager.USER_ACTIVITY_EVENT_TOUCH), eq(0));
     }
 
     @Test
@@ -3041,21 +2994,24 @@ public class CardEmulationManagerTest {
         when(mContext.createContextAsUser(userHandle, 0)).thenReturn(context);
         when(context.getContentResolver()).thenReturn(contentResolver);
 
-        assertTrue(mCardEmulationManager.setDefaultServiceForCategoryChecked(userId, componentName,
-                category));
+        assertTrue(
+                mCardEmulationManager.setDefaultServiceForCategoryChecked(
+                        userId, componentName, category));
         verify(mRegisteredServicesCache).hasService(userId, componentName);
     }
 
     @Test
     public void testSetDefaultServiceForCategoryCheckedWithOtherCategory() {
-        assertFalse(mCardEmulationManager.setDefaultServiceForCategoryChecked(1,
-                new ComponentName("com.example.nfc", "ExampleNfcClass"),
-                CardEmulation.CATEGORY_OTHER));
+        assertFalse(
+                mCardEmulationManager.setDefaultServiceForCategoryChecked(
+                        1,
+                        new ComponentName("com.example.nfc", "ExampleNfcClass"),
+                        CardEmulation.CATEGORY_OTHER));
     }
 
     @Test
-    public void testUpdateForDefaultSwpToEuicc() throws NoSuchFieldException,
-            IllegalAccessException {
+    public void testUpdateForDefaultSwpToEuicc()
+            throws NoSuchFieldException, IllegalAccessException {
         int subscriptionId = 1;
         Resources resources = mock(Resources.class);
         when(mContext.getResources()).thenReturn(resources);
@@ -3071,8 +3027,8 @@ public class CardEmulationManagerTest {
         when(subscriptionInfo.getPortIndex()).thenReturn(0);
         when(subscriptionInfo.getSubscriptionId()).thenReturn(subscriptionId);
         when(telephonyUtils.getActiveSubscriptions()).thenReturn(List.of(subscriptionInfo));
-        when(telephonyUtils.updateSwpStatusForEuicc(TelephonyUtils.SIM_TYPE_EUICC_1)).thenReturn(
-                "6F02839000");
+        when(telephonyUtils.updateSwpStatusForEuicc(TelephonyUtils.SIM_TYPE_EUICC_1))
+                .thenReturn("6F02839000");
 
         mCardEmulationManager.updateForDefaultSwpToEuicc();
         verify(mPreferredSubscriptionService).getPreferredSubscriptionId();
@@ -3081,8 +3037,8 @@ public class CardEmulationManagerTest {
     }
 
     @Test
-    public void testUpdateForDefaultSwpToEuiccWithCmdFail() throws NoSuchFieldException,
-            IllegalAccessException {
+    public void testUpdateForDefaultSwpToEuiccWithCmdFail()
+            throws NoSuchFieldException, IllegalAccessException {
         int subscriptionId = 3;
         Resources resources = mock(Resources.class);
         when(mContext.getResources()).thenReturn(resources);
@@ -3098,8 +3054,8 @@ public class CardEmulationManagerTest {
         when(subscriptionInfo.getPortIndex()).thenReturn(0);
         when(subscriptionInfo.getSubscriptionId()).thenReturn(subscriptionId);
         when(telephonyUtils.getActiveSubscriptions()).thenReturn(List.of(subscriptionInfo));
-        when(telephonyUtils.updateSwpStatusForEuicc(TelephonyUtils.SIM_TYPE_EUICC_1)).thenReturn(
-                "6F0283FFFF");
+        when(telephonyUtils.updateSwpStatusForEuicc(TelephonyUtils.SIM_TYPE_EUICC_1))
+                .thenReturn("6F0283FFFF");
 
         mCardEmulationManager.updateForDefaultSwpToEuicc();
         verify(mPreferredSubscriptionService).getPreferredSubscriptionId();
@@ -3109,8 +3065,8 @@ public class CardEmulationManagerTest {
     }
 
     @Test
-    public void testUpdateForDefaultSwpToEuiccWithWrongLength() throws NoSuchFieldException,
-            IllegalAccessException {
+    public void testUpdateForDefaultSwpToEuiccWithWrongLength()
+            throws NoSuchFieldException, IllegalAccessException {
         int subscriptionId = 3;
         Resources resources = mock(Resources.class);
         when(mContext.getResources()).thenReturn(resources);
@@ -3126,8 +3082,8 @@ public class CardEmulationManagerTest {
         when(subscriptionInfo.getPortIndex()).thenReturn(0);
         when(subscriptionInfo.getSubscriptionId()).thenReturn(subscriptionId);
         when(telephonyUtils.getActiveSubscriptions()).thenReturn(List.of(subscriptionInfo));
-        when(telephonyUtils.updateSwpStatusForEuicc(TelephonyUtils.SIM_TYPE_EUICC_1)).thenReturn(
-                "6FF");
+        when(telephonyUtils.updateSwpStatusForEuicc(TelephonyUtils.SIM_TYPE_EUICC_1))
+                .thenReturn("6FF");
 
         mCardEmulationManager.updateForDefaultSwpToEuicc();
         verify(mPreferredSubscriptionService).getPreferredSubscriptionId();
@@ -3164,8 +3120,8 @@ public class CardEmulationManagerTest {
             throws PackageManager.NameNotFoundException {
         PackageManager packageManager = mock(PackageManager.class);
         ComponentName service = new ComponentName("com.example.nfc", "NfcClass");
-        when(packageManager.getApplicationInfo("com.example.nfc", 0)).thenThrow(
-                PackageManager.NameNotFoundException.class);
+        when(packageManager.getApplicationInfo("com.example.nfc", 0))
+                .thenThrow(PackageManager.NameNotFoundException.class);
 
         assertFalse(mCardEmulationManager.wasServicePreInstalled(packageManager, service));
     }
@@ -3197,7 +3153,7 @@ public class CardEmulationManagerTest {
         luh.add(secondUserHandle);
         String compName = "com.nfc/.NfcClass";
         ComponentName service = ComponentName.unflattenFromString(compName);
-        //"com.nfc/.NfcClass" becomes package="com.nfc" class="com.nfc.NfcClass".
+        // "com.nfc/.NfcClass" becomes package="com.nfc" class="com.nfc.NfcClass".
         when(UserHandle.of(userId)).thenReturn(userHandle);
         when(mContext.createContextAsUser(userHandle, 0)).thenReturn(context);
         when(context.getSystemService(UserManager.class)).thenReturn(um);
@@ -3205,9 +3161,9 @@ public class CardEmulationManagerTest {
         when(userHandle.getIdentifier()).thenReturn(userId);
         when(secondUserHandle.getIdentifier()).thenReturn(userId);
         when(context.getContentResolver()).thenReturn(contentResolver);
-        when(Settings.Secure.getString(contentResolver,
-                Constants.SETTINGS_SECURE_NFC_PAYMENT_DEFAULT_COMPONENT)).thenReturn(
-                compName);
+        when(Settings.Secure.getString(
+                        contentResolver, Constants.SETTINGS_SECURE_NFC_PAYMENT_DEFAULT_COMPONENT))
+                .thenReturn(compName);
         when(mRegisteredServicesCache.hasService(userId, service)).thenReturn(true);
 
         mCardEmulationManager.verifyDefaults(userId, services, validateInstalled);
@@ -3247,9 +3203,9 @@ public class CardEmulationManagerTest {
         when(userHandle.getIdentifier()).thenReturn(userId);
         when(secondUserHandle.getIdentifier()).thenReturn(userId);
         when(context.getContentResolver()).thenReturn(contentResolver);
-        when(Settings.Secure.getString(contentResolver,
-                Constants.SETTINGS_SECURE_NFC_PAYMENT_DEFAULT_COMPONENT)).thenReturn(
-                "");
+        when(Settings.Secure.getString(
+                        contentResolver, Constants.SETTINGS_SECURE_NFC_PAYMENT_DEFAULT_COMPONENT))
+                .thenReturn("");
         when(mContext.createPackageContextAsUser("android", 0, userHandle)).thenReturn(context);
         when(context.getPackageManager()).thenReturn(pm);
         when(apduService.hasCategory(CardEmulation.CATEGORY_PAYMENT)).thenReturn(true);
@@ -3293,9 +3249,9 @@ public class CardEmulationManagerTest {
         when(userHandle.getIdentifier()).thenReturn(userId);
         when(secondUserHandle.getIdentifier()).thenReturn(userId);
         when(context.getContentResolver()).thenReturn(contentResolver);
-        when(Settings.Secure.getString(contentResolver,
-                Constants.SETTINGS_SECURE_NFC_PAYMENT_DEFAULT_COMPONENT)).thenReturn(
-                "");
+        when(Settings.Secure.getString(
+                        contentResolver, Constants.SETTINGS_SECURE_NFC_PAYMENT_DEFAULT_COMPONENT))
+                .thenReturn("");
         when(mContext.createPackageContextAsUser("android", 0, userHandle)).thenReturn(context);
         when(context.getPackageManager()).thenReturn(pm);
         when(apduService.hasCategory(CardEmulation.CATEGORY_PAYMENT)).thenReturn(true);
@@ -3335,9 +3291,9 @@ public class CardEmulationManagerTest {
         when(userHandle.getIdentifier()).thenReturn(userId);
         when(secondUserHandle.getIdentifier()).thenReturn(userId);
         when(context.getContentResolver()).thenReturn(contentResolver);
-        when(Settings.Secure.getString(contentResolver,
-                Constants.SETTINGS_SECURE_NFC_PAYMENT_DEFAULT_COMPONENT)).thenReturn(
-                "");
+        when(Settings.Secure.getString(
+                        contentResolver, Constants.SETTINGS_SECURE_NFC_PAYMENT_DEFAULT_COMPONENT))
+                .thenReturn("");
         when(mContext.createPackageContextAsUser("android", 0, userHandle)).thenReturn(context);
         when(context.getPackageManager()).thenReturn(pm);
         when(mRegisteredServicesCache.hasService(userId, service)).thenReturn(true);
@@ -3350,18 +3306,19 @@ public class CardEmulationManagerTest {
 
     @Test
     public void testOnObserveModeDisabledInFirmware() {
-        PollingFrame exitFrame = new PollingFrame(
-                PollingFrame.POLLING_LOOP_TYPE_UNKNOWN,
-                HexFormat.of().parseHex("42123456"),
-                0,
-                0,
-                true);
+        PollingFrame exitFrame =
+                new PollingFrame(
+                        PollingFrame.POLLING_LOOP_TYPE_UNKNOWN,
+                        HexFormat.of().parseHex("42123456"),
+                        0,
+                        0,
+                        true);
 
         mCardEmulationManager.onObserveModeDisabledInFirmware(exitFrame);
 
         verify(mHostEmulationManager).onObserveModeDisabledInFirmware(exitFrame);
-        verify(mStatsdUtils).logAutoTransactReported(StatsdUtils.PROCESSOR_NFCC,
-            exitFrame.getData());
+        verify(mStatsdUtils)
+                .logAutoTransactReported(StatsdUtils.PROCESSOR_NFCC, exitFrame.getData());
     }
 
     @Test
@@ -3369,17 +3326,20 @@ public class CardEmulationManagerTest {
             throws RemoteException {
         String ignoreFrame = "6A01CF0000";
         when(mRegisteredAidCache.isDefaultOrAssociatedWalletPackage(
-                eq(WALLET_HOLDER_PACKAGE_NAME), eq(USER_ID))).thenReturn(false);
+                        eq(WALLET_HOLDER_PACKAGE_NAME), eq(USER_ID)))
+                .thenReturn(false);
         when(mRegisteredServicesCache.hasService(eq(USER_ID), any())).thenReturn(true);
 
-        boolean result = mCardEmulationManager
-                .getNfcCardEmulationInterface()
-                .registerPollingLoopFilterForService(
-                        USER_ID, WALLET_PAYMENT_SERVICE, ignoreFrame, true);
+        boolean result =
+                mCardEmulationManager
+                        .getNfcCardEmulationInterface()
+                        .registerPollingLoopFilterForService(
+                                USER_ID, WALLET_PAYMENT_SERVICE, ignoreFrame, true);
 
         assertFalse(result);
-        verify(mRegisteredServicesCache, never()).registerPollingLoopFilterForService(
-                anyInt(), anyInt(), any(), anyString(), anyBoolean());
+        verify(mRegisteredServicesCache, never())
+                .registerPollingLoopFilterForService(
+                        anyInt(), anyInt(), any(), anyString(), anyBoolean());
     }
 
     @Test
@@ -3387,20 +3347,27 @@ public class CardEmulationManagerTest {
             throws RemoteException {
         String ignoreFrame = "6A01CF0000";
         when(mRegisteredAidCache.isDefaultOrAssociatedWalletPackage(
-                eq(WALLET_HOLDER_PACKAGE_NAME), eq(USER_ID))).thenReturn(true);
+                        eq(WALLET_HOLDER_PACKAGE_NAME), eq(USER_ID)))
+                .thenReturn(true);
         when(mRegisteredServicesCache.hasService(eq(USER_ID), any())).thenReturn(true);
         when(mRegisteredServicesCache.registerPollingLoopFilterForService(
-                eq(USER_ID), anyInt(), any(), eq(ignoreFrame), anyBoolean()))
+                        eq(USER_ID), anyInt(), any(), eq(ignoreFrame), anyBoolean()))
                 .thenReturn(true);
 
-        boolean result = mCardEmulationManager
-                .getNfcCardEmulationInterface()
-                .registerPollingLoopFilterForService(
-                        USER_ID, WALLET_PAYMENT_SERVICE, ignoreFrame, true);
+        boolean result =
+                mCardEmulationManager
+                        .getNfcCardEmulationInterface()
+                        .registerPollingLoopFilterForService(
+                                USER_ID, WALLET_PAYMENT_SERVICE, ignoreFrame, true);
 
         assertTrue(result);
-        verify(mRegisteredServicesCache).registerPollingLoopFilterForService(
-                eq(USER_ID), anyInt(), eq(WALLET_PAYMENT_SERVICE), eq(ignoreFrame), eq(true));
+        verify(mRegisteredServicesCache)
+                .registerPollingLoopFilterForService(
+                        eq(USER_ID),
+                        anyInt(),
+                        eq(WALLET_PAYMENT_SERVICE),
+                        eq(ignoreFrame),
+                        eq(true));
     }
 
     @Test
@@ -3408,17 +3375,20 @@ public class CardEmulationManagerTest {
             throws RemoteException {
         String ignoreFramePattern = "6A01CF000.";
         when(mRegisteredAidCache.isDefaultOrAssociatedWalletPackage(
-                eq(WALLET_HOLDER_PACKAGE_NAME), eq(USER_ID))).thenReturn(false);
+                        eq(WALLET_HOLDER_PACKAGE_NAME), eq(USER_ID)))
+                .thenReturn(false);
         when(mRegisteredServicesCache.hasService(eq(USER_ID), any())).thenReturn(true);
 
-        boolean result = mCardEmulationManager
-                .getNfcCardEmulationInterface()
-                .registerPollingLoopPatternFilterForService(
-                        USER_ID, WALLET_PAYMENT_SERVICE, ignoreFramePattern, true);
+        boolean result =
+                mCardEmulationManager
+                        .getNfcCardEmulationInterface()
+                        .registerPollingLoopPatternFilterForService(
+                                USER_ID, WALLET_PAYMENT_SERVICE, ignoreFramePattern, true);
 
         assertFalse(result);
-        verify(mRegisteredServicesCache, never()).registerPollingLoopPatternFilterForService(
-                anyInt(), anyInt(), any(), anyString(), anyBoolean());
+        verify(mRegisteredServicesCache, never())
+                .registerPollingLoopPatternFilterForService(
+                        anyInt(), anyInt(), any(), anyString(), anyBoolean());
     }
 
     @Test
@@ -3426,21 +3396,27 @@ public class CardEmulationManagerTest {
             throws RemoteException {
         String ignoreFramePattern = "6A01CF000.";
         when(mRegisteredAidCache.isDefaultOrAssociatedWalletPackage(
-                eq(WALLET_HOLDER_PACKAGE_NAME), eq(USER_ID))).thenReturn(true);
+                        eq(WALLET_HOLDER_PACKAGE_NAME), eq(USER_ID)))
+                .thenReturn(true);
         when(mRegisteredServicesCache.hasService(eq(USER_ID), any())).thenReturn(true);
         when(mRegisteredServicesCache.registerPollingLoopPatternFilterForService(
-                eq(USER_ID), anyInt(), any(), eq(ignoreFramePattern), anyBoolean()))
+                        eq(USER_ID), anyInt(), any(), eq(ignoreFramePattern), anyBoolean()))
                 .thenReturn(true);
 
-        boolean result = mCardEmulationManager
-                .getNfcCardEmulationInterface()
-                .registerPollingLoopPatternFilterForService(
-                        USER_ID, WALLET_PAYMENT_SERVICE, ignoreFramePattern, true);
+        boolean result =
+                mCardEmulationManager
+                        .getNfcCardEmulationInterface()
+                        .registerPollingLoopPatternFilterForService(
+                                USER_ID, WALLET_PAYMENT_SERVICE, ignoreFramePattern, true);
 
         assertTrue(result);
-        verify(mRegisteredServicesCache).registerPollingLoopPatternFilterForService(
-                eq(USER_ID), anyInt(), eq(WALLET_PAYMENT_SERVICE),
-                eq(ignoreFramePattern), eq(true));
+        verify(mRegisteredServicesCache)
+                .registerPollingLoopPatternFilterForService(
+                        eq(USER_ID),
+                        anyInt(),
+                        eq(WALLET_PAYMENT_SERVICE),
+                        eq(ignoreFramePattern),
+                        eq(true));
     }
 
     @Test
@@ -3452,10 +3428,11 @@ public class CardEmulationManagerTest {
         IllegalArgumentException exception =
                 assertThrows(
                         IllegalArgumentException.class,
-                        () -> mCardEmulationManager
-                                .getNfcCardEmulationInterface()
-                                .overrideRoutingTable(
-                                        USER_ID, "DH", "DH", WALLET_HOLDER_PACKAGE_NAME));
+                        () ->
+                                mCardEmulationManager
+                                        .getNfcCardEmulationInterface()
+                                        .overrideRoutingTable(
+                                                USER_ID, "DH", "DH", WALLET_HOLDER_PACKAGE_NAME));
         assertThat(exception).hasMessageThat().isEqualTo("CONFIGURE_ROUTING_FAILURE_UNKNOWN");
     }
 
@@ -3467,10 +3444,11 @@ public class CardEmulationManagerTest {
         IllegalArgumentException exception =
                 assertThrows(
                         IllegalArgumentException.class,
-                        () -> mCardEmulationManager
-                                .getNfcCardEmulationInterface()
-                                .overrideRoutingTable(
-                                        USER_ID, "DH", "DH", WALLET_HOLDER_PACKAGE_NAME));
+                        () ->
+                                mCardEmulationManager
+                                        .getNfcCardEmulationInterface()
+                                        .overrideRoutingTable(
+                                                USER_ID, "DH", "DH", WALLET_HOLDER_PACKAGE_NAME));
         assertThat(exception).hasMessageThat().isEqualTo("CONFIGURE_ROUTING_FAILURE_UNKNOWN");
     }
 
@@ -3487,10 +3465,11 @@ public class CardEmulationManagerTest {
         IllegalArgumentException exception =
                 assertThrows(
                         IllegalArgumentException.class,
-                        () -> mCardEmulationManager
-                                .getNfcCardEmulationInterface()
-                                .overrideRoutingTable(
-                                        USER_ID, "DH", "DH", WALLET_HOLDER_PACKAGE_NAME));
+                        () ->
+                                mCardEmulationManager
+                                        .getNfcCardEmulationInterface()
+                                        .overrideRoutingTable(
+                                                USER_ID, "DH", "DH", WALLET_HOLDER_PACKAGE_NAME));
         assertThat(exception).hasMessageThat().isEqualTo("CONFIGURE_ROUTING_FAILURE_UNKNOWN");
     }
 
@@ -3506,10 +3485,11 @@ public class CardEmulationManagerTest {
         IllegalArgumentException exception =
                 assertThrows(
                         IllegalArgumentException.class,
-                        () -> mCardEmulationManager
-                                .getNfcCardEmulationInterface()
-                                .overrideRoutingTable(
-                                        USER_ID, "DH", "DH", WALLET_HOLDER_PACKAGE_NAME));
+                        () ->
+                                mCardEmulationManager
+                                        .getNfcCardEmulationInterface()
+                                        .overrideRoutingTable(
+                                                USER_ID, "DH", "DH", WALLET_HOLDER_PACKAGE_NAME));
         assertThat(exception).hasMessageThat().isEqualTo("CONFIGURE_ROUTING_FAILURE_UNKNOWN");
     }
 

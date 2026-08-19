@@ -45,21 +45,20 @@ import org.mockito.MockitoSession;
 import org.mockito.quality.Strictness;
 
 public class ScreenStateHelperTest {
-    @Mock
-    private PowerManager mMockPowerMngr;
-    @Mock
-    private DisplayManager mMockDisplayMngr;
-    @Mock
-    private NfcInjector mMockNfcInjector;
+    @Mock private PowerManager mMockPowerMngr;
+    @Mock private DisplayManager mMockDisplayMngr;
+    @Mock private NfcInjector mMockNfcInjector;
     private MockitoSession mStaticMockSession;
     private ScreenStateHelper mScreenStateHelper;
 
     @Before
     public void setUp() {
-        mStaticMockSession = ExtendedMockito.mockitoSession()
-                .mockStatic(NfcInjector.class)
-                .mockStatic(Flags.class)
-                .strictness(Strictness.LENIENT).startMocking();
+        mStaticMockSession =
+                ExtendedMockito.mockitoSession()
+                        .mockStatic(NfcInjector.class)
+                        .mockStatic(Flags.class)
+                        .strictness(Strictness.LENIENT)
+                        .startMocking();
         MockitoAnnotations.initMocks(this);
         mScreenStateHelper = new ScreenStateHelper(mMockPowerMngr, mMockDisplayMngr);
         when(NfcInjector.getInstance()).thenReturn(mMockNfcInjector);
@@ -82,14 +81,14 @@ public class ScreenStateHelperTest {
 
     @Test
     public void testScreenStateToStringOnUnlocked() {
-        assertEquals("ON_UNLOCKED",
-                ScreenStateHelper.screenStateToString(SCREEN_STATE_ON_UNLOCKED));
+        assertEquals(
+                "ON_UNLOCKED", ScreenStateHelper.screenStateToString(SCREEN_STATE_ON_UNLOCKED));
     }
 
     @Test
     public void testScreenStateToStringOffUnlocked() {
-        assertEquals("OFF_UNLOCKED",
-                ScreenStateHelper.screenStateToString(SCREEN_STATE_OFF_UNLOCKED));
+        assertEquals(
+                "OFF_UNLOCKED", ScreenStateHelper.screenStateToString(SCREEN_STATE_OFF_UNLOCKED));
     }
 
     @Test
@@ -99,31 +98,36 @@ public class ScreenStateHelperTest {
 
     @Test
     public void testScreenStateToProtoEnumOffLocked() {
-        assertEquals(NfcServiceDumpProto.SCREEN_STATE_OFF_LOCKED,
+        assertEquals(
+                NfcServiceDumpProto.SCREEN_STATE_OFF_LOCKED,
                 ScreenStateHelper.screenStateToProtoEnum(SCREEN_STATE_OFF_LOCKED));
     }
 
     @Test
     public void testScreenStateToProtoEnumOnLocked() {
-        assertEquals(NfcServiceDumpProto.SCREEN_STATE_ON_LOCKED,
+        assertEquals(
+                NfcServiceDumpProto.SCREEN_STATE_ON_LOCKED,
                 ScreenStateHelper.screenStateToProtoEnum(SCREEN_STATE_ON_LOCKED));
     }
 
     @Test
     public void testScreenStateToProtoEnumOnUnlocked() {
-        assertEquals(NfcServiceDumpProto.SCREEN_STATE_ON_UNLOCKED,
+        assertEquals(
+                NfcServiceDumpProto.SCREEN_STATE_ON_UNLOCKED,
                 ScreenStateHelper.screenStateToProtoEnum(SCREEN_STATE_ON_UNLOCKED));
     }
 
     @Test
     public void testScreenStateToProtoEnumOffUnlocked() {
-        assertEquals(NfcServiceDumpProto.SCREEN_STATE_OFF_UNLOCKED,
+        assertEquals(
+                NfcServiceDumpProto.SCREEN_STATE_OFF_UNLOCKED,
                 ScreenStateHelper.screenStateToProtoEnum(SCREEN_STATE_OFF_UNLOCKED));
     }
 
     @Test
     public void testScreenStateToProtoEnumUnknown() {
-        assertEquals(NfcServiceDumpProto.SCREEN_STATE_UNKNOWN,
+        assertEquals(
+                NfcServiceDumpProto.SCREEN_STATE_UNKNOWN,
                 ScreenStateHelper.screenStateToProtoEnum(SCREEN_STATE_UNKNOWN));
     }
 
