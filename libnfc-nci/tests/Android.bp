@@ -26,6 +26,7 @@ cc_test {
         "packages/modules/Nfc/libnfc-nci/src/nfa/sys",
         "packages/modules/Nfc/libnfc-nci/src/nfc/nfc",
         "packages/modules/Nfc/libnfc-nci/src/nfa/rw",
+        "packages/modules/Nfc/libnfc-nci/src/nfc_vendor_extn/include",
     ],
     cflags: [
         "-Wall",
