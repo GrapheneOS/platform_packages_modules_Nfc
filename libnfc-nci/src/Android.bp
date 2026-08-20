@@ -309,6 +309,8 @@ cc_fuzz {
     cflags: [
         "-DDYN_ALLOC=1",
         "-DNFC_INTEGRATION_FUZZER",
+        // Bulk-suppressed; see b/477268523 for details
+        "-Wno-nontrivial-memcall",
     ],
     local_include_dirs: [
         "fuzzers/integration",
