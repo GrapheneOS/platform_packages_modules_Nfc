@@ -1985,7 +1985,7 @@ impl<'a> Controller<'a> {
         Ok(())
     }
 
-    async fn t4at_select_command(&mut self, cmd: rf::T4ATSelectCommand) -> Result<()> {
+    async fn t4at_select_command(&mut self, cmd: rf::IsoDepT4ATSelectCommand) -> Result<()> {
         info!("[{}] t4at_select_command()", self.id);
 
         let supports_listen = self.state.discover_configuration.iter().any(|config| {
@@ -2024,7 +2024,7 @@ impl<'a> Controller<'a> {
 
         rats_response.extend_from_slice(&self.state.config_parameters.li_a_hist_by);
 
-        self.send_rf(rf::T4ATSelectResponse {
+        self.send_rf(rf::IsoDepT4ATSelectResponse {
             receiver: cmd.sender(),
             sender: self.id,
             bitrate: rf::BitRate::BitRate106KbitS,
@@ -2061,7 +2061,7 @@ impl<'a> Controller<'a> {
         Ok(())
     }
 
-    async fn t4at_select_response(&mut self, cmd: rf::T4ATSelectResponse) -> Result<()> {
+    async fn t4at_select_response(&mut self, cmd: rf::IsoDepT4ATSelectResponse) -> Result<()> {
         info!("[{}] t4at_select_response()", self.id);
 
         let (id, rf_discovery_id, rf_interface, rf_protocol) = match self.state.rf_state {
@@ -2273,8 +2273,8 @@ impl<'a> Controller<'a> {
             // by the configured RF Interface, the NFCC SHALL send
             // RF_INTF_ACTIVATED_NTF (Listen Mode) to the DH and the state is
             // changed to RFST_LISTEN_ACTIVE.
-            T4ATSelectCommand(cmd) => self.t4at_select_command(cmd).await,
-            T4ATSelectResponse(cmd) => self.t4at_select_response(cmd).await,
+            IsoDepT4ATSelectCommand(cmd) => self.t4at_select_command(cmd).await,
+            IsoDepT4ATSelectResponse(cmd) => self.t4at_select_response(cmd).await,
             SelectCommand(_) => Ok(()),
             DeactivateNotification(cmd) => self.deactivate_notification(cmd).await,
             Data(cmd) => self.data_packet(cmd).await,
@@ -2313,7 +2313,7 @@ impl<'a> Controller<'a> {
                 })?
             }
             (nci::RfProtocolType::IsoDep, rf::Technology::NfcA) => {
-                self.send_rf(rf::T4ATSelectCommand {
+                self.send_rf(rf::IsoDepT4ATSelectCommand {
                     sender: self.id,
                     receiver: self.state.rf_poll_responses[rf_discovery_id].id,
                     bitrate: rf::BitRate::BitRate106KbitS,
@@ -3235,7 +3235,7 @@ mod tests {
         assert!(controller.receive_rf(poll_resp).await.is_ok());
         assert_eq!(controller.state.rf_poll_responses.len(), 1);
 
-        // 3. Controller receives T4ATSelectResponse in WaitForSelectResponse
+        // 3. Controller receives IsoDepT4ATSelectResponse in WaitForSelectResponse
         controller.state.rf_state = RfState::WaitForSelectResponse {
             id: 2,
             rf_discovery_id: 0,
@@ -3243,7 +3243,7 @@ mod tests {
             rf_protocol: rf::Protocol::IsoDep,
             rf_technology: rf::Technology::NfcA,
         };
-        let select_resp: rf::RfPacket = rf::T4ATSelectResponse {
+        let select_resp: rf::RfPacket = rf::IsoDepT4ATSelectResponse {
             sender: 2,
             receiver: 1,
             bitrate: rf::BitRate::BitRate106KbitS,
