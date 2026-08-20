@@ -42,9 +42,6 @@ import android.os.Binder;
 import android.os.IBinder;
 import android.os.UserHandle;
 import android.os.test.TestLooper;
-import android.platform.test.annotations.RequiresFlagsDisabled;
-import android.platform.test.flag.junit.CheckFlagsRule;
-import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.util.Log;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -56,11 +53,11 @@ import com.android.nfc.NfcInjector;
 import com.android.nfc.NfcService;
 import com.android.nfc.NfcStatsLog;
 import com.android.nfc.cardemulation.RegisteredAidCache.AidResolveInfo;
-import com.android.nfc.flags.Flags;
+import com.android.nfc.cardemulation.util.StatsdUtils;
+import com.android.nfc.cardemulation.util.StatsdUtilsContext;
 
 import org.junit.After;
 import org.junit.Before;
-import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mockito;
@@ -73,6 +70,7 @@ import java.util.ArrayList;
 public final class NfcCardEmulationOccurredTest {
 
     private static final String TAG = NfcCardEmulationOccurredTest.class.getSimpleName();
+
     private MockitoSession mStaticMockSession;
     private HostEmulationManager mHostEmulation;
     private RegisteredAidCache mMockAidCache;
@@ -84,16 +82,12 @@ public final class NfcCardEmulationOccurredTest {
 
     private static final int UID_1 = 111;
 
-    @Rule
-    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
-
     @Before
     public void setUp() {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         mStaticMockSession =
                 ExtendedMockito.mockitoSession()
                         .mockStatic(NfcStatsLog.class)
-                        .mockStatic(Flags.class)
                         .mockStatic(NfcService.class)
                         .mockStatic(NfcInjector.class)
                         .mockStatic(NfcAdapter.class)
@@ -108,6 +102,8 @@ public final class NfcCardEmulationOccurredTest {
         when(mNfcAdapter.getAdapterState()).thenReturn(NfcAdapter.STATE_ON);
         when(mMockNfcInjector.getDeviceConfigFacade())
                 .thenReturn(Mockito.mock(DeviceConfigFacade.class));
+        when(mMockNfcInjector.getStatsdUtilsContext())
+                .thenReturn(new StatsdUtilsContext());
         ApduServiceInfo apduServiceInfo = Mockito.mock(ApduServiceInfo.class);
         when(apduServiceInfo.requiresUnlock()).thenReturn(false);
         when(apduServiceInfo.requiresScreenOn()).thenReturn(false);
@@ -123,7 +119,6 @@ public final class NfcCardEmulationOccurredTest {
         when(mMockAidCache.getPreferredPaymentService())
                 .thenReturn(new ComponentNameAndUser(0, null));
         when(NfcService.getInstance()).thenReturn(mock(NfcService.class));
-        when(Flags.statsdCeEventsFlag()).thenReturn(false);
         when(NfcInjector.getInstance()).thenReturn(mMockNfcInjector);
 
         InstrumentationRegistry.getInstrumentation()
@@ -174,7 +169,6 @@ public final class NfcCardEmulationOccurredTest {
         mStaticMockSession.finishMocking();
     }
 
-    @RequiresFlagsDisabled(Flags.FLAG_STATSD_CE_EVENTS_FLAG)
     @Test
     public void testHCEOther() {
         byte[] aidBytes =
@@ -195,11 +189,12 @@ public final class NfcCardEmulationOccurredTest {
                     0x00 // trailer
                 };
         mHostEmulation.onHostEmulationData(aidBytes);
+        mHostEmulation.onHostEmulationDeactivated();
         ExtendedMockito.verify(
                 () ->
                         NfcStatsLog.write(
                                 NfcStatsLog.NFC_CARDEMULATION_OCCURRED,
-                                NfcStatsLog.NFC_CARDEMULATION_OCCURRED__CATEGORY__HCE_OTHER,
+                                StatsdUtils.CE_OTHER_DC_BOUND,
                                 "HCE",
                                 UID_1));
     }

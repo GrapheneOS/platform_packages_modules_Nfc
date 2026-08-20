@@ -141,7 +141,6 @@ public class HostEmulationManagerTest {
     public void setUp() {
         mStaticMockSession =
                 ExtendedMockito.mockitoSession()
-                        .mockStatic(com.android.nfc.flags.Flags.class)
                         .mockStatic(NfcStatsLog.class)
                         .mockStatic(UserHandle.class)
                         .mockStatic(NfcAdapter.class)
@@ -164,7 +163,6 @@ public class HostEmulationManagerTest {
         when(mNfcInjector.getNfcPackageName()).thenReturn(NFC_PACKAGE);
         when(mNfcInjector.getDeviceConfigFacade()).thenReturn(mDeviceConfigFacade);
         when(mNfcInjector.getScreenStateHelper()).thenReturn(mScreenStateHelper);
-        when(com.android.nfc.flags.Flags.statsdCeEventsFlag()).thenReturn(true);
         when(ActivityManager.getCurrentUser()).thenReturn(0);
         when(mContext.getSystemService(eq(PowerManager.class))).thenReturn(mPowerManager);
         when(mPowerManager.newWakeLock(anyInt(), anyString())).thenReturn(mWakeLock);
@@ -187,6 +185,9 @@ public class HostEmulationManagerTest {
 
     @After
     public void tearDown() {
+        if (mHostEmulationManager != null && mHostEmulationManager.mHandler != null) {
+            mHostEmulationManager.mHandler.removeCallbacksAndMessages(null);
+        }
         mStaticMockSession.finishMocking();
     }
 

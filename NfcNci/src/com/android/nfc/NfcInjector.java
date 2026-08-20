@@ -17,7 +17,6 @@
 package com.android.nfc;
 
 import android.annotation.NonNull;
-import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.app.KeyguardManager;
 import android.app.PendingIntent;
@@ -49,7 +48,6 @@ import com.android.nfc.cardemulation.CardEmulationManager;
 import com.android.nfc.cardemulation.util.StatsdUtils;
 import com.android.nfc.cardemulation.util.StatsdUtilsContext;
 import com.android.nfc.dhimpl.NativeNfcManager;
-import com.android.nfc.flags.Flags;
 import com.android.nfc.handover.HandoverDataParser;
 import com.android.nfc.wlc.NfcCharging;
 
@@ -82,9 +80,9 @@ public class NfcInjector {
     private final NfcDispatcher mNfcDispatcher;
     private final VibrationEffect mVibrationEffect;
     private final BackupManager mBackupManager;
-    @Nullable
+    @NonNull
     private final StatsdUtils mStatsdUtils;
-    @Nullable
+    @NonNull
     private final StatsdUtilsContext mStatsdUtilsContext;
     private final ForegroundUtils mForegroundUtils;
     private final NfcDiagnostics mNfcDiagnostics;
@@ -120,8 +118,8 @@ public class NfcInjector {
                     isInProvisionMode(), mDeviceConfigFacade);
         mVibrationEffect = VibrationEffect.createOneShot(200, VibrationEffect.DEFAULT_AMPLITUDE);
         mBackupManager = new BackupManager(mContext);
-        mStatsdUtilsContext = Flags.statsdCeEventsFlag() ? new StatsdUtilsContext() : null;
-        mStatsdUtils = Flags.statsdCeEventsFlag() ? new StatsdUtils(mStatsdUtilsContext) : null;
+        mStatsdUtilsContext = new StatsdUtilsContext();
+        mStatsdUtils = new StatsdUtils(mStatsdUtilsContext);
         mForegroundUtils =
                 ForegroundUtils.getInstance(mContext.getSystemService(ActivityManager.class));
         mNfcDiagnostics = new NfcDiagnostics(mContext);
@@ -209,12 +207,12 @@ public class NfcInjector {
         return mBackupManager;
     }
 
-    @Nullable
+    @NonNull
     public StatsdUtils getStatsdUtils() {
         return mStatsdUtils;
     }
 
-    @Nullable
+    @NonNull
     public StatsdUtilsContext getStatsdUtilsContext() {
         return mStatsdUtilsContext;
     }

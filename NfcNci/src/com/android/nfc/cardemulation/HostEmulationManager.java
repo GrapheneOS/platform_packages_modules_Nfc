@@ -68,7 +68,6 @@ import com.android.nfc.PerfettoTrigger;
 import com.android.nfc.ScreenStateHelper;
 import com.android.nfc.cardemulation.RegisteredAidCache.AidResolveInfo;
 import com.android.nfc.cardemulation.util.StatsdUtils;
-import com.android.nfc.flags.Flags;
 import com.android.nfc.proto.NfcEventProto;
 
 import java.io.FileDescriptor;
@@ -120,10 +119,6 @@ public class HostEmulationManager {
     static final byte[] AID_NOT_FOUND = {0x6A, (byte)0x82};
     static final byte[] UNKNOWN_ERROR = {0x6F, 0x00};
 
-    static final int CE_HCE_PAYMENT =
-            NfcStatsLog.NFC_CARDEMULATION_OCCURRED__CATEGORY__HCE_PAYMENT;
-    static final int CE_HCE_OTHER =
-            NfcStatsLog.NFC_CARDEMULATION_OCCURRED__CATEGORY__HCE_OTHER;
     static final String DATA_KEY = "data";
     static final int FIELD_OFF_IDLE_DELAY_MS = 2000;
     static final int RE_ENABLE_OBSERVE_MODE_DELAY_MS = 2000;
@@ -154,7 +149,7 @@ public class HostEmulationManager {
     final DeviceConfigFacade mDeviceConfig;
     final ScreenStateHelper mScreenStateHelper;
 
-    @Nullable
+    @NonNull
     private final StatsdUtils mStatsdUtils;
 
     private final Random mCookieRandom = new Random(System.currentTimeMillis());
@@ -365,14 +360,14 @@ public class HostEmulationManager {
 
     public HostEmulationManager(Context context, Looper looper, RegisteredAidCache aidCache,
             NfcInjector nfcInjector) {
-        this(context, looper, aidCache, nfcInjector.getStatsdUtilsContext() != null ?
-            new StatsdUtils(StatsdUtils.SE_NAME_HCE, nfcInjector.getStatsdUtilsContext()) : null,
+        this(context, looper, aidCache,
+            new StatsdUtils(StatsdUtils.SE_NAME_HCE, nfcInjector.getStatsdUtilsContext()),
             nfcInjector);
     }
 
     @VisibleForTesting
     HostEmulationManager(Context context, Looper looper, RegisteredAidCache aidCache,
-                         StatsdUtils statsdUtils, NfcInjector nfcInjector) {
+                         @NonNull StatsdUtils statsdUtils, NfcInjector nfcInjector) {
         mContext = context;
         mLooper = looper;
         mHandler = new Handler(looper);
@@ -384,7 +379,7 @@ public class HostEmulationManager {
         mWakeLock = mPowerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,
                 "HostEmulationManager:mWakeLock");
         mWakeLock.setReferenceCounted(false);
-        mStatsdUtils = Flags.statsdCeEventsFlag() ? statsdUtils : null;
+        mStatsdUtils = statsdUtils;
         mPollingLoopFilters = new HashMap<Integer, Map<String, List<ApduServiceInfo>>>();
         mPollingLoopPatternFilters = new HashMap<Integer, Map<Pattern, List<ApduServiceInfo>>>();
         mDeviceConfig = nfcInjector.getDeviceConfigFacade();
@@ -704,12 +699,10 @@ public class HostEmulationManager {
                         if (serviceInfo.getShouldAutoTransact(dataStr)) {
                             if (DBG) Log.d(TAG, "onPollingLoopDetected: Autotransact");
 
-                            if (mStatsdUtils != null) {
-                                mStatsdUtils.logAutoTransactReported(
+                            mStatsdUtils.logAutoTransactReported(
                                     StatsdUtils.PROCESSOR_HOST, data);
-                                mStatsdUtils.setNextObserveModeTriggerSource(
+                            mStatsdUtils.setNextObserveModeTriggerSource(
                                     StatsdUtils.TRIGGER_SOURCE_AUTO_TRANSACT);
-                            }
                             if (mFirmwareExitFrame != null && Arrays.equals(
                                     mFirmwareExitFrame.getData(), pollingFrame.getData())) {
                                 mFirmwareExitFrame = null;
@@ -750,15 +743,11 @@ public class HostEmulationManager {
                         }
                     }
 
-                    if (mStatsdUtils != null) {
-                        mStatsdUtils.tallyPollingFrame(dataStr, pollingFrame);
-                    }
+                    mStatsdUtils.tallyPollingFrame(dataStr, pollingFrame);
                 } else {
                     mPendingPollingLoopFrames.add(pollingFrame);
                 }
-                if (mStatsdUtils != null) {
-                    mStatsdUtils.logPollingFrames();
-                }
+                mStatsdUtils.logPollingFrames();
             }
             mFirmwareExitFrame = null;
 
@@ -1037,10 +1026,8 @@ public class HostEmulationManager {
                 }
                 if (resolvedServiceInfo != null) {
                     uid = resolvedServiceInfo.getUid();
-                    if (mStatsdUtils != null) {
-                        mStatsdUtils.setCardEmulationEventCategory(resolveInfo.category);
-                        mStatsdUtils.setCardEmulationEventUid(uid);
-                    }
+                    mStatsdUtils.setCardEmulationEventCategory(resolveInfo.category);
+                    mStatsdUtils.setCardEmulationEventUid(uid);
                 }
                 if (resolvedService == null) {
                     // We have no default, and either one or more services.
@@ -1056,10 +1043,8 @@ public class HostEmulationManager {
                     if (android.nfc.Flags.nfcEventListener()) {
                         notifyAidConflictListener(selectAid);
                     }
-                    if (mStatsdUtils != null) {
-                        mStatsdUtils.setCardEmulationEventCategory(CardEmulation.CATEGORY_OTHER);
-                        mStatsdUtils.logCardEmulationWrongSettingEvent();
-                    }
+                    mStatsdUtils.setCardEmulationEventCategory(CardEmulation.CATEGORY_OTHER);
+                    mStatsdUtils.logCardEmulationWrongSettingEvent();
                     if (DBG) Log.d(TAG, "onHostEmulationData: AID conflict, launch resolver");
                     launchResolver(selectAid, (ArrayList<ApduServiceInfo>)resolveInfo.services,
                         null, resolveInfo.category);
@@ -1080,18 +1065,14 @@ public class HostEmulationManager {
                     NfcService.getInstance().sendRequireUnlockIntent();
                     NfcService.getInstance().sendData(AID_NOT_FOUND);
                     if (DBG) Log.d(TAG, "onHostEmulationData: requiresUnlock()! show toast");
-                    if (mStatsdUtils != null) {
-                        mStatsdUtils.logCardEmulationWrongSettingEvent();
-                    }
+                    mStatsdUtils.logCardEmulationWrongSettingEvent();
                     launchTapAgain(resolvedServiceInfo, resolveInfo.category);
                     return;
                 }
                 if (resolvedServiceInfo.requiresScreenOn() && !isScreenOn()) {
                     NfcService.getInstance().sendData(AID_NOT_FOUND);
                     if (DBG) Log.d(TAG, "onHostEmulationData: requiresScreenOn()!");
-                    if (mStatsdUtils != null) {
-                        mStatsdUtils.logCardEmulationWrongSettingEvent();
-                    }
+                    mStatsdUtils.logCardEmulationWrongSettingEvent();
                     return;
                 }
                 // In no circumstance should this be an OffHostService -
@@ -1100,9 +1081,7 @@ public class HostEmulationManager {
                     Log.e(TAG, "onHostEmulationData: AID that was meant to go off-host was "
                             + "routed to host. Check routing table configuration.");
                     NfcService.getInstance().sendData(AID_NOT_FOUND);
-                    if (mStatsdUtils != null) {
-                        mStatsdUtils.logCardEmulationNoRoutingEvent();
-                    }
+                    mStatsdUtils.logCardEmulationNoRoutingEvent();
                     return;
                 }
             }
@@ -1136,22 +1115,10 @@ public class HostEmulationManager {
                             // Queue SELECT APDU to be used
                             mSelectApdu = data;
                             mSelectApduTarget = new ComponentNameAndUser(
-                                    user.getIdentifier(), resolvedService);
+                                     user.getIdentifier(), resolvedService);
                             mState.set(STATE_W4_SERVICE);
                         }
-                        if (mStatsdUtils != null) {
-                            mStatsdUtils.notifyCardEmulationEventWaitingForResponse();
-                        } else {
-                            int statsdCategory =
-                                    resolveInfo.category.equals(CardEmulation.CATEGORY_PAYMENT)
-                                            ? CE_HCE_PAYMENT
-                                            : CE_HCE_OTHER;
-                            NfcStatsLog.write(
-                                    NfcStatsLog.NFC_CARDEMULATION_OCCURRED,
-                                    statsdCategory,
-                                    "HCE",
-                                    uid);
-                        }
+                        mStatsdUtils.notifyCardEmulationEventWaitingForResponse();
                     } else {
                         Log.d(TAG, "onHostEmulationData: Dropping non-select APDU "
                                 + "in STATE_W4_SELECT");
@@ -1223,9 +1190,7 @@ public class HostEmulationManager {
                     RE_ENABLE_OBSERVE_MODE_DELAY_MS);
             }
 
-            if (mStatsdUtils != null) {
-                mStatsdUtils.logCardEmulationDeactivatedEvent();
-            }
+            mStatsdUtils.logCardEmulationDeactivatedEvent();
 
             Trace.endAsyncSection(EVENT_HCE_ACTIVATED, 0);
 
@@ -1417,9 +1382,7 @@ public class HostEmulationManager {
             Log.d(TAG, "bindServiceIfNeededLocked: Binding to service " + service + " for userId:"
                     + userId);
             Trace.beginAsyncSection(EVENT_HCE_BIND_SERVICE, 0);
-            if (mStatsdUtils != null) {
-                mStatsdUtils.notifyCardEmulationEventWaitingForService();
-            }
+            mStatsdUtils.notifyCardEmulationEventWaitingForService();
             unbindServiceIfNeededLocked();
             Intent aidIntent = new Intent(HostApduService.SERVICE_INTERFACE);
             aidIntent.setComponent(service);
@@ -1932,9 +1895,7 @@ public class HostEmulationManager {
                 // Send pending select APDU
                 if (mSelectApdu != null && mSelectApduTarget != null
                         && mSelectApduTarget.equals(new ComponentNameAndUser(mUserId, name))) {
-                    if (mStatsdUtils != null) {
-                        mStatsdUtils.notifyCardEmulationEventServiceBound();
-                    }
+                    mStatsdUtils.notifyCardEmulationEventServiceBound();
                     NfcInjector.getInstance().getNfcEventLog().logEvent(
                             NfcEventProto.EventType.newBuilder()
                                     .setCeRoutedAid(
@@ -2026,9 +1987,7 @@ public class HostEmulationManager {
                 if (mState.get() == STATE_XFER) {
                     Log.d(TAG, "handleMessage: Sending data");
                     NfcService.getInstance().sendData(data);
-                    if (mStatsdUtils != null) {
-                        mStatsdUtils.notifyCardEmulationEventResponseReceived();
-                    }
+                    mStatsdUtils.notifyCardEmulationEventResponseReceived();
                 } else {
                     Log.d(TAG,
                             "handleMessage: Dropping data, wrong state " + mState.get());

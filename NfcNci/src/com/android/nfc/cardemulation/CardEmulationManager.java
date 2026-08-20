@@ -169,7 +169,7 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
     private final int mVendorApiLevel;
     private PreferredSubscriptionService mPreferredSubscriptionService = null;
     private TelephonyUtils mTelephonyUtils = null;
-    @Nullable
+    @NonNull
     private final StatsdUtils mStatsdUtils;
     private final DeviceConfigFacade mDeviceConfigFacade;
     private final NfcInjector mNfcInjector;
@@ -250,7 +250,7 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
             PowerManager powerManager,
             NfcEventLog nfcEventLog,
             PreferredSubscriptionService preferredSubscriptionService,
-            StatsdUtils statsdUtils,
+            @NonNull StatsdUtils statsdUtils,
             DeviceConfigFacade deviceConfigFacade,
             NfcInjector nfcInjector) {
         mContext = context;
@@ -2094,9 +2094,7 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
         }
         mHostEmulationManager.onObserveModeDisabledInFirmware(exitFrame);
 
-        if (mStatsdUtils != null) {
-            mStatsdUtils.logAutoTransactReported(StatsdUtils.PROCESSOR_NFCC, exitFrame.getData());
-        }
+        mStatsdUtils.logAutoTransactReported(StatsdUtils.PROCESSOR_NFCC, exitFrame.getData());
     }
 
     @Override
