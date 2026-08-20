@@ -26,16 +26,15 @@
 class NfaSysPtimTest : public ::testing::Test {
  protected:
   void SetUp() override {
-    tNFA_SYS_CB nfa_sys_cb;
-    nfa_sys_ptim_init(&nfa_sys_cb.ptim_cb, 10, p_nfa_sys_cfg->timer);
+    GKI_init();
+    nfa_sys_init();
   }
 };
 
 TEST_F(NfaSysPtimTest, TimerTest) {
-  nfa_sys_ptim_timer_update(&nfa_sys_cb.ptim_cb);
-  tPTIM_CB p_cb;
-  TIMER_LIST_ENT tle;
-  nfa_sys_ptim_start_timer(&p_cb, &tle, 0,
+  TIMER_LIST_ENT tle = {};
+  nfa_sys_ptim_start_timer(&nfa_sys_cb.ptim_cb, &tle, 0,
                            NFA_DM_DISC_TIMEOUT_KOVIO_PRESENCE_CHECK);
-  nfa_sys_ptim_stop_timer(&p_cb, &tle);
+  nfa_sys_ptim_timer_update(&nfa_sys_cb.ptim_cb);
+  nfa_sys_ptim_stop_timer(&nfa_sys_cb.ptim_cb, &tle);
 }

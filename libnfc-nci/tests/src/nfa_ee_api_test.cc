@@ -24,10 +24,14 @@
 #include "nfa_hci_int.h"
 
 class NfaEeApiTest : public ::testing::Test {
-  void SetUp() override { gki_utils = new MockGkiUtils(); }
+  void SetUp() override {
+    memset(&nfa_ee_cb, 0, sizeof(nfa_ee_cb));
+    gki_utils = new MockGkiUtils();
+  }
   void TearDown() override {
     delete gki_utils;
     gki_utils = nullptr;
+    memset(&nfa_ee_cb, 0, sizeof(nfa_ee_cb));
   }
 };
 
@@ -317,6 +321,7 @@ TEST_F(NfaEeApiTest, NFA_EeAddSystemCodeRoutingNotSupport) {
 TEST_F(NfaEeApiTest,
        NFA_EeAddSystemCodeRoutingRegisterDefaultSystemCodeToHost) {
   nfc_cb.nci_version = NCI_VERSION_2_0;
+  nfc_cb.isScbrSupported = true;
   tNFA_EE_API_ADD_SYSCODE* p_msg =
       (tNFA_EE_API_ADD_SYSCODE*)malloc(sizeof(tNFA_EE_API_ADD_SYSCODE));
 
@@ -506,5 +511,6 @@ TEST_F(NfaEeApiTest, NFA_EeClearRoutingTable) {
               getbuf(sizeof(tNFA_EE_API_CLEAR_ROUTING_TABLE)))
       .WillOnce(testing::Return(p_msg));
   tNFA_STATUS status = NFA_EeClearRoutingTable(true, true, true);
+  free(p_msg);
   EXPECT_EQ(status, NFA_STATUS_OK);
 }

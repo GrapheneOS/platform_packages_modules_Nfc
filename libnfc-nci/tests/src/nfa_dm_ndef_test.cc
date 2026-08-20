@@ -51,6 +51,7 @@ protected:
     void TearDown() override {
         g_mock_handler = nullptr;
         testing::Mock::VerifyAndClearExpectations(&mock_handler);
+        delete gki_utils;
         gki_utils = nullptr;
     }
 };

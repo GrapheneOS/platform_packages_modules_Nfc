@@ -202,16 +202,17 @@ protected:
     StrictMock<MockDiscSMExecuteHandler> mock_disc_sm_execute;
 
     void SetUp() override {
-        nfa_dm_cb.disc_cb.activated_protocol = NFC_PROTOCOL_INVALID;
-        nfa_dm_cb.disc_cb.kovio_tle.in_use = false;
-        nfa_dm_cb.disc_cb.disc_flags = 0;
-        nfa_dm_cb.disc_cb.deact_pending = false;
-        nfa_dm_cb.disc_cb.deact_notify_pending = false;
-        nfa_dm_cb.disc_cb.pending_deact_type = NFC_DEACTIVATE_TYPE_IDLE;
+      memset(&nfa_dm_cb, 0, sizeof(nfa_dm_cb));
+      nfa_dm_cb.p_conn_cback = [](uint8_t, tNFA_CONN_EVT_DATA*) {};
+      nfa_dm_cb.disc_cb.activated_protocol = NFC_PROTOCOL_INVALID;
+      nfa_dm_cb.disc_cb.kovio_tle.in_use = false;
+      nfa_dm_cb.disc_cb.disc_flags = 0;
+      nfa_dm_cb.disc_cb.deact_pending = false;
+      nfa_dm_cb.disc_cb.deact_notify_pending = false;
+      nfa_dm_cb.disc_cb.pending_deact_type = NFC_DEACTIVATE_TYPE_IDLE;
     }
 
-    void TearDown() override {
-    }
+    void TearDown() override { memset(&nfa_dm_cb, 0, sizeof(nfa_dm_cb)); }
 };
 
 TEST_F(NfaDmDiscEndSleepWakeupTest, TestKovioPresenceCheckActive) {
@@ -694,6 +695,7 @@ class NfaDmDiscSleepWakeupTest : public testing::Test {
 protected:
     void SetUp() override {
         memset(&nfa_dm_cb, 0, sizeof(nfa_dm_cb));
+        nfa_dm_cb.p_conn_cback = [](uint8_t, tNFA_CONN_EVT_DATA*) {};
     }
     void TearDown() override {
         memset(&nfa_dm_cb, 0, sizeof(nfa_dm_cb));
@@ -741,6 +743,7 @@ class NfaDmDiscSmDiscoveryTest : public ::testing::Test {
 protected:
     void SetUp() override {
         memset(&nfa_dm_cb, 0, sizeof(nfa_dm_cb));
+        nfa_dm_cb.p_conn_cback = [](uint8_t, tNFA_CONN_EVT_DATA*) {};
     }
     void TearDown() override {
         memset(&nfa_dm_cb, 0, sizeof(nfa_dm_cb));
@@ -796,12 +799,12 @@ protected:
     tNFA_DM_RF_DISC_DATA test_data;
     void SetUp() override {
         memset(&nfa_dm_cb, 0, sizeof(nfa_dm_cb));
+        nfa_dm_cb.p_conn_cback = [](uint8_t, tNFA_CONN_EVT_DATA*) {};
         memset(&test_data, 0, sizeof(test_data));
         nfa_dm_cb.disc_cb.disc_state = NFA_DM_RFST_IDLE;
         nfa_dm_cb.disc_cb.disc_flags = 0;
     }
-    void TearDown() override {
-    }
+    void TearDown() override { memset(&nfa_dm_cb, 0, sizeof(nfa_dm_cb)); }
 };
 
 TEST_F(NfaDmDiscSmExecuteTest, IdleStateHandling) {
@@ -841,12 +844,12 @@ protected:
     tNFA_DM_RF_DISC_DATA test_data;
     void SetUp() override {
         memset(&nfa_dm_cb, 0, sizeof(nfa_dm_cb));
+        nfa_dm_cb.p_conn_cback = [](uint8_t, tNFA_CONN_EVT_DATA*) {};
         memset(&test_data, 0, sizeof(test_data));
         nfa_dm_cb.disc_cb.disc_state = NFA_DM_RFST_LISTEN_ACTIVE;
         nfa_dm_cb.disc_cb.disc_flags = 0;
     }
-    void TearDown() override {
-    }
+    void TearDown() override { memset(&nfa_dm_cb, 0, sizeof(nfa_dm_cb)); }
 };
 
 TEST_F(NfaDmDiscSmListenActiveTest, DeactivateCmdHandling) {
@@ -902,10 +905,10 @@ class NfaDmDiscSmListenSleepTest : public ::testing::Test {
 protected:
     void SetUp() override {
         memset(&nfa_dm_cb, 0, sizeof(nfa_dm_cb));
+        nfa_dm_cb.p_conn_cback = [](uint8_t, tNFA_CONN_EVT_DATA*) {};
         nfa_dm_cb.disc_cb.disc_state = NFA_DM_RFST_LISTEN_SLEEP;
     }
-    void TearDown() override {
-    }
+    void TearDown() override { memset(&nfa_dm_cb, 0, sizeof(nfa_dm_cb)); }
 };
 
 TEST_F(NfaDmDiscSmListenSleepTest, DeactivateCmdHandling) {
@@ -949,11 +952,10 @@ class NfaDmDiscSmLpActiveTest : public ::testing::Test {
 protected:
     void SetUp() override {
         memset(&nfa_dm_cb, 0, sizeof(nfa_dm_cb));
+        nfa_dm_cb.p_conn_cback = [](uint8_t, tNFA_CONN_EVT_DATA*) {};
         nfa_dm_cb.disc_cb.disc_state = NFA_DM_RFST_LP_ACTIVE;
     }
-    void TearDown() override {
-    }
-
+    void TearDown() override { memset(&nfa_dm_cb, 0, sizeof(nfa_dm_cb)); }
 };
 
 TEST_F(NfaDmDiscSmLpActiveTest, ValidDeactivateNtfHandling) {
@@ -1003,10 +1005,10 @@ class NfaDmDiscSmLpListenTest : public ::testing::Test {
 protected:
     void SetUp() override {
         memset(&nfa_dm_cb, 0, sizeof(nfa_dm_cb));
+        nfa_dm_cb.p_conn_cback = [](uint8_t, tNFA_CONN_EVT_DATA*) {};
         nfa_dm_cb.disc_cb.disc_state = NFA_DM_RFST_LP_LISTEN;
     }
-    void TearDown() override {
-    }
+    void TearDown() override { memset(&nfa_dm_cb, 0, sizeof(nfa_dm_cb)); }
 };
 
 TEST_F(NfaDmDiscSmLpListenTest, ValidIntfActivatedNtfHandlingISO) {
@@ -1047,10 +1049,13 @@ class NfaDmDiscTest : public ::testing::Test {
 protected:
     std::unique_ptr<NfaDMDisc> mock_nfa_disc;
     void SetUp() override {
-        mock_nfa_disc = std::make_unique<NfaDMDisc>();
+      memset(&nfa_dm_cb, 0, sizeof(nfa_dm_cb));
+      nfa_dm_cb.p_conn_cback = [](uint8_t, tNFA_CONN_EVT_DATA*) {};
+      mock_nfa_disc = std::make_unique<NfaDMDisc>();
     }
     void TearDown() override {
         testing::Mock::VerifyAndClearExpectations(mock_nfa_disc.get());
+        memset(&nfa_dm_cb, 0, sizeof(nfa_dm_cb));
     }
 };
 
@@ -1131,10 +1136,13 @@ class NfaDmDiscW4AllDiscoveriesTest : public ::testing::Test {
 protected:
     std::unique_ptr<NfaDmDiscMock> nfa_dm_disc_mock;
     void SetUp() override {
-        nfa_dm_disc_mock = std::make_unique<NfaDmDiscMock>();
+      memset(&nfa_dm_cb, 0, sizeof(nfa_dm_cb));
+      nfa_dm_cb.p_conn_cback = [](uint8_t, tNFA_CONN_EVT_DATA*) {};
+      nfa_dm_disc_mock = std::make_unique<NfaDmDiscMock>();
     }
     void TearDown() override{
         testing::Mock::VerifyAndClearExpectations(nfa_dm_disc_mock.get());
+        memset(&nfa_dm_cb, 0, sizeof(nfa_dm_cb));
     }
 };
 
@@ -1234,9 +1242,9 @@ class NfaDmDiscStartKovioPresenceCheckTest : public testing::Test {
 protected:
     void SetUp() override {
         memset(&nfa_dm_cb, 0, sizeof(nfa_dm_cb));
+        nfa_dm_cb.p_conn_cback = [](uint8_t, tNFA_CONN_EVT_DATA*) {};
     }
-    void TearDown() override {
-    }
+    void TearDown() override { memset(&nfa_dm_cb, 0, sizeof(nfa_dm_cb)); }
 };
 
 TEST_F(NfaDmDiscStartKovioPresenceCheckTest, KovioProtocolActive_TimerInUse_DiscoveryStateActive) {
@@ -1352,9 +1360,10 @@ TEST_F(NfaDmIsRawFrameSessionTest, ReturnsFalseWhenFlagsExcludeRawFrame) {
 class NfaDmNotifyDiscoveryTest : public ::testing::Test {
 protected:
     void SetUp() override {
+      memset(&nfa_dm_cb, 0, sizeof(nfa_dm_cb));
+      nfa_dm_cb.p_conn_cback = [](uint8_t, tNFA_CONN_EVT_DATA*) {};
     }
-    void TearDown() override {
-    }
+    void TearDown() override { memset(&nfa_dm_cb, 0, sizeof(nfa_dm_cb)); }
 };
 
 TEST_F(NfaDmNotifyDiscoveryTest, SendsDiscoveryNotificationWithValidData) {
@@ -1391,8 +1400,10 @@ class NfaDmSendDeactivateCmdTest : public ::testing::Test {
 protected:
     void SetUp() override {
         memset(&nfa_dm_cb, 0, sizeof(nfa_dm_cb));
+        nfa_dm_cb.p_conn_cback = [](uint8_t, tNFA_CONN_EVT_DATA*) {};
         nfa_dm_cb.disc_cb.disc_flags = 0;
     }
+    void TearDown() override { memset(&nfa_dm_cb, 0, sizeof(nfa_dm_cb)); }
 };
 
 TEST_F(NfaDmSendDeactivateCmdTest, NoFlags_DeactivateCmdSent) {

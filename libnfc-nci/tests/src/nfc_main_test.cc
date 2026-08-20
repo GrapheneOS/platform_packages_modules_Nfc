@@ -67,9 +67,17 @@ TEST(NfcGetStatusNameTest, TestGetStatusName) {
 
 class NfcConnCreateTest : public ::testing::Test {
  protected:
-  void SetUp() override { gki_utils = new MockGkiUtils(); }
+  void SetUp() override {
+    memset(&nfc_cb, 0, sizeof(nfc_cb));
+    GKI_init();
+    gki_utils = new MockGkiUtils();
+  }
 
-  void TearDown() override { gki_utils = nullptr; }
+  void TearDown() override {
+    delete gki_utils;
+    gki_utils = nullptr;
+    memset(&nfc_cb, 0, sizeof(nfc_cb));
+  }
 };
 
 static void mock_callback(__attribute__((unused)) uint8_t,
@@ -83,12 +91,15 @@ TEST_F(NfcConnCreateTest, NfceeSuccess) {
   tNFC_CONN_CBACK* p_cback = mock_callback;
   nfc_cb.conn_cb[0].conn_id = NFC_ILLEGAL_CONN_ID;
   nfc_cb.max_conn = 1;
+  NFC_HDR* p_msg =
+      (NFC_HDR*)malloc(sizeof(NFC_HDR) + NCI_MSG_OFFSET_SIZE + 100);
   EXPECT_CALL(*((MockGkiUtils*)gki_utils), getpoolbuf(::testing::_))
-      .WillOnce(testing::Return(new NFC_HDR()));
+      .WillOnce(testing::Return(p_msg));
 
   tNFC_STATUS status = NFC_ConnCreate(dest_type, id, protocol, p_cback);
 
   ASSERT_EQ(status, NFC_STATUS_OK);
+  free(p_msg);
 }
 
 TEST_F(NfcConnCreateTest, RemoteSuccess) {
@@ -98,12 +109,15 @@ TEST_F(NfcConnCreateTest, RemoteSuccess) {
   nfc_cb.conn_cb[0].conn_id = NFC_ILLEGAL_CONN_ID;
   tNFC_CONN_CBACK* p_cback = mock_callback;
   nfc_cb.max_conn = 1;
+  NFC_HDR* p_msg =
+      (NFC_HDR*)malloc(sizeof(NFC_HDR) + NCI_MSG_OFFSET_SIZE + 100);
   EXPECT_CALL(*((MockGkiUtils*)gki_utils), getpoolbuf(::testing::_))
-      .WillOnce(testing::Return(new NFC_HDR()));
+      .WillOnce(testing::Return(p_msg));
 
   tNFC_STATUS status = NFC_ConnCreate(dest_type, id, protocol, p_cback);
 
   ASSERT_EQ(status, NFC_STATUS_OK);
+  free(p_msg);
 }
 
 TEST_F(NfcConnCreateTest, NfccSuccess) {
@@ -113,19 +127,30 @@ TEST_F(NfcConnCreateTest, NfccSuccess) {
   tNFC_CONN_CBACK* p_cback = mock_callback;
   nfc_cb.conn_cb[0].conn_id = NFC_ILLEGAL_CONN_ID;
   nfc_cb.max_conn = 1;
+  NFC_HDR* p_msg =
+      (NFC_HDR*)malloc(sizeof(NFC_HDR) + NCI_MSG_OFFSET_SIZE + 100);
   EXPECT_CALL(*((MockGkiUtils*)gki_utils), getpoolbuf(::testing::_))
-      .WillOnce(testing::Return(new NFC_HDR()));
+      .WillOnce(testing::Return(p_msg));
 
   tNFC_STATUS status = NFC_ConnCreate(dest_type, id, protocol, p_cback);
 
   ASSERT_EQ(status, NFC_STATUS_OK);
+  free(p_msg);
 }
 
 class NfcMainTest : public ::testing::Test {
  protected:
-  void SetUp() override { gki_utils = new MockGkiUtils(); }
+  void SetUp() override {
+    memset(&nfc_cb, 0, sizeof(nfc_cb));
+    GKI_init();
+    gki_utils = new MockGkiUtils();
+  }
 
-  void TearDown() override { gki_utils = nullptr; }
+  void TearDown() override {
+    delete gki_utils;
+    gki_utils = nullptr;
+    memset(&nfc_cb, 0, sizeof(nfc_cb));
+  }
 };
 
 TEST_F(NfcMainTest, FlushData) {

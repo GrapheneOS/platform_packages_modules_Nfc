@@ -560,9 +560,11 @@ TEST_F(NfaHciHandlePipeOpenCloseCmdTest, PipeStateAfterCloseOperation) {
     EXPECT_EQ(p_pipe.pipe_state, NFA_HCI_PIPE_CLOSED);
 }
 
-class NfaHciTest : public::testing::Test{
-protected:
-    tNFA_HCI_EVT_DATA evt_data;
+class NfaHciTest : public ::testing::Test {
+ protected:
+  tNFA_HCI_EVT_DATA evt_data;
+  void SetUp() override { memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb)); }
+  void TearDown() override { memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb)); }
 };
 
 TEST_F(NfaHciTest, HandleOpenPipeCommand) {
@@ -1051,6 +1053,8 @@ TEST_F(NfaHciHandleAdminGateCmdTest, AllPipeCleared_WithoutHost) {
 class NfaHciApiSendEventTest : public ::testing::Test {
 protected:
     tNFA_HCI_EVENT_DATA p_evt_data;
+    void SetUp() override { memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb)); }
+    void TearDown() override { memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb)); }
     tNFA_HCI_DYN_PIPE* CreatePipe(
             uint8_t pipe_id, tNFA_HCI_PIPE_STATE pipe_state, uint8_t local_gate) {
         static tNFA_HCI_DYN_PIPE pipe;
