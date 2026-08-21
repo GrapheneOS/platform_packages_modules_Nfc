@@ -59,6 +59,7 @@ import com.android.nfc.DeviceConfigFacade;
 import com.android.nfc.NfcInjector;
 import com.android.nfc.NfcService;
 import com.android.nfc.NfcStatsLog;
+import com.android.nfc.cardemulation.util.StatsdUtils;
 
 import org.junit.After;
 import org.junit.Before;
@@ -118,7 +119,15 @@ public class RegisteredServicesCacheTest {
     private static final String ANDROID_STRING = "android";
     private static final List<String> PAYMENT_AIDS =
             List.of("A000000004101011", "A000000004101012", "A000000004101013");
+    private static final int[] PAYMENT_AID_FILTER_TYPES =
+            new int[] {
+                StatsdUtils.AID_FILTER_TYPE_EXACT,
+                StatsdUtils.AID_FILTER_TYPE_EXACT,
+                StatsdUtils.AID_FILTER_TYPE_EXACT
+            };
     private static final List<String> NON_PAYMENT_AID = List.of("F053414950454D");
+    private static final int[] NON_PAYMENT_AID_FILTER_TYPES =
+            new int[] {StatsdUtils.AID_FILTER_TYPE_EXACT};
     private static final String POLLING_LOOP_FILTER1 = "filter1";
     private static final String POLLING_LOOP_FILTER2 = "filter2";
 
@@ -689,6 +698,40 @@ public class RegisteredServicesCacheTest {
     }
 
     @Test
+    public void testRegisterAidGroupForService_logsPushedAtom() throws Exception {
+        InputStream dynamicSettingsIs =
+                InstrumentationRegistry.getInstrumentation()
+                        .getContext()
+                        .getResources()
+                        .getAssets()
+                        .open(RegisteredServicesCache.AID_XML_PATH);
+        MockFileOutputStream mockFileOutputStream = new MockFileOutputStream();
+        when(mDynamicSettingsFile.exists()).thenReturn(true);
+        when(mDynamicSettingsFile.openRead()).thenReturn(dynamicSettingsIs);
+        when(mOtherSettingsFile.exists()).thenReturn(false);
+        when(mDynamicSettingsFile.startWrite()).thenReturn(mockFileOutputStream);
+        when(mOtherSettingsFile.startWrite()).thenReturn(new MockFileOutputStream());
+        createInstanceAndInitialize();
+        AidGroup aidGroup = createAidGroup(CardEmulation.CATEGORY_OTHER);
+
+        boolean result =
+                mRegisteredServicesCache.registerAidGroupForService(
+                        USER_ID, SERVICE_UID, WALLET_HOLDER_SERVICE_COMPONENT, aidGroup);
+
+        assertTrue(result);
+        ExtendedMockito.verify(
+                () ->
+                        NfcStatsLog.write(
+                                eq(NfcStatsLog.NFC_DYNAMIC_AID_UPDATE_OCCURRED),
+                                eq(SERVICE_UID),
+                                eq(StatsdUtils.AID_CATEGORY_OTHER),
+                                any(String[].class),
+                                any(int[].class),
+                                eq(StatsdUtils.DYNAMIC_AID_ACTION_REGISTERED),
+                                eq(StatsdUtils.DYNAMIC_AID_STATUS_SUCCESS)));
+    }
+
+    @Test
     public void testResetOffhostSecureElement_nonExistingService() {
         createInstanceAndInitialize();
         ComponentName wrongComponentName = new ComponentName("test", "com.wrong.class");
@@ -995,16 +1038,39 @@ public class RegisteredServicesCacheTest {
         assertFalse(
                 mRegisteredServicesCache.registerAidGroupForService(
                         USER_ID, SERVICE_UID, wrongComponentName, aidGroup));
+
+        ExtendedMockito.verify(
+                () ->
+                        NfcStatsLog.write(
+                                eq(NfcStatsLog.NFC_DYNAMIC_AID_UPDATE_OCCURRED),
+                                eq(SERVICE_UID),
+                                eq(StatsdUtils.AID_CATEGORY_PAYMENT),
+                                eq(PAYMENT_AIDS.toArray(new String[0])),
+                                eq(PAYMENT_AID_FILTER_TYPES),
+                                eq(StatsdUtils.DYNAMIC_AID_ACTION_REGISTERED),
+                                eq(StatsdUtils.DYNAMIC_AID_STATUS_FAILURE_SERVICE_NOT_FOUND)));
     }
 
     @Test
     public void testRegisterAidGroupForService_wrongUid() {
         createInstanceAndInitialize();
         AidGroup aidGroup = createAidGroup(CardEmulation.CATEGORY_PAYMENT);
+        final int wrongUid = 3;
 
         assertFalse(
                 mRegisteredServicesCache.registerAidGroupForService(
-                        USER_ID, 3, WALLET_HOLDER_SERVICE_COMPONENT, aidGroup));
+                        USER_ID, wrongUid, WALLET_HOLDER_SERVICE_COMPONENT, aidGroup));
+
+        ExtendedMockito.verify(
+                () ->
+                        NfcStatsLog.write(
+                                eq(NfcStatsLog.NFC_DYNAMIC_AID_UPDATE_OCCURRED),
+                                eq(wrongUid),
+                                eq(StatsdUtils.AID_CATEGORY_PAYMENT),
+                                eq(PAYMENT_AIDS.toArray(new String[0])),
+                                eq(PAYMENT_AID_FILTER_TYPES),
+                                eq(StatsdUtils.DYNAMIC_AID_ACTION_REGISTERED),
+                                eq(StatsdUtils.DYNAMIC_AID_STATUS_FAILURE_UID_MISMATCH)));
     }
 
     @Test
@@ -1067,6 +1133,17 @@ public class RegisteredServicesCacheTest {
         assertEquals(
                 aidGroup.getAids(),
                 dynamicSettings.aidGroups.get(CardEmulation.CATEGORY_OTHER).getAids());
+
+        ExtendedMockito.verify(
+                () ->
+                        NfcStatsLog.write(
+                                eq(NfcStatsLog.NFC_DYNAMIC_AID_UPDATE_OCCURRED),
+                                eq(SERVICE_UID),
+                                eq(StatsdUtils.AID_CATEGORY_OTHER),
+                                eq(NON_PAYMENT_AID.toArray(new String[0])),
+                                eq(NON_PAYMENT_AID_FILTER_TYPES),
+                                eq(StatsdUtils.DYNAMIC_AID_ACTION_REGISTERED),
+                                eq(StatsdUtils.DYNAMIC_AID_STATUS_SUCCESS)));
     }
 
     @Test
@@ -1117,18 +1194,41 @@ public class RegisteredServicesCacheTest {
         assertFalse(
                 mRegisteredServicesCache.removeAidGroupForService(
                         USER_ID, SERVICE_UID, wrongComponentName, CardEmulation.CATEGORY_PAYMENT));
+
+        ExtendedMockito.verify(
+                () ->
+                        NfcStatsLog.write(
+                                eq(NfcStatsLog.NFC_DYNAMIC_AID_UPDATE_OCCURRED),
+                                eq(SERVICE_UID),
+                                eq(StatsdUtils.AID_CATEGORY_PAYMENT),
+                                eq(new String[0]),
+                                eq(new int[0]),
+                                eq(StatsdUtils.DYNAMIC_AID_ACTION_REMOVED),
+                                eq(StatsdUtils.DYNAMIC_AID_STATUS_FAILURE_SERVICE_NOT_FOUND)));
     }
 
     @Test
     public void testRemoveAidGroupForService_wrongUid() {
         createInstanceAndInitialize();
+        final int wrongUid = 3;
 
         assertFalse(
                 mRegisteredServicesCache.removeAidGroupForService(
                         USER_ID,
-                        3,
+                        wrongUid,
                         WALLET_HOLDER_SERVICE_COMPONENT,
                         CardEmulation.CATEGORY_PAYMENT));
+
+        ExtendedMockito.verify(
+                () ->
+                        NfcStatsLog.write(
+                                eq(NfcStatsLog.NFC_DYNAMIC_AID_UPDATE_OCCURRED),
+                                eq(wrongUid),
+                                eq(StatsdUtils.AID_CATEGORY_PAYMENT),
+                                eq(new String[0]),
+                                eq(new int[0]),
+                                eq(StatsdUtils.DYNAMIC_AID_ACTION_REMOVED),
+                                eq(StatsdUtils.DYNAMIC_AID_STATUS_FAILURE_UID_MISMATCH)));
     }
 
     @Test
@@ -1191,6 +1291,17 @@ public class RegisteredServicesCacheTest {
         assertEquals(
                 ANOTHER_SERVICE_COMPONENT, readDynamicSettingsFromFile.get(USER_ID).get(0).first);
         assertFalse(dynamicSettings.aidGroups.containsKey(CardEmulation.CATEGORY_PAYMENT));
+
+        ExtendedMockito.verify(
+                () ->
+                        NfcStatsLog.write(
+                                eq(NfcStatsLog.NFC_DYNAMIC_AID_UPDATE_OCCURRED),
+                                eq(SERVICE_UID),
+                                eq(StatsdUtils.AID_CATEGORY_PAYMENT),
+                                eq(PAYMENT_AIDS.toArray(new String[0])),
+                                eq(PAYMENT_AID_FILTER_TYPES),
+                                eq(StatsdUtils.DYNAMIC_AID_ACTION_REMOVED),
+                                eq(StatsdUtils.DYNAMIC_AID_STATUS_SUCCESS)));
     }
 
     @Test
