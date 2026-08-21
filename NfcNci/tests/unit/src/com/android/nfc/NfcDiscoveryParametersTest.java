@@ -186,4 +186,24 @@ public class NfcDiscoveryParametersTest {
 
         assertFalse(nfcDiscoveryParameters.equals(null));
     }
+
+    @Test
+    public void testTechAPollingLoopAnnotation() {
+        byte[] annotation = new byte[] {0x01, 0x02};
+        NfcDiscoveryParameters.Builder builder = NfcDiscoveryParameters.newBuilder();
+        builder.setTechAPollingLoopAnnotation(annotation);
+        NfcDiscoveryParameters params = builder.build();
+
+        Assert.assertArrayEquals(annotation, params.techAPollingLoopAnnotation());
+    }
+
+    @Test
+    public void testExtraAnnotation() {
+        byte[] extraAnnotation = new byte[] {0x03, 0x04};
+        NfcDiscoveryParameters.Builder builder = NfcDiscoveryParameters.newBuilder();
+        builder.setExtraAnnotation(extraAnnotation);
+        NfcDiscoveryParameters params = builder.build();
+
+        Assert.assertArrayEquals(extraAnnotation, params.extraAnnotation());
+    }
 }

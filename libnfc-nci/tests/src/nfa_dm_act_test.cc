@@ -25,9 +25,9 @@ class NfaDmActDataCbackTest : public ::testing::Test {
 protected:
     void SetUp() override {
         memset(&nfa_dm_cb, 0, sizeof(nfa_dm_cb));
+        nfa_dm_cb.p_conn_cback = [](uint8_t, tNFA_CONN_EVT_DATA*) {};
     }
-    void TearDown() override {
-    }
+    void TearDown() override { memset(&nfa_dm_cb, 0, sizeof(nfa_dm_cb)); }
 };
 
 TEST_F(NfaDmActDataCbackTest, TestNfcDataCevtWithValidData) {
@@ -64,13 +64,13 @@ class NfaDmActDeactivateTest : public ::testing::Test {
 protected:
     void SetUp() override {
         memset(&nfa_dm_cb, 0, sizeof(nfa_dm_cb));
+        nfa_dm_cb.p_conn_cback = [](uint8_t, tNFA_CONN_EVT_DATA*) {};
         nfa_dm_cb.disc_cb.activated_protocol = NFA_PROTOCOL_T1T;
         nfa_dm_cb.disc_cb.disc_state = NFA_DM_RFST_W4_HOST_SELECT;
         nfa_dm_cb.disc_cb.kovio_tle.in_use = false;
         appl_dta_mode_flag = false;
     }
-    void TearDown() override {
-    }
+    void TearDown() override { memset(&nfa_dm_cb, 0, sizeof(nfa_dm_cb)); }
     MOCK_METHOD(tNFC_STATUS, nfa_dm_rf_deactivate, (tNFA_DEACTIVATE_TYPE deact_type), ());
     MOCK_METHOD(void, nfa_sys_stop_timer, (TIMER_LIST_ENT* p_tle), ());
     MOCK_METHOD(void, nfa_rw_stop_presence_check_timer, (), ());
@@ -304,7 +304,10 @@ protected:
         nfa_dm_cb.disc_cb.activated_protocol = NFA_PROTOCOL_T1T;
         gki_utils = new MockGkiUtils();
     }
-    void TearDown() override { gki_utils = nullptr; }
+    void TearDown() override {
+      delete gki_utils;
+      gki_utils = nullptr;
+    }
 
     MOCK_METHOD(tNFC_STATUS, nfa_rw_send_raw_frame, (NFC_HDR* p_data), ());
     MOCK_METHOD(tNFC_STATUS, NFC_SendData, (uint8_t conn_id, NFC_HDR* p_data), ());
@@ -379,7 +382,10 @@ TEST_F(NfaDmActSendRawFrameTest, SendRawFrameWhenInactive) {
 class NfaDmActSendVscTest : public ::testing::Test {
 protected:
  void SetUp() override { gki_utils = new MockGkiUtils(); }
- void TearDown() override { gki_utils = nullptr; }
+ void TearDown() override {
+   delete gki_utils;
+   gki_utils = nullptr;
+ }
  MOCK_METHOD(void, NFC_SendVsCommand,
              (uint8_t oid, NFC_HDR* p_cmd, tNFA_DM_CBACK* p_cback), ());
 };

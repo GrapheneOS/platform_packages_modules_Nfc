@@ -30,7 +30,10 @@ class NfcVsTest : public ::testing::Test {
     memset(&mock_nfc_cb, 0, sizeof(mock_nfc_cb));
     gki_utils = new MockGkiUtils();
   }
-  void TearDown() override { gki_utils = nullptr; }
+  void TearDown() override {
+    delete gki_utils;
+    gki_utils = nullptr;
+  }
 };
 
 TEST_F(NfcVsTest, SuccessfulRegistration) {

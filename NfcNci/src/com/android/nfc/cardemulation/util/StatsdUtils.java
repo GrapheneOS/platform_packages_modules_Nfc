@@ -91,6 +91,48 @@ public class StatsdUtils {
     public static final int PROCESSOR_NFCC =
             NfcStatsLog.NFC_AUTO_TRANSACT_REPORTED__AUTO_TRANSACT_PROCESSOR__NFCC;
 
+    /** Dynamic AID Update Actions */
+    public static final int DYNAMIC_AID_ACTION_REGISTERED =
+            NfcStatsLog.NFC_DYNAMIC_AID_UPDATE_OCCURRED__ACTION__REGISTERED;
+    public static final int DYNAMIC_AID_ACTION_REMOVED =
+            NfcStatsLog.NFC_DYNAMIC_AID_UPDATE_OCCURRED__ACTION__REMOVED;
+
+    /** Dynamic AID Update Statuses */
+    public static final int DYNAMIC_AID_STATUS_SUCCESS =
+            NfcStatsLog.NFC_DYNAMIC_AID_UPDATE_OCCURRED__STATUS__SUCCESS;
+    public static final int DYNAMIC_AID_STATUS_FAILURE_SERVICE_NOT_FOUND =
+            NfcStatsLog.NFC_DYNAMIC_AID_UPDATE_OCCURRED__STATUS__FAILURE_SERVICE_NOT_FOUND;
+    public static final int DYNAMIC_AID_STATUS_FAILURE_UID_MISMATCH =
+            NfcStatsLog.NFC_DYNAMIC_AID_UPDATE_OCCURRED__STATUS__FAILURE_UID_MISMATCH;
+    public static final int DYNAMIC_AID_STATUS_FAILURE_INVALID_AID =
+            NfcStatsLog.NFC_DYNAMIC_AID_UPDATE_OCCURRED__STATUS__FAILURE_INVALID_AID;
+    public static final int DYNAMIC_AID_STATUS_FAILURE_PERSIST_FAILED =
+            NfcStatsLog.NFC_DYNAMIC_AID_UPDATE_OCCURRED__STATUS__FAILURE_PERSIST_FAILED;
+    public static final int DYNAMIC_AID_STATUS_FAILURE_DYNAMIC_AID_GROUP_NOT_FOUND =
+            NfcStatsLog
+                    .NFC_DYNAMIC_AID_UPDATE_OCCURRED__STATUS__FAILURE_DYNAMIC_AID_GROUP_NOT_FOUND;
+    public static final int DYNAMIC_AID_STATUS_FAILURE_AID_GROUP_NOT_FOUND_IN_LOCAL_CACHE =
+            NfcStatsLog
+            .NFC_DYNAMIC_AID_UPDATE_OCCURRED__STATUS__FAILURE_AID_GROUP_NOT_FOUND_IN_LOCAL_CACHE;
+
+    /** AID Categories */
+    public static final int AID_CATEGORY_UNKNOWN =
+            NfcStatsLog.NFC_DYNAMIC_AID_UPDATE_OCCURRED__CATEGORY__AID_CATEGORY_UNKNOWN;
+    public static final int AID_CATEGORY_PAYMENT =
+            NfcStatsLog.NFC_DYNAMIC_AID_UPDATE_OCCURRED__CATEGORY__AID_CATEGORY_PAYMENT;
+    public static final int AID_CATEGORY_OTHER =
+            NfcStatsLog.NFC_DYNAMIC_AID_UPDATE_OCCURRED__CATEGORY__AID_CATEGORY_OTHER;
+
+    /** AID Filter Types */
+    public static final int AID_FILTER_TYPE_UNKNOWN =
+            NfcStatsLog.NFC_DYNAMIC_AID_UPDATE_OCCURRED__AID_FILTER_TYPES__AID_FILTER_TYPE_UNKNOWN;
+    public static final int AID_FILTER_TYPE_EXACT =
+            NfcStatsLog.NFC_DYNAMIC_AID_UPDATE_OCCURRED__AID_FILTER_TYPES__AID_FILTER_TYPE_EXACT;
+    public static final int AID_FILTER_TYPE_PREFIX =
+            NfcStatsLog.NFC_DYNAMIC_AID_UPDATE_OCCURRED__AID_FILTER_TYPES__AID_FILTER_TYPE_PREFIX;
+    public static final int AID_FILTER_TYPE_SUBSET =
+            NfcStatsLog.NFC_DYNAMIC_AID_UPDATE_OCCURRED__AID_FILTER_TYPES__AID_FILTER_TYPE_SUBSET;
+
     /** Name of SE terminal to log in statsd */
     private String mSeName = "";
     /** Timestamp in millis when app binding starts */

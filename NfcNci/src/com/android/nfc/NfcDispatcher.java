@@ -100,6 +100,7 @@ class NfcDispatcher {
     static final int DISPATCH_SUCCESS = 1;
     static final int DISPATCH_FAIL = 2;
     static final int DISPATCH_UNLOCK = 3;
+    static final int DISPATCH_SUCCESS_OEM = 4;
 
     private final Context mContext;
     private final RegisteredComponentCache mTechListFilters;
@@ -717,6 +718,10 @@ class NfcDispatcher {
             return screenUnlocked ? DISPATCH_UNLOCK : DISPATCH_SUCCESS;
         }
 
+        if (tryOemPackage(tag, message)) {
+            return screenUnlocked ? DISPATCH_UNLOCK : DISPATCH_SUCCESS_OEM;
+        }
+
         if (tryPeripheralHandover(message, tag)) {
             if (DBG) Log.i(TAG, "dispatchTag: matched BT HANDOVER");
             return screenUnlocked ? DISPATCH_UNLOCK : DISPATCH_SUCCESS;
@@ -756,9 +761,6 @@ class NfcDispatcher {
             }
         }
 
-        if (tryOemPackage(tag, message)) {
-            return DISPATCH_SUCCESS;
-        }
         if (tryNdef(dispatch, message, provisioningOnly)) {
             return screenUnlocked ? DISPATCH_UNLOCK : DISPATCH_SUCCESS;
         }

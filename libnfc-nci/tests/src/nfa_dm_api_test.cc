@@ -25,10 +25,8 @@
 
 class NFADeactivateTest : public ::testing::Test {
 protected:
-    void SetUp() override {
-    }
-    void TearDown() override {
-    }
+ void SetUp() override { GKI_init(); }
+ void TearDown() override {}
 };
 TEST_F(NFADeactivateTest, Deactivate_SleepMode_Success) {
     bool sleep_mode = true;
@@ -49,10 +47,8 @@ TEST_F(NFADeactivateTest, Deactivate_BufferAllocationFailure) {
 }
 
 TEST_F(NFADeactivateTest, Deactivate_MultipleRequests) {
-    auto* mock_msg1 = new tNFA_DM_API_DEACTIVATE();
-    auto* mock_msg2 = new tNFA_DM_API_DEACTIVATE();
-    EXPECT_EQ(NFA_Deactivate(true), NFA_STATUS_OK);
-    EXPECT_EQ(NFA_Deactivate(false), NFA_STATUS_OK);
+  EXPECT_EQ(NFA_Deactivate(true), NFA_STATUS_OK);
+  EXPECT_EQ(NFA_Deactivate(false), NFA_STATUS_OK);
 }
 
 TEST_F(NFADeactivateTest, Deactivate_BufferFailureStressTest) {

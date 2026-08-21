@@ -1929,6 +1929,10 @@ static tNFA_STATUS setTechAPollingLoopAnnotation(JNIEnv* env, jobject o,
                                                  size_t annotation_size,
                                                  const uint8_t* extra_annotation_data,
                                                  size_t extra_annotation_size) {
+  if (!isReaderModeAnnotationSupported(env, o)) {
+    LOG(DEBUG) << __func__ << ": Reader mode annotation not supported";
+    return NFA_STATUS_OK;
+  }
   std::vector<uint8_t> command;
   command.push_back(NCI_ANDROID_SET_TECH_A_POLLING_LOOP_ANNOTATION);
   if (annotation_data == NULL || annotation_size == 0) {
@@ -1980,7 +1984,7 @@ static tNFA_STATUS setTechAPollingLoopAnnotation(JNIEnv* env, jobject o,
 **
 ** Returns:         None
 **
-*******************************************************************************/
+*********************************************************************************/
 static void nfcManager_enableDiscovery(
     JNIEnv* e, jobject o, jint technologies_mask, jboolean enable_lptd,
     jboolean is_reader_mode_request, jboolean enable_host_routing,
@@ -2008,27 +2012,25 @@ static void nfcManager_enableDiscovery(
   // Check polling configuration
   if (tech_mask != 0) {
     stopPolling_rfDiscoveryDisabled();
-    if (isReaderModeAnnotationSupported(e, o)) {
-      if (is_reader_mode_request && tech_a_polling_loop_annotation != NULL) {
-        ScopedByteArrayRO annotationBytes(e, tech_a_polling_loop_annotation);
-        if (extra_vendor_annotation == NULL) {
-          setTechAPollingLoopAnnotation(e, o,
-                                        (const uint8_t*)annotationBytes.get(),
-                                        annotationBytes.size(), NULL, 0);
-        } else {
-          ScopedByteArrayRO extra_annotationBytes(e, extra_vendor_annotation);
-          setTechAPollingLoopAnnotation(
-              e, o, (const uint8_t*)annotationBytes.get(),
-              annotationBytes.size(),
-              (const uint8_t*)extra_annotationBytes.get(),
-              extra_annotationBytes.size());
-        }
+    if (is_reader_mode_request && tech_a_polling_loop_annotation != NULL) {
+      ScopedByteArrayRO annotationBytes(e, tech_a_polling_loop_annotation);
+      if (extra_vendor_annotation == NULL) {
+        setTechAPollingLoopAnnotation(e, o,
+                                      (const uint8_t*)annotationBytes.get(),
+                                      annotationBytes.size(), NULL, 0);
       } else {
-        LOG(DEBUG) << StringPrintf("%s: applying defaultFrame, size: %zu",
-                                   __func__, defaultFrame.size());
-        setTechAPollingLoopAnnotation(e, o, defaultFrame.data(),
-                                      defaultFrame.size(), NULL, 0);
+        ScopedByteArrayRO extra_annotationBytes(e, extra_vendor_annotation);
+        setTechAPollingLoopAnnotation(
+            e, o, (const uint8_t*)annotationBytes.get(),
+            annotationBytes.size(),
+            (const uint8_t*)extra_annotationBytes.get(),
+            extra_annotationBytes.size());
       }
+    } else {
+      LOG(DEBUG) << StringPrintf("%s: applying defaultFrame, size: %zu",
+                                 __func__, defaultFrame.size());
+      setTechAPollingLoopAnnotation(e, o, defaultFrame.data(),
+                                    defaultFrame.size(), NULL, 0);
     }
     startPolling_rfDiscoveryDisabled(tech_mask);
 
@@ -2309,8 +2311,9 @@ static bool isListenMode(tNFA_ACTIVATED& activated) {
        activated.activate_ntf.rf_tech_param.mode) ||
       (NFC_DISCOVERY_TYPE_LISTEN_ISO15693 ==
        activated.activate_ntf.rf_tech_param.mode) ||
-      (NFC_DISCOVERY_TYPE_LISTEN_B_PRIME ==
-       activated.activate_ntf.rf_tech_param.mode) ||
+      (NFC_DISCOVERY_TYPE_LISTEN_B_PRIME != 0 &&
+       NFC_DISCOVERY_TYPE_LISTEN_B_PRIME ==
+           activated.activate_ntf.rf_tech_param.mode) ||
       (NFC_INTERFACE_EE_DIRECT_RF == activated.activate_ntf.intf_param.type));
 }
 

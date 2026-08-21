@@ -55,6 +55,7 @@ import android.content.pm.ResolveInfo;
 import android.content.res.Resources;
 import android.hardware.display.DisplayManager;
 import android.nfc.INfcOemExtensionCallback;
+import android.nfc.INfcUnlockHandler;
 import android.nfc.NdefMessage;
 import android.nfc.NdefRecord;
 import android.nfc.NfcAdapter;
@@ -67,6 +68,8 @@ import android.nfc.tech.NfcBarcode;
 import android.nfc.tech.TagTechnology;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
 import android.os.Message;
 import android.os.PowerManager;
 import android.os.RemoteException;
@@ -79,6 +82,7 @@ import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.util.proto.ProtoOutputStream;
+import android.view.Display;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
@@ -157,10 +161,14 @@ public final class NfcDispatcherTest {
 
         MockitoAnnotations.initMocks(this);
 
-        when(mPowerManager.isInteractive()).thenReturn(false);
         when(mMockContext.getSystemService(PowerManager.class)).thenReturn(mPowerManager);
         when(mMockContext.getSystemService(KeyguardManager.class)).thenReturn(mKeyguardManager);
         when(mMockContext.getSystemService(DisplayManager.class)).thenReturn(mDisplayManager);
+        Display display = mock(Display.class);
+        when(display.getState()).thenReturn(Display.STATE_OFF);
+        when(mDisplayManager.getDisplay(anyInt())).thenReturn(display);
+        when(mDisplayManager.getDisplays()).thenReturn(new Display[]{display});
+        when(mDisplayManager.getDisplays(any())).thenReturn(new Display[]{display});
         when(mMockContext.getSystemService(UserManager.class)).thenReturn(mUserManager);
         when(mMockContext.getSystemService(BluetoothManager.class)).thenReturn(mBluetoothManager);
         when(mBluetoothManager.getAdapter()).thenReturn(mBluetoothAdapter);
@@ -180,6 +188,7 @@ public final class NfcDispatcherTest {
                 .thenReturn(mNfcTagAllowNotification);
         when(mNfcInjector.createNfcWeblinkNotification(any(), any(), any()))
                 .thenReturn(mNfcWeblinkNotification);
+        NfcInjector.setNfcInjector(mNfcInjector);
 
         mNfcDispatcher =
                 new NfcDispatcher(
@@ -193,6 +202,7 @@ public final class NfcDispatcherTest {
 
     @After
     public void tearDown() {
+        NfcInjector.setNfcInjector(null);
         mStaticMockSession.finishMocking();
     }
 
@@ -435,6 +445,81 @@ public final class NfcDispatcherTest {
         mNfcDispatcher.setOemExtension(nfcOemExtensionCallback);
         mNfcDispatcher.receiveOemCallbackResult(tag, ndefMessage);
         verify(nfcOemExtensionCallback).onNdefMessage(any(), any(), any());
+    }
+
+    @Test
+    public void testDispatchTag_tryOemPackageCalledBeforePeripheralHandoverAndNdef()
+            throws RemoteException {
+        when(mPowerManager.isInteractive()).thenReturn(true);
+        when(mKeyguardManager.isKeyguardLocked()).thenReturn(false);
+
+        Tag tag = Tag.createMockTag(null, new int[]{1}, new Bundle[0], 0L);
+        Ndef ndef = mock(Ndef.class);
+        when(Ndef.get(tag)).thenReturn(ndef);
+        NdefMessage ndefMessage = mock(NdefMessage.class);
+        when(ndef.getCachedNdefMessage()).thenReturn(ndefMessage);
+        NdefRecord ndefRecord = NdefRecord.createUri("https://www.example.com");
+        when(ndefMessage.getRecords()).thenReturn(new NdefRecord[]{ndefRecord});
+
+        INfcOemExtensionCallback nfcOemExtensionCallback = mock(INfcOemExtensionCallback.class);
+        mNfcDispatcher.setOemExtension(nfcOemExtensionCallback);
+
+        org.mockito.stubbing.Answer<Void> answer = invocation -> {
+            ResultReceiver receiver = invocation.getArgument(2);
+            receiver.send(1, null);
+            return null;
+        };
+        org.mockito.Mockito.doAnswer(answer).when(nfcOemExtensionCallback)
+                .onNdefMessage(any(), any(), any());
+
+        int result = mNfcDispatcher.dispatchTag(tag);
+        assertThat(result).isEqualTo(NfcDispatcher.DISPATCH_SUCCESS_OEM);
+        verify(nfcOemExtensionCallback).onNdefMessage(eq(tag), eq(ndefMessage), any());
+    }
+
+    @Test
+    public void testDispatchTag_tryOemPackage_whenScreenUnlocked_returnsDispatchUnlock()
+            throws RemoteException {
+        when(mPowerManager.isInteractive()).thenReturn(false);
+        when(mKeyguardManager.isKeyguardLocked()).thenReturn(true);
+        when(mNfcInjector.isDeviceLocked()).thenReturn(true);
+        INfcUnlockHandler unlockHandler = mock(INfcUnlockHandler.class);
+        when(unlockHandler.onUnlockAttempted(any())).thenReturn(true);
+        IBinder binder = mock(IBinder.class);
+        when(unlockHandler.asBinder()).thenReturn(binder);
+        NfcUnlockManager.getInstance().addUnlockHandler(unlockHandler, 1);
+        if (Looper.myLooper() == null) {
+            Looper.prepare();
+        }
+        mNfcDispatcher = new NfcDispatcher(
+                mMockContext, new HandoverDataParser(), mNfcInjector, false, mDeviceConfigFacade);
+
+        try {
+            Tag tag = Tag.createMockTag(null, new int[]{1}, new Bundle[0], 0L);
+            Ndef ndef = mock(Ndef.class);
+            when(Ndef.get(tag)).thenReturn(ndef);
+            NdefMessage ndefMessage = mock(NdefMessage.class);
+            when(ndef.getCachedNdefMessage()).thenReturn(ndefMessage);
+            NdefRecord ndefRecord = NdefRecord.createUri("https://www.example.com");
+            when(ndefMessage.getRecords()).thenReturn(new NdefRecord[]{ndefRecord});
+
+            INfcOemExtensionCallback nfcOemExtensionCallback = mock(INfcOemExtensionCallback.class);
+            mNfcDispatcher.setOemExtension(nfcOemExtensionCallback);
+
+            org.mockito.stubbing.Answer<Void> answer = invocation -> {
+                ResultReceiver receiver = invocation.getArgument(2);
+                receiver.send(1, null);
+                return null;
+            };
+            org.mockito.Mockito.doAnswer(answer).when(nfcOemExtensionCallback)
+                    .onNdefMessage(any(), any(), any());
+
+            int result = mNfcDispatcher.dispatchTag(tag);
+            assertThat(result).isEqualTo(NfcDispatcher.DISPATCH_UNLOCK);
+            verify(nfcOemExtensionCallback).onNdefMessage(eq(tag), eq(ndefMessage), any());
+        } finally {
+            NfcUnlockManager.getInstance().removeUnlockHandler(binder);
+        }
     }
 
     @Test

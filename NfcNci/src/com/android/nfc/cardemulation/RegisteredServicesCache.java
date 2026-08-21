@@ -58,12 +58,14 @@ import android.util.proto.ProtoOutputStream;
 import androidx.annotation.VisibleForTesting;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.nfc.NfcStatsLog;
 import com.android.internal.util.FastXmlSerializer;
 import com.android.nfc.NfcInjector;
 import com.android.nfc.NfcService;
 import com.android.nfc.R;
 import com.android.nfc.Utils;
 import com.android.nfc.cardemulation.util.NfcFileUtils;
+import com.android.nfc.cardemulation.util.StatsdUtils;
 
 import org.xmlpull.v1.XmlPullParser;
 import org.xmlpull.v1.XmlPullParserException;
@@ -1776,6 +1778,9 @@ public class RegisteredServicesCache {
             if (serviceInfo == null) {
                 Log.e(TAG,
                         "registerAidGroupForService: Service " + componentName + " does not exist");
+                logDynamicAidUpdate(uid, aidGroup,
+                        StatsdUtils.DYNAMIC_AID_ACTION_REGISTERED,
+                        StatsdUtils.DYNAMIC_AID_STATUS_FAILURE_SERVICE_NOT_FOUND);
                 return false;
             }
             if (!NfcInjector.isPrivileged(uid) && serviceInfo.getUid() != uid) {
@@ -1784,6 +1789,9 @@ public class RegisteredServicesCache {
                 // we should have known about it), or somebody calling us from
                 // a different uid.
                 Log.e(TAG, "registerAidGroupForService: UID mismatch");
+                logDynamicAidUpdate(uid, aidGroup,
+                        StatsdUtils.DYNAMIC_AID_ACTION_REGISTERED,
+                        StatsdUtils.DYNAMIC_AID_STATUS_FAILURE_UID_MISMATCH);
                 return false;
             }
             // Do another AID validation, since a caller could have thrown in a
@@ -1792,6 +1800,9 @@ public class RegisteredServicesCache {
             for (String aid : aids) {
                 if (!CardEmulation.isValidAid(aid)) {
                     Log.e(TAG, "registerAidGroupForService: AID " + aid + " is not a valid AID");
+                    logDynamicAidUpdate(uid, aidGroup,
+                            StatsdUtils.DYNAMIC_AID_ACTION_REGISTERED,
+                            StatsdUtils.DYNAMIC_AID_STATUS_FAILURE_INVALID_AID);
                     return false;
                 }
             }
@@ -1812,6 +1823,10 @@ public class RegisteredServicesCache {
                 // Undo registration
                 dynSettings.aidGroups.remove(aidGroup.getCategory());
             }
+            logDynamicAidUpdate(uid, aidGroup,
+                    StatsdUtils.DYNAMIC_AID_ACTION_REGISTERED,
+                    success ? StatsdUtils.DYNAMIC_AID_STATUS_SUCCESS
+                            : StatsdUtils.DYNAMIC_AID_STATUS_FAILURE_PERSIST_FAILED);
         }
         if (success) {
             List<ApduServiceInfo> otherServices = getServicesForCategory(userId,
@@ -1899,11 +1914,18 @@ public class RegisteredServicesCache {
                 if (!NfcInjector.isPrivileged(uid) && serviceInfo.getUid() != uid) {
                     // Calling from different uid
                     Log.e(TAG, "removeAidGroupForService: UID mismatch");
+                    logDynamicAidUpdate(uid, category, new String[0],
+                            StatsdUtils.DYNAMIC_AID_ACTION_REMOVED,
+                            StatsdUtils.DYNAMIC_AID_STATUS_FAILURE_UID_MISMATCH);
                     return false;
                 }
                 if (!serviceInfo.removeDynamicAidGroupForCategory(category)) {
-                    Log.e(TAG, "removeAidGroupForService: Could not find dynamic AIDs for category "
-                            + category);
+                    Log.e(TAG,
+                            "removeAidGroupForService: Could not find dynamic AIDs for category "
+                                    + category);
+                    logDynamicAidUpdate(uid, category, new String[0],
+                            StatsdUtils.DYNAMIC_AID_ACTION_REMOVED,
+                            StatsdUtils.DYNAMIC_AID_STATUS_FAILURE_DYNAMIC_AID_GROUP_NOT_FOUND);
                     return false;
                 }
                 // Remove from local cache
@@ -1913,18 +1935,33 @@ public class RegisteredServicesCache {
                     success = writeDynamicSettingsLocked();
                     if (success) {
                         newServices = new ArrayList<ApduServiceInfo>(services.services.values());
+                        logDynamicAidUpdate(uid, deletedGroup,
+                                StatsdUtils.DYNAMIC_AID_ACTION_REMOVED,
+                                StatsdUtils.DYNAMIC_AID_STATUS_SUCCESS);
                     } else {
                         Log.e(TAG, "removeAidGroupForService: Could not persist deleted AID group");
                         dynSettings.aidGroups.put(category, deletedGroup);
+                        logDynamicAidUpdate(uid, category, new String[0],
+                                StatsdUtils.DYNAMIC_AID_ACTION_REMOVED,
+                                StatsdUtils.DYNAMIC_AID_STATUS_FAILURE_PERSIST_FAILED);
                         return false;
                     }
                 } else {
-                    Log.e(TAG, "removeAidGroupForService: Could not find aid group in "
-                            + "local cache");
+                    Log.e(TAG,
+                            "removeAidGroupForService: Could not find aid group in "
+                                    + "local cache");
+                    logDynamicAidUpdate(uid, category, new String[0],
+                            StatsdUtils.DYNAMIC_AID_ACTION_REMOVED,
+                            StatsdUtils
+                                    .DYNAMIC_AID_STATUS_FAILURE_AID_GROUP_NOT_FOUND_IN_LOCAL_CACHE);
+                    return false;
                 }
             } else {
                 Log.e(TAG,
                         "removeAidGroupForService: Service " + componentName + " does not exist");
+                logDynamicAidUpdate(uid, category, new String[0],
+                        StatsdUtils.DYNAMIC_AID_ACTION_REMOVED,
+                        StatsdUtils.DYNAMIC_AID_STATUS_FAILURE_SERVICE_NOT_FOUND);
             }
         }
         if (success) {
@@ -1934,6 +1971,48 @@ public class RegisteredServicesCache {
             mCallback.onServicesUpdated(userId, newServices, true);
         }
         return success;
+    }
+
+    private void logDynamicAidUpdate(
+            int uid, AidGroup aidGroup, int action, int status) {
+        String categoryStr = aidGroup != null ? aidGroup.getCategory() : null;
+        List<String> aidList = aidGroup != null ? aidGroup.getAids() : Collections.emptyList();
+        String[] aids = aidList.toArray(new String[0]);
+        logDynamicAidUpdate(uid, categoryStr, aids, action, status);
+    }
+
+    private void logDynamicAidUpdate(int uid, String categoryStr,
+            String[] aids, int action, int status) {
+        int category = getAidCategoryEnum(categoryStr);
+        int[] aidFilterTypes = getAidFilterTypes(aids);
+
+        NfcStatsLog.write(NfcStatsLog.NFC_DYNAMIC_AID_UPDATE_OCCURRED, uid, category, aids,
+                aidFilterTypes, action, status);
+    }
+
+    private int getAidCategoryEnum(String category) {
+        if (CardEmulation.CATEGORY_PAYMENT.equals(category)) {
+            return StatsdUtils.AID_CATEGORY_PAYMENT;
+        } else if (CardEmulation.CATEGORY_OTHER.equals(category)) {
+            return StatsdUtils.AID_CATEGORY_OTHER;
+        }
+        return StatsdUtils.AID_CATEGORY_UNKNOWN;
+    }
+
+    private int[] getAidFilterTypes(String[] aids) {
+        if (aids == null) return new int[0];
+        int[] filterTypes = new int[aids.length];
+        for (int i = 0; i < aids.length; i++) {
+            String aid = aids[i];
+            if (aid != null && aid.endsWith("*")) {
+                filterTypes[i] = StatsdUtils.AID_FILTER_TYPE_PREFIX;
+            } else if (aid != null && aid.endsWith("#")) {
+                filterTypes[i] = StatsdUtils.AID_FILTER_TYPE_SUBSET;
+            } else {
+                filterTypes[i] = StatsdUtils.AID_FILTER_TYPE_EXACT;
+            }
+        }
+        return filterTypes;
     }
 
     boolean doesServiceShouldDefaultToObserveMode(int userId, ComponentName service) {

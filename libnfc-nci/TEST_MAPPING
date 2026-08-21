@@ -2,6 +2,9 @@
   "presubmit": [
     {
       "name": "CtsNfcTestCases"
+    },
+    {
+      "name": "libnfc-nci-tests"
     }
   ],
   "postsubmit": [
