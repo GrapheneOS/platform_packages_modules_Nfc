@@ -19,8 +19,9 @@
     package="com.android.test.walletroleholder">
 
     <uses-permission android:name="android.permission.NFC" />
+    <uses-permission android:name="android.permission.NFC_PAYMENT_AID_CE" />
     <uses-sdk android:minSdkVersion="36" android:targetSdkVersion="36"/>
-    <application android:label="Wallet Role Holder App">>
+    <application android:label="Wallet Role Holder App">
         <service android:name="com.android.test.walletroleholder.WalletRoleHolderApduService"
             android:exported="true"
             android:permission="android.permission.BIND_NFC_SERVICE">
