@@ -600,7 +600,10 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     private INfcVendorNciCallback mNfcVendorNciCallBack = null;
     private volatile INfcOemExtensionCallback mNfcOemExtensionCallback = null;
     private IReaderCallback mNfcGestureExchangeCallback = null;
-    private boolean mGestureTagConnected = false;
+    @VisibleForTesting
+    boolean mGestureTagConnected = false;
+    @VisibleForTesting
+    boolean mPendingDiscoveryParameters = false;
     private String mGestureLayerPackageName = null;
 
     private final DisplayListener mDisplayListener = new DisplayListener() {
@@ -3358,6 +3361,12 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                     return;
                 }
                 if (flags != 0) {
+                    if (mGestureTagConnected) {
+                        Log.d(TAG, "setReaderMode: Gesture tag connected, disconnecting tag to"
+                                + " enable reader mode immediately");
+                        StopPresenceChecking(false);
+                        maybeDisconnectTarget();
+                    }
                     try {
                         if (disablePolling) {
                             ReaderModeDeathRecipient pollingDisableDeathRecipient =
@@ -5245,10 +5254,13 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
             // still talking to a tag, postpone re-configuration.
             if (mScreenState == ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED && isTagPresent()) {
                 Log.d(TAG, "applyRouting: Not updating discovery parameters, tag connected");
+                mPendingDiscoveryParameters = true;
                 mHandler.sendMessageDelayed(mHandler.obtainMessage(MSG_RESUME_POLLING),
                         APPLY_ROUTING_RETRY_TIMEOUT_MS);
                 return;
             }
+            mPendingDiscoveryParameters = false;
+            mHandler.removeMessages(MSG_RESUME_POLLING);
 
             synchronized (mRoutingWatchDogLock) {
                 mRoutingWatchDog = new WatchDogThread("applyRouting", ROUTING_WATCHDOG_MS);
@@ -5405,6 +5417,20 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     }
 
     @VisibleForTesting
+    void onTagDisconnectedInternal() {
+        mCookieUpToDate = -1;
+        mDispatchedUid = Process.INVALID_UID;
+        mGestureTagConnected = false;
+        clearAppInactivityDetectionContext();
+        executeOemOnTagConnectedCallback(false);
+        executeReaderModeOnTagLostCallback();
+        if (mCardEmulationManager != null) {
+            mCardEmulationManager.onTagDisconnected();
+        }
+        applyRouting(false);
+    }
+
+    @VisibleForTesting
     void StopPresenceChecking(boolean isShutdown) {
         Object[] objectValues = mObjectMap.values().toArray();
         if (!ArrayUtils.isEmpty(objectValues)) {
@@ -5418,6 +5444,10 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                 TagEndpoint tag = (TagEndpoint) object;
                 ((TagEndpoint) object).stopPresenceChecking(isShutdown);
             }
+        }
+        if (!isShutdown && mPendingDiscoveryParameters) {
+            Log.d(TAG, "StopPresenceChecking: applying pending discovery parameters");
+            applyRouting(false);
         }
     }
 
@@ -5849,15 +5879,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                             new DeviceHost.TagDisconnectedCallback() {
                                 @Override
                                 public void onTagDisconnected() {
-                                    mCookieUpToDate = -1;
-                                    mDispatchedUid = Process.INVALID_UID;
-                                    clearAppInactivityDetectionContext();
-                                    executeOemOnTagConnectedCallback(false);
-                                    executeReaderModeOnTagLostCallback();
-                                    if (mCardEmulationManager != null) {
-                                        mCardEmulationManager.onTagDisconnected();
-                                    }
-                                    applyRouting(false);
+                                    onTagDisconnectedInternal();
                                 }
                             };
                     synchronized (NfcService.this) {
