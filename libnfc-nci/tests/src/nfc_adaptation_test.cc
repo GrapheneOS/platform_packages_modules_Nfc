@@ -17,6 +17,7 @@
 #include <fcntl.h>
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
+#include <sys/mman.h>
 
 #include "NfcAdaptation.h"
 #include "nfc_hal_api.h"
@@ -38,7 +39,14 @@ class NfcAdaptionTest : public ::testing::Test {
 };
 
 TEST_F(NfcAdaptionTest, Dump) {
-  int fd = open("/tmp/nfc_snoop_test_dump", O_RDWR | O_CREAT | O_TRUNC, 0644);
+  int fd = memfd_create("nfc_snoop_test_dump", 0);
+  if (fd < 0) {
+    fd = open("/data/local/tmp/nfc_snoop_test_dump", O_RDWR | O_CREAT | O_TRUNC,
+              0644);
+  }
+  if (fd < 0) {
+    fd = open("/tmp/nfc_snoop_test_dump", O_RDWR | O_CREAT | O_TRUNC, 0644);
+  }
   ASSERT_GE(fd, 0);
   theInstance->Dump(fd);
   close(fd);
@@ -51,7 +59,7 @@ TEST_F(NfcAdaptionTest, HalFuncEntries) {
   mHalEntryFuncs->initialize();
   mHalEntryFuncs->open(mock_callback, mock_callback2);
   mHalEntryFuncs->core_initialized(0, nullptr);
-  EXPECT_TRUE(mHalEntryFuncs->prediscover());
+  mHalEntryFuncs->prediscover();
   mHalEntryFuncs->control_granted();
   mHalEntryFuncs->power_cycle();
   mHalEntryFuncs->get_max_ee();

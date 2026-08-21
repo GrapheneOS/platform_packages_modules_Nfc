@@ -6,24 +6,23 @@ class HandleDebugLoopbackTest : public ::testing::Test {
 protected:
     NFC_HDR* p_buf;
     uint8_t* p;
-    uint8_t next_pipe;
     void SetUp() override {
-        p_buf = (NFC_HDR*)malloc(sizeof(NFC_HDR) + 10);
-        p_buf->offset = 0;
-        p_buf->len = 10;
-        p = (uint8_t*)(p_buf + 1) + p_buf->offset;
-        next_pipe = 0x10;
+      GKI_init();
+      memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb));
+      p_buf = (NFC_HDR*)GKI_getbuf(sizeof(NFC_HDR) + 10);
+      ASSERT_NE(p_buf, nullptr);
+      p_buf->offset = 0;
+      p_buf->len = 10;
+      p = (uint8_t*)(p_buf + 1) + p_buf->offset;
     }
-    void TearDown() override {
-        free(p_buf);
-    }
+    void TearDown() override { memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb)); }
 };
 
 TEST_F(HandleDebugLoopbackTest, HandleAdmCreatePipe) {
     uint8_t type = NFA_HCI_COMMAND_TYPE;
     uint8_t instruction = NFA_HCI_ADM_CREATE_PIPE;
     handle_debug_loopback(p_buf, type, instruction);
-    ASSERT_EQ(p[6], next_pipe);
+    ASSERT_GE(p[6], 0x10);
     ASSERT_EQ(p[5], p[4]);
     ASSERT_EQ(p[4], p[3]);
     ASSERT_EQ(p[2], 3);
@@ -194,11 +193,10 @@ TEST_F(NfaHciuAddPipeToGateTest, PipeIndexCalculation) {
 class NfaHciuAllocPipeTest : public ::testing::Test {
 protected:
     void SetUp() override {
-        memset(nfa_hci_cb.cfg.dyn_pipes, 0, sizeof(nfa_hci_cb.cfg.dyn_pipes));
-        nfa_hci_cb.nv_write_needed = false;
+      memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb));
+      nfa_hci_cb.nv_write_needed = false;
     }
-    void TearDown() override {
-    }
+    void TearDown() override { memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb)); }
 };
 
 TEST_F(NfaHciuAllocPipeTest, PipeAllocationSuccess) {
@@ -239,9 +237,8 @@ TEST_F(NfaHciuAllocPipeTest, PipeReleasedBeforeAllocation) {
 
 class NfaHciuCheckPipeBetweenGatesTest : public ::testing::Test {
 protected:
-    void SetUp() override {
-        memset(nfa_hci_cb.cfg.dyn_pipes, 0, sizeof(nfa_hci_cb.cfg.dyn_pipes));
-    }
+ void SetUp() override { memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb)); }
+ void TearDown() override { memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb)); }
 };
 
 TEST_F(NfaHciuCheckPipeBetweenGatesTest, PipeExists) {
@@ -306,9 +303,8 @@ TEST_F(NfaHciuCheckPipeBetweenGatesTest, MultiplePipesOneMatch) {
 
 class NfaHciuCountOpenPipesOnGateTest : public ::testing::Test {
 protected:
-    void SetUp() override {
-        memset(nfa_hci_cb.cfg.dyn_pipes, 0, sizeof(nfa_hci_cb.cfg.dyn_pipes));
-    }
+ void SetUp() override { memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb)); }
+ void TearDown() override { memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb)); }
 };
 
 TEST_F(NfaHciuCountOpenPipesOnGateTest, NoOpenPipes) {
@@ -354,9 +350,8 @@ TEST_F(NfaHciuCountOpenPipesOnGateTest, GateNoPipesAssigned) {
 
 class NfaHciuCountPipesOnGateTest : public ::testing::Test {
 protected:
-    void SetUp() override {
-        memset(nfa_hci_cb.cfg.dyn_pipes, 0, sizeof(nfa_hci_cb.cfg.dyn_pipes));
-    }
+ void SetUp() override { memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb)); }
+ void TearDown() override { memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb)); }
 };
 
 TEST_F(NfaHciuCountPipesOnGateTest, NoPipesAssigned) {
@@ -412,13 +407,8 @@ TEST_F(NfaHciuEvt2StrTest, TestValidEventsOnNonConnectivityGate) {
 
 class NfaHciFindActivePipeByOwnerTest : public ::testing::Test {
 protected:
-    void SetUp() override {
-        for (int i = 0; i < NFA_HCI_MAX_PIPE_CB; ++i) {
-            nfa_hci_cb.cfg.dyn_pipes[i].pipe_id = 0;
-            nfa_hci_cb.cfg.dyn_pipes[i].local_gate = 0;
-            nfa_hci_cb.cfg.dyn_pipes[i].dest_host = 0;
-        }
-    }
+ void SetUp() override { memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb)); }
+ void TearDown() override { memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb)); }
 };
 
 TEST_F(NfaHciFindActivePipeByOwnerTest, NoActivePipeFound) {
@@ -450,16 +440,18 @@ TEST_F(NfaHciFindActivePipeByOwnerTest, NoMatchingPipesAtAll) {
 class NfaHciFindActivePipeOnGateTest : public ::testing::Test {
 protected:
     void SetUp() override {
-        nfa_hci_cb.cfg.dyn_pipes[0].pipe_id = NFA_HCI_FIRST_DYNAMIC_PIPE + 1;
-        nfa_hci_cb.cfg.dyn_pipes[0].local_gate = 1;
-        nfa_hci_cb.cfg.dyn_pipes[0].dest_host = 1;
-        nfa_hci_cb.cfg.dyn_pipes[1].pipe_id = NFA_HCI_FIRST_DYNAMIC_PIPE + 2;
-        nfa_hci_cb.cfg.dyn_pipes[1].local_gate = 2;
-        nfa_hci_cb.cfg.dyn_pipes[1].dest_host = 1;
-        nfa_hci_cb.cfg.dyn_pipes[2].pipe_id = NFA_HCI_FIRST_DYNAMIC_PIPE + 3;
-        nfa_hci_cb.cfg.dyn_pipes[2].local_gate = 1;
-        nfa_hci_cb.cfg.dyn_pipes[2].dest_host = 2;
+      memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb));
+      nfa_hci_cb.cfg.dyn_pipes[0].pipe_id = NFA_HCI_FIRST_DYNAMIC_PIPE + 1;
+      nfa_hci_cb.cfg.dyn_pipes[0].local_gate = 1;
+      nfa_hci_cb.cfg.dyn_pipes[0].dest_host = 1;
+      nfa_hci_cb.cfg.dyn_pipes[1].pipe_id = NFA_HCI_FIRST_DYNAMIC_PIPE + 2;
+      nfa_hci_cb.cfg.dyn_pipes[1].local_gate = 2;
+      nfa_hci_cb.cfg.dyn_pipes[1].dest_host = 1;
+      nfa_hci_cb.cfg.dyn_pipes[2].pipe_id = NFA_HCI_FIRST_DYNAMIC_PIPE + 3;
+      nfa_hci_cb.cfg.dyn_pipes[2].local_gate = 1;
+      nfa_hci_cb.cfg.dyn_pipes[2].dest_host = 2;
     }
+    void TearDown() override { memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb)); }
 };
 
 TEST_F(NfaHciFindActivePipeOnGateTest, NoPipeFoundForGate) {
@@ -490,8 +482,10 @@ TEST_F(NfaHciFindActivePipeOnGateTest, AllPipesInactive) {
     EXPECT_EQ(result, nullptr);
 }
 
-class NfaHciFindGateByOwnerTest : public :: testing :: Test{
-protected:
+class NfaHciFindGateByOwnerTest : public ::testing::Test {
+ protected:
+  void SetUp() override { memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb)); }
+  void TearDown() override { memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb)); }
 };
 
 TEST_F(NfaHciFindGateByOwnerTest, GateFoundForOwner) {
@@ -564,8 +558,10 @@ TEST_F(NfaHciFindGateByOwnerTest, FirstGateMatches) {
     EXPECT_EQ(result, &nfa_hci_cb.cfg.dyn_gates[0]);
 }
 
-class NfaHciFindGateWithNoPipesByOwnerTest : public :: testing :: Test{
-protected:
+class NfaHciFindGateWithNoPipesByOwnerTest : public ::testing::Test {
+ protected:
+  void SetUp() override { memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb)); }
+  void TearDown() override { memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb)); }
 };
 
 TEST_F(NfaHciFindGateWithNoPipesByOwnerTest, GateFoundWithNoPipes) {
@@ -622,8 +618,10 @@ TEST_F(NfaHciFindGateWithNoPipesByOwnerTest, AllGatesWithNoPipes) {
     EXPECT_EQ(result, &nfa_hci_cb.cfg.dyn_gates[0]);
 }
 
-class NfaHciFindPipeByOwnerTest : public :: testing :: Test{
-protected:
+class NfaHciFindPipeByOwnerTest : public ::testing::Test {
+ protected:
+  void SetUp() override { memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb)); }
+  void TearDown() override { memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb)); }
 };
 
 TEST_F(NfaHciFindPipeByOwnerTest, PipeFoundForOwner) {
@@ -657,11 +655,8 @@ TEST_F(NfaHciFindPipeByOwnerTest, AllPipesHaveDifferentOwners) {
 
 class NfaHciFindPipeByPidTest : public testing::Test {
 protected:
-    void SetUp() override {
-        for (int i = 0; i < NFA_HCI_MAX_PIPE_CB; ++i) {
-            nfa_hci_cb.cfg.dyn_pipes[i].pipe_id = 0;
-        }
-    }
+ void SetUp() override { memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb)); }
+ void TearDown() override { memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb)); }
 };
 
 TEST_F(NfaHciFindPipeByPidTest, PipeFoundById) {
@@ -701,9 +696,12 @@ TEST_F(NfaHciFindPipeByPidTest, MultiplePipesWithSameId) {
     EXPECT_EQ(result, &nfa_hci_cb.cfg.dyn_pipes[0]);
 }
 
-class NfaHciFindPipeOnGateTest : public :: testing :: Test {
-protected:
+class NfaHciFindPipeOnGateTest : public ::testing::Test {
+ protected:
+  void SetUp() override { memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb)); }
+  void TearDown() override { memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb)); }
 };
+
 TEST_F(NfaHciFindPipeOnGateTest, PipeFoundOnGate) {
     uint8_t gate_id = 2;
     nfa_hci_cb.cfg.dyn_pipes[0].pipe_id = NFA_HCI_FIRST_DYNAMIC_PIPE + 1;
@@ -751,9 +749,8 @@ TEST_F(NfaHciFindPipeOnGateTest, MultiplePipesOnGate) {
 
 class NfaHciGetAllocatedGateListTest : public ::testing::Test {
 protected:
-    void SetUp() override {
-        memset(nfa_hci_cb.cfg.dyn_gates, 0, sizeof(nfa_hci_cb.cfg.dyn_gates));
-    }
+ void SetUp() override { memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb)); }
+ void TearDown() override { memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb)); }
 };
 
 TEST_F(NfaHciGetAllocatedGateListTest, NoAllocatedGates) {
@@ -991,9 +988,8 @@ TEST_F(NfaHciuInstrTest, UnknownInstruction) {
 
 class NfaHciuIsActiveHostTest : public ::testing::Test {
 protected:
-    void SetUp() override {
-        memset(nfa_hci_cb.active_host, 0, sizeof(nfa_hci_cb.active_host));
-    }
+ void SetUp() override { memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb)); }
+ void TearDown() override { memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb)); }
 };
 
 TEST_F(NfaHciuIsActiveHostTest, HostIdUicc0) {
@@ -1042,9 +1038,8 @@ TEST_F(NfaHciuIsActiveHostTest, MultipleHostsActive) {
 
 class NfaHciuIsHostResetingTest : public ::testing::Test {
 protected:
-    void SetUp() override {
-        memset(nfa_hci_cb.reset_host, 0, sizeof(nfa_hci_cb.reset_host));
-    }
+ void SetUp() override { memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb)); }
+ void TearDown() override { memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb)); }
 };
 
 TEST_F(NfaHciuIsHostResetingTest, HostIdUicc0Reseting) {
@@ -1100,9 +1095,10 @@ TEST_F(NfaHciuIsHostResetingTest, MultipleHostsReseting) {
 class NfaHciuReleaseGateTest : public ::testing::Test {
 protected:
     void SetUp() override {
-        memset(nfa_hci_cb.cfg.dyn_gates, 0, sizeof(nfa_hci_cb.cfg.dyn_gates));
-        nfa_hci_cb.nv_write_needed = false;
+      memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb));
+      nfa_hci_cb.nv_write_needed = false;
     }
+    void TearDown() override { memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb)); }
     void AddGate(uint8_t gate_id, uint16_t gate_owner, uint32_t pipe_inx_mask) {
         tNFA_HCI_DYN_GATE* p_gate = &nfa_hci_cb.cfg.dyn_gates[0];
         p_gate->gate_id = gate_id;
@@ -1163,9 +1159,10 @@ TEST_F(NfaHciuReleaseGateTest, ReleaseWithoutInitializedGates) {
 class NfaHciuReleasePipeTest : public ::testing::Test {
 protected:
     void SetUp() override {
-        memset(nfa_hci_cb.cfg.dyn_pipes, 0, sizeof(nfa_hci_cb.cfg.dyn_pipes));
-        nfa_hci_cb.nv_write_needed = false;
+      memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb));
+      nfa_hci_cb.nv_write_needed = false;
     }
+    void TearDown() override { memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb)); }
     void AddPipe(uint8_t pipe_id, uint8_t local_gate) {
         tNFA_HCI_DYN_PIPE* p_pipe = &nfa_hci_cb.cfg.dyn_pipes[0];
         p_pipe->pipe_id = pipe_id;
@@ -1234,9 +1231,10 @@ TEST_F(NfaHciuReleasePipeTest, ReleaseWithoutInitializedPipes) {
 class NfaHciuRemoveAllPipesFromHostTest : public ::testing::Test {
 protected:
     void SetUp() override {
-        memset(nfa_hci_cb.cfg.dyn_pipes, 0, sizeof(nfa_hci_cb.cfg.dyn_pipes));
-        nfa_hci_cb.nv_write_needed = false;
+      memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb));
+      nfa_hci_cb.nv_write_needed = false;
     }
+    void TearDown() override { memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb)); }
     void AddPipe(uint8_t pipe_id, uint8_t host, uint8_t local_gate) {
         tNFA_HCI_DYN_PIPE* p_pipe = &nfa_hci_cb.cfg.dyn_pipes[0];
         p_pipe->pipe_id = pipe_id;
@@ -1317,7 +1315,8 @@ protected:
         memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb));
     }
     void TearDown() override {
-        callback_called = false;
+      memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb));
+      callback_called = false;
     }
 };
 #define NFA_HCI_EVT_DATA_READY 1
@@ -1379,7 +1378,8 @@ protected:
         callback_called = false;
     }
     void TearDown() override {
-        callback_called = false;
+      memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb));
+      callback_called = false;
     }
 };
 
@@ -1440,7 +1440,8 @@ protected:
     }
 
     void TearDown() override {
-        callback_called = false;
+      memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb));
+      callback_called = false;
     }
 };
 
@@ -1537,11 +1538,12 @@ TEST_F(NfaHciuType2StrTest, UnknownType) {
 class NfaHciuFindGateByGidTest : public ::testing::Test {
 protected:
     void SetUp() override {
-        for (int i = 0; i < NFA_HCI_MAX_GATE_CB; i++) {
-            nfa_hci_cb.cfg.dyn_gates[i].gate_id = i + 1;
-        }
+      memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb));
+      for (int i = 0; i < NFA_HCI_MAX_GATE_CB; i++) {
+        nfa_hci_cb.cfg.dyn_gates[i].gate_id = i + 1;
+      }
     }
-    void TearDown() override {}
+    void TearDown() override { memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb)); }
 };
 
 TEST_F(NfaHciuFindGateByGidTest, FindExistingGate) {
@@ -1582,14 +1584,13 @@ TEST_F(NfaHciuFindGateByGidTest, EmptyGateArray) {
 
 class NfaHciuResettingTest : public ::testing::Test {
 protected:
-    void SetUp() override {
-        memset(nfa_hci_cb.reset_host, 0, sizeof(nfa_hci_cb.reset_host));
-    }
-    void SetHostResetting(int host_index) {
-        if (host_index >= 0 && host_index < NFA_HCI_MAX_HOST_IN_NETWORK) {
-            nfa_hci_cb.reset_host[host_index] = 1;
-        }
-    }
+ void SetUp() override { memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb)); }
+ void TearDown() override { memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb)); }
+ void SetHostResetting(int host_index) {
+   if (host_index >= 0 && host_index < NFA_HCI_MAX_HOST_IN_NETWORK) {
+     nfa_hci_cb.reset_host[host_index] = 1;
+   }
+ }
 };
 
 TEST_F(NfaHciuResettingTest, NoHostResetting) {

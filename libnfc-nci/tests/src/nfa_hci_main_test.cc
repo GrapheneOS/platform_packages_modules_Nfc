@@ -332,7 +332,12 @@ TEST_F(NfaHciSetReceiveBufTest, PipeInRangeWithValidRspBufOfDifferentSize) {
 class NfaHciStartupTest : public ::testing::Test {
 protected:
     void SetUp() override {
-        memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb));
+      HCI_LOOPBACK_DEBUG = NFA_HCI_DEBUG_OFF;
+      memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb));
+    }
+    void TearDown() override {
+      HCI_LOOPBACK_DEBUG = NFA_HCI_DEBUG_OFF;
+      memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb));
     }
 };
 
@@ -580,7 +585,10 @@ protected:
         memset(&nfa_hci_cb, 0, sizeof(nfa_hci_cb));
         gki_utils = new MockGkiUtils();
     }
-    void TearDown() override { gki_utils = nullptr; }
+    void TearDown() override {
+      delete gki_utils;
+      gki_utils = nullptr;
+    }
 };
 
 TEST_F(NfaHciEvtHdlrTest, EventInApiRequestRange) {

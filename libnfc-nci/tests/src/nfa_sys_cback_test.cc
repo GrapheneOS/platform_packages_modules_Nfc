@@ -23,7 +23,8 @@ static void mock_callback(void) {}
 
 class NfaSysCbackTest : public ::testing::Test {
  protected:
-  void SetUp() override { tNFA_SYS_CB nfa_sys_cb; }
+  void SetUp() override { memset(&nfa_sys_cb, 0, sizeof(nfa_sys_cb)); }
+  void TearDown() override { memset(&nfa_sys_cb, 0, sizeof(nfa_sys_cb)); }
 };
 
 TEST_F(NfaSysCbackTest, EnableCompleteTest) {
