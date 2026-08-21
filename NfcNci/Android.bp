@@ -10,7 +10,7 @@ java_stats_log_library {
     class_name: "NfcStatsLog",
     sdk_version: "module_current",
     libs: ["framework-statsd.stubs.module_lib"],
-    min_sdk_version: "36",
+    min_sdk_version: "37",
     apex_available: [
         "com.android.nfcservices",
         "//apex_available:platform",
@@ -30,7 +30,7 @@ java_library {
         "//apex_available:platform",
         "com.android.nfcservices",
     ],
-    min_sdk_version: "36",
+    min_sdk_version: "37",
     sdk_version: "module_current",
 }
 
@@ -115,7 +115,7 @@ android_app {
         "statslog-Nfc",
     ],
     defaults: ["NfcNciDefaults"],
-    min_sdk_version: "36",
+    min_sdk_version: "37",
     updatable: true,
     sdk_version: "module_current",
     certificate: "nfc",

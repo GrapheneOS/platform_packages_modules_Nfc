@@ -69,7 +69,7 @@ android_test {
     ],
 
     platform_apis: true,
-    min_sdk_version: "36",
+    min_sdk_version: "37",
 
     test_suites: [
         "device-tests",

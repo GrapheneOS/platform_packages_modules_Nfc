@@ -94,7 +94,7 @@ cc_library {
         "//apex_available:platform",
         "com.android.nfcservices",
     ],
-    min_sdk_version: "36",
+    min_sdk_version: "37",
     visibility: [
         "//cts:__subpackages__",
         "//hardware/interfaces/nfc/aidl/vts/functional:__subpackages__",
@@ -174,7 +174,7 @@ cc_library {
         "//apex_available:platform",
         "com.android.nfcservices",
     ],
-    min_sdk_version: "36",
+    min_sdk_version: "37",
     visibility: [
         "//hardware/interfaces/nfc/aidl/vts/functional:__subpackages__",
         "//packages/modules/Nfc:__subpackages__",
