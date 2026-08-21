@@ -6856,7 +6856,8 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                                     "dispatchTagEndpoint: Tag dispatch failed notification");
                         }
                     }
-                } else if (dispatchResult == NfcDispatcher.DISPATCH_SUCCESS) {
+                } else if (dispatchResult == NfcDispatcher.DISPATCH_SUCCESS
+                        || dispatchResult == NfcDispatcher.DISPATCH_SUCCESS_OEM) {
                     synchronized (NfcService.this) {
                         mPollDelayCount = 0;
                         mReadErrorCount = 0;
@@ -6866,7 +6867,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                                 PowerManager.USER_ACTIVITY_EVENT_OTHER, 0);
                     }
                     mDispatchFailedCount = 0;
-                    if (performFeedback) {
+                    if (performFeedback && dispatchResult == NfcDispatcher.DISPATCH_SUCCESS) {
                         mVibrator.vibrate(mVibrationEffect, HARDWARE_FEEDBACK_VIBRATION_ATTRIBUTES);
                         playSound(SOUND_END);
                     }

@@ -40,10 +40,12 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyFloat;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.clearInvocations;
@@ -115,6 +117,9 @@ import android.os.ResultReceiver;
 import android.os.SystemClock;
 import android.os.UserHandle;
 import android.os.UserManager;
+import android.os.VibrationAttributes;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.os.test.TestLooper;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
@@ -201,6 +206,7 @@ public final class NfcServiceTest {
     @Mock RoleManager mRoleManager;
     @Mock AppOpsManager mAppOpsManager;
     @Mock NativeNfcManager mNativeNfcManager;
+    @Mock Vibrator mVibrator;
     @Captor ArgumentCaptor<DeviceHost.DeviceHostListener> mDeviceHostListener;
     @Captor ArgumentCaptor<BroadcastReceiver> mGlobalReceiver;
     @Captor ArgumentCaptor<BroadcastReceiver> mManagedProfileReceiver;
@@ -285,6 +291,7 @@ public final class NfcServiceTest {
         when(mApplication.getSystemService(VrManager.class)).thenReturn(mVrManager);
         when(mApplication.getSystemService(RoleManager.class)).thenReturn(mRoleManager);
         when(mApplication.getSystemService(AppOpsManager.class)).thenReturn(mAppOpsManager);
+        when(mApplication.getSystemService(Vibrator.class)).thenReturn(mVibrator);
         when(mUserManager.getUserRestrictions()).thenReturn(mUserRestrictions);
         when(mResources.getStringArray(R.array.nfc_allow_list)).thenReturn(new String[0]);
         when(mResources.getBoolean(R.bool.tag_intent_app_pref_supported)).thenReturn(true);
@@ -2315,6 +2322,93 @@ public final class NfcServiceTest {
         assertThat(tag).isNotNull();
         verify(mSoundPool, times(2))
                 .play(anyInt(), anyFloat(), anyFloat(), anyInt(), anyInt(), anyFloat());
+    }
+
+    @Test
+    public void testSendMockNdefTag_dispatchSuccessOem_noSoundPlayed() {
+        NdefMessage msg = mock(NdefMessage.class);
+        when(mNfcDispatcher.dispatchTag(any())).thenReturn(NfcDispatcher.DISPATCH_SUCCESS_OEM);
+        when(mVrManager.isVrModeEnabled()).thenReturn(false);
+        mNfcService.mSoundPool = mSoundPool;
+        mNfcService.sendMockNdefTag(msg);
+        mLooper.dispatchAll();
+        ArgumentCaptor<Tag> captor = ArgumentCaptor.forClass(Tag.class);
+        verify(mNfcDispatcher).dispatchTag(captor.capture());
+        Tag tag = captor.getValue();
+        assertThat(tag).isNotNull();
+        verify(mSoundPool, never())
+                .play(anyInt(), anyFloat(), anyFloat(), anyInt(), anyInt(), anyFloat());
+    }
+
+    @Test
+    public void testMsg_NDEF_TAG_dispatchSuccess_playsFeedback() {
+        Handler handler = mNfcService.getHandler();
+        Assert.assertNotNull(handler);
+        Message msg = handler.obtainMessage(NfcService.MSG_NDEF_TAG);
+        mNfcService.mState.set(NfcAdapter.STATE_ON);
+        mNfcService.mScreenState = ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED;
+        when(mScreenStateHelper.checkScreenState())
+                .thenReturn(ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED);
+        when(mNfcDispatcher.dispatchTag(any())).thenReturn(NfcDispatcher.DISPATCH_SUCCESS);
+        when(mVrManager.isVrModeEnabled()).thenReturn(false);
+        mNfcService.mSoundPool = mSoundPool;
+
+        DeviceHost.TagEndpoint tagEndpoint = mock(DeviceHost.TagEndpoint.class);
+        when(tagEndpoint.getConnectedTechnology()).thenReturn(TagTechnology.NDEF);
+        when(tagEndpoint.getUid()).thenReturn(NfcService
+                .hexStringToBytes("0x040000010100000000000000"));
+        when(tagEndpoint.getTechList()).thenReturn(new int[]{Ndef.NDEF});
+        when(tagEndpoint.getTechExtras()).thenReturn(new Bundle[]{});
+        when(tagEndpoint.getHandle()).thenReturn(1);
+        NdefMessage ndefMessage = mock(NdefMessage.class);
+        when(tagEndpoint.findAndReadNdef()).thenReturn(ndefMessage);
+        msg.obj = tagEndpoint;
+        mNfcService.mIsWlcEnabled = true;
+        mNfcService.mIsRWCapable = true;
+
+        handler.handleMessage(msg);
+
+        verify(mVibrator).vibrate(
+                nullable(VibrationEffect.class), any(VibrationAttributes.class));
+        verify(mSoundPool).play(anyInt(), anyFloat(), anyFloat(), anyInt(), anyInt(), anyFloat());
+        verify(mPowerManager).userActivity(
+                anyLong(), eq(PowerManager.USER_ACTIVITY_EVENT_OTHER), eq(0));
+    }
+
+    @Test
+    public void testMsg_NDEF_TAG_dispatchSuccessOem_suppressesFeedback() {
+        Handler handler = mNfcService.getHandler();
+        Assert.assertNotNull(handler);
+        Message msg = handler.obtainMessage(NfcService.MSG_NDEF_TAG);
+        mNfcService.mState.set(NfcAdapter.STATE_ON);
+        mNfcService.mScreenState = ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED;
+        when(mScreenStateHelper.checkScreenState())
+                .thenReturn(ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED);
+        when(mNfcDispatcher.dispatchTag(any())).thenReturn(NfcDispatcher.DISPATCH_SUCCESS_OEM);
+        when(mVrManager.isVrModeEnabled()).thenReturn(false);
+        mNfcService.mSoundPool = mSoundPool;
+
+        DeviceHost.TagEndpoint tagEndpoint = mock(DeviceHost.TagEndpoint.class);
+        when(tagEndpoint.getConnectedTechnology()).thenReturn(TagTechnology.NDEF);
+        when(tagEndpoint.getUid()).thenReturn(NfcService
+                .hexStringToBytes("0x040000010100000000000000"));
+        when(tagEndpoint.getTechList()).thenReturn(new int[]{Ndef.NDEF});
+        when(tagEndpoint.getTechExtras()).thenReturn(new Bundle[]{});
+        when(tagEndpoint.getHandle()).thenReturn(1);
+        NdefMessage ndefMessage = mock(NdefMessage.class);
+        when(tagEndpoint.findAndReadNdef()).thenReturn(ndefMessage);
+        msg.obj = tagEndpoint;
+        mNfcService.mIsWlcEnabled = true;
+        mNfcService.mIsRWCapable = true;
+
+        handler.handleMessage(msg);
+
+        verify(mVibrator, never()).vibrate(
+                nullable(VibrationEffect.class), any(VibrationAttributes.class));
+        verify(mSoundPool, never()).play(
+                anyInt(), anyFloat(), anyFloat(), anyInt(), anyInt(), anyFloat());
+        verify(mPowerManager).userActivity(
+                anyLong(), eq(PowerManager.USER_ACTIVITY_EVENT_OTHER), eq(0));
     }
 
     @Test
