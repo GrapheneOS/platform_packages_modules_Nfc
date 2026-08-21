@@ -1365,15 +1365,23 @@ static bool rw_t4t_validate_cc_file(void) {
     return false;
   }
 
-  if (((p_t4t->cc_file.version == 0x20) &&
-       ((p_t4t->cc_file.ndef_fc.max_file_size < 0x0005) ||
-        (p_t4t->cc_file.ndef_fc.max_file_size > 0x7FFF))) ||
-      ((p_t4t->cc_file.version == 0x30) &&
-       ((p_t4t->cc_file.ndef_fc.max_file_size < 0x00000007) ||
-        (p_t4t->cc_file.ndef_fc.max_file_size == 0xFFFFFFFF)))) {
-    LOG(ERROR) << StringPrintf("%s: max_file_size (%d) is reserved", __func__,
-                               p_t4t->cc_file.ndef_fc.max_file_size);
-    return false;
+  uint8_t major = T4T_GET_MAJOR_VERSION(p_t4t->cc_file.version);
+  if (major <= 2) {
+    if (p_t4t->cc_file.ndef_fc.max_file_size < 0x0005 ||
+        p_t4t->cc_file.ndef_fc.max_file_size > 0x7FFF) {
+      LOG(ERROR) << StringPrintf(
+          "%s: max_file_size (%u) is reserved for version 0x%02X", __func__,
+          p_t4t->cc_file.ndef_fc.max_file_size, p_t4t->cc_file.version);
+      return false;
+    }
+  } else {
+    if (p_t4t->cc_file.ndef_fc.max_file_size < 0x00000007 ||
+        p_t4t->cc_file.ndef_fc.max_file_size == 0xFFFFFFFF) {
+      LOG(ERROR) << StringPrintf(
+          "%s: max_file_size (%u) is reserved for version 0x%02X", __func__,
+          p_t4t->cc_file.ndef_fc.max_file_size, p_t4t->cc_file.version);
+      return false;
+    }
   }
 
   if (p_t4t->cc_file.ndef_fc.max_file_size < p_t4t->cc_file.ndef_fc.nlen_size) {
@@ -2012,6 +2020,12 @@ static void rw_t4t_sm_read_ndef(NFC_HDR* p_r_apdu) {
               if ((p_r_apdu->len > 0) && (p_r_apdu->len <= p_t4t->rw_length)) {
                 p_t4t->rw_length -= p_r_apdu->len;
                 p_t4t->rw_offset += p_r_apdu->len;
+              } else {
+                LOG(ERROR) << StringPrintf(
+                    "%s: invalid payload length (%d), rw_length (%d)", __func__,
+                    p_r_apdu->len, p_t4t->rw_length);
+                rw_t4t_handle_error(NFC_STATUS_BAD_RESP, 0, 0);
+                break;
               }
             } else {
               LOG(ERROR) << StringPrintf(
@@ -2034,6 +2048,12 @@ static void rw_t4t_sm_read_ndef(NFC_HDR* p_r_apdu) {
                     (p_r_apdu->len <= p_t4t->rw_length)) {
                   p_t4t->rw_length -= p_r_apdu->len;
                   p_t4t->rw_offset += p_r_apdu->len;
+                } else {
+                  LOG(ERROR) << StringPrintf(
+                      "%s: invalid payload length (%d), rw_length (%d)",
+                      __func__, p_r_apdu->len, p_t4t->rw_length);
+                  rw_t4t_handle_error(NFC_STATUS_BAD_RESP, 0, 0);
+                  break;
                 }
               } else {
                 LOG(ERROR) << StringPrintf(
@@ -2068,6 +2088,12 @@ static void rw_t4t_sm_read_ndef(NFC_HDR* p_r_apdu) {
                     (p_r_apdu->len <= p_t4t->rw_length)) {
                   p_t4t->rw_length -= p_r_apdu->len;
                   p_t4t->rw_offset += p_r_apdu->len;
+                } else {
+                  LOG(ERROR) << StringPrintf(
+                      "%s: invalid payload length (%d), rw_length (%d)",
+                      __func__, p_r_apdu->len, p_t4t->rw_length);
+                  rw_t4t_handle_error(NFC_STATUS_BAD_RESP, 0, 0);
+                  break;
                 }
               } else {
                 LOG(ERROR) << StringPrintf(
@@ -2077,6 +2103,12 @@ static void rw_t4t_sm_read_ndef(NFC_HDR* p_r_apdu) {
                 rw_t4t_handle_error(NFC_STATUS_BAD_RESP, 0, 0);
                 break;
               }
+            } else {
+              LOG(ERROR) << StringPrintf(
+                  "%s: invalid r_apdu_len (%d), max_read_size (%d)", __func__,
+                  r_apdu_len, p_t4t->max_read_size);
+              rw_t4t_handle_error(NFC_STATUS_BAD_RESP, 0, 0);
+              break;
             }
           } else {
             LOG(ERROR) << StringPrintf(
