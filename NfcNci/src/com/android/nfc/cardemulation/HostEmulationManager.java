@@ -618,6 +618,11 @@ public class HostEmulationManager {
                 Log.d(TAG, "onPollingLoopDetected: drop polling frames during NDEF workaround");
                 return;
             }
+            int state = mState.get();
+            if (state == STATE_XFER || state == STATE_W4_SERVICE) {
+                Log.d(TAG, "onPollingLoopDetected: drop polling frames during active HCE");
+                return;
+            }
             rescheduleInactivityChecks();
             // We need to have this check here in addition to the one in onFieldChangeDetected,
             // because we can receive an OFF frame after the field change is detected.
