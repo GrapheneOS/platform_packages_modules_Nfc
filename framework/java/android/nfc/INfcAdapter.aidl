@@ -144,4 +144,9 @@ interface INfcAdapter
     @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS)")
     boolean isRetailDemoModeEnabled();
     List<String> getAidsForPaymentPermission();
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS)")
+    void setReaderModeOverwriteBlocked(boolean blocked);
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS)")
+    boolean isReaderModeOverwriteBlocked();
+    boolean isReaderModeAllowed();
 }

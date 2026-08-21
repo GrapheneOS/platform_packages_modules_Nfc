@@ -84,6 +84,7 @@ package android.nfc {
     method public boolean isObserveModeSupported();
     method public boolean isPowerSavingModeEnabled();
     method public boolean isPowerSavingModeSupported();
+    method @FlaggedApi("com.android.nfc.module.flags.nfcstack_27q2_updates") public boolean isReaderModeAllowed();
     method public boolean isReaderModeAnnotationSupported();
     method @FlaggedApi("android.nfc.enable_nfc_reader_option") public boolean isReaderOptionEnabled();
     method @FlaggedApi("android.nfc.enable_nfc_reader_option") public boolean isReaderOptionSupported();

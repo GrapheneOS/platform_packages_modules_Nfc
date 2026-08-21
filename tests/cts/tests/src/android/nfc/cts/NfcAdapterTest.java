@@ -1795,4 +1795,94 @@ public class NfcAdapterTest {
                     .dropShellPermissionIdentity();
         }
     }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_27Q2_UPDATES)
+    public void testSetReaderModeOverwriteBlocked() {
+        NfcAdapter nfcAdapter = getDefaultAdapter();
+        assertNotNull(nfcAdapter);
+        NfcOemExtension nfcOemExtension = nfcAdapter.getNfcOemExtension();
+        assertNotNull(nfcOemExtension);
+
+        try {
+            InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                    .adoptShellPermissionIdentity(
+                            android.Manifest.permission.WRITE_SECURE_SETTINGS);
+            nfcOemExtension.setReaderModeOverwriteBlocked(true);
+            assertTrue(nfcOemExtension.isReaderModeOverwriteBlocked());
+
+            nfcOemExtension.setReaderModeOverwriteBlocked(false);
+            assertFalse(nfcOemExtension.isReaderModeOverwriteBlocked());
+        } finally {
+            InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                    .dropShellPermissionIdentity();
+        }
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_27Q2_UPDATES)
+    public void testIsReaderModeAllowed() {
+        NfcAdapter nfcAdapter = getDefaultAdapter();
+        assertNotNull(nfcAdapter);
+        NfcOemExtension nfcOemExtension = nfcAdapter.getNfcOemExtension();
+        assertNotNull(nfcOemExtension);
+
+        assertTrue(nfcAdapter.isReaderModeAllowed());
+
+        try {
+            InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                    .adoptShellPermissionIdentity(
+                            android.Manifest.permission.WRITE_SECURE_SETTINGS);
+            nfcOemExtension.setReaderModeOverwriteBlocked(true);
+            assertTrue(nfcOemExtension.isReaderModeOverwriteBlocked());
+
+            nfcAdapter.setReaderModePollingEnabled(false);
+            assertFalse(nfcAdapter.isReaderModeAllowed());
+
+            nfcAdapter.setReaderModePollingEnabled(true);
+            assertTrue(nfcAdapter.isReaderModeAllowed());
+
+            nfcOemExtension.setReaderModeOverwriteBlocked(false);
+            assertTrue(nfcAdapter.isReaderModeAllowed());
+        } finally {
+            InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                    .dropShellPermissionIdentity();
+        }
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_27Q2_UPDATES)
+    public void testSetReaderModeOverwriteBlocked_combiningWithPublicApis() {
+        NfcAdapter nfcAdapter = getDefaultAdapter();
+        assertNotNull(nfcAdapter);
+        NfcOemExtension nfcOemExtension = nfcAdapter.getNfcOemExtension();
+        assertNotNull(nfcOemExtension);
+
+        try {
+            InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                    .adoptShellPermissionIdentity(
+                            android.Manifest.permission.WRITE_SECURE_SETTINGS);
+            nfcOemExtension.setReaderModeOverwriteBlocked(true);
+            assertTrue(nfcOemExtension.isReaderModeOverwriteBlocked());
+
+            // Disable polling via reader mode polling API
+            nfcAdapter.setReaderModePollingEnabled(false);
+
+            // Trigger discovery technology and reset
+            nfcAdapter.setDiscoveryTechnology(null,
+                    NfcAdapter.FLAG_READER_KEEP,
+                    NfcAdapter.FLAG_LISTEN_NFC_PASSIVE_B
+                            | NfcAdapter.FLAG_SET_DEFAULT_TECH);
+            nfcAdapter.resetDiscoveryTechnology(null);
+
+            // Re-enable polling
+            nfcAdapter.setReaderModePollingEnabled(true);
+
+            nfcOemExtension.setReaderModeOverwriteBlocked(false);
+            assertFalse(nfcOemExtension.isReaderModeOverwriteBlocked());
+        } finally {
+            InstrumentationRegistry.getInstrumentation().getUiAutomation()
+                    .dropShellPermissionIdentity();
+        }
+    }
 }

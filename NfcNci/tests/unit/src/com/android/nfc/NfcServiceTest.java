@@ -203,6 +203,7 @@ public final class NfcServiceTest {
     @Mock CardEmulationManager mCardEmulationManager;
     @Mock StatsdUtils mStatsdUtils;
     @Mock NfcCharging mNfcCharging;
+    @Mock ForegroundUtils mForegroundUtils;
     @Mock VrManager mVrManager;
     @Mock RoleManager mRoleManager;
     @Mock AppOpsManager mAppOpsManager;
@@ -278,6 +279,8 @@ public final class NfcServiceTest {
         when(mNfcInjector.isSatelliteModeSensitive()).thenReturn(true);
         when(mNfcInjector.getCardEmulationManager()).thenReturn(mCardEmulationManager);
         when(mNfcInjector.getNfcCharging(mDeviceHost)).thenReturn(mNfcCharging);
+        when(mNfcInjector.getForegroundUtils()).thenReturn(mForegroundUtils);
+        when(mForegroundUtils.registerUidToBackgroundCallback(any(), anyInt())).thenReturn(true);
         when(mNfcInjector.getNfcBroadcastLooper()).thenReturn(mLooper.getLooper());
         when(mNfcInjector.getStatsdUtils()).thenReturn(mStatsdUtils);
         when(mApplication.getSharedPreferences(anyString(), anyInt())).thenReturn(mPreferences);
@@ -3433,6 +3436,276 @@ public final class NfcServiceTest {
                 () -> mNfcService.mNfcAdapter.setRetailDemoModeEnabled(true));
         assertThrows(SecurityException.class,
                 () -> mNfcService.mNfcAdapter.isRetailDemoModeEnabled());
+    }
+
+    @Test
+    public void testSetReaderModeOverwriteBlocked() throws Exception {
+        when(com.android.nfc.module.flags.Flags.nfcstack27q2Updates()).thenReturn(true);
+        mNfcService.mNfcAdapter.setReaderModeOverwriteBlocked(true);
+        assertThat(mNfcService.mNfcAdapter.isReaderModeOverwriteBlocked()).isTrue();
+
+        mNfcService.mNfcAdapter.setReaderModeOverwriteBlocked(false);
+        assertThat(mNfcService.mNfcAdapter.isReaderModeOverwriteBlocked()).isFalse();
+    }
+
+    @Test
+    public void testIsReaderModeAllowed() throws Exception {
+        when(com.android.nfc.module.flags.Flags.nfcstack27q2Updates()).thenReturn(true);
+        mNfcService.mState.set(NfcAdapter.STATE_ON);
+        mNfcService.mPollingDisableAllowed = true;
+
+        // Default state: no disable recipients, so polling is allowed
+        assertThat(mNfcService.mNfcAdapter.isReaderModeAllowed()).isTrue();
+
+        // Privileged caller disables polling
+        when(NfcInjector.isPrivileged(anyInt())).thenReturn(true);
+        when(mApplication.checkCallingOrSelfPermission(anyString()))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+        IBinder disableBinder = mock(IBinder.class);
+        mNfcService.mNfcAdapter.setReaderMode(
+                disableBinder, null, NfcService.DISABLE_POLLING_FLAGS, null, PKG_NAME);
+
+        // Overwrite not blocked yet: polling is still allowed
+        assertThat(mNfcService.isReaderModeAllowed()).isTrue();
+
+        // Block polling overwrite
+        mNfcService.mNfcAdapter.setReaderModeOverwriteBlocked(true);
+
+        // Polling is not allowed while disabled and blocked
+        assertThat(mNfcService.isReaderModeAllowed()).isFalse();
+
+        // Unblock overwrite: polling allowed again
+        mNfcService.mNfcAdapter.setReaderModeOverwriteBlocked(false);
+        assertThat(mNfcService.isReaderModeAllowed()).isTrue();
+
+        // Turn NFC off: polling not allowed
+        mNfcService.mState.set(NfcAdapter.STATE_OFF);
+        assertThat(mNfcService.isReaderModeAllowed()).isFalse();
+
+        // Cleanup
+        mNfcService.mState.set(NfcAdapter.STATE_ON);
+        mNfcService.mNfcAdapter.setReaderMode(disableBinder, null, 0, null, PKG_NAME);
+    }
+
+    @Test
+    public void testSetReaderMode_blockedByOverwritePolicy() throws Exception {
+        when(com.android.nfc.module.flags.Flags.nfcstack27q2Updates()).thenReturn(true);
+        mNfcService.mState.set(NfcAdapter.STATE_ON);
+        mNfcService.mPollingDisableAllowed = true;
+
+        // Privileged caller disables polling
+        when(NfcInjector.isPrivileged(anyInt())).thenReturn(true);
+        when(mApplication.checkCallingOrSelfPermission(anyString()))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+        IBinder disableBinder = mock(IBinder.class);
+        mNfcService.mNfcAdapter.setReaderMode(
+                disableBinder, null, NfcService.DISABLE_POLLING_FLAGS, null, PKG_NAME);
+        assertThat(mNfcService.mReaderModeParams).isNotNull();
+        assertThat(mNfcService.mReaderModeParams.flags).isEqualTo(NfcService.DISABLE_POLLING_FLAGS);
+
+        // Block polling overwrite
+        mNfcService.mNfcAdapter.setReaderModeOverwriteBlocked(true);
+
+        // Non-privileged caller tries to enable reader mode - should be blocked
+        when(NfcInjector.isPrivileged(anyInt())).thenReturn(false);
+        when(mApplication.checkCallingOrSelfPermission(anyString()))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+        when(mForegroundUtils.registerUidToBackgroundCallback(any(), anyInt())).thenReturn(true);
+        IBinder appBinder = mock(IBinder.class);
+        android.nfc.IAppCallback appCallback = mock(android.nfc.IAppCallback.class);
+        mNfcService.mNfcAdapter.setReaderMode(
+                appBinder, appCallback, NfcAdapter.FLAG_READER_NFC_A, null, "com.example.app");
+        verify(appBinder, never()).linkToDeath(any(), anyInt());
+        assertThat(mNfcService.mReaderModeParams.flags).isEqualTo(NfcService.DISABLE_POLLING_FLAGS);
+
+        // Unblock polling overwrite
+        mNfcService.mNfcAdapter.setReaderModeOverwriteBlocked(false);
+
+        // Non-privileged caller tries again - should succeed
+        mNfcService.mNfcAdapter.setReaderMode(
+                appBinder, appCallback, NfcAdapter.FLAG_READER_NFC_A, null, "com.example.app");
+        verify(appBinder, atLeastOnce()).linkToDeath(any(), anyInt());
+        assertThat(mNfcService.mReaderModeParams.flags).isEqualTo(NfcAdapter.FLAG_READER_NFC_A);
+
+        // Add a recipient with different PID to simulate camera service running in another process
+        int cameraPid = Binder.getCallingPid() + 100;
+        mNfcService.mPollingDisableDeathRecipients.put(
+                cameraPid, mNfcService.new ReaderModeDeathRecipient());
+
+        // Non-privileged caller disables reader mode - should restore DISABLE_POLLING_FLAGS
+        mNfcService.mNfcAdapter.setReaderMode(appBinder, null, 0, null, "com.example.app");
+        assertThat(mNfcService.mReaderModeParams).isNotNull();
+        assertThat(mNfcService.mReaderModeParams.flags).isEqualTo(NfcService.DISABLE_POLLING_FLAGS);
+
+        // Remove camera recipient and reset
+        mNfcService.mPollingDisableDeathRecipients.remove(cameraPid);
+        when(NfcInjector.isPrivileged(anyInt())).thenReturn(true);
+        when(mApplication.checkCallingOrSelfPermission(anyString()))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+        mNfcService.mNfcAdapter.setReaderMode(disableBinder, null, 0, null, PKG_NAME);
+        assertThat(mNfcService.mReaderModeParams).isNull();
+    }
+
+    @Test
+    public void testUpdateDiscoveryTechnology_blockedByOverwritePolicy() throws Exception {
+        when(com.android.nfc.module.flags.Flags.nfcstack27q2Updates()).thenReturn(true);
+        mNfcService.mState.set(NfcAdapter.STATE_ON);
+        mNfcService.mPollingDisableAllowed = true;
+
+        // Privileged caller disables polling
+        when(NfcInjector.isPrivileged(anyInt())).thenReturn(true);
+        when(mApplication.checkCallingOrSelfPermission(anyString()))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+        IBinder disableBinder = mock(IBinder.class);
+        mNfcService.mNfcAdapter.setReaderMode(
+                disableBinder, null, NfcService.DISABLE_POLLING_FLAGS, null, PKG_NAME);
+
+        // Block polling overwrite
+        mNfcService.mNfcAdapter.setReaderModeOverwriteBlocked(true);
+
+        // Non-privileged caller tries to update discovery tech - should be blocked
+        when(NfcInjector.isPrivileged(anyInt())).thenReturn(false);
+        when(mApplication.checkCallingOrSelfPermission(anyString()))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+        IBinder techBinder = mock(IBinder.class);
+        mNfcService.mNfcAdapter.updateDiscoveryTechnology(
+                techBinder, 0x01, 0x01, "com.example.app");
+        verify(techBinder, never()).linkToDeath(any(), anyInt());
+        assertThat(mNfcService.mDiscoveryTechParams).isNull();
+
+        // Unblock polling overwrite
+        mNfcService.mNfcAdapter.setReaderModeOverwriteBlocked(false);
+
+        // Non-privileged caller tries again - should succeed
+        mNfcService.mNfcAdapter.updateDiscoveryTechnology(
+                techBinder, 0x01, 0x01, "com.example.app");
+        verify(techBinder, atLeastOnce()).linkToDeath(any(), anyInt());
+        assertThat(mNfcService.mDiscoveryTechParams).isNotNull();
+
+        // Cleanup
+        when(NfcInjector.isPrivileged(anyInt())).thenReturn(true);
+        when(mApplication.checkCallingOrSelfPermission(anyString()))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+        mNfcService.mNfcAdapter.setReaderMode(disableBinder, null, 0, null, PKG_NAME);
+    }
+
+    @Test
+    public void testSetReaderMode_privilegedCallerAllowedWhenOverwriteBlocked()
+            throws Exception {
+        when(com.android.nfc.module.flags.Flags.nfcstack27q2Updates()).thenReturn(true);
+        mNfcService.mState.set(NfcAdapter.STATE_ON);
+        mNfcService.mPollingDisableAllowed = true;
+
+        // Privileged caller disables polling
+        when(NfcInjector.isPrivileged(anyInt())).thenReturn(true);
+        when(mApplication.checkCallingOrSelfPermission(anyString()))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+        IBinder disableBinder = mock(IBinder.class);
+        mNfcService.mNfcAdapter.setReaderMode(
+                disableBinder, null, NfcService.DISABLE_POLLING_FLAGS, null, PKG_NAME);
+        assertThat(mNfcService.mReaderModeParams).isNotNull();
+
+        // Block polling overwrite
+        mNfcService.mNfcAdapter.setReaderModeOverwriteBlocked(true);
+
+        // Privileged caller enables reader mode - should succeed despite overwrite blocked
+        IBinder appBinder = mock(IBinder.class);
+        android.nfc.IAppCallback appCallback = mock(android.nfc.IAppCallback.class);
+        mNfcService.mNfcAdapter.setReaderMode(
+                appBinder, appCallback, NfcAdapter.FLAG_READER_NFC_A, null, PKG_NAME);
+        verify(appBinder, atLeastOnce()).linkToDeath(any(), anyInt());
+        assertThat(mNfcService.mReaderModeParams.flags).isEqualTo(NfcAdapter.FLAG_READER_NFC_A);
+
+        // Cleanup
+        mNfcService.mNfcAdapter.setReaderModeOverwriteBlocked(false);
+        mNfcService.mNfcAdapter.setReaderMode(disableBinder, null, 0, null, PKG_NAME);
+    }
+
+    @Test
+    public void testUpdateDiscoveryTechnology_privilegedCallerAllowedWhenOverwriteBlocked()
+            throws Exception {
+        when(com.android.nfc.module.flags.Flags.nfcstack27q2Updates()).thenReturn(true);
+        mNfcService.mState.set(NfcAdapter.STATE_ON);
+        mNfcService.mPollingDisableAllowed = true;
+
+        // Privileged caller disables polling
+        when(NfcInjector.isPrivileged(anyInt())).thenReturn(true);
+        when(mApplication.checkCallingOrSelfPermission(anyString()))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+        IBinder disableBinder = mock(IBinder.class);
+        mNfcService.mNfcAdapter.setReaderMode(
+                disableBinder, null, NfcService.DISABLE_POLLING_FLAGS, null, PKG_NAME);
+
+        // Block polling overwrite
+        mNfcService.mNfcAdapter.setReaderModeOverwriteBlocked(true);
+
+        // Privileged caller updates discovery tech - should succeed despite overwrite blocked
+        IBinder techBinder = mock(IBinder.class);
+        mNfcService.mNfcAdapter.updateDiscoveryTechnology(
+                techBinder, 0x01, 0x01, PKG_NAME);
+        verify(techBinder, atLeastOnce()).linkToDeath(any(), anyInt());
+        assertThat(mNfcService.mDiscoveryTechParams).isNotNull();
+
+        // Cleanup
+        mNfcService.mNfcAdapter.setReaderModeOverwriteBlocked(false);
+        mNfcService.mNfcAdapter.setReaderMode(disableBinder, null, 0, null, PKG_NAME);
+    }
+
+    @Test
+    public void testReaderModeDeathRecipient_binderDied_withPollingDisableRecipients()
+            throws Exception {
+        when(com.android.nfc.module.flags.Flags.nfcstack27q2Updates()).thenReturn(true);
+        mNfcService.mState.set(NfcAdapter.STATE_ON);
+
+        // Setup active reader mode params
+        mNfcService.mReaderModeParams = mNfcService.new ReaderModeParams();
+        mNfcService.mReaderModeParams.flags = NfcAdapter.FLAG_READER_NFC_A;
+
+        // Add a polling disable death recipient
+        mNfcService.mPollingDisableDeathRecipients.put(
+                5678, mNfcService.new ReaderModeDeathRecipient());
+
+        // App dies
+        mNfcService.mReaderModeDeathRecipient.binderDied();
+
+        // Reader mode params should be restored to DISABLE_POLLING_FLAGS
+        assertThat(mNfcService.mReaderModeParams).isNotNull();
+        assertThat(mNfcService.mReaderModeParams.flags).isEqualTo(NfcService.DISABLE_POLLING_FLAGS);
+
+        // Cleanup
+        mNfcService.mPollingDisableDeathRecipients.clear();
+        mNfcService.mReaderModeParams = null;
+    }
+
+    @Test
+    public void testReaderModeOverwriteBlocked_flagDisabled() throws Exception {
+        when(com.android.nfc.module.flags.Flags.nfcstack27q2Updates()).thenReturn(false);
+        mNfcService.mState.set(NfcAdapter.STATE_ON);
+
+        mNfcService.mNfcAdapter.setReaderModeOverwriteBlocked(true);
+        assertThat(mNfcService.mNfcAdapter.isReaderModeOverwriteBlocked()).isFalse();
+        assertThat(mNfcService.isReaderModeAllowed()).isTrue();
+    }
+
+    @Test
+    public void testReaderModeOverwriteBlocked_enforceAdminPermissions() throws Exception {
+        when(com.android.nfc.module.flags.Flags.nfcstack27q2Updates()).thenReturn(true);
+        doThrow(new SecurityException()).when(mApplication).enforceCallingOrSelfPermission(
+                eq(android.Manifest.permission.WRITE_SECURE_SETTINGS), any());
+
+        assertThrows(SecurityException.class,
+                () -> mNfcService.mNfcAdapter.setReaderModeOverwriteBlocked(true));
+        assertThrows(SecurityException.class,
+                () -> mNfcService.mNfcAdapter.isReaderModeOverwriteBlocked());
+    }
+
+    @Test
+    public void testDump_readerModeOverwriteBlocked() {
+        mNfcService.mReaderModeOverwriteBlocked = true;
+        java.io.StringWriter stringWriter = new java.io.StringWriter();
+        java.io.PrintWriter printWriter = new java.io.PrintWriter(stringWriter);
+        mNfcService.dump(null, printWriter, new String[0]);
+        assertThat(stringWriter.toString()).contains("mReaderModeOverwriteBlocked=true");
     }
 
     @Test

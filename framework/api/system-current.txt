@@ -69,6 +69,7 @@ package android.nfc {
     method @FlaggedApi("android.nfc.nfc_oem_extension") @NonNull public android.nfc.T4tNdefNfcee getT4tNdefNfcee();
     method @FlaggedApi("android.nfc.nfc_oem_extension") @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) public boolean hasUserEnabledNfc();
     method @FlaggedApi("android.nfc.nfc_oem_extension") @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) public boolean isAutoChangeEnabled();
+    method @FlaggedApi("com.android.nfc.module.flags.nfcstack_27q2_updates") @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) public boolean isReaderModeOverwriteBlocked();
     method @FlaggedApi("com.android.nfc.module.flags.nfcstack_27q2_updates") @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) public boolean isRetailDemoModeEnabled();
     method @FlaggedApi("android.nfc.nfc_oem_extension") @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) public boolean isTagPresent();
     method @FlaggedApi("android.nfc.nfc_oem_extension") @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) public void maybeTriggerFirmwareUpdate();
@@ -79,6 +80,7 @@ package android.nfc {
     method @FlaggedApi("android.nfc.nfc_oem_extension") @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) public int resumePolling();
     method @FlaggedApi("android.nfc.nfc_oem_extension") @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) public void setAutoChangeEnabled(boolean);
     method @FlaggedApi("android.nfc.nfc_oem_extension") @RequiresPermission(android.Manifest.permission.NFC_SET_CONTROLLER_ALWAYS_ON) public void setControllerAlwaysOnMode(int);
+    method @FlaggedApi("com.android.nfc.module.flags.nfcstack_27q2_updates") @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) public void setReaderModeOverwriteBlocked(boolean);
     method @FlaggedApi("com.android.nfc.module.flags.nfcstack_27q2_updates") @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) public void setRetailDemoModeEnabled(boolean);
     method @FlaggedApi("android.nfc.nfc_oem_extension") @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) public void synchronizeScreenState();
     method @FlaggedApi("android.nfc.nfc_oem_extension") @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) public void triggerInitialization();
