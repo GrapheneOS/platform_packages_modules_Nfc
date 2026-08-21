@@ -20,7 +20,6 @@ import static android.view.WindowManager.LayoutParams.SYSTEM_FLAG_HIDE_NON_SYSTE
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -45,7 +44,8 @@ public class ConfirmConnectActivity extends Activity {
         AlertDialog.Builder builder = new AlertDialog.Builder(this,
                 R.style.DialogAlertDayNight);
         Intent launchIntent = getIntent();
-        mDevice = launchIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
+        mDevice = launchIntent.getParcelableExtra(
+                BluetoothDevice.EXTRA_DEVICE, BluetoothDevice.class);
         if (mDevice == null) finish();
         Resources res = getResources();
         String btExtraName = launchIntent.getStringExtra(BluetoothDevice.EXTRA_NAME);

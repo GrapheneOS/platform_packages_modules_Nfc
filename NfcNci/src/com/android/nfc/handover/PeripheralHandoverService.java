@@ -35,7 +35,6 @@ import android.os.IBinder;
 import android.os.Message;
 import android.os.Messenger;
 import android.os.ParcelUuid;
-import android.os.Parcelable;
 import android.os.RemoteException;
 import android.text.TextUtils;
 import android.util.Log;
@@ -128,7 +127,8 @@ public class PeripheralHandoverService extends Service implements BluetoothPerip
         }
 
         Bundle msgData = intent.getExtras();
-        BluetoothDevice device = msgData.getParcelable(EXTRA_PERIPHERAL_DEVICE);
+        BluetoothDevice device =
+                msgData.getParcelable(EXTRA_PERIPHERAL_DEVICE, BluetoothDevice.class);
         String name = msgData.getString(EXTRA_PERIPHERAL_NAME);
 
         synchronized (sLock) {
@@ -182,22 +182,24 @@ public class PeripheralHandoverService extends Service implements BluetoothPerip
             return false;
         }
 
-        mDevice = msgData.getParcelable(EXTRA_PERIPHERAL_DEVICE);
+        mDevice = msgData.getParcelable(EXTRA_PERIPHERAL_DEVICE, BluetoothDevice.class);
         mName = msgData.getString(EXTRA_PERIPHERAL_NAME);
         int transport = msgData.getInt(EXTRA_PERIPHERAL_TRANSPORT);
-        OobData oobData = msgData.getParcelable(EXTRA_PERIPHERAL_OOB_DATA);
-        Parcelable[] parcelables = msgData.getParcelableArray(EXTRA_PERIPHERAL_UUIDS);
-        BluetoothClass btClass = msgData.getParcelable(EXTRA_PERIPHERAL_CLASS);
+        OobData oobData = msgData.getParcelable(EXTRA_PERIPHERAL_OOB_DATA, OobData.class);
+        ParcelUuid[] parcelables =
+                msgData.getParcelableArray(EXTRA_PERIPHERAL_UUIDS, ParcelUuid.class);
+        BluetoothClass btClass =
+                msgData.getParcelable(EXTRA_PERIPHERAL_CLASS, BluetoothClass.class);
 
         ParcelUuid[] uuids = null;
         if (parcelables != null) {
             uuids = new ParcelUuid[parcelables.length];
             for (int i = 0; i < parcelables.length; i++) {
-                uuids[i] = (ParcelUuid)parcelables[i];
+                uuids[i] = parcelables[i];
             }
         }
 
-        mClient = msgData.getParcelable(EXTRA_CLIENT);
+        mClient = msgData.getParcelable(EXTRA_CLIENT, Messenger.class);
         mBluetoothEnabledByNfc = msgData.getBoolean(EXTRA_BT_ENABLED);
 
         IBinder binder = msgData.getBinder("oem_callback");
