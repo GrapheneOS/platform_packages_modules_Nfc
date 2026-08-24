@@ -278,6 +278,7 @@ public final class NfcServiceTest {
         when(mNfcInjector.getCardEmulationManager()).thenReturn(mCardEmulationManager);
         when(mNfcInjector.getNfcCharging(mDeviceHost)).thenReturn(mNfcCharging);
         when(mNfcInjector.getNfcBroadcastLooper()).thenReturn(mLooper.getLooper());
+        when(mNfcInjector.getStatsdUtils()).thenReturn(mStatsdUtils);
         when(mApplication.getSharedPreferences(anyString(), anyInt())).thenReturn(mPreferences);
         when(mApplication.getSystemService(PowerManager.class)).thenReturn(mPowerManager);
         when(mApplication.getSystemService(UserManager.class)).thenReturn(mUserManager);
@@ -953,13 +954,12 @@ public final class NfcServiceTest {
         msg.obj = data;
         handler.handleMessage(msg);
         mLooper.dispatchAll();
-        ExtendedMockito.verify(
-                () ->
-                        NfcStatsLog.write(
-                                NfcStatsLog.NFC_CARDEMULATION_OCCURRED,
-                                NfcStatsLog.NFC_CARDEMULATION_OCCURRED__CATEGORY__OFFHOST_PAYMENT,
-                                new String(NfcService.hexStringToBytes("03000000"), "UTF-8"),
-                                -1));
+        verify(mStatsdUtils).setCardEmulationEventCategory(CardEmulation.CATEGORY_PAYMENT);
+        verify(mStatsdUtils)
+                .logCardEmulationOffhostEvent(
+                        new String(
+                                NfcService.hexStringToBytes("03000000"),
+                                StandardCharsets.UTF_8));
     }
 
     @Test

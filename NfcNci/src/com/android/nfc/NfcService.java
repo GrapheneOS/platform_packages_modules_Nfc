@@ -593,7 +593,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     private Bundle mT4tNdefNfceeReturnBundle = new Bundle();
     private final Set<INfcWlcStateListener> mWlcStateListener =
             Collections.synchronizedSet(new HashSet<>());
-    @Nullable
+    @NonNull
     private final StatsdUtils mStatsdUtils;
     private boolean mSecureNfcStateChanged;
 
@@ -764,9 +764,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         } else {
             sendMessage(MSG_RF_FIELD_ACTIVATED, null);
         }
-        if (mStatsdUtils != null) {
-            mStatsdUtils.logFieldChanged(true, 0);
-        }
+        mStatsdUtils.logFieldChanged(true, 0);
         if (NFC_VENDOR_DEBUG_ENABLED) {
             mNfcEventLog.logEvent(
                     NfcEventProto.EventType.newBuilder()
@@ -799,9 +797,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         } else {
             sendMessage(MSG_RF_FIELD_DEACTIVATED, null);
         }
-        if (mStatsdUtils != null) {
-            mStatsdUtils.logFieldChanged(false, 0);
-        }
+        mStatsdUtils.logFieldChanged(false, 0);
         if (NFC_VENDOR_DEBUG_ENABLED) {
             mNfcEventLog.logEvent(
                     NfcEventProto.EventType.newBuilder()
@@ -2632,9 +2628,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
             boolean result = mDeviceHost.setObserveMode(enable);
             Trace.endSection();
             int latency = Math.toIntExact(SystemClock.elapsedRealtime() - start);
-            if (mStatsdUtils != null) {
-                mStatsdUtils.logObserveModeStateChanged(enable, triggerSource, latency);
-            }
+            mStatsdUtils.logObserveModeStateChanged(enable, triggerSource, latency);
             mNfcEventLog.logEvent(
                     NfcEventProto.EventType.newBuilder()
                             .setObserveModeChange(
@@ -6430,7 +6424,6 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         private void sendOffHostTransactionEvent(byte[] aid, byte[] data, byte[] readerByteArray) {
             String reader = "";
             int uid = -1;
-            int offhostCategory = NfcStatsLog.NFC_CARDEMULATION_OCCURRED__CATEGORY__OFFHOST;
             try {
                 String aidString = Utils.aidBytesToString(aid);
                 String aidCategory = mCardEmulationManager
@@ -6438,23 +6431,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                 if (DBG) {
                     Log.d(TAG, "sendOffHostTransactionEvent: aid category=" + aidCategory);
                 }
-                if (mStatsdUtils != null) {
-                    mStatsdUtils.setCardEmulationEventCategory(aidCategory);
-                } else {
-                    switch (aidCategory) {
-                        case CardEmulation.CATEGORY_PAYMENT:
-                            offhostCategory = NfcStatsLog
-                                  .NFC_CARDEMULATION_OCCURRED__CATEGORY__OFFHOST_PAYMENT;
-                            break;
-                        case CardEmulation.CATEGORY_OTHER:
-                            offhostCategory = NfcStatsLog
-                                    .NFC_CARDEMULATION_OCCURRED__CATEGORY__OFFHOST_OTHER;
-                            break;
-                        default:
-                            offhostCategory = NfcStatsLog
-                                .NFC_CARDEMULATION_OCCURRED__CATEGORY__OFFHOST;
-                    };
-                }
+                mStatsdUtils.setCardEmulationEventCategory(aidCategory);
 
                 reader = new String(readerByteArray, "UTF-8");
 
@@ -6528,9 +6505,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                             }
                             if (!foundFirstPackage && hasIntentPackages.containsKey(packageName)) {
                                 uid = hasIntentPackages.get(packageName);
-                                if (mStatsdUtils != null) {
-                                    mStatsdUtils.setCardEmulationEventUid(uid);
-                                }
+                                mStatsdUtils.setCardEmulationEventUid(uid);
                                 foundFirstPackage = true;
                             }
                             intent.setPackage(packagesOfUser.get(i));
@@ -6547,14 +6522,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
             } catch (IllegalArgumentException e) {
                 Log.e(TAG, "sendOffHostTransactionEvent: Error " + e);
             } finally {
-                if (mStatsdUtils != null) {
-                    mStatsdUtils.logCardEmulationOffhostEvent(reader);
-                } else {
-                    NfcStatsLog.write(NfcStatsLog.NFC_CARDEMULATION_OCCURRED,
-                            offhostCategory,
-                            reader,
-                            uid);
-                }
+                mStatsdUtils.logCardEmulationOffhostEvent(reader);
             }
         }
 
@@ -7618,7 +7586,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         boolean result = mDeviceHost.setFirmwareExitFrameTable(exitFrames.toArray(ExitFrame[]::new),
                 timeoutBytes);
 
-        if (result && mStatsdUtils != null) {
+        if (result) {
             mStatsdUtils.logExitFrameTableChanged(exitFrames.size(), timeoutMs);
         }
 

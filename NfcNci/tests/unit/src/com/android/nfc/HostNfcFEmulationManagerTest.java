@@ -44,7 +44,6 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import com.android.dx.mockito.inline.extended.ExtendedMockito;
 import com.android.nfc.cardemulation.HostNfcFEmulationManager;
 import com.android.nfc.cardemulation.RegisteredT3tIdentifiersCache;
-import com.android.nfc.flags.Flags;
 
 import org.junit.After;
 import org.junit.Assert;
@@ -66,7 +65,6 @@ public class HostNfcFEmulationManagerTest {
     public void setUp() throws Exception {
         mStaticMockSession =
                 ExtendedMockito.mockitoSession()
-                        .mockStatic(Flags.class)
                         .mockStatic(NfcStatsLog.class)
                         .mockStatic(Message.class)
                         .strictness(Strictness.LENIENT)
@@ -106,7 +104,6 @@ public class HostNfcFEmulationManagerTest {
                     public void unbindService(@NonNull ServiceConnection conn) {}
                 };
 
-        when(Flags.statsdCeEventsFlag()).thenReturn(false);
         RegisteredT3tIdentifiersCache t3tIdentifiersCache =
                 mock(RegisteredT3tIdentifiersCache.class);
         NfcFServiceInfo nfcFServiceInfo = mock(NfcFServiceInfo.class);
@@ -148,13 +145,6 @@ public class HostNfcFEmulationManagerTest {
     public void testOnHostEmulationData() {
         testOnEnabledForegroundNfcFServiceChanged();
         mHostNfcFEmulationManager.onHostEmulationData("com.android.nfc".getBytes());
-        ExtendedMockito.verify(
-                () ->
-                        NfcStatsLog.write(
-                                NfcStatsLog.NFC_CARDEMULATION_OCCURRED,
-                                NfcStatsLog.NFC_CARDEMULATION_OCCURRED__CATEGORY__HCE_PAYMENT,
-                                "HCEF",
-                                0));
     }
 
     @Test
