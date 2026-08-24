@@ -2152,4 +2152,42 @@ public class RegisteredAidCacheTest {
 
         verify(mAidRoutingManager).configureRouting(any(), eq(false), eq(false));
     }
+
+    @Test
+    public void testGetRegisteredAidEntries_returnsEmptyListWhenEmpty() {
+        mRegisteredAidCache = new RegisteredAidCache(
+                mContext, mWalletRoleObserver, mAidRoutingManager);
+        List<RegisteredAidCache.RegisteredAidEntry> entries =
+                mRegisteredAidCache.getRegisteredAidEntries();
+        assertNotNull(entries);
+        assertTrue(entries.isEmpty());
+    }
+
+    @Test
+    public void testGetRegisteredAidEntries_returnsCorrectEntries() {
+        mRegisteredAidCache = new RegisteredAidCache(
+                mContext, mWalletRoleObserver, mAidRoutingManager);
+        List<ApduServiceInfo> apduServiceInfos = new ArrayList<>();
+        apduServiceInfos.add(createServiceInfoForAidRouting(
+                WALLET_PAYMENT_SERVICE,
+                true,
+                List.of(PAYMENT_AID_1, PAYMENT_AID_2),
+                List.of(CardEmulation.CATEGORY_PAYMENT,
+                        CardEmulation.CATEGORY_PAYMENT),
+                false,
+                true,
+                USER_ID,
+                true,
+                true));
+
+        mRegisteredAidCache.generateUserApduServiceInfoLocked(
+                USER_ID, apduServiceInfos);
+        mRegisteredAidCache.generateServiceMapLocked(apduServiceInfos);
+
+        List<RegisteredAidCache.RegisteredAidEntry> entries =
+                mRegisteredAidCache.getRegisteredAidEntries();
+
+        assertNotNull(entries);
+        assertEquals(2, entries.size());
+    }
 }

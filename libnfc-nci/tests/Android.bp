@@ -71,6 +71,7 @@ cc_test {
         "libutils",
         "libbinder_ndk",
         "libstatssocket",
+        "libstatspull",
         "server_configurable_flags",
         "libaconfig_storage_read_api_cc",
         "libpower",

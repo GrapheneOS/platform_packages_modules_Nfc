@@ -99,7 +99,7 @@ static tNFC_STATUS rw_MfcLocateTlv(uint8_t tlv_type);
 static void rw_mfc_conn_cback(uint8_t conn_id, tNFC_CONN_EVT event,
                               tNFC_CONN* p_data);
 static void rw_mfc_resume_op();
-static bool rw_nfc_decodeTlv(uint8_t* p_data);
+bool rw_nfc_decodeTlv(uint8_t* p_data);
 static void rw_mfc_ntf_tlv_detect_complete(tNFC_STATUS status);
 static void rw_mfc_handle_read_op(uint8_t* data);
 static void rw_mfc_handle_op_complete(void);
@@ -1459,7 +1459,7 @@ static bool rw_nfc_StoreMad(uint8_t* data) {
  ** Returns          true if success
  **
  *******************************************************************************/
-static bool rw_nfc_decodeTlv(uint8_t* data) {
+bool rw_nfc_decodeTlv(uint8_t* data) {
   tRW_MFC_CB* p_mfc = &rw_cb.tcb.mfc;
   NFC_HDR* mfc_data;
   uint8_t* p;
@@ -1497,10 +1497,20 @@ static bool rw_nfc_decodeTlv(uint8_t* data) {
       p_mfc->ndef_length = (((uint16_t)p[i + 2]) << 8) | ((uint16_t)(p[i + 3]));
       p_mfc->ndef_start_pos = i + RW_MFC_LONG_TLV_SIZE;
       LOG(VERBOSE) << __func__ << ": long NDEF SIZE=" << p_mfc->ndef_length;
-      return true;
     } else {
       LOG(ERROR) << __func__ << ": Can't decode ndef length";
+      return false;
     }
+
+    uint16_t max_ndef_length = (p_mfc->selres & RW_MFC_4K_Support) ? 3360 : 716;
+    if (p_mfc->ndef_length > max_ndef_length) {
+      LOG(ERROR) << StringPrintf(
+          "%s: NDEF length (%d) exceeds max tag capacity (%d)", __func__,
+          p_mfc->ndef_length, max_ndef_length);
+      android_errorWriteLog(0x534e4554, "497573215");
+      return false;
+    }
+    return true;
   }
   return false;
 }
