@@ -2782,12 +2782,12 @@ static jboolean nfcManager_doDetectEpRemoval(JNIEnv* e, jobject o,
                              waiting_time_int);
 
   nativeNfcTag_acquireRfInterfaceMutexLock();
+  SyncEventGuard g(gNfaRemoveEpEvent);
   stat = NFA_StartRemovalDetection((uint8_t)(waiting_time_int & 0xFF));
   if (stat == NFA_STATUS_OK) {
     LOG(DEBUG) << StringPrintf(
         "%s: start detect EP Listener removal, wait for success confirmation",
         __func__);
-    SyncEventGuard g(gNfaRemoveEpEvent);
     if (!gNfaRemoveEpEvent.wait(1000)) {
       LOG(ERROR) << StringPrintf("%s: timeout", __func__);
     }
