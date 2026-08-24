@@ -389,7 +389,8 @@ class NfcDispatcher {
             ArrayList<ResolveInfo> filtered = new ArrayList<>(activities);
 
             // Collect AppNames to notify user about App launch for the first time
-            List<String> notifyAppNames = new ArrayList<String>();
+            List<String> allowAppNames = new ArrayList<>();
+            List<String> muteAppNames = new ArrayList<>();
 
             int muteAppCount = 0;
             for (ResolveInfo resolveInfo : activities) {
@@ -413,18 +414,23 @@ class NfcDispatcher {
                         if (DBG) Log.d(TAG, "checkPrefList: allow:" + pkgName);
                     }
                 } else {
-                    if (intent.getAction() != NfcAdapter.ACTION_NDEF_DISCOVERED
-                            && intent.getAction() != Intent.ACTION_VIEW) {
+                    boolean muteByDefault =
+                            (intent.getAction() != NfcAdapter.ACTION_NDEF_DISCOVERED
+                                            && intent.getAction() != Intent.ACTION_VIEW)
+                                    && activityInfo.applicationInfo.targetSdkVersion
+                                            > Build.VERSION_CODES.BAKLAVA;
+                    if (muteByDefault) {
                         if (DBG) Log.d(TAG, "checkPrefList: mute:" + pkgName);
                         muteAppCount++;
                         filtered.remove(resolveInfo);
                         mNfcAdapter.setTagIntentAppPreferenceForUser(userId, pkgName, false);
                         logMuteApp(activityInfo.applicationInfo.uid);
+                        muteAppNames.add(appName);
                     } else {
                         if (DBG) Log.d(TAG, "checkPrefList: allow:" + pkgName);
                         mNfcAdapter.setTagIntentAppPreferenceForUser(userId, pkgName, true);
+                        allowAppNames.add(appName);
                     }
-                    notifyAppNames.add(appName);
                 }
             }
             if (muteAppCount > 0) {
@@ -440,13 +446,14 @@ class NfcDispatcher {
                     }
                 }
             }
-            if (notifyAppNames.size() > 0) {
-                boolean allowed = true;
-                if (intent.getAction() != NfcAdapter.ACTION_NDEF_DISCOVERED
-                        && intent.getAction() != Intent.ACTION_VIEW) {
-                    allowed = false;
-                }
-                mInjector.createNfcTagAllowNotification(context, notifyAppNames, allowed)
+            if (!allowAppNames.isEmpty()) {
+                mInjector
+                        .createNfcTagAllowNotification(context, allowAppNames, true)
+                        .startNotification();
+            }
+            if (!muteAppNames.isEmpty()) {
+                mInjector
+                        .createNfcTagAllowNotification(context, muteAppNames, false)
                         .startNotification();
             }
             return filtered;
@@ -1169,7 +1176,8 @@ class NfcDispatcher {
         List<ComponentInfo> registered = mTechListFilters.getComponents();
 
         // Collect AppNames to notify user about App launch for the first time
-        List<String> notifyAppNames = new ArrayList<String>();
+        List<String> allowAppNames = new ArrayList<>();
+        List<String> muteAppNames = new ArrayList<>();
 
         PackageManager pm;
         List<UserHandle> luh = dispatch.getCurrentActiveUserHandles();
@@ -1204,12 +1212,22 @@ class NfcDispatcher {
                                     mNfcAdapter.getTagIntentAppPreferenceForUser(userId);
                             if (preflist.getOrDefault(pkgName, true)) {
                                 if (!preflist.containsKey(pkgName)) {
-                                    if (DBG) {
-                                        Log.d(TAG, "tryTech: mute: " + pkgName);
+                                    if (info.resolveInfo
+                                                    .activityInfo
+                                                    .applicationInfo
+                                                    .targetSdkVersion
+                                            <= Build.VERSION_CODES.BAKLAVA) {
+                                        if (DBG) Log.d(TAG, "tryTech: allow: " + pkgName);
+                                        matches.add(info.resolveInfo);
+                                        mNfcAdapter.setTagIntentAppPreferenceForUser(
+                                                userId, pkgName, true);
+                                        allowAppNames.add(appName);
+                                    } else {
+                                        if (DBG) Log.d(TAG, "tryTech: mute: " + pkgName);
+                                        mNfcAdapter.setTagIntentAppPreferenceForUser(
+                                                userId, pkgName, false);
+                                        muteAppNames.add(appName);
                                     }
-                                    mNfcAdapter.setTagIntentAppPreferenceForUser(userId,
-                                            pkgName, false);
-                                    notifyAppNames.add(appName);
                                 } else {
                                     matches.add(info.resolveInfo);
                                     if (DBG) Log.d(TAG, "tryTech: allow:" + pkgName);
@@ -1223,9 +1241,15 @@ class NfcDispatcher {
             }
         }
 
-        if (notifyAppNames.size() > 0) {
-            mNfcInjector.createNfcTagAllowNotification(mContext, notifyAppNames,
-                    false).startNotification();
+        if (!allowAppNames.isEmpty()) {
+            mNfcInjector
+                    .createNfcTagAllowNotification(mContext, allowAppNames, true)
+                    .startNotification();
+        }
+        if (!muteAppNames.isEmpty()) {
+            mNfcInjector
+                    .createNfcTagAllowNotification(mContext, muteAppNames, false)
+                    .startNotification();
         }
 
         if (matches.size() == 1) {
