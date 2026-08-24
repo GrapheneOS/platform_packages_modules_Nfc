@@ -61,6 +61,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
@@ -736,18 +737,21 @@ public final class NfcOemExtension {
                 Log.e(TAG, "Callback not registered");
                 throw new IllegalArgumentException();
             }
-            if (mCallbackMap.size() == 1) {
+            mCallbackMap.remove(callback);
+            if (mCallbackMap.isEmpty()) {
+                mIsRegistered = false;
+                final IBinder.DeathRecipient deathRecipient = mDeathRecipient;
+                mDeathRecipient = null;
                 NfcAdapter.callService(() -> {
                     NfcAdapter.sService.unregisterOemExtensionCallback(mOemNfcExtensionCallback);
-                    mIsRegistered = false;
-                    mCallbackMap.remove(callback);
-                    if (mDeathRecipient != null) {
-                        NfcAdapter.sService.asBinder().unlinkToDeath(mDeathRecipient, 0);
-                        mDeathRecipient = null;
+                    if (deathRecipient != null) {
+                        try {
+                            NfcAdapter.sService.asBinder().unlinkToDeath(deathRecipient, 0);
+                        } catch (NoSuchElementException e) {
+                            Log.e(TAG, "Failed to unlink death recipient", e);
+                        }
                     }
                 });
-            } else {
-                mCallbackMap.remove(callback);
             }
         }
     }
