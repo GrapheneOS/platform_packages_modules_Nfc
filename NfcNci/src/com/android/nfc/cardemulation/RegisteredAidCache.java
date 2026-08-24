@@ -27,6 +27,7 @@ import android.content.pm.PackageManager;
 import android.nfc.ComponentNameAndUser;
 import android.nfc.Flags;
 import android.nfc.INfcOemExtensionCallback;
+import android.nfc.cardemulation.AidGroup;
 import android.nfc.cardemulation.ApduServiceInfo;
 import android.nfc.cardemulation.CardEmulation;
 import android.nfc.cardemulation.Utils;
@@ -40,7 +41,9 @@ import android.util.proto.ProtoOutputStream;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.nfc.NfcService;
+import com.android.nfc.NfcStatsLog;
 import com.android.nfc.R;
+import com.android.nfc.cardemulation.util.StatsdUtils;
 import com.android.nfc.cardemulation.util.TelephonyUtils;
 
 import java.io.FileDescriptor;
@@ -157,6 +160,57 @@ public class RegisteredAidCache {
     }
 
     final AidResolveInfo EMPTY_RESOLVE_INFO = new AidResolveInfo();
+
+    public static class RegisteredAidEntry {
+        public final int uid;
+        public final String aid;
+        public final int aidFilterType;
+        public final int category;
+        public final boolean isDynamic;
+
+        public RegisteredAidEntry(int uid, String aid, int aidFilterType,
+                int category, boolean isDynamic) {
+            this.uid = uid;
+            this.aid = aid;
+            this.aidFilterType = aidFilterType;
+            this.category = category;
+            this.isDynamic = isDynamic;
+        }
+    }
+
+    public List<RegisteredAidEntry> getRegisteredAidEntries() {
+        List<RegisteredAidEntry> entries = new ArrayList<>();
+        synchronized (mLock) {
+            for (Map.Entry<String, ArrayList<ServiceAidInfo>> entry :
+                    mAidServices.entrySet()) {
+                String aid = entry.getKey();
+                int aidFilterType = StatsdUtils.AID_FILTER_TYPE_EXACT;
+                if (aid.endsWith("*")) {
+                    aidFilterType = StatsdUtils.AID_FILTER_TYPE_PREFIX;
+                } else if (aid.endsWith("#")) {
+                    aidFilterType = StatsdUtils.AID_FILTER_TYPE_SUBSET;
+                }
+
+                for (ServiceAidInfo serviceAidInfo : entry.getValue()) {
+                    int uid = serviceAidInfo.service.getUid();
+                    int category = StatsdUtils.AID_CATEGORY_UNKNOWN;
+                    if (CardEmulation.CATEGORY_PAYMENT.equals(serviceAidInfo.category)) {
+                        category = StatsdUtils.AID_CATEGORY_PAYMENT;
+                    } else if (CardEmulation.CATEGORY_OTHER.equals(serviceAidInfo.category)) {
+                        category = StatsdUtils.AID_CATEGORY_OTHER;
+                    }
+                    AidGroup dynGroup =
+                            serviceAidInfo.service
+                        .getDynamicAidGroupForCategory(serviceAidInfo.category);
+                    boolean isDynamic = (dynGroup != null
+                            && dynGroup.getAids().contains(serviceAidInfo.aid));
+                    entries.add(new RegisteredAidEntry(
+                            uid, aid, aidFilterType, category, isDynamic));
+                }
+            }
+        }
+        return entries;
+    }
 
     final Context mContext;
 

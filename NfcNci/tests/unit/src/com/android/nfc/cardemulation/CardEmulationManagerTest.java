@@ -35,6 +35,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -43,6 +44,7 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import android.app.ActivityManager;
+import android.app.StatsManager;
 import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.Context;
@@ -105,6 +107,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.regex.Pattern;
 
@@ -184,6 +187,9 @@ public class CardEmulationManagerTest {
     private MockitoSession mStaticMockSession;
     private CardEmulationManager mCardEmulationManager;
 
+    @Mock
+    private StatsManager mStatsManager;
+
     @Before
     public void setUp() {
         mStaticMockSession =
@@ -208,6 +214,7 @@ public class CardEmulationManagerTest {
         when(mContext.createContextAsUser(any(), anyInt())).thenReturn(mContext);
         when(mContext.getResources()).thenReturn(mResources);
         when(mContext.getSystemService(eq(UserManager.class))).thenReturn(mUserManager);
+        when(mContext.getSystemService(eq(StatsManager.class))).thenReturn(mStatsManager);
         when(mDeviceConfigFacade.getIndicateUserActivityForHce()).thenReturn(true);
         when(android.nfc.Flags.nfcEventListener()).thenReturn(true);
         mLooper = new TestLooper();
@@ -222,6 +229,20 @@ public class CardEmulationManagerTest {
     @Test
     public void testConstructor() {
         assertConstructorMethodCalls();
+    }
+
+    @Test
+    public void testPullAtomCallbackRegisteredOnInitialize() {
+        ArgumentCaptor<NfcAidPullAtomCallback> captor =
+                ArgumentCaptor.forClass(NfcAidPullAtomCallback.class);
+        verify(mStatsManager).setPullAtomCallback(
+                eq(com.android.nfc.NfcStatsLog.NFC_REGISTERED_AID_ENTRY),
+                isNull(),
+                any(Executor.class),
+                captor.capture()
+        );
+        assertEquals(mRegisteredAidCache,
+                captor.getValue().getRegisteredAidCache());
     }
 
     private void assertConstructorMethodCalls() {
