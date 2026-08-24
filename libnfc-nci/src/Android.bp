@@ -26,6 +26,7 @@ cc_library {
         "libutils",
         "libbinder_ndk",
         "libstatssocket",
+        "libstatspull",
         "server_configurable_flags",
         "libaconfig_storage_read_api_cc",
         "libpower",
@@ -159,6 +160,11 @@ cc_library {
     export_generated_headers: ["statslog_nfc.h"],
     shared_libs: [
         "libstatssocket",
+        "libstatspull",
+    ],
+    export_shared_lib_headers: [
+        "libstatssocket",
+        "libstatspull",
     ],
     target: {
         host: {

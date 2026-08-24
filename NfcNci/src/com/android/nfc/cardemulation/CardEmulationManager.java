@@ -21,6 +21,7 @@ import static android.nfc.cardemulation.CardEmulation.SET_SERVICE_ENABLED_STATUS
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
+import android.app.StatsManager;
 import android.app.role.RoleManager;
 import android.content.ComponentName;
 import android.content.Context;
@@ -304,6 +305,15 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
 
         if (android.nfc.Flags.nfcEventListener()) {
             mHostEmulationManager.setAidRoutingListener(this);
+        }
+
+        StatsManager statsManager = mContext.getSystemService(StatsManager.class);
+        if (statsManager != null) {
+            statsManager.setPullAtomCallback(
+                    com.android.nfc.NfcStatsLog.NFC_REGISTERED_AID_ENTRY,
+                    null,
+                    mHandler::post,
+                    new NfcAidPullAtomCallback(mAidCache));
         }
     }
 
