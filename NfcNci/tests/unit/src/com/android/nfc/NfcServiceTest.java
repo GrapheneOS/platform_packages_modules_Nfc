@@ -122,6 +122,7 @@ import android.os.VibrationAttributes;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.test.TestLooper;
+import android.platform.test.annotations.RequiresFlagsDisabled;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
@@ -249,6 +250,7 @@ public final class NfcServiceTest {
                         .mockStatic(NfcInjector.class)
                         .mockStatic(NativeNfcManager.class)
                         .mockStatic(android.provider.Settings.Secure.class)
+                        .mockStatic(android.app.Flags.class)
                         .mockStatic(com.android.nfc.module.flags.Flags.class)
                         .mockStatic(SdkLevel.class)
                         .strictness(Strictness.LENIENT)
@@ -278,6 +280,7 @@ public final class NfcServiceTest {
         when(mNfcInjector.getCardEmulationManager()).thenReturn(mCardEmulationManager);
         when(mNfcInjector.getNfcCharging(mDeviceHost)).thenReturn(mNfcCharging);
         when(mNfcInjector.getNfcBroadcastLooper()).thenReturn(mLooper.getLooper());
+        when(mNfcInjector.getStatsdUtils()).thenReturn(mStatsdUtils);
         when(mApplication.getSharedPreferences(anyString(), anyInt())).thenReturn(mPreferences);
         when(mApplication.getSystemService(PowerManager.class)).thenReturn(mPowerManager);
         when(mApplication.getSystemService(UserManager.class)).thenReturn(mUserManager);
@@ -953,13 +956,12 @@ public final class NfcServiceTest {
         msg.obj = data;
         handler.handleMessage(msg);
         mLooper.dispatchAll();
-        ExtendedMockito.verify(
-                () ->
-                        NfcStatsLog.write(
-                                NfcStatsLog.NFC_CARDEMULATION_OCCURRED,
-                                NfcStatsLog.NFC_CARDEMULATION_OCCURRED__CATEGORY__OFFHOST_PAYMENT,
-                                new String(NfcService.hexStringToBytes("03000000"), "UTF-8"),
-                                -1));
+        verify(mStatsdUtils).setCardEmulationEventCategory(CardEmulation.CATEGORY_PAYMENT);
+        verify(mStatsdUtils)
+                .logCardEmulationOffhostEvent(
+                        new String(
+                                NfcService.hexStringToBytes("03000000"),
+                                StandardCharsets.UTF_8));
     }
 
     @Test
@@ -3284,6 +3286,152 @@ public final class NfcServiceTest {
         verify(binder).unlinkToDeath(any(), anyInt());
         mNfcService.onHostCardEmulationActivated(Ndef.NDEF);
         verify(callback, times(1)).onCardEmulationActivated(anyBoolean());
+    }
+
+    @Test
+    public void testSetRetailDemoModeEnabled() throws Exception {
+        when(com.android.nfc.module.flags.Flags.nfcstack27q2Updates()).thenReturn(true);
+        mNfcService.mNfcAdapter.setRetailDemoModeEnabled(true);
+        assertThat(mNfcService.mNfcAdapter.isRetailDemoModeEnabled()).isTrue();
+
+        mNfcService.mNfcAdapter.setRetailDemoModeEnabled(false);
+        assertThat(mNfcService.mNfcAdapter.isRetailDemoModeEnabled()).isFalse();
+    }
+
+    @Test
+    public void testSetRetailDemoModeEnabled_flagDisabled() throws Exception {
+        when(com.android.nfc.module.flags.Flags.nfcstack27q2Updates()).thenReturn(false);
+        mNfcService.mNfcAdapter.setRetailDemoModeEnabled(true);
+        assertThat(mNfcService.mNfcAdapter.isRetailDemoModeEnabled()).isFalse();
+        assertThat(mNfcService.isRetailDemoModeEnabled()).isFalse();
+    }
+
+    @Test
+    public void testSetRetailDemoModeEnabled_sameValue_noOp() throws Exception {
+        when(com.android.nfc.module.flags.Flags.nfcstack27q2Updates()).thenReturn(true);
+        clearInvocations(mNfcDispatcher);
+        mNfcService.setRetailDemoModeEnabled(false);
+        verify(mNfcDispatcher, never()).setRetailDemoModeEnabled(anyBoolean());
+
+        mNfcService.setRetailDemoModeEnabled(true);
+        verify(mNfcDispatcher).setRetailDemoModeEnabled(true);
+
+        clearInvocations(mNfcDispatcher);
+        mNfcService.setRetailDemoModeEnabled(true);
+        verify(mNfcDispatcher, never()).setRetailDemoModeEnabled(anyBoolean());
+    }
+
+    @Test
+    public void testSetRetailDemoModeEnabled_updatesDispatcherAndAppliesScreenState()
+            throws Exception {
+        when(com.android.nfc.module.flags.Flags.nfcstack27q2Updates()).thenReturn(true);
+        enableAndVerify();
+        when(mScreenStateHelper.checkScreenState())
+                .thenReturn(ScreenStateHelper.SCREEN_STATE_OFF_LOCKED);
+
+        mNfcService.setRetailDemoModeEnabled(true);
+        assertThat(mNfcService.isRetailDemoModeEnabled()).isTrue();
+        verify(mNfcDispatcher).setRetailDemoModeEnabled(true);
+
+        mLooper.dispatchAll();
+        verify(mDeviceHost, atLeastOnce()).enableDiscovery(any(), anyBoolean());
+    }
+
+    @Test
+    public void testEnableInternal_retailDemoMode_pollsWhenKeyguardLocked() throws Exception {
+        when(com.android.nfc.module.flags.Flags.nfcstack27q2Updates()).thenReturn(true);
+        when(android.app.Flags.deviceUnlockListener()).thenReturn(true);
+        when(mDeviceHost.initialize()).thenReturn(true);
+        when(mPreferences.getBoolean(eq(PREF_NFC_ON), anyBoolean())).thenReturn(true);
+        when(mKeyguardManager.isKeyguardLocked()).thenReturn(true);
+        when(mScreenStateHelper.checkScreenState())
+                .thenReturn(ScreenStateHelper.SCREEN_STATE_OFF_LOCKED);
+
+        mNfcService.mIsRetailDemoModeEnabled = true;
+        mNfcService.mIsKeyguardLocked = true;
+
+        mNfcService.mNfcAdapter.enable(PKG_NAME);
+        mLooper.dispatchAll();
+
+        assertThat(mNfcService.mScreenState).isEqualTo(ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED);
+        verify(mDeviceHost, atLeastOnce()).enableDiscovery(any(), anyBoolean());
+    }
+
+    @Test
+    public void testEnableInternal_retailDemoModeDisabled_doesNotPollWhenKeyguardLocked()
+            throws Exception {
+        when(com.android.nfc.module.flags.Flags.nfcstack27q2Updates()).thenReturn(true);
+        when(android.app.Flags.deviceUnlockListener()).thenReturn(true);
+        when(mKeyguardManager.isKeyguardLocked()).thenReturn(true);
+        when(mScreenStateHelper.checkScreenState())
+                .thenReturn(ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED);
+
+        mNfcService.mIsRetailDemoModeEnabled = false;
+        mNfcService.mIsKeyguardLocked = true;
+
+        clearInvocations(mDeviceHost);
+        mNfcService.mNfcAdapter.enable(PKG_NAME);
+        mLooper.dispatchAll();
+
+        verify(mDeviceHost, never()).enableDiscovery(any(), anyBoolean());
+    }
+
+    @Test
+    public void testMsgApplyScreenState_retailDemoMode_pollsWhenKeyguardLocked() throws Exception {
+        when(com.android.nfc.module.flags.Flags.nfcstack27q2Updates()).thenReturn(true);
+        when(android.app.Flags.deviceUnlockListener()).thenReturn(true);
+        enableAndVerify();
+
+        mNfcService.mIsKeyguardLocked = true;
+        mNfcService.mIsRetailDemoModeEnabled = true;
+
+        clearInvocations(mDeviceHost);
+        Handler handler = mNfcService.getHandler();
+        Message msg = handler.obtainMessage(
+                NfcService.MSG_APPLY_SCREEN_STATE,
+                (Object) ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED);
+        handler.handleMessage(msg);
+        mLooper.dispatchAll();
+
+        verify(mDeviceHost).doSetScreenState(
+                eq(ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED
+                        | ScreenStateHelper.SCREEN_POLLING_TAG_MASK),
+                anyBoolean());
+    }
+
+    @Test
+    public void testMsgApplyScreenState_retailDemoModeDisabled_doesNotPollWhenKeyguardLocked()
+            throws Exception {
+        when(com.android.nfc.module.flags.Flags.nfcstack27q2Updates()).thenReturn(true);
+        when(android.app.Flags.deviceUnlockListener()).thenReturn(true);
+        enableAndVerify();
+
+        mNfcService.mIsKeyguardLocked = true;
+        mNfcService.mIsRetailDemoModeEnabled = false;
+
+        clearInvocations(mDeviceHost);
+        Handler handler = mNfcService.getHandler();
+        Message msg = handler.obtainMessage(
+                NfcService.MSG_APPLY_SCREEN_STATE,
+                (Object) ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED);
+        handler.handleMessage(msg);
+        mLooper.dispatchAll();
+
+        verify(mDeviceHost).doSetScreenState(
+                eq(ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED),
+                anyBoolean());
+    }
+
+    @Test
+    public void testRetailDemoMode_enforceAdminPermissions() throws Exception {
+        when(com.android.nfc.module.flags.Flags.nfcstack27q2Updates()).thenReturn(true);
+        doThrow(new SecurityException()).when(mApplication).enforceCallingOrSelfPermission(
+                eq(android.Manifest.permission.WRITE_SECURE_SETTINGS), any());
+
+        assertThrows(SecurityException.class,
+                () -> mNfcService.mNfcAdapter.setRetailDemoModeEnabled(true));
+        assertThrows(SecurityException.class,
+                () -> mNfcService.mNfcAdapter.isRetailDemoModeEnabled());
     }
 
     @Test

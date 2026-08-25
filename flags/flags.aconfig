@@ -82,4 +82,13 @@ flag {
     bug: "512101281"
 }
 
+flag {
+    name: "nfcstack_27q2_updates"
+    is_exported: true
+    namespace: "nfc"
+    description: "This flag controls updates to nfc stack for 27Q2"
+    bug: "512101281"
+}
+
+
 

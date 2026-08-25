@@ -367,7 +367,8 @@ public class PeripheralHandoverServiceTest {
         Intent mockIntent = mock(Intent.class);
         int mStartId = 1;
         when(mockIntent.getExtras()).thenReturn(mockBundle);
-        when(mockBundle.getParcelable(EXTRA_PERIPHERAL_DEVICE)).thenReturn(mMockDevice);
+        when(mockBundle.getParcelable(EXTRA_PERIPHERAL_DEVICE, BluetoothDevice.class))
+                .thenReturn(mMockDevice);
         when(mockBundle.getString(EXTRA_PERIPHERAL_NAME)).thenReturn("Test name");
 
         assertEquals(START_STICKY, mService.onStartCommand(mockIntent, 0, mStartId));
@@ -396,7 +397,8 @@ public class PeripheralHandoverServiceTest {
                             Bundle mockBundle = mock(Bundle.class);
                             Intent mockIntent = mock(Intent.class);
                             when(mockIntent.getExtras()).thenReturn(mockBundle).thenReturn(null);
-                            when(mockBundle.getParcelable(EXTRA_PERIPHERAL_DEVICE))
+                            when(mockBundle.getParcelable(
+                                            EXTRA_PERIPHERAL_DEVICE, BluetoothDevice.class))
                                     .thenReturn(mMockDevice);
                             when(mockBundle.getString(EXTRA_PERIPHERAL_NAME))
                                     .thenReturn("Test name");

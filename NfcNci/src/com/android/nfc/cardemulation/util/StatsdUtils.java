@@ -19,7 +19,6 @@ import static com.android.nfc.NfcStatsLog.NFC_POLLING_LOOP_NOTIFICATION_REPORTED
 import static com.android.nfc.NfcStatsLog.NFC_POLLING_LOOP_NOTIFICATION_REPORTED__PROPRIETARY_FRAME_TYPE__ECP_V2;
 import static com.android.nfc.NfcStatsLog.NFC_POLLING_LOOP_NOTIFICATION_REPORTED__PROPRIETARY_FRAME_TYPE__PROPRIETARY_FRAME_UNKNOWN;
 
-import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.nfc.cardemulation.CardEmulation;
 import android.nfc.cardemulation.PollingFrame;
@@ -28,12 +27,10 @@ import android.sysprop.NfcProperties;
 import android.util.Log;
 
 import com.android.nfc.NfcStatsLog;
-import com.android.nfc.flags.Flags;
 
 import java.util.HashMap;
 import java.util.Objects;
 
-@FlaggedApi(Flags.FLAG_STATSD_CE_EVENTS_FLAG)
 public class StatsdUtils {
     static final boolean DBG = NfcProperties.debug_enabled().orElse(true);
     private final String TAG = "StatsdUtils";
@@ -145,7 +142,7 @@ public class StatsdUtils {
     private int mTransactionUid = -1;
     /** Shared context between instances of StatsdUtils */
     @NonNull
-    private StatsdUtilsContext mStatsdUtilsContext;
+    private final StatsdUtilsContext mStatsdUtilsContext;
 
     private static final byte FRAME_HEADER_ECP = 0x6A;
     private static final byte FRAME_ECP_V1 = 0x01;
@@ -164,7 +161,7 @@ public class StatsdUtils {
         DISCONNECTED_BEFORE_RESPONSE
     }
 
-    public StatsdUtils(String seName, @NonNull StatsdUtilsContext statsdUtilsContext) {
+    public StatsdUtils(@NonNull String seName, @NonNull StatsdUtilsContext statsdUtilsContext) {
         this(statsdUtilsContext);
         mSeName = seName;
 

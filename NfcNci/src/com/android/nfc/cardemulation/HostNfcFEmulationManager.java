@@ -16,7 +16,7 @@
 
 package com.android.nfc.cardemulation;
 
-import android.annotation.Nullable;
+import android.annotation.NonNull;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -38,10 +38,8 @@ import android.util.proto.ProtoOutputStream;
 import androidx.annotation.VisibleForTesting;
 
 import com.android.nfc.NfcService;
-import com.android.nfc.NfcStatsLog;
 import com.android.nfc.cardemulation.util.StatsdUtils;
 import com.android.nfc.cardemulation.util.StatsdUtilsContext;
-import com.android.nfc.flags.Flags;
 
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
@@ -65,7 +63,7 @@ public class HostNfcFEmulationManager {
     final Messenger mMessenger = new Messenger (new MessageHandler());
     final Object mLock;
 
-    @Nullable
+    @NonNull
     private final StatsdUtils mStatsdUtils;
 
     // All variables below protected by mLock
@@ -95,8 +93,7 @@ public class HostNfcFEmulationManager {
         mT3tIdentifiersCache = t3tIdentifiersCache;
         mState = STATE_IDLE;
         mStatsdUtils =
-                Flags.statsdCeEventsFlag() ? new StatsdUtils(StatsdUtils.SE_NAME_HCEF,
-                    new StatsdUtilsContext()) : null;
+                new StatsdUtils(StatsdUtils.SE_NAME_HCEF, new StatsdUtilsContext());
     }
 
     /**
@@ -143,15 +140,11 @@ public class HostNfcFEmulationManager {
                 resolvedService = mT3tIdentifiersCache.getEnabledForegroundServiceInfo();
             }
             int uid = resolvedService != null ? resolvedService.getUid() : -1;
-            if (mStatsdUtils != null) {
-                mStatsdUtils.setCardEmulationEventUid(uid);
-            }
+            mStatsdUtils.setCardEmulationEventUid(uid);
             // Check if resolvedService is actually currently enabled
             if (mEnabledFgServiceName == null ||
                     !mEnabledFgServiceName.equals(resolvedServiceName)) {
-                if (mStatsdUtils != null) {
-                    mStatsdUtils.logCardEmulationWrongSettingEvent();
-                }
+                mStatsdUtils.logCardEmulationWrongSettingEvent();
                 return;
             }
             if (DBG) {
@@ -181,14 +174,7 @@ public class HostNfcFEmulationManager {
                         mPendingPacket = data;
                         mState = STATE_W4_SERVICE;
                     }
-                    if (mStatsdUtils != null) {
-                        mStatsdUtils.notifyCardEmulationEventWaitingForResponse();
-                    } else {
-                        NfcStatsLog.write(NfcStatsLog.NFC_CARDEMULATION_OCCURRED,
-                                NfcStatsLog.NFC_CARDEMULATION_OCCURRED__CATEGORY__HCE_PAYMENT,
-                                "HCEF",
-                                uid);
-                    }
+                    mStatsdUtils.notifyCardEmulationEventWaitingForResponse();
                     break;
                 case STATE_W4_SERVICE:
                     Log.d(TAG, "onHostEmulationData: Unexpected packet in STATE_W4_SERVICE");
@@ -210,9 +196,7 @@ public class HostNfcFEmulationManager {
             unbindServiceIfNeededLocked();
             mState = STATE_IDLE;
 
-            if (mStatsdUtils != null) {
-                mStatsdUtils.logCardEmulationDeactivatedEvent();
-            }
+            mStatsdUtils.logCardEmulationDeactivatedEvent();
         }
     }
 
@@ -284,9 +268,7 @@ public class HostNfcFEmulationManager {
             return mService;
         } else {
             Log.d(TAG, "bindServiceIfNeededLocked: service " + service);
-            if (mStatsdUtils != null) {
-                mStatsdUtils.notifyCardEmulationEventWaitingForService();
-            }
+            mStatsdUtils.notifyCardEmulationEventWaitingForService();
             unbindServiceIfNeededLocked();
             Intent bindIntent = new Intent(HostNfcFService.SERVICE_INTERFACE);
             bindIntent.setComponent(service);
@@ -339,9 +321,7 @@ public class HostNfcFEmulationManager {
                 mState = STATE_XFER;
                 // Send pending packet
                 if (mPendingPacket != null) {
-                    if (mStatsdUtils != null) {
-                        mStatsdUtils.notifyCardEmulationEventServiceBound();
-                    }
+                    mStatsdUtils.notifyCardEmulationEventServiceBound();
                     sendDataToServiceLocked(mService, mPendingPacket);
                     mPendingPacket = null;
                 }
@@ -395,9 +375,7 @@ public class HostNfcFEmulationManager {
                     Log.d(TAG, "handleMessage: Sending data");
                     if (DBG) Log.d(TAG, "handleMessage: data:" + getByteDump(data));
                     NfcService.getInstance().sendData(data);
-                    if (mStatsdUtils != null) {
-                        mStatsdUtils.notifyCardEmulationEventResponseReceived();
-                    }
+                    mStatsdUtils.notifyCardEmulationEventResponseReceived();
                 } else {
                     Log.d(TAG,
                             "handleMessage: Dropping data, wrong state " + Integer.toString(state));

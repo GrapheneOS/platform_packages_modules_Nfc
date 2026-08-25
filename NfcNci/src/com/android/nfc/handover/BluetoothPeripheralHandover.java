@@ -509,7 +509,8 @@ public class BluetoothPeripheralHandover implements BluetoothProfile.ServiceList
     void handleIntent(Intent intent) {
         String action = intent.getAction();
         // Everything requires the device to match...
-        BluetoothDevice device = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
+        BluetoothDevice device =
+                intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice.class);
         if (!mDevice.equals(device)) return;
 
         if (ACTION_ALLOW_CONNECT.equals(action)) {

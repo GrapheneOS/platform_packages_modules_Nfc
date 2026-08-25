@@ -8,12 +8,6 @@ flag {
     bug: "295339053"
 }
 
-flag {
-    name: "statsd_ce_events_flag"
-    namespace: "nfc"
-    description: "Additional Statsd CardEmulation Events flag for NFC"
-    bug: "308094195"
-}
 
 
 # Don't add any new flags for Android 16+ targeting features. Use the flags

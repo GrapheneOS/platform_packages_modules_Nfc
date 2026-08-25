@@ -66,6 +66,7 @@ import android.nfc.tech.NfcA;
 import android.nfc.tech.NfcB;
 import android.nfc.tech.NfcBarcode;
 import android.nfc.tech.TagTechnology;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
@@ -156,10 +157,12 @@ public final class NfcDispatcherTest {
                         .mockStatic(PendingIntent.class)
                         .mockStatic(ForegroundUtils.class)
                         .mockStatic(NfcWifiProtectedSetup.class)
+                        .mockStatic(NfcInjector.class)
                         .strictness(Strictness.LENIENT)
                         .startMocking();
 
         MockitoAnnotations.initMocks(this);
+        when(NfcInjector.getInstance()).thenReturn(mNfcInjector);
 
         when(mMockContext.getSystemService(PowerManager.class)).thenReturn(mPowerManager);
         when(mMockContext.getSystemService(KeyguardManager.class)).thenReturn(mKeyguardManager);
@@ -1035,10 +1038,12 @@ public final class NfcDispatcherTest {
                 RegisteredComponentCache.ComponentInfo.class.getDeclaredField("resolveInfo");
         fieldCompInfoResolveInfo.setAccessible(true);
         fieldCompInfoResolveInfo.set(info, resolveInfo);
+        appInfo.targetSdkVersion = 37;
         activityInfo.exported = true;
         activityInfo.applicationInfo = appInfo;
         activityInfo.packageName = packageName;
         activityInfo.name = "name";
+        activityInfo.permission = "android.permission.DISPATCH_NFC_MESSAGE";
         resolveInfo.activityInfo = activityInfo;
         Field fieldCompInfoResolveTech =
                 RegisteredComponentCache.ComponentInfo.class.getDeclaredField("techs");
@@ -1136,6 +1141,78 @@ public final class NfcDispatcherTest {
 
         assertFalse(mNfcDispatcher.tryTech(dispatch, tag));
         verify(mNfcAdapter).setTagIntentAppPreferenceForUser(0, packageName, false);
+    }
+
+    @Test
+    public void testTryTechWithActivity_targetSdkBaklava_allowsNewApp()
+            throws IllegalAccessException,
+                    NoSuchFieldException,
+                    PackageManager.NameNotFoundException {
+        when(mNfcInjector.createNfcTagAllowNotification(any(), any(), eq(true)))
+                .thenReturn(mNfcTagAllowNotification);
+        NfcDispatcher.DispatchInfo dispatch = mock(NfcDispatcher.DispatchInfo.class);
+        RegisteredComponentCache mTechListFilters = mock(RegisteredComponentCache.class);
+        UserHandle userHandle = mock(UserHandle.class);
+        Context context = mock(Context.class);
+        ResolveInfo resolveInfo = mock(ResolveInfo.class);
+        ActivityInfo activityInfo = mock(ActivityInfo.class);
+        ApplicationInfo appInfo = mock(ApplicationInfo.class);
+        Intent intent = mock(Intent.class);
+        Tag tag = mock(Tag.class);
+        String packageName = "sample.package.name";
+        RegisteredComponentCache.ComponentInfo info =
+                mock(RegisteredComponentCache.ComponentInfo.class);
+        PackageManager pm = mock(PackageManager.class);
+        List<UserHandle> luh = new ArrayList<>();
+        luh.add(userHandle);
+        ArrayList<RegisteredComponentCache.ComponentInfo> registered = new ArrayList<>();
+        registered.add(info);
+        Map<String, Boolean> prefList = new HashMap<>();
+        prefList.put(packageName + "another", true);
+        String[] tagTechs =
+                new String[] {IsoDep.class.getName(), NfcA.class.getName(), NfcB.class.getName()};
+        Field field = NfcDispatcher.class.getDeclaredField("mTechListFilters");
+        field.setAccessible(true);
+        field.set(mNfcDispatcher, mTechListFilters);
+        Field fieldCompInfoResolveInfo =
+                RegisteredComponentCache.ComponentInfo.class.getDeclaredField("resolveInfo");
+        fieldCompInfoResolveInfo.setAccessible(true);
+        fieldCompInfoResolveInfo.set(info, resolveInfo);
+        appInfo.targetSdkVersion = Build.VERSION_CODES.BAKLAVA;
+        activityInfo.exported = true;
+        activityInfo.applicationInfo = appInfo;
+        activityInfo.packageName = packageName;
+        activityInfo.name = "name";
+        resolveInfo.activityInfo = activityInfo;
+        Field fieldCompInfoResolveTech =
+                RegisteredComponentCache.ComponentInfo.class.getDeclaredField("techs");
+        fieldCompInfoResolveTech.setAccessible(true);
+        fieldCompInfoResolveTech.set(info, tagTechs);
+        Field fieldNfcAdapter = NfcDispatcher.class.getDeclaredField("mNfcAdapter");
+        fieldNfcAdapter.setAccessible(true);
+        fieldNfcAdapter.set(mNfcDispatcher, mNfcAdapter);
+        Field fieldTagAppSupported = NfcDispatcher.class.getDeclaredField("mIsTagAppPrefSupported");
+        fieldTagAppSupported.setAccessible(true);
+        fieldTagAppSupported.set(mNfcDispatcher, true);
+        Field fieldIntent = NfcDispatcher.DispatchInfo.class.getDeclaredField("intent");
+        fieldIntent.setAccessible(true);
+        fieldIntent.set(dispatch, intent);
+        when(tag.getTechList()).thenReturn(tagTechs);
+        when(mTechListFilters.getComponents()).thenReturn(registered);
+        when(dispatch.getCurrentActiveUserHandles()).thenReturn(luh);
+        when(mMockContext.createPackageContextAsUser("android", 0, userHandle)).thenReturn(context);
+        when(context.getPackageManager()).thenReturn(pm);
+        when(pm.getActivityInfo(any(ComponentName.class), anyInt())).thenReturn(activityInfo);
+        when(mMockContext.getPackageManager()).thenReturn(pm);
+        when(pm.getApplicationLabel(appInfo)).thenReturn("appname");
+        when(userHandle.getIdentifier()).thenReturn(0);
+        when(mNfcAdapter.getTagIntentAppPreferenceForUser(0)).thenReturn(prefList);
+        when(dispatch.tryStartActivity()).thenReturn(true);
+
+        assertTrue(mNfcDispatcher.tryTech(dispatch, tag));
+        verify(mNfcAdapter).setTagIntentAppPreferenceForUser(0, packageName, true);
+        verify(mNfcInjector).createNfcTagAllowNotification(any(), any(), eq(true));
+        verify(mNfcTagAllowNotification).startNotification();
     }
 
     @Test
@@ -1384,7 +1461,7 @@ public final class NfcDispatcherTest {
 
     @Test
     public void testCheckPrefList_withTechDiscovered_mutesNewApp() {
-        // This test verifies that when nfcstack26q2Updates is enabled,
+        // This test verifies that for apps targeting > BAKLAVA,
         // an app that handles an ACTION_TECH_DISCOVERED intent is muted by default.
         when(mNfcInjector.createNfcTagAllowNotification(any(), any(), eq(false)))
                 .thenReturn(mNfcTagAllowNotification);
@@ -1395,8 +1472,9 @@ public final class NfcDispatcherTest {
                 new NfcDispatcher.DispatchInfo(mMockContext, mNfcInjector, tag, null);
         dispatchInfo.setTechIntent(); // This sets ACTION_TECH_DISCOVERED
 
-        // Setup a single activity to handle the intent
+        // Setup a single activity to handle the intent targeting SDK > BAKLAVA
         ResolveInfo resolveInfo = createResolveInfo("com.example.app", "TestActivity", 0);
+        resolveInfo.activityInfo.applicationInfo.targetSdkVersion = 37;
         List<ResolveInfo> activities = new ArrayList<>();
         activities.add(resolveInfo);
 
@@ -1414,6 +1492,43 @@ public final class NfcDispatcherTest {
 
         // Verify the notification indicates the app is not allowed
         verify(mNfcInjector).createNfcTagAllowNotification(any(), any(), eq(false));
+        verify(mNfcTagAllowNotification).startNotification();
+    }
+
+    @Test
+    public void testCheckPrefList_withTechDiscovered_targetSdkBaklava_allowsNewApp() {
+        // This test verifies that for apps targeting <= BAKLAVA,
+        // an app that handles an ACTION_TECH_DISCOVERED intent is allowed by default.
+        when(mNfcInjector.createNfcTagAllowNotification(any(), any(), eq(true)))
+                .thenReturn(mNfcTagAllowNotification);
+
+        // Setup DispatchInfo with an ACTION_TECH_DISCOVERED intent
+        Tag tag = mock(Tag.class);
+        NfcDispatcher.DispatchInfo dispatchInfo =
+                new NfcDispatcher.DispatchInfo(mMockContext, mNfcInjector, tag, null);
+        dispatchInfo.setTechIntent(); // This sets ACTION_TECH_DISCOVERED
+
+        // Setup a single activity to handle the intent targeting BAKLAVA
+        ResolveInfo resolveInfo = createResolveInfo("com.example.app", "TestActivity", 0);
+        resolveInfo.activityInfo.applicationInfo.targetSdkVersion = Build.VERSION_CODES.BAKLAVA;
+        List<ResolveInfo> activities = new ArrayList<>();
+        activities.add(resolveInfo);
+
+        // Mock that the app preference does not exist yet
+        when(mNfcAdapter.getTagIntentAppPreferenceForUser(anyInt())).thenReturn(new HashMap<>());
+
+        // Call checkPrefList
+        List<ResolveInfo> filteredActivities = dispatchInfo.checkPrefList(activities, 0);
+
+        // Verify the app is not filtered out
+        assertThat(filteredActivities).hasSize(1);
+        assertThat(filteredActivities.get(0)).isEqualTo(resolveInfo);
+
+        // Verify the app preference is set to 'allowed' (true)
+        verify(mNfcAdapter).setTagIntentAppPreferenceForUser(0, "com.example.app", true);
+
+        // Verify the notification indicates the app is allowed
+        verify(mNfcInjector).createNfcTagAllowNotification(any(), any(), eq(true));
         verify(mNfcTagAllowNotification).startNotification();
     }
 
@@ -1517,5 +1632,31 @@ public final class NfcDispatcherTest {
         verify(nfcOemExtensionCallback, never()).onLaunchTechListChooserActivity(any());
         verify(mPackageManager)
                 .queryIntentActivitiesAsUser(eq(resolverIntent), any(), any(UserHandle.class));
+    }
+
+    @Test
+    public void testDispatchTag_retailDemoMode() {
+        when(com.android.nfc.module.flags.Flags.nfcstack27q2Updates()).thenReturn(true);
+        when(mPowerManager.isInteractive()).thenReturn(false);
+        Display mockDisplay = mock(android.view.Display.class);
+        when(mockDisplay.getState()).thenReturn(android.view.Display.STATE_OFF);
+        when(mDisplayManager.getDisplay(anyInt())).thenReturn(mockDisplay);
+        when(mDisplayManager.getDisplays(anyString()))
+                .thenReturn(new android.view.Display[]{mockDisplay});
+        mNfcDispatcher.setProvisioningMode(false);
+
+        PendingIntent pendingIntent = mock(PendingIntent.class);
+        mNfcDispatcher.setForegroundDispatch(pendingIntent, null, null);
+        Tag tag = Tag.createMockTag(null, new int[0], new Bundle[0], 0L);
+
+        // Without retail demo mode, dispatch fails when screen is not ON_UNLOCKED
+        mNfcDispatcher.setRetailDemoModeEnabled(false);
+        int resultOff = mNfcDispatcher.dispatchTag(tag);
+        assertThat(resultOff).isEqualTo(NfcDispatcher.DISPATCH_FAIL);
+
+        // With retail demo mode enabled, dispatch succeeds even though screen is not ON_UNLOCKED
+        mNfcDispatcher.setRetailDemoModeEnabled(true);
+        int resultOn = mNfcDispatcher.dispatchTag(tag);
+        assertThat(resultOn).isEqualTo(NfcDispatcher.DISPATCH_SUCCESS);
     }
 }
