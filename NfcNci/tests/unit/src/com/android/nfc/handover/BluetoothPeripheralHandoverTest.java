@@ -618,7 +618,8 @@ public class BluetoothPeripheralHandoverTest {
     @Test
     public void testHandleIntent_ACTION_PAIRING_REQUEST() {
         when(mMockIntent.getAction()).thenReturn(BluetoothDevice.ACTION_PAIRING_REQUEST);
-        when(mMockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)).thenReturn(mMockDevice);
+        when(mMockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice.class))
+                .thenReturn(mMockDevice);
         when(mMockIntent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_VARIANT, BluetoothDevice.ERROR))
                 .thenReturn(BluetoothDevice.PAIRING_VARIANT_CONSENT);
 
@@ -633,7 +634,8 @@ public class BluetoothPeripheralHandoverTest {
         mBluetoothPeripheralHandover.mState = STATE_INIT_COMPLETE;
         when(mMockDevice.getBondState()).thenReturn(BluetoothDevice.BOND_BONDING);
         when(mMockIntent.getAction()).thenReturn(ACTION_ALLOW_CONNECT);
-        when(mMockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)).thenReturn(mMockDevice);
+        when(mMockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice.class))
+                .thenReturn(mMockDevice);
         when(mMockIntent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_VARIANT, BluetoothDevice.ERROR))
                 .thenReturn(BluetoothDevice.PAIRING_VARIANT_CONSENT);
 
@@ -644,7 +646,8 @@ public class BluetoothPeripheralHandoverTest {
     @Test
     public void testHandleIntent_ACTION_DENY_CONNECT() {
         when(mMockIntent.getAction()).thenReturn(ACTION_DENY_CONNECT);
-        when(mMockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)).thenReturn(mMockDevice);
+        when(mMockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice.class))
+                .thenReturn(mMockDevice);
         when(mMockIntent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_VARIANT, BluetoothDevice.ERROR))
                 .thenReturn(BluetoothDevice.PAIRING_VARIANT_CONSENT);
 
@@ -657,7 +660,8 @@ public class BluetoothPeripheralHandoverTest {
     public void testHandleIntentHidHostStateChangedToBluetoothConnected() {
         mBluetoothPeripheralHandover.mState = STATE_CONNECTING;
         when(mMockIntent.getAction()).thenReturn(BluetoothHidHost.ACTION_CONNECTION_STATE_CHANGED);
-        when(mMockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)).thenReturn(mMockDevice);
+        when(mMockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice.class))
+                .thenReturn(mMockDevice);
         when(mMockIntent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_VARIANT, BluetoothDevice.ERROR))
                 .thenReturn(BluetoothDevice.PAIRING_VARIANT_CONSENT);
         when(mMockIntent.getIntExtra(BluetoothProfile.EXTRA_STATE, BluetoothDevice.ERROR))
@@ -671,7 +675,8 @@ public class BluetoothPeripheralHandoverTest {
     public void testHandleIntentHidHostStateChangedToBluetoothDisconnected() {
         mBluetoothPeripheralHandover.mState = STATE_CONNECTING;
         when(mMockIntent.getAction()).thenReturn(BluetoothHidHost.ACTION_CONNECTION_STATE_CHANGED);
-        when(mMockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)).thenReturn(mMockDevice);
+        when(mMockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice.class))
+                .thenReturn(mMockDevice);
         when(mMockIntent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_VARIANT, BluetoothDevice.ERROR))
                 .thenReturn(BluetoothDevice.PAIRING_VARIANT_CONSENT);
         when(mMockIntent.getIntExtra(BluetoothProfile.EXTRA_STATE, BluetoothDevice.ERROR))
@@ -685,7 +690,8 @@ public class BluetoothPeripheralHandoverTest {
     public void testHandleIntent_A2dpACTION_CONNECTION_STATE_CHANGED_BLUETOOTH_STATE_CONNECTED() {
         mBluetoothPeripheralHandover.mState = STATE_CONNECTING;
         when(mMockIntent.getAction()).thenReturn(BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED);
-        when(mMockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)).thenReturn(mMockDevice);
+        when(mMockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice.class))
+                .thenReturn(mMockDevice);
         when(mMockIntent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_VARIANT, BluetoothDevice.ERROR))
                 .thenReturn(BluetoothDevice.PAIRING_VARIANT_CONSENT);
         when(mMockIntent.getIntExtra(BluetoothProfile.EXTRA_STATE, BluetoothDevice.ERROR))
@@ -700,7 +706,8 @@ public class BluetoothPeripheralHandoverTest {
     public void testHandleIntentA2dpStateChangedToBluetoothDisconnected() {
         mBluetoothPeripheralHandover.mState = STATE_CONNECTING;
         when(mMockIntent.getAction()).thenReturn(BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED);
-        when(mMockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)).thenReturn(mMockDevice);
+        when(mMockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice.class))
+                .thenReturn(mMockDevice);
         when(mMockIntent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_VARIANT, BluetoothDevice.ERROR))
                 .thenReturn(BluetoothDevice.PAIRING_VARIANT_CONSENT);
         when(mMockIntent.getIntExtra(BluetoothProfile.EXTRA_STATE, BluetoothDevice.ERROR))
@@ -714,7 +721,8 @@ public class BluetoothPeripheralHandoverTest {
     public void testHandleIntentHeadsetStateChangedToBluetoothConnected() {
         mBluetoothPeripheralHandover.mState = STATE_CONNECTING;
         when(mMockIntent.getAction()).thenReturn(BluetoothHeadset.ACTION_CONNECTION_STATE_CHANGED);
-        when(mMockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)).thenReturn(mMockDevice);
+        when(mMockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice.class))
+                .thenReturn(mMockDevice);
         when(mMockIntent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_VARIANT, BluetoothDevice.ERROR))
                 .thenReturn(BluetoothDevice.PAIRING_VARIANT_CONSENT);
         when(mMockIntent.getIntExtra(BluetoothProfile.EXTRA_STATE, BluetoothDevice.ERROR))
@@ -728,7 +736,8 @@ public class BluetoothPeripheralHandoverTest {
     public void testHandleIntentHeadsetStateChangedToBluetoothDisconnected() {
         mBluetoothPeripheralHandover.mState = STATE_CONNECTING;
         when(mMockIntent.getAction()).thenReturn(BluetoothHeadset.ACTION_CONNECTION_STATE_CHANGED);
-        when(mMockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)).thenReturn(mMockDevice);
+        when(mMockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice.class))
+                .thenReturn(mMockDevice);
         when(mMockIntent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_VARIANT, BluetoothDevice.ERROR))
                 .thenReturn(BluetoothDevice.PAIRING_VARIANT_CONSENT);
         when(mMockIntent.getIntExtra(BluetoothProfile.EXTRA_STATE, BluetoothDevice.ERROR))
@@ -742,7 +751,8 @@ public class BluetoothPeripheralHandoverTest {
     public void testHandleIntent_BluetoothDevice_ACTION_BOND_STATE_CHANGED_STATE_BONDING() {
         mBluetoothPeripheralHandover.mState = STATE_BONDING;
         when(mMockIntent.getAction()).thenReturn(BluetoothHeadset.ACTION_CONNECTION_STATE_CHANGED);
-        when(mMockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)).thenReturn(mMockDevice);
+        when(mMockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice.class))
+                .thenReturn(mMockDevice);
         when(mMockIntent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_VARIANT, BluetoothDevice.ERROR))
                 .thenReturn(BluetoothDevice.PAIRING_VARIANT_CONSENT);
         when(mMockIntent.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, BluetoothDevice.ERROR))
@@ -756,7 +766,8 @@ public class BluetoothPeripheralHandoverTest {
     public void testHandleBondStateChangedToBondingAndBondNone() {
         mBluetoothPeripheralHandover.mState = STATE_BONDING;
         when(mMockIntent.getAction()).thenReturn(BluetoothHeadset.ACTION_CONNECTION_STATE_CHANGED);
-        when(mMockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)).thenReturn(mMockDevice);
+        when(mMockIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice.class))
+                .thenReturn(mMockDevice);
         when(mMockIntent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_VARIANT, BluetoothDevice.ERROR))
                 .thenReturn(BluetoothDevice.PAIRING_VARIANT_CONSENT);
         when(mMockIntent.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, BluetoothDevice.ERROR))
