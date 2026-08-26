@@ -3407,6 +3407,7 @@ public final class NfcServiceTest {
         when(android.app.Flags.deviceUnlockListener()).thenReturn(true);
         enableAndVerify();
 
+        when(mKeyguardManager.isKeyguardLocked()).thenReturn(true);
         mNfcService.mIsKeyguardLocked = true;
         mNfcService.mIsRetailDemoModeEnabled = false;
 
@@ -5069,5 +5070,126 @@ public final class NfcServiceTest {
         TransceiveResult result = tagService.transceive(1, nonPaymentApdu, false);
         assertThat(result).isNotNull();
         assertThat(result.getResponseOrThrow()).isNotNull();
+    }
+
+    @Test
+    public void testUserSwitched_refreshesKeyguardListeners() throws Exception {
+        int newUserId = 10;
+        KeyguardManager newKeyguardManager = mock(KeyguardManager.class);
+        when(newKeyguardManager.isKeyguardLocked()).thenReturn(false);
+        when(mApplication.getSystemService(KeyguardManager.class)).thenReturn(newKeyguardManager);
+
+        BroadcastReceiver receiver = mGlobalReceiver.getValue();
+        Assert.assertNotNull(receiver);
+        Intent intent = new Intent(Intent.ACTION_USER_SWITCHED);
+        intent.putExtra(Intent.EXTRA_USER_HANDLE, newUserId);
+
+        receiver.onReceive(mApplication, intent);
+        mLooper.dispatchAll();
+
+        verify(mKeyguardManager).removeDeviceLockedStateListener(any());
+        verify(mKeyguardManager).removeKeyguardLockedStateListener(any());
+        verify(mApplication, atLeastOnce())
+                .createContextAsUser(eq(UserHandle.of(newUserId)), anyInt());
+        verify(newKeyguardManager).addDeviceLockedStateListener(any(), any());
+        verify(newKeyguardManager).addKeyguardLockedStateListener(any(), any());
+        verify(newKeyguardManager, atLeastOnce()).isKeyguardLocked();
+    }
+
+    @Test
+    public void testApplyScreenState_onUnlocked_keyguardLocked_pollingDisabled() {
+        when(android.app.Flags.deviceUnlockListener()).thenReturn(true);
+        when(mKeyguardManager.isKeyguardLocked()).thenReturn(true);
+        clearInvocations(mDeviceHost);
+
+        mNfcService.sendMessage(
+                NfcService.MSG_APPLY_SCREEN_STATE, ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED);
+        mLooper.dispatchAll();
+
+        verify(mDeviceHost)
+                .doSetScreenState(eq(ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED), anyBoolean());
+    }
+
+    @Test
+    public void testApplyScreenState_onUnlocked_keyguardUnlocked_pollingEnabled() {
+        when(android.app.Flags.deviceUnlockListener()).thenReturn(true);
+        when(mKeyguardManager.isKeyguardLocked()).thenReturn(false);
+        clearInvocations(mDeviceHost);
+
+        mNfcService.sendMessage(
+                NfcService.MSG_APPLY_SCREEN_STATE, ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED);
+        mLooper.dispatchAll();
+
+        verify(mDeviceHost)
+                .doSetScreenState(
+                        eq(
+                                ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED
+                                        | ScreenStateHelper.SCREEN_POLLING_TAG_MASK),
+                        anyBoolean());
+    }
+
+    @Test
+    public void testKeyguardLockedStateChanged_triggersApplyScreenState() throws Exception {
+        when(android.app.Flags.deviceUnlockListener()).thenReturn(true);
+        when(mScreenStateHelper.checkScreenState())
+                .thenReturn(ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED);
+        when(mKeyguardManager.isKeyguardLocked()).thenReturn(false);
+        clearInvocations(mDeviceHost);
+
+        java.lang.reflect.Field field =
+                NfcService.class.getDeclaredField("mIKeyguardLockedStateListener");
+        field.setAccessible(true);
+        KeyguardManager.KeyguardLockedStateListener listener =
+                (KeyguardManager.KeyguardLockedStateListener) field.get(mNfcService);
+
+        mNfcService.mIsKeyguardLocked = true;
+        listener.onKeyguardLockedStateChanged(false);
+        mLooper.dispatchAll();
+
+        assertThat(mNfcService.mIsKeyguardLocked).isFalse();
+        verify(mDeviceHost)
+                .doSetScreenState(
+                        eq(
+                                ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED
+                                        | ScreenStateHelper.SCREEN_POLLING_TAG_MASK),
+                        anyBoolean());
+    }
+
+    @Test
+    public void testEnable_onUnlocked_keyguardLocked_pollingDisabled() throws Exception {
+        when(android.app.Flags.deviceUnlockListener()).thenReturn(true);
+        when(mDeviceHost.initialize()).thenReturn(true);
+        when(mPreferences.getBoolean(eq(PREF_NFC_ON), anyBoolean())).thenReturn(true);
+        when(mScreenStateHelper.checkScreenState())
+                .thenReturn(ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED);
+        when(mKeyguardManager.isKeyguardLocked()).thenReturn(true);
+        clearInvocations(mDeviceHost);
+
+        mNfcService.mNfcAdapter.enable(PKG_NAME);
+        mLooper.dispatchAll();
+
+        verify(mDeviceHost)
+                .doSetScreenState(eq(ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED), anyBoolean());
+    }
+
+    @Test
+    public void testEnable_onUnlocked_keyguardUnlocked_pollingEnabled() throws Exception {
+        when(android.app.Flags.deviceUnlockListener()).thenReturn(true);
+        when(mDeviceHost.initialize()).thenReturn(true);
+        when(mPreferences.getBoolean(eq(PREF_NFC_ON), anyBoolean())).thenReturn(true);
+        when(mScreenStateHelper.checkScreenState())
+                .thenReturn(ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED);
+        when(mKeyguardManager.isKeyguardLocked()).thenReturn(false);
+        clearInvocations(mDeviceHost);
+
+        mNfcService.mNfcAdapter.enable(PKG_NAME);
+        mLooper.dispatchAll();
+
+        verify(mDeviceHost)
+                .doSetScreenState(
+                        eq(
+                                ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED
+                                        | ScreenStateHelper.SCREEN_POLLING_TAG_MASK),
+                        anyBoolean());
     }
 }
