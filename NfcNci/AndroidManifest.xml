@@ -166,6 +166,13 @@
             </intent-filter>
         </receiver>
 
+        <receiver android:name=".NfcTagAllowNotificationReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.android.nfc.ACTION_TAG_ALLOW" />
+            </intent-filter>
+        </receiver>
+
         <service android:name=".handover.PeripheralHandoverService"
         />
     </application>
