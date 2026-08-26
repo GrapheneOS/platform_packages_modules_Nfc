@@ -71,7 +71,7 @@ python_test_host {
         "platform-test-py-annotations",
     ],
     test_suites: [
-    // TODO:    "cts-v-host",
+        // TODO:    "cts-v-host",
         "general-tests",
     ],
 }

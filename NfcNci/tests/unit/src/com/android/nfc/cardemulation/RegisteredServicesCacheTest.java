@@ -24,9 +24,11 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -57,6 +59,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import com.android.dx.mockito.inline.extended.ExtendedMockito;
 import com.android.nfc.DeviceConfigFacade;
 import com.android.nfc.NfcInjector;
+import com.android.nfc.NfcPermissions;
 import com.android.nfc.NfcService;
 import com.android.nfc.NfcStatsLog;
 import com.android.nfc.cardemulation.util.StatsdUtils;
@@ -160,6 +163,7 @@ public class RegisteredServicesCacheTest {
         mStaticMockSession =
                 ExtendedMockito.mockitoSession()
                         .mockStatic(com.android.nfc.flags.Flags.class)
+                        .mockStatic(com.android.nfc.module.flags.Flags.class)
                         .mockStatic(ActivityManager.class)
                         .mockStatic(NfcStatsLog.class)
                         .mockStatic(UserHandle.class)
@@ -218,11 +222,14 @@ public class RegisteredServicesCacheTest {
                 .thenAnswer(
                         invocation -> {
                             Intent intent = invocation.getArgument(0);
-                            if (intent.getAction().equals(OffHostApduService.SERVICE_INTERFACE)) {
-                                return offHostServicesList;
-                            }
-                            if (intent.getAction().equals(HostApduService.SERVICE_INTERFACE)) {
-                                return onHostServicesList;
+                            if (intent != null && intent.getAction() != null) {
+                                if (intent.getAction()
+                                        .equals(OffHostApduService.SERVICE_INTERFACE)) {
+                                    return offHostServicesList;
+                                }
+                                if (intent.getAction().equals(HostApduService.SERVICE_INTERFACE)) {
+                                    return onHostServicesList;
+                                }
                             }
                             return List.of();
                         });
@@ -1375,6 +1382,12 @@ public class RegisteredServicesCacheTest {
         ApduServiceInfo apduServiceInfo = Mockito.mock(ApduServiceInfo.class);
         when(apduServiceInfo.getComponent()).thenReturn(new ComponentName(packageName, className));
         when(apduServiceInfo.getUid()).thenReturn(SERVICE_UID);
+        when(apduServiceInfo.getAids())
+                .thenReturn(
+                        categories.contains(CardEmulation.CATEGORY_PAYMENT)
+                                ? PAYMENT_AIDS
+                                : NON_PAYMENT_AID);
+        when(apduServiceInfo.getPrefixAids()).thenReturn(List.of());
         if (!categories.isEmpty()) {
             for (String category : categories) {
                 when(apduServiceInfo.hasCategory(category)).thenReturn(true);
@@ -1420,5 +1433,140 @@ public class RegisteredServicesCacheTest {
                 mRegisteredServicesCache.getInstalledServices(USER_ID);
         assertNotNull(services);
         assertTrue(services.isEmpty());
+    }
+
+    @Test
+    public void testRegisterAidGroupForService_paymentAid_noPermission() {
+        when(com.android.nfc.module.flags.Flags.nfcPaymentAidPermissions()).thenReturn(true);
+        when(mNfcService.isPaymentAid(eq("A0000000031010"))).thenReturn(true);
+        when(mPackageManager.checkPermission(eq(NfcPermissions.NFC_PAYMENT_AID_CE), anyString()))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+
+        createInstanceAndInitialize();
+        AidGroup paymentAidGroup =
+                new AidGroup(List.of("A0000000031010"), CardEmulation.CATEGORY_PAYMENT);
+
+        assertFalse(
+                mRegisteredServicesCache.registerAidGroupForService(
+                        USER_ID, SERVICE_UID, WALLET_HOLDER_SERVICE_COMPONENT, paymentAidGroup));
+    }
+
+    @Test
+    public void testRegisterAidGroupForService_paymentAid_withPermission() throws Exception {
+        when(com.android.nfc.module.flags.Flags.nfcPaymentAidPermissions()).thenReturn(true);
+        when(mNfcService.isPaymentAid(eq("A0000000031010"))).thenReturn(true);
+        when(mPackageManager.checkPermission(eq(NfcPermissions.NFC_PAYMENT_AID_CE), anyString()))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+        when(mDynamicSettingsFile.startWrite()).thenReturn(new MockFileOutputStream());
+
+        createInstanceAndInitialize();
+        AidGroup paymentAidGroup =
+                new AidGroup(List.of("A0000000031010"), CardEmulation.CATEGORY_PAYMENT);
+
+        assertTrue(
+                mRegisteredServicesCache.registerAidGroupForService(
+                        USER_ID, SERVICE_UID, WALLET_HOLDER_SERVICE_COMPONENT, paymentAidGroup));
+    }
+
+    @Test
+    public void testGetInstalledServices_paymentAid_noPermission_skipped() throws Exception {
+        when(com.android.nfc.module.flags.Flags.nfcPaymentAidPermissions()).thenReturn(true);
+        when(mNfcService.isPaymentAid(anyString())).thenReturn(true);
+
+        mRegisteredServicesCache =
+                new RegisteredServicesCache(
+                        mContext,
+                        mCallback,
+                        mDynamicSettingsFile,
+                        mOtherSettingsFile,
+                        mServiceParser,
+                        mRoutingOptionManager);
+        ResolveInfo resolveInfo =
+                createServiceResolveInfo(
+                        true,
+                        WALLET_HOLDER_SERVICE_COMPONENT.getPackageName(),
+                        WALLET_HOLDER_SERVICE_COMPONENT.getClassName(),
+                        List.of(CardEmulation.CATEGORY_PAYMENT));
+        when(mPackageManager.checkPermission(eq(android.Manifest.permission.NFC), anyString()))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+        when(mPackageManager.checkPermission(eq(NfcPermissions.NFC_PAYMENT_AID_CE), anyString()))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+        doReturn(List.of(resolveInfo))
+                .when(mPackageManager)
+                .queryIntentServicesAsUser(
+                        argThat(
+                                intent ->
+                                        intent != null
+                                                && HostApduService.SERVICE_INTERFACE.equals(
+                                                        intent.getAction())),
+                        any(),
+                        any());
+        doReturn(List.of())
+                .when(mPackageManager)
+                .queryIntentServicesAsUser(
+                        argThat(
+                                intent ->
+                                        intent != null
+                                                && OffHostApduService.SERVICE_INTERFACE.equals(
+                                                        intent.getAction())),
+                        any(),
+                        any());
+
+        ArrayList<ApduServiceInfo> services =
+                mRegisteredServicesCache.getInstalledServices(USER_ID);
+        assertNotNull(services);
+        // The service declaring payment AID without NFC_PAYMENT_AID_CE must be skipped
+        assertTrue(services.isEmpty());
+    }
+
+    @Test
+    public void testGetInstalledServices_paymentAid_withPermission_included() throws Exception {
+        when(com.android.nfc.module.flags.Flags.nfcPaymentAidPermissions()).thenReturn(true);
+        when(mNfcService.isPaymentAid(anyString())).thenReturn(true);
+
+        mRegisteredServicesCache =
+                new RegisteredServicesCache(
+                        mContext,
+                        mCallback,
+                        mDynamicSettingsFile,
+                        mOtherSettingsFile,
+                        mServiceParser,
+                        mRoutingOptionManager);
+        ResolveInfo resolveInfo =
+                createServiceResolveInfo(
+                        true,
+                        WALLET_HOLDER_SERVICE_COMPONENT.getPackageName(),
+                        WALLET_HOLDER_SERVICE_COMPONENT.getClassName(),
+                        List.of(CardEmulation.CATEGORY_PAYMENT));
+        when(mPackageManager.checkPermission(eq(android.Manifest.permission.NFC), anyString()))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+        when(mPackageManager.checkPermission(eq(NfcPermissions.NFC_PAYMENT_AID_CE), anyString()))
+                .thenReturn(PackageManager.PERMISSION_GRANTED);
+        doReturn(List.of(resolveInfo))
+                .when(mPackageManager)
+                .queryIntentServicesAsUser(
+                        argThat(
+                                intent ->
+                                        intent != null
+                                                && HostApduService.SERVICE_INTERFACE.equals(
+                                                        intent.getAction())),
+                        any(),
+                        any());
+        doReturn(List.of())
+                .when(mPackageManager)
+                .queryIntentServicesAsUser(
+                        argThat(
+                                intent ->
+                                        intent != null
+                                                && OffHostApduService.SERVICE_INTERFACE.equals(
+                                                        intent.getAction())),
+                        any(),
+                        any());
+
+        ArrayList<ApduServiceInfo> services =
+                mRegisteredServicesCache.getInstalledServices(USER_ID);
+        assertNotNull(services);
+        assertFalse(services.isEmpty());
+        assertEquals(1, services.size());
     }
 }

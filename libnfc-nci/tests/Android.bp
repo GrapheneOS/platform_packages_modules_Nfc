@@ -94,7 +94,7 @@ cc_test {
         },
     },
     auto_gen_config: true,
-    min_sdk_version: "36",
+    min_sdk_version: "37",
     visibility: [
         "//platform_testing:__subpackages__",
     ],

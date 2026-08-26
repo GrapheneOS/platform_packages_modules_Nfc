@@ -166,6 +166,7 @@ import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Scanner;
@@ -323,6 +324,10 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     // Time to wait for routing to be applied before watchdog
     // goes off
     static final int ROUTING_WATCHDOG_MS = 6000;
+
+    // Time to wait for NFC deinitialization before watchdog
+    // goes off
+    static final int DISABLE_WATCHDOG_MS = 30000;
 
     // Default delay used for presence checks
     static final int DEFAULT_PRESENCE_CHECK_DELAY = 125;
@@ -559,7 +564,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     private DeviceConfigFacade mDeviceConfigFacade;
     private NfcDispatcher mNfcDispatcher;
     private PowerManager mPowerManager;
-    private KeyguardManager mKeyguard;
+    private volatile KeyguardManager mKeyguard;
     private HandoverDataParser mHandoverDataParser;
     private ContentResolver mContentResolver;
     private WatchDogThread mRoutingWatchDog;
@@ -587,6 +592,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     private final boolean mIsAlwaysOnSupported;
     private final Set<INfcControllerAlwaysOnListener> mAlwaysOnListeners =
             Collections.synchronizedSet(new HashSet<>());
+    final List<String> mPaymentAids = new ArrayList<>();
 
     private int mAidMatchingExactOnly = 0x02;
     public static final int T4TNFCEE_STATUS_FAILED = -1;
@@ -651,7 +657,9 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
 
     public String getT4tNfceeAid() {
         byte[] t4tNfceeAid = mDeviceHost.getT4tNfceeAid();
-        return t4tNfceeAid != null ? HexFormat.of().formatHex(t4tNfceeAid).toUpperCase() : null;
+        return t4tNfceeAid != null
+                ? HexFormat.of().formatHex(t4tNfceeAid).toUpperCase(Locale.ROOT)
+                : null;
     }
 
     public String getGestureLayerPackageName() {
@@ -1517,6 +1525,20 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                 Arrays.asList(mContext.getResources().getStringArray(
                         R.array.tag_intent_blocked_app_list)));
 
+        // Load Payment AIDs list
+        try {
+            String[] paymentAids = mContext.getResources().getStringArray(R.array.payment_aid_list);
+            if (paymentAids != null) {
+                for (String aid : paymentAids) {
+                    if (aid != null && !aid.trim().isEmpty()) {
+                        mPaymentAids.add(aid.trim().toUpperCase(Locale.ROOT));
+                    }
+                }
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to load payment_aid_list", e);
+        }
+
         Uri uri = Settings.Global.getUriFor(Constants.SETTINGS_SATELLITE_MODE_ENABLED);
         if (uri == null) {
             Log.e(TAG, "NfcService(constructor): satellite mode key does not exist in Settings");
@@ -2162,7 +2184,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
             if (mScreenState == ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED) {
                 if (!mIsRetailDemoModeEnabled
                         && android.app.Flags.deviceUnlockListener()
-                        && mIsKeyguardLocked) {
+                        && mKeyguard.isKeyguardLocked()) {
                     Log.d(TAG, "enableInternal: Don't start polling when KeyguardLocked");
                 } else {
                     screenStateMask |= ScreenStateHelper.SCREEN_POLLING_TAG_MASK;
@@ -2222,7 +2244,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
              * Implemented with a new thread (instead of a Handler or AsyncTask),
              * because the UI Thread and AsyncTask thread-pools can also get hung
              * when the NFC controller stops responding */
-            WatchDogThread watchDog = new WatchDogThread("disableInternal", ROUTING_WATCHDOG_MS);
+            WatchDogThread watchDog = new WatchDogThread("disableInternal", DISABLE_WATCHDOG_MS);
             watchDog.start();
 
             if (mIsWlcEnabled) {
@@ -2680,6 +2702,45 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     public boolean isPollAOnlyDuringNdefWorkaround() {
         synchronized (NfcService.this) {
             return mPollAOnlyDuringNdefWorkaround;
+        }
+    }
+
+    /** Extracts the AID from a SELECT APDU command if present. */
+    public static String extractSelectAid(byte[] data) {
+        if (data == null || data.length < 5 + 5) {
+            return null;
+        }
+        // CLA check: logical channel 0-3 with SELECT instruction (0xA4)
+        // and P1 = 0x04 (Select by DF Name / AID)
+        if ((data[0] & 0xFC) == 0x00 && data[1] == (byte) 0xA4 && data[2] == (byte) 0x04) {
+            int aidLength = Byte.toUnsignedInt(data[4]);
+            if (aidLength >= 5 && data.length >= 5 + aidLength) {
+                return Utils.aidBytesToString(Arrays.copyOfRange(data, 5, 5 + aidLength));
+            }
+        }
+        return null;
+    }
+
+    /** Checks if the given AID matches any protected payment AID. */
+    public boolean isPaymentAid(String aid) {
+        if (aid == null) {
+            return false;
+        }
+        String normalizedAid = aid.trim().toUpperCase(Locale.ROOT);
+        synchronized (mPaymentAids) {
+            for (String paymentAid : mPaymentAids) {
+                if (normalizedAid.equals(paymentAid) || normalizedAid.startsWith(paymentAid)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Retrieves the list of protected payment AIDs. */
+    public List<String> getPaymentAidsList() {
+        synchronized (mPaymentAids) {
+            return Collections.unmodifiableList(new ArrayList<>(mPaymentAids));
         }
     }
 
@@ -4179,6 +4240,15 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         }
 
         @Override
+        public List<String> getAidsForPaymentPermission() {
+            if (DBG) Log.i(TAG, "getAidsForPaymentPermission");
+            if (!com.android.nfc.module.flags.Flags.nfcPaymentAidPermissions()) {
+                return Collections.emptyList();
+            }
+            return getPaymentAidsList();
+        }
+
+        @Override
         public void indicateDataMigration(boolean inProgress, String pkg) throws RemoteException {
             mNfcPermissions.checkPackage(Binder.getCallingUid(), pkg);
             if (DBG) Log.i(TAG, "indicateDataMigration: inProgress: " + inProgress);
@@ -4631,6 +4701,13 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         public TransceiveResult transceive(int nativeHandle, byte[] data, boolean raw)
                 throws RemoteException {
             NfcPermissions.enforceUserPermissions(mContext);
+
+            if (com.android.nfc.module.flags.Flags.nfcPaymentAidPermissions()) {
+                String selectAid = extractSelectAid(data);
+                if (selectAid != null && isPaymentAid(selectAid)) {
+                    NfcPermissions.enforcePaymentAidReaderPermissions(mContext);
+                }
+            }
 
             // Check if NFC is enabled
             if (!isNfcEnabled()
@@ -5140,6 +5217,12 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                         CardEmulation.NFC_INTERNAL_ERROR_NFC_CRASH_RESTART);
             }
             storeNativeCrashLogs();
+            synchronized (mCancelWaiter) {
+                if (mCanceled) {
+                    Log.i(TAG, "run: Watchdog cancelled during crash dump, aborting skipped");
+                    return;
+                }
+            }
             mDeviceHost.doAbort(getName());
         }
 
@@ -5187,6 +5270,21 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         } catch (Exception e) {
             Log.e(TAG, "addKeyguardLockedStateListener: e=" + e);
         }
+    }
+
+    private void refreshKeyguardListeners(int userId) {
+        try {
+            mKeyguard.removeDeviceLockedStateListener(mDeviceLockedStateListener);
+            mKeyguard.removeKeyguardLockedStateListener(mIKeyguardLockedStateListener);
+        } catch (Exception e) {
+            Log.e(TAG, "refreshKeyguardListeners remove: e=" + e);
+        }
+        mKeyguard =
+                mContext.createContextAsUser(UserHandle.of(userId), 0)
+                        .getSystemService(KeyguardManager.class);
+        mIsKeyguardLocked = mKeyguard.isKeyguardLocked();
+        addDeviceLockedStateListener();
+        addKeyguardLockedStateListener();
     }
 
     /**
@@ -6255,34 +6353,38 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                             new OemLogItems.Builder(OemLogItems.LOG_ACTION_SCREEN_STATE_CHANGED)
                                     .build());
 
-                    mNfcBroadcastHandler.post(() -> {
-                        mRoutingWakeLock.acquire();
-                        try {
-                            int screenStateMask = screenState;
-                            if (mNfcUnlockManager.isLockscreenPollingEnabled()) {
-                                screenStateMask |= ScreenStateHelper.SCREEN_POLLING_TAG_MASK;
-                            }
-                            if (screenState == ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED) {
-                                mIsRequestUnlockShowed.set(false);
-                                if (!mIsRetailDemoModeEnabled
-                                        && android.app.Flags.deviceUnlockListener()
-                                        && mIsKeyguardLocked) {
-                                    Log.d(TAG, "Don't start polling when KeyguardLocked");
-                                } else {
-                                    screenStateMask |= ScreenStateHelper.SCREEN_POLLING_TAG_MASK;
+                    mNfcBroadcastHandler.post(
+                            () -> {
+                                mRoutingWakeLock.acquire();
+                                try {
+                                    int screenStateMask = screenState;
+                                    if (mNfcUnlockManager.isLockscreenPollingEnabled()) {
+                                        screenStateMask |=
+                                                ScreenStateHelper.SCREEN_POLLING_TAG_MASK;
+                                    }
+                                    if (screenState == ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED) {
+                                        mIsRequestUnlockShowed.set(false);
+                                        if (!mIsRetailDemoModeEnabled
+                                                && android.app.Flags.deviceUnlockListener()
+                                                && mKeyguard.isKeyguardLocked()) {
+                                            Log.d(TAG, "Don't start polling when KeyguardLocked");
+                                        } else {
+                                            screenStateMask |=
+                                                    ScreenStateHelper.SCREEN_POLLING_TAG_MASK;
+                                        }
+                                    }
+                                    if (mNfcUnlockManager.isLockscreenPollingEnabled()
+                                            || screenState
+                                                    == ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED) {
+                                        applyRouting(false);
+                                    }
+                                    mDeviceHost.doSetScreenState(screenStateMask, mIsWlcEnabled);
+                                } finally {
+                                    if (mRoutingWakeLock.isHeld()) {
+                                        mRoutingWakeLock.release();
+                                    }
                                 }
-                            }
-                            if (mNfcUnlockManager.isLockscreenPollingEnabled()
-                                    || screenState == ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED) {
-                                applyRouting(false);
-                            }
-                            mDeviceHost.doSetScreenState(screenStateMask, mIsWlcEnabled);
-                        } finally {
-                            if (mRoutingWakeLock.isHeld()) {
-                                mRoutingWakeLock.release();
-                            }
-                        }
-                    });
+                            });
                     break;
 
                 case MSG_TRANSACTION_EVENT:
@@ -7082,199 +7184,246 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         }
     }
 
-    private final BroadcastReceiver mReceiver = new BroadcastReceiver() {
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            String action = intent.getAction();
-            if (action.equals(Intent.ACTION_SCREEN_ON)
-                    || action.equals(Intent.ACTION_SCREEN_OFF)
-                    || action.equals(Intent.ACTION_USER_PRESENT)) {
-                handleScreenStateChanged();
-            } else if ((action.equals(ACTION_BOOT_COMPLETED)
-                    || action.equals(ACTION_LOCKED_BOOT_COMPLETED))
-                    && mIsHceCapable) {
-                if (DBG) Log.d(TAG, action + " received");
-                PendingResult pendingResult = goAsync();
-                var unused = CompletableFuture.runAsync(() -> {
-                    try {
-                        synchronized (NfcService.this) {
-                            mCardEmulationManager.onBootCompleted();
-                        }
-                    } finally {
-                        if (pendingResult != null) {
-                            pendingResult.finish();
-                        }
-                    }
-                }, mNfcInjector.getBackgroundExecutor());
-            } else if (action.equals(Intent.ACTION_USER_SWITCHED)) {
-                int userId = intent.getIntExtra(Intent.EXTRA_USER_HANDLE, 0);
-                mUserId = userId;
-                updatePackageCache();
-                if (DBG) Log.d(TAG, action + "mReceiver.onReceive: UserId: " + userId);
-                PendingResult pendingResult = goAsync();
-                var unused = CompletableFuture.runAsync(() -> {
-                    try {
-                        synchronized (NfcService.this) {
-                            if (mIsHceCapable) {
-                                loadSecureNfcSettings(userId);
-                                mCardEmulationManager.onUserSwitched(getUserId());
-                            }
-                        }
+    private final BroadcastReceiver mReceiver =
+            new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context context, Intent intent) {
+                    String action = intent.getAction();
+                    if (action.equals(Intent.ACTION_SCREEN_ON)
+                            || action.equals(Intent.ACTION_SCREEN_OFF)
+                            || action.equals(Intent.ACTION_USER_PRESENT)) {
+                        handleScreenStateChanged();
+                    } else if ((action.equals(ACTION_BOOT_COMPLETED)
+                                    || action.equals(ACTION_LOCKED_BOOT_COMPLETED))
+                            && mIsHceCapable) {
+                        if (DBG) Log.d(TAG, action + " received");
+                        PendingResult pendingResult = goAsync();
+                        var unused =
+                                CompletableFuture.runAsync(
+                                        () -> {
+                                            try {
+                                                synchronized (NfcService.this) {
+                                                    mCardEmulationManager.onBootCompleted();
+                                                }
+                                            } finally {
+                                                if (pendingResult != null) {
+                                                    pendingResult.finish();
+                                                }
+                                            }
+                                        },
+                                        mNfcInjector.getBackgroundExecutor());
+                    } else if (action.equals(Intent.ACTION_USER_SWITCHED)) {
+                        int userId = intent.getIntExtra(Intent.EXTRA_USER_HANDLE, 0);
+                        mUserId = userId;
+                        updatePackageCache();
+                        if (DBG) Log.d(TAG, action + "mReceiver.onReceive: UserId: " + userId);
+                        PendingResult pendingResult = goAsync();
+                        var unused =
+                                CompletableFuture.runAsync(
+                                        () -> {
+                                            try {
+                                                synchronized (NfcService.this) {
+                                                    if (mIsHceCapable) {
+                                                        loadSecureNfcSettings(userId);
+                                                        mCardEmulationManager.onUserSwitched(
+                                                                getUserId());
+                                                    }
+                                                }
 
-                        mNfcInjector.onUserSwitched();
-                        applyScreenState(mScreenStateHelper.checkScreenState());
+                                                mNfcInjector.onUserSwitched();
+                                                refreshKeyguardListeners(userId);
+                                                applyScreenState(
+                                                        mScreenStateHelper.checkScreenState());
+
+                                                boolean snoopFull =
+                                                        NFC_SNOOP_LOG_MODE.equals(
+                                                                NfcProperties.snoop_log_mode_values
+                                                                        .FULL);
+                                                if ((snoopFull || NFC_VENDOR_DEBUG_ENABLED)
+                                                        && mDeviceConfigFacade
+                                                                .getEnableDeveloperNotification()) {
+                                                    Context userContext =
+                                                            mContext.createContextAsUser(
+                                                                    UserHandle.of(userId),
+                                                                    /* flags= */ 0);
+                                                    new NfcDeveloperOptionNotification(userContext)
+                                                            .startNotification();
+                                                }
+                                                // Reload when another userId activated
+                                                synchronized (NfcService.this) {
+                                                    initTagAppPrefList();
+                                                }
+                                            } finally {
+                                                if (pendingResult != null) {
+                                                    pendingResult.finish();
+                                                }
+                                            }
+                                        },
+                                        mNfcInjector.getBackgroundExecutor());
+                    } else if (action.equals(Intent.ACTION_USER_ADDED)) {
+                        int userId = intent.getIntExtra(Intent.EXTRA_USER_HANDLE, 0);
+                        setPaymentForegroundPreference(userId);
 
                         if ((NFC_SNOOP_LOG_MODE.equals(NfcProperties.snoop_log_mode_values.FULL)
-                                || NFC_VENDOR_DEBUG_ENABLED)
+                                        || NFC_VENDOR_DEBUG_ENABLED)
                                 && mDeviceConfigFacade.getEnableDeveloperNotification()) {
-                            new NfcDeveloperOptionNotification(mContext.createContextAsUser(
-                                    UserHandle.of(ActivityManager.getCurrentUser()), /*flags=*/0))
+                            new NfcDeveloperOptionNotification(
+                                            mContext.createContextAsUser(
+                                                    UserHandle.of(ActivityManager.getCurrentUser()),
+                                                    /* flags= */ 0))
                                     .startNotification();
                         }
-                        // Reload when another userId activated
+                    } else if (action.equals(Intent.ACTION_USER_UNLOCKED)) {
+                        int userId = intent.getIntExtra(Intent.EXTRA_USER_HANDLE, 0);
+                        // If this is first unlock after upgrading to NFC stack that is direct boot
+                        // aware,
+                        // migrate over the data from CE directory to DE directory for access before
+                        // user
+                        // unlock in subsequent bootups.
+                        if (!mPrefs.getBoolean(PREF_MIGRATE_TO_DE_COMPLETE, false) && userId == 0) {
+                            Log.i(
+                                    TAG,
+                                    "mReceiver.onReceive: Migrating shared prefs to DE directory "
+                                            + "from CE directory");
+                            Context ceContext = mContext.createCredentialProtectedStorageContext();
+                            SharedPreferences cePreferences =
+                                    ceContext.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+                            SharedPreferences ceTagPreferences =
+                                    ceContext.getSharedPreferences(
+                                            PREF_TAG_APP_LIST, Context.MODE_PRIVATE);
+                            Log.d(
+                                    TAG,
+                                    "mReceiver.onReceive: CE Shared Pref values: "
+                                            + cePreferences.getAll()
+                                            + ", "
+                                            + ceTagPreferences.getAll());
+                            if (cePreferences.getAll().isEmpty()) {
+                                Log.d(
+                                        TAG,
+                                        "mReceiver.onReceive: No NFC Shared preferences to "
+                                                + "migrate from CE data");
+                            } else {
+                                if (!mContext.moveSharedPreferencesFrom(ceContext, PREF)) {
+                                    Log.e(
+                                            TAG,
+                                            "mReceiver.onReceive: Failed to migrate NFC Shared"
+                                                    + " preferences to DE directory");
+                                    return;
+                                }
+                            }
+                            if (ceTagPreferences.getAll().isEmpty()) {
+                                Log.d(
+                                        TAG,
+                                        "mReceiver.onReceive: No NFC Shared preferences for tag app"
+                                                + " to migrate from CE data");
+                            } else {
+                                if (!mContext.moveSharedPreferencesFrom(
+                                        ceContext, PREF_TAG_APP_LIST)) {
+                                    Log.e(
+                                            TAG,
+                                            "mReceiver.onReceive: Failed to migrate NFC Shared"
+                                                + " preferences for tag app list to DE directory");
+                                    return;
+                                }
+                                initTagAppPrefList();
+                            }
+                            if (mIsHceCapable) {
+                                mCardEmulationManager.migrateSettingsFilesFromCe(ceContext);
+                            }
+                            // If the move is completed, refresh our reference to the shared
+                            // preferences.
+                            mPrefs = mContext.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+                            mPrefsEditor = mPrefs.edit();
+                            mPrefsEditor.putBoolean(PREF_MIGRATE_TO_DE_COMPLETE, true);
+                            // Read the shared prefs again to determine if NFC should
+                            // be enabled or disabled.
+                            reinitializeAfterDeMigration();
+                        }
+                    }
+                }
+
+                private void reinitializeAfterDeMigration() {
+                    if (shouldEnableNfc()) {
+                        new EnableDisableTask().execute(TASK_ENABLE);
+                    } else {
+                        new EnableDisableTask().execute(TASK_DISABLE);
+                    }
+                    String secureNfcPreferenceKey = getSecureNfcPreferenceKeyForUser(mUserId);
+                    synchronized (NfcService.this) {
+                        if (mUserId == UserHandle.SYSTEM.getIdentifier()
+                                && !mPrefs.contains(
+                                        PREF_SECURE_NFC_ON
+                                                + "_"
+                                                + UserHandle.SYSTEM.getIdentifier())) {
+                            mIsSecureNfcEnabled =
+                                    mPrefs.getBoolean(
+                                                    PREF_SECURE_NFC_ON,
+                                                    mDeviceConfigFacade.getDefaultSecureNfcState())
+                                            && mIsSecureNfcCapable;
+                        } else {
+                            mIsSecureNfcEnabled =
+                                    mPrefs.getBoolean(
+                                                    secureNfcPreferenceKey,
+                                                    mDeviceConfigFacade.getDefaultSecureNfcState())
+                                            && mIsSecureNfcCapable;
+                        }
+
+                        mPrefsEditor.putBoolean(secureNfcPreferenceKey, mIsSecureNfcEnabled);
+                        mPrefsEditor.apply();
+                        mBackupManager.dataChanged();
+
+                        mDeviceHost.setNfcSecure(mIsSecureNfcEnabled);
+
+                        if (mIsHceCapable) {
+                            // update HCE/HCEF routing and commitRouting if Nfc is enabled
+                            mCardEmulationManager.onTriggerRoutingTableUpdate();
+                        } else if (isNfcEnabled()) {
+                            // commit only tech/protocol route without HCE support
+                            mDeviceHost.commitRouting();
+                        }
+                    }
+                }
+            };
+
+    private final BroadcastReceiver mManagedProfileReceiver =
+            new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context context, Intent intent) {
+                    String action = intent.getAction();
+                    UserHandle user = intent.getParcelableExtra(Intent.EXTRA_USER);
+
+                    // User should be filled for below intents, check the existence.
+                    if (user == null) {
+                        Log.d(
+                                TAG,
+                                intent.getAction()
+                                        + "mManagedProfileReceiver.onReceive: broadcast without"
+                                        + " EXTRA_USER");
+                        return;
+                    }
+
+                    if (mCardEmulationManager == null) {
+                        return;
+                    }
+                    if (action.equals(Intent.ACTION_MANAGED_PROFILE_ADDED)
+                            || action.equals(Intent.ACTION_MANAGED_PROFILE_AVAILABLE)
+                            || action.equals(Intent.ACTION_MANAGED_PROFILE_REMOVED)
+                            || action.equals(Intent.ACTION_MANAGED_PROFILE_UNAVAILABLE)) {
+                        if (DBG) {
+                            Log.d(
+                                    TAG,
+                                    action
+                                            + "mManagedProfileReceiver.onReceive: UserId: "
+                                            + user.getIdentifier());
+                        }
+                        mCardEmulationManager.onManagedProfileChanged();
+                        setPaymentForegroundPreference(user.getIdentifier());
                         synchronized (NfcService.this) {
                             initTagAppPrefList();
                         }
-                    } finally {
-                        if (pendingResult != null) {
-                            pendingResult.finish();
-                        }
                     }
-                }, mNfcInjector.getBackgroundExecutor());
-            } else if (action.equals(Intent.ACTION_USER_ADDED)) {
-                int userId = intent.getIntExtra(Intent.EXTRA_USER_HANDLE, 0);
-                setPaymentForegroundPreference(userId);
-
-                if ((NFC_SNOOP_LOG_MODE.equals(NfcProperties.snoop_log_mode_values.FULL) ||
-                        NFC_VENDOR_DEBUG_ENABLED) &&
-                        mDeviceConfigFacade.getEnableDeveloperNotification()) {
-                    new NfcDeveloperOptionNotification(mContext.createContextAsUser(
-                            UserHandle.of(ActivityManager.getCurrentUser()), /*flags=*/0))
-                            .startNotification();
                 }
-            } else if (action.equals(Intent.ACTION_USER_UNLOCKED)) {
-                int userId = intent.getIntExtra(Intent.EXTRA_USER_HANDLE, 0);
-                // If this is first unlock after upgrading to NFC stack that is direct boot aware,
-                // migrate over the data from CE directory to DE directory for access before user
-                // unlock in subsequent bootups.
-                if (!mPrefs.getBoolean(PREF_MIGRATE_TO_DE_COMPLETE, false) && userId == 0) {
-                    Log.i(TAG, "mReceiver.onReceive: Migrating shared prefs to DE directory "
-                            + "from CE directory");
-                    Context ceContext = mContext.createCredentialProtectedStorageContext();
-                    SharedPreferences cePreferences =
-                        ceContext.getSharedPreferences(PREF, Context.MODE_PRIVATE);
-                    SharedPreferences ceTagPreferences =
-                            ceContext.getSharedPreferences(PREF_TAG_APP_LIST, Context.MODE_PRIVATE);
-                    Log.d(TAG, "mReceiver.onReceive: CE Shared Pref values: "
-                            + cePreferences.getAll() + ", " + ceTagPreferences.getAll());
-                    if (cePreferences.getAll().isEmpty()) {
-                        Log.d(TAG,
-                                "mReceiver.onReceive: No NFC Shared preferences to "
-                                        + "migrate from CE data");
-                    } else {
-                        if (!mContext.moveSharedPreferencesFrom(ceContext, PREF)) {
-                            Log.e(TAG,
-                                    "mReceiver.onReceive: Failed to migrate NFC Shared preferences "
-                                    + "to DE directory");
-                            return;
-                        }
-                    }
-                    if (ceTagPreferences.getAll().isEmpty()) {
-                        Log.d(TAG,
-                                "mReceiver.onReceive: No NFC Shared preferences for tag app "
-                                        + "to migrate from CE data");
-                    } else {
-                        if (!mContext.moveSharedPreferencesFrom(ceContext, PREF_TAG_APP_LIST)) {
-                            Log.e(TAG,
-                                    "mReceiver.onReceive: Failed to migrate NFC Shared "
-                                            + "preferences for tag app list to DE directory");
-                            return;
-                        }
-                        initTagAppPrefList();
-                    }
-                    if (mIsHceCapable) {
-                        mCardEmulationManager.migrateSettingsFilesFromCe(ceContext);
-                    }
-                    // If the move is completed, refresh our reference to the shared preferences.
-                    mPrefs = mContext.getSharedPreferences(PREF, Context.MODE_PRIVATE);
-                    mPrefsEditor = mPrefs.edit();
-                    mPrefsEditor.putBoolean(PREF_MIGRATE_TO_DE_COMPLETE, true);
-                    // Read the shared prefs again to determine if NFC should
-                    // be enabled or disabled.
-                    reinitializeAfterDeMigration();
-                }
-            }
-        }
-
-        private void reinitializeAfterDeMigration() {
-            if (shouldEnableNfc()) {
-                new EnableDisableTask().execute(TASK_ENABLE);
-            } else {
-                new EnableDisableTask().execute(TASK_DISABLE);
-            }
-            String secureNfcPreferenceKey = getSecureNfcPreferenceKeyForUser(mUserId);
-            synchronized (NfcService.this) {
-                if (mUserId == UserHandle.SYSTEM.getIdentifier()
-                        && !mPrefs.contains(PREF_SECURE_NFC_ON + "_"
-                                + UserHandle.SYSTEM.getIdentifier())) {
-                    mIsSecureNfcEnabled = mPrefs.getBoolean(PREF_SECURE_NFC_ON,
-                            mDeviceConfigFacade.getDefaultSecureNfcState())
-                            && mIsSecureNfcCapable;
-                } else {
-                    mIsSecureNfcEnabled = mPrefs.getBoolean(secureNfcPreferenceKey,
-                            mDeviceConfigFacade.getDefaultSecureNfcState())
-                            && mIsSecureNfcCapable;
-                }
-
-                mPrefsEditor.putBoolean(secureNfcPreferenceKey, mIsSecureNfcEnabled);
-                mPrefsEditor.apply();
-                mBackupManager.dataChanged();
-
-                mDeviceHost.setNfcSecure(mIsSecureNfcEnabled);
-
-                if (mIsHceCapable) {
-                    // update HCE/HCEF routing and commitRouting if Nfc is enabled
-                    mCardEmulationManager.onTriggerRoutingTableUpdate();
-                } else if (isNfcEnabled()) {
-                    // commit only tech/protocol route without HCE support
-                    mDeviceHost.commitRouting();
-                }
-            }
-        }
-    };
-
-    private final BroadcastReceiver mManagedProfileReceiver = new BroadcastReceiver() {
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            String action = intent.getAction();
-            UserHandle user = intent.getParcelableExtra(Intent.EXTRA_USER);
-
-            // User should be filled for below intents, check the existence.
-            if (user == null) {
-                Log.d(TAG, intent.getAction()
-                        + "mManagedProfileReceiver.onReceive: broadcast without EXTRA_USER");
-                return;
-            }
-
-            if (mCardEmulationManager == null) {
-                return;
-            }
-            if (action.equals(Intent.ACTION_MANAGED_PROFILE_ADDED) ||
-                    action.equals(Intent.ACTION_MANAGED_PROFILE_AVAILABLE) ||
-                    action.equals(Intent.ACTION_MANAGED_PROFILE_REMOVED) ||
-                    action.equals(Intent.ACTION_MANAGED_PROFILE_UNAVAILABLE)) {
-                if (DBG) {
-                    Log.d(TAG, action + "mManagedProfileReceiver.onReceive: UserId: "
-                            + user.getIdentifier());
-                }
-                mCardEmulationManager.onManagedProfileChanged();
-                setPaymentForegroundPreference(user.getIdentifier());
-                synchronized (NfcService.this) {
-                    initTagAppPrefList();
-                }
-            }
-        }
-    };
+            };
 
     private final BroadcastReceiver mOwnerReceiver = new BroadcastReceiver() {
         @Override

@@ -50,6 +50,7 @@ import org.mockito.MockitoSession;
 import org.mockito.internal.util.reflection.FieldSetter;
 import org.mockito.quality.Strictness;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.Executor;
 
@@ -1022,5 +1023,54 @@ public class NfcAdapterTest {
 
         when(mINfcAdapterServices.isRetailDemoModeEnabled()).thenReturn(false);
         assertFalse(oemExtension.isRetailDemoModeEnabled());
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.nfc.module.flags.Flags.FLAG_NFC_PAYMENT_AID_PERMISSIONS)
+    public void testGetAidsForPaymentPermission() throws RemoteException {
+        NfcAdapter adapter = createNfcInstance();
+        when(mINfcAdapterServices.getAidsForPaymentPermission())
+                .thenReturn(List.of("325041592E5359532E4444463031", "A0000000031010"));
+        List<String> aids = adapter.getAidsForPaymentPermission();
+        assertNotNull(aids);
+        assertEquals(2, aids.size());
+        assertTrue(aids.contains("325041592E5359532E4444463031"));
+        assertTrue(aids.contains("A0000000031010"));
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.nfc.module.flags.Flags.FLAG_NFC_PAYMENT_AID_PERMISSIONS)
+    public void testGetAidsForPaymentPermission_emptyList() throws RemoteException {
+        NfcAdapter adapter = createNfcInstance();
+        when(mINfcAdapterServices.getAidsForPaymentPermission())
+                .thenReturn(Collections.emptyList());
+        List<String> aids = adapter.getAidsForPaymentPermission();
+        assertNotNull(aids);
+        assertTrue(aids.isEmpty());
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.nfc.module.flags.Flags.FLAG_NFC_PAYMENT_AID_PERMISSIONS)
+    public void testGetAidsForPaymentPermission_remoteException() throws RemoteException {
+        NfcAdapter adapter = createNfcInstance();
+        when(mINfcAdapterServices.getAidsForPaymentPermission()).thenThrow(new RemoteException());
+        List<String> aids = adapter.getAidsForPaymentPermission();
+        assertNotNull(aids);
+        assertTrue(aids.isEmpty());
+    }
+
+    @Test(expected = UnsupportedOperationException.class)
+    @RequiresFlagsEnabled(com.android.nfc.module.flags.Flags.FLAG_NFC_PAYMENT_AID_PERMISSIONS)
+    public void testGetAidsForPaymentPermission_unsupportedDevice() throws RemoteException {
+        NfcAdapter adapter = createNfcInstance();
+        try {
+            FieldSetter.setField(
+                    adapter, adapter.getClass().getDeclaredField("sHasNfcFeature"), false);
+            FieldSetter.setField(
+                    adapter, adapter.getClass().getDeclaredField("sHasCeFeature"), false);
+        } catch (NoSuchFieldException nsfe) {
+            throw new RuntimeException(nsfe);
+        }
+        adapter.getAidsForPaymentPermission();
     }
 }
