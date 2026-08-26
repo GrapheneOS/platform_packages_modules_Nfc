@@ -3527,4 +3527,18 @@ public class CardEmulationManagerTest {
         mCardEmulationManager.onTagDisconnected();
         verify(mHostEmulationManager).onTagDisconnected();
     }
+
+    @Test
+    public void testIsCardEmulationActivated() {
+        when(mHostEmulationManager.isHostCardEmulationActivated()).thenReturn(false);
+        when(mHostNfcFEmulationManager.isHostCardEmulationActivated()).thenReturn(false);
+        assertThat(mCardEmulationManager.isCardEmulationActivated()).isFalse();
+
+        when(mHostEmulationManager.isHostCardEmulationActivated()).thenReturn(true);
+        assertThat(mCardEmulationManager.isCardEmulationActivated()).isTrue();
+
+        when(mHostEmulationManager.isHostCardEmulationActivated()).thenReturn(false);
+        when(mHostNfcFEmulationManager.isHostCardEmulationActivated()).thenReturn(true);
+        assertThat(mCardEmulationManager.isCardEmulationActivated()).isTrue();
+    }
 }

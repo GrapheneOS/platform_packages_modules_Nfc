@@ -1694,7 +1694,8 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
         @Override
         public int setDefaultNfcSubscriptionId(int subscriptionId, String pkgName) {
             NfcPermissions.enforceAdminPermissions(mContext);
-            enforceTelephonySubscriptionFeatureWithException(pkgName, "setDefaultNfcSubscriptionId");
+            enforceTelephonySubscriptionFeatureWithException(
+                    pkgName, "setDefaultNfcSubscriptionId");
             mPreferredSubscriptionService.setPreferredSubscriptionId(subscriptionId, true);
             // TODO(b/321314635): Write to NFC persistent setting.
             return CardEmulation.SET_SUBSCRIPTION_ID_STATUS_SUCCESS;
@@ -1703,7 +1704,8 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
         @Override
         public int getDefaultNfcSubscriptionId(String pkgName) {
             NfcPermissions.enforceUserPermissions(mContext);
-            enforceTelephonySubscriptionFeatureWithException(pkgName, "getDefaultNfcSubscriptionId");
+            enforceTelephonySubscriptionFeatureWithException(
+                    pkgName, "getDefaultNfcSubscriptionId");
             // TODO(b/321314635): Read NFC persistent setting.
             return mPreferredSubscriptionService.getPreferredSubscriptionId();
         }
@@ -2140,8 +2142,16 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
         return mAidCache.isPreferredServicePackageNameForUser(packageName, userId);
     }
 
+    /** Returns true if host card emulation is currently activated. */
     public boolean isHostCardEmulationActivated() {
         return mHostEmulationManager.isHostCardEmulationActivated();
+    }
+
+    /** Returns true if either host card emulation (HCE APDU or NFC-F) is currently activated. */
+    public boolean isCardEmulationActivated() {
+        return isHostCardEmulationActivated()
+                || (mHostNfcFEmulationManager != null
+                        && mHostNfcFEmulationManager.isHostCardEmulationActivated());
     }
 
     Optional<SubscriptionInfo> getActiveSubscriptionInfoById(int subscriptionId) {
