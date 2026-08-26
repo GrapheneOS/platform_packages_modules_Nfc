@@ -5089,6 +5089,12 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                         CardEmulation.NFC_INTERNAL_ERROR_NFC_CRASH_RESTART);
             }
             storeNativeCrashLogs();
+            synchronized (mCancelWaiter) {
+                if (mCanceled) {
+                    Log.i(TAG, "run: Watchdog cancelled during crash dump, aborting skipped");
+                    return;
+                }
+            }
             mDeviceHost.doAbort(getName());
         }
 
