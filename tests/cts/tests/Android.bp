@@ -63,7 +63,7 @@ android_test {
         "mts-nfc",
         "mcts-nfc",
     ],
-    min_sdk_version: "36",
+    min_sdk_version: "37",
     jarjar_rules: ":nfc-cts-jarjar-rules",
 }
 
@@ -91,7 +91,7 @@ android_test {
         "general-tests",
     ],
     test_config: "InteractiveAndroidTest.xml",
-    min_sdk_version: "36",
+    min_sdk_version: "37",
     jarjar_rules: ":nfc-cts-jarjar-rules",
 }
 

@@ -70,6 +70,6 @@ android_test {
         "mts-nfc",
     ],
     compile_multilib: "both",
-    min_sdk_version: "36",
+    min_sdk_version: "37",
     jarjar_rules: "jarjar-rules.txt",
 }
