@@ -28,6 +28,8 @@ import android.content.res.Resources;
 import android.nfc.Constants;
 import android.nfc.NfcFrameworkInitializer;
 import android.nfc.NfcServiceManager;
+import android.os.Binder;
+import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
@@ -316,6 +318,22 @@ public class NfcInjector {
         // Check for root uid to help invoking privileged APIs from rooted shell only.
         return callingUid == Process.SYSTEM_UID || callingUid == Process.NFC_UID
                 || callingUid == Process.ROOT_UID;
+    }
+
+    /** Returns true if the build is debuggable. */
+    public boolean isDebuggable() {
+        return Build.isDebuggable();
+    }
+
+    /** Returns true if running in user test harness mode. */
+    public boolean isRunningInUserTestHarness() {
+        return ActivityManager.isRunningInUserTestHarness()
+                || ActivityManager.isRunningInTestHarness();
+    }
+
+    /** Returns the calling UID of the current Binder transaction. */
+    public int getCallingUid() {
+        return Binder.getCallingUid();
     }
 
     /**

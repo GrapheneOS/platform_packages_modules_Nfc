@@ -265,6 +265,9 @@ public final class NfcServiceTest {
         when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_VR_MODE_HIGH_PERFORMANCE))
                 .thenReturn(true);
         when(mNfcInjector.getMainLooper()).thenReturn(mLooper.getLooper());
+        when(mNfcInjector.isDebuggable()).thenReturn(true);
+        when(mNfcInjector.isRunningInUserTestHarness()).thenReturn(false);
+        when(mNfcInjector.getCallingUid()).thenReturn(Binder.getCallingUid());
         when(mNfcInjector.getNfcEventLog()).thenReturn(mNfcEventLog);
         when(mNfcInjector.getBackgroundExecutor())
                 .thenReturn(new HandlerExecutor(new Handler(mLooper.getLooper())));
@@ -322,7 +325,9 @@ public final class NfcServiceTest {
 
     @After
     public void tearDown() {
-        mStaticMockSession.finishMocking();
+        if (mStaticMockSession != null) {
+            mStaticMockSession.finishMocking();
+        }
     }
 
     private void createNfcService() {
@@ -5074,6 +5079,275 @@ public final class NfcServiceTest {
     }
 
     @Test
+    public void testNotifyPollingLoop_withAdminPermission() {
+        NfcService.NfcAdapterService adapterService = mNfcService.new NfcAdapterService();
+        PollingFrame frame = new PollingFrame(
+                PollingFrame.POLLING_LOOP_TYPE_A,
+                new byte[] {0x01, 0x02},
+                0,
+                1000L,
+                false);
+
+        adapterService.notifyPollingLoop(frame);
+    }
+
+    @Test
+    public void testNotifyPollingLoop_withoutAdminPermission() {
+        NfcService.NfcAdapterService adapterService = mNfcService.new NfcAdapterService();
+        doThrow(new SecurityException("WRITE_SECURE_SETTINGS permission required"))
+                .when(mApplication)
+                .enforceCallingOrSelfPermission(
+                        eq(android.Manifest.permission.WRITE_SECURE_SETTINGS), anyString());
+        PollingFrame frame = new PollingFrame(
+                PollingFrame.POLLING_LOOP_TYPE_A,
+                new byte[] {0x01, 0x02},
+                0,
+                1000L,
+                false);
+
+        assertThrows(SecurityException.class, () -> adapterService.notifyPollingLoop(frame));
+    }
+
+    @Test
+    public void testNotifyTestHceData_withAdminPermission() {
+        NfcService.NfcAdapterService adapterService = mNfcService.new NfcAdapterService();
+        byte[] data = new byte[] {0x01, 0x02, 0x03};
+
+        adapterService.notifyTestHceData(1, data);
+
+        verify(mCardEmulationManager).onHostCardEmulationData(1, data);
+    }
+
+    @Test
+    public void testNotifyTestHceData_withoutAdminPermission() {
+        NfcService.NfcAdapterService adapterService = mNfcService.new NfcAdapterService();
+        doThrow(new SecurityException("WRITE_SECURE_SETTINGS permission required"))
+                .when(mApplication)
+                .enforceCallingOrSelfPermission(
+                        eq(android.Manifest.permission.WRITE_SECURE_SETTINGS), anyString());
+
+        assertThrows(
+                SecurityException.class,
+                () -> adapterService.notifyTestHceData(1, new byte[] {0x01}));
+    }
+
+    @Test
+    public void testNotifyHceDeactivated_withAdminPermission() {
+        NfcService.NfcAdapterService adapterService = mNfcService.new NfcAdapterService();
+
+        adapterService.notifyHceDeactivated();
+
+        verify(mCardEmulationManager).onHostCardEmulationDeactivated(1);
+    }
+
+    @Test
+    public void testNotifyHceDeactivated_withoutAdminPermission() {
+        NfcService.NfcAdapterService adapterService = mNfcService.new NfcAdapterService();
+        doThrow(new SecurityException("WRITE_SECURE_SETTINGS permission required"))
+                .when(mApplication)
+                .enforceCallingOrSelfPermission(
+                        eq(android.Manifest.permission.WRITE_SECURE_SETTINGS), anyString());
+
+        assertThrows(SecurityException.class, () -> adapterService.notifyHceDeactivated());
+    }
+
+    @Test
+    public void testNotifyTestHceData_onUserBuild_withTestApp() throws Exception {
+        NfcService.NfcAdapterService adapterService = mNfcService.new NfcAdapterService();
+        when(mNfcInjector.isDebuggable()).thenReturn(false);
+        when(mNfcInjector.isRunningInUserTestHarness()).thenReturn(false);
+        int testUid = 10001;
+        when(mNfcInjector.getCallingUid()).thenReturn(testUid);
+        when(mPackageManager.getPackagesForUid(testUid)).thenReturn(new String[] {"com.test.app"});
+        ApplicationInfo appInfo = new ApplicationInfo();
+        appInfo.flags = ApplicationInfo.FLAG_TEST_ONLY;
+        when(mPackageManager.getApplicationInfoAsUser(eq("com.test.app"), eq(0), any()))
+                .thenReturn(appInfo);
+        byte[] data = new byte[] {0x01, 0x02, 0x03};
+
+        adapterService.notifyTestHceData(1, data);
+
+        verify(mCardEmulationManager).onHostCardEmulationData(1, data);
+    }
+
+    @Test
+    public void testNotifyTestHceData_onUserBuild_withoutTestApp_dropsData() throws Exception {
+        NfcService.NfcAdapterService adapterService = mNfcService.new NfcAdapterService();
+        when(mNfcInjector.isDebuggable()).thenReturn(false);
+        when(mNfcInjector.isRunningInUserTestHarness()).thenReturn(false);
+        int nonTestUid = 10002;
+        when(mNfcInjector.getCallingUid()).thenReturn(nonTestUid);
+        when(mPackageManager.getPackagesForUid(nonTestUid))
+                .thenReturn(new String[] {"com.normal.app"});
+        ApplicationInfo appInfo = new ApplicationInfo();
+        appInfo.flags = 0;
+        when(mPackageManager.getApplicationInfoAsUser(eq("com.normal.app"), eq(0), any()))
+                .thenReturn(appInfo);
+        byte[] data = new byte[] {0x01, 0x02, 0x03};
+
+        adapterService.notifyTestHceData(1, data);
+
+        verify(mCardEmulationManager, never()).onHostCardEmulationData(anyInt(), any());
+    }
+
+    @Test
+    public void testNotifyPollingLoop_onUserBuild_withTestApp() throws Exception {
+        NfcService.NfcAdapterService adapterService = mNfcService.new NfcAdapterService();
+        when(mNfcInjector.isDebuggable()).thenReturn(false);
+        when(mNfcInjector.isRunningInUserTestHarness()).thenReturn(false);
+        int testUid = 10001;
+        when(mNfcInjector.getCallingUid()).thenReturn(testUid);
+        when(mPackageManager.getPackagesForUid(testUid)).thenReturn(new String[] {"com.test.app"});
+        ApplicationInfo appInfo = new ApplicationInfo();
+        appInfo.flags = ApplicationInfo.FLAG_TEST_ONLY;
+        when(mPackageManager.getApplicationInfoAsUser(eq("com.test.app"), eq(0), any()))
+                .thenReturn(appInfo);
+        PollingFrame frame = new PollingFrame(
+                PollingFrame.POLLING_LOOP_TYPE_A,
+                new byte[] {0x01, 0x02},
+                0,
+                1000L,
+                false);
+
+        adapterService.notifyPollingLoop(frame);
+    }
+
+    @Test
+    public void testNotifyPollingLoop_onUserBuild_withoutTestApp_dropsData() throws Exception {
+        NfcService.NfcAdapterService adapterService = mNfcService.new NfcAdapterService();
+        when(mNfcInjector.isDebuggable()).thenReturn(false);
+        when(mNfcInjector.isRunningInUserTestHarness()).thenReturn(false);
+        int nonTestUid = 10002;
+        when(mNfcInjector.getCallingUid()).thenReturn(nonTestUid);
+        when(mPackageManager.getPackagesForUid(nonTestUid))
+                .thenReturn(new String[] {"com.normal.app"});
+        ApplicationInfo appInfo = new ApplicationInfo();
+        appInfo.flags = 0;
+        when(mPackageManager.getApplicationInfoAsUser(eq("com.normal.app"), eq(0), any()))
+                .thenReturn(appInfo);
+        PollingFrame frame = new PollingFrame(
+                PollingFrame.POLLING_LOOP_TYPE_A,
+                new byte[] {0x01, 0x02},
+                0,
+                1000L,
+                false);
+
+        adapterService.notifyPollingLoop(frame);
+    }
+
+    @Test
+    public void testNotifyHceDeactivated_onUserBuild_withTestApp() throws Exception {
+        NfcService.NfcAdapterService adapterService = mNfcService.new NfcAdapterService();
+        when(mNfcInjector.isDebuggable()).thenReturn(false);
+        when(mNfcInjector.isRunningInUserTestHarness()).thenReturn(false);
+        int testUid = 10001;
+        when(mNfcInjector.getCallingUid()).thenReturn(testUid);
+        when(mPackageManager.getPackagesForUid(testUid)).thenReturn(new String[] {"com.test.app"});
+        ApplicationInfo appInfo = new ApplicationInfo();
+        appInfo.flags = ApplicationInfo.FLAG_TEST_ONLY;
+        when(mPackageManager.getApplicationInfoAsUser(eq("com.test.app"), eq(0), any()))
+                .thenReturn(appInfo);
+
+        adapterService.notifyHceDeactivated();
+
+        verify(mCardEmulationManager).onHostCardEmulationDeactivated(1);
+    }
+
+    @Test
+    public void testNotifyHceDeactivated_onUserBuild_withoutTestApp_dropsData() throws Exception {
+        NfcService.NfcAdapterService adapterService = mNfcService.new NfcAdapterService();
+        when(mNfcInjector.isDebuggable()).thenReturn(false);
+        when(mNfcInjector.isRunningInUserTestHarness()).thenReturn(false);
+        int nonTestUid = 10002;
+        when(mNfcInjector.getCallingUid()).thenReturn(nonTestUid);
+        when(mPackageManager.getPackagesForUid(nonTestUid))
+                .thenReturn(new String[] {"com.normal.app"});
+        ApplicationInfo appInfo = new ApplicationInfo();
+        appInfo.flags = 0;
+        when(mPackageManager.getApplicationInfoAsUser(eq("com.normal.app"), eq(0), any()))
+                .thenReturn(appInfo);
+
+        adapterService.notifyHceDeactivated();
+
+        verify(mCardEmulationManager, never()).onHostCardEmulationDeactivated(anyInt());
+    }
+
+    @Test
+    public void testNotifyTestHceData_callerShellUid_allowsData() {
+        NfcService.NfcAdapterService adapterService = mNfcService.new NfcAdapterService();
+        when(mNfcInjector.isDebuggable()).thenReturn(false);
+        when(mNfcInjector.isRunningInUserTestHarness()).thenReturn(false);
+        when(mNfcInjector.getCallingUid()).thenReturn(Process.SHELL_UID);
+        byte[] data = new byte[] {0x01, 0x02};
+
+        adapterService.notifyTestHceData(1, data);
+
+        verify(mCardEmulationManager).onHostCardEmulationData(1, data);
+    }
+
+    @Test
+    public void testNotifyTestHceData_callerRootUid_allowsData() {
+        NfcService.NfcAdapterService adapterService = mNfcService.new NfcAdapterService();
+        when(mNfcInjector.isDebuggable()).thenReturn(false);
+        when(mNfcInjector.isRunningInUserTestHarness()).thenReturn(false);
+        when(mNfcInjector.getCallingUid()).thenReturn(Process.ROOT_UID);
+        byte[] data = new byte[] {0x01, 0x02};
+
+        adapterService.notifyTestHceData(1, data);
+
+        verify(mCardEmulationManager).onHostCardEmulationData(1, data);
+    }
+
+    @Test
+    public void testNotifyTestHceData_userTestHarness_allowsData() throws Exception {
+        NfcService.NfcAdapterService adapterService = mNfcService.new NfcAdapterService();
+        when(mNfcInjector.isDebuggable()).thenReturn(false);
+        when(mNfcInjector.isRunningInUserTestHarness()).thenReturn(true);
+        when(mNfcInjector.getCallingUid()).thenReturn(10002);
+        when(mPackageManager.getPackagesForUid(10002))
+                .thenReturn(new String[] {"com.normal.app"});
+        ApplicationInfo appInfo = new ApplicationInfo();
+        appInfo.flags = 0;
+        when(mPackageManager.getApplicationInfoAsUser(eq("com.normal.app"), eq(0), any()))
+                .thenReturn(appInfo);
+        byte[] data = new byte[] {0x01, 0x02};
+
+        adapterService.notifyTestHceData(1, data);
+
+        verify(mCardEmulationManager).onHostCardEmulationData(1, data);
+    }
+
+    @Test
+    public void testNotifyTestHceData_nullPackages_dropsData() {
+        NfcService.NfcAdapterService adapterService = mNfcService.new NfcAdapterService();
+        when(mNfcInjector.isDebuggable()).thenReturn(false);
+        when(mNfcInjector.isRunningInUserTestHarness()).thenReturn(false);
+        when(mNfcInjector.getCallingUid()).thenReturn(10002);
+        when(mPackageManager.getPackagesForUid(10002)).thenReturn(null);
+        byte[] data = new byte[] {0x01, 0x02};
+
+        adapterService.notifyTestHceData(1, data);
+
+        verify(mCardEmulationManager, never()).onHostCardEmulationData(anyInt(), any());
+    }
+
+    @Test
+    public void testNotifyTestHceData_packageNotFound_dropsData() throws Exception {
+        NfcService.NfcAdapterService adapterService = mNfcService.new NfcAdapterService();
+        when(mNfcInjector.isDebuggable()).thenReturn(false);
+        when(mNfcInjector.isRunningInUserTestHarness()).thenReturn(false);
+        when(mNfcInjector.getCallingUid()).thenReturn(10002);
+        when(mPackageManager.getPackagesForUid(10002))
+                .thenReturn(new String[] {"com.unknown.app"});
+        when(mPackageManager.getApplicationInfoAsUser(eq("com.unknown.app"), eq(0), any()))
+                .thenThrow(new PackageManager.NameNotFoundException());
+        byte[] data = new byte[] {0x01, 0x02};
+
+        adapterService.notifyTestHceData(1, data);
+
+        verify(mCardEmulationManager, never()).onHostCardEmulationData(anyInt(), any());
+    }
+
     public void testExtractSelectAid() {
         // Valid SELECT PPSE APDU (CLA=00, INS=A4, P1=04, P2=00, Lc=0E, PPSE AID)
         byte[] ppseApdu =

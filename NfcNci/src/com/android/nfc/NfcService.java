@@ -109,7 +109,6 @@ import android.os.Process;
 import android.os.RemoteException;
 import android.os.ResultReceiver;
 import android.os.SystemClock;
-import android.os.SystemProperties;
 import android.os.Trace;
 import android.os.UserHandle;
 import android.os.UserManager;
@@ -189,8 +188,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
 public class NfcService implements DeviceHostListener, ForegroundUtils.Callback {
-    static final boolean IS_DEBUGGABLE =
-            SystemProperties.getInt("ro.debuggable", 0) == 1;
     static final boolean DBG = NfcProperties.debug_enabled().orElse(true);
     static final boolean VDBG = NfcProperties.verbose_debug_enabled().orElse(false);
     static final String TAG = "NfcService";
@@ -504,7 +501,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     Context mContext;
     NfcInjector mNfcInjector;
     NfcEventLog mNfcEventLog;
-    private DeviceHost mDeviceHost;
+    DeviceHost mDeviceHost;
     private GesturePollFrameObserver mGesturePollFrameObserver;
     private SharedPreferences mPrefs;
     private SharedPreferences.Editor mPrefsEditor;
@@ -3895,11 +3892,45 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
             mWlcStateListener.remove(listener);
         }
 
+        private boolean isCallerTestApp() {
+            int callingUid = mNfcInjector.getCallingUid();
+            if (callingUid == Process.SHELL_UID || callingUid == Process.ROOT_UID) {
+                return true;
+            }
+            PackageManager pm = mContext.getPackageManager();
+            if (pm == null) {
+                return false;
+            }
+            String[] packages = pm.getPackagesForUid(callingUid);
+            if (packages == null) {
+                return false;
+            }
+            UserHandle userHandle = UserHandle.getUserHandleForUid(callingUid);
+            for (String pkg : packages) {
+                try {
+                    ApplicationInfo info = pm.getApplicationInfoAsUser(pkg, 0, userHandle);
+                    if ((info.flags & ApplicationInfo.FLAG_TEST_ONLY) != 0) {
+                        return true;
+                    }
+                } catch (PackageManager.NameNotFoundException ignored) {
+                    // Package was uninstalled or not found for this user; check next package.
+                }
+            }
+            return false;
+        }
+
+        private boolean isTestOrDebugCaller() {
+            return mNfcInjector.isDebuggable()
+                    || mNfcInjector.isRunningInUserTestHarness()
+                    || isCallerTestApp();
+        }
+
         @Override
         public void notifyPollingLoop(PollingFrame frame) {
             NfcPermissions.enforceAdminPermissions(mContext);
-            if (!IS_DEBUGGABLE && !ActivityManager.isRunningInTestHarness()) {
-                Log.e(TAG, "notifyPollingLoop: only allowed in debuggable builds");
+            if (!isTestOrDebugCaller()) {
+                Log.e(TAG, "notifyPollingLoop: only allowed in debuggable builds or "
+                        + "test applications");
                 return;
             }
             try {
@@ -3945,7 +3976,9 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                         + " 03 " + type_str
                         + " 00 " + String.format("%02x", 5 + frame_data_length) + " "
                         + timestampBytes + " " + String.format("%02x", gain) + frame_data_str);
-                ((NativeNfcManager) mDeviceHost).injectNtf(data);
+                if (mDeviceHost instanceof NativeNfcManager) {
+                    ((NativeNfcManager) mDeviceHost).injectNtf(data);
+                }
             } catch (Exception ex) {
                 Log.e(TAG, "notifyPollingLoop: error when notifying polling loop", ex);
             }
@@ -3954,8 +3987,9 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         @Override
         public void notifyTestHceData(int technology, byte[] data) {
             NfcPermissions.enforceAdminPermissions(mContext);
-            if (!IS_DEBUGGABLE && !ActivityManager.isRunningInTestHarness()) {
-                Log.e(TAG, "notifyTestHceData: only allowed in debuggable builds");
+            if (!isTestOrDebugCaller()) {
+                Log.e(TAG, "notifyTestHceData: only allowed in debuggable builds or "
+                        + "test applications");
                 return;
             }
             onHostCardEmulationData(technology, data);
@@ -3964,8 +3998,9 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         @Override
         public void notifyHceDeactivated() {
             NfcPermissions.enforceAdminPermissions(mContext);
-            if (!IS_DEBUGGABLE && !ActivityManager.isRunningInTestHarness()) {
-                Log.e(TAG, "notifyHceDeactivated: only allowed in debuggable builds");
+            if (!isTestOrDebugCaller()) {
+                Log.e(TAG, "notifyHceDeactivated: only allowed in debuggable builds or "
+                        + "test applications");
                 return;
             }
             try {
