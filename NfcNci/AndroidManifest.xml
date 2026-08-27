@@ -73,6 +73,7 @@
     <uses-permission android:name="android.permission.MODIFY_PHONE_STATE"/>
     <uses-permission android:name="android.permission.WRITE_SECURITY_LOG"/>
     <uses-permission android:name="android.permission.UPDATE_DEVICE_STATS"/>
+    <uses-permission android:name="android.permission.REGISTER_STATS_PULL_ATOM" />
 
     <protected-broadcast android:name="android.nfc.intent.action.WATCHDOG" />
     <application android:name=".NfcApplication"

@@ -312,7 +312,7 @@ public class CardEmulationManager implements RegisteredServicesCache.Callback,
             statsManager.setPullAtomCallback(
                     com.android.nfc.NfcStatsLog.NFC_REGISTERED_AID_ENTRY,
                     null,
-                    mHandler::post,
+                    Runnable::run,
                     new NfcAidPullAtomCallback(mAidCache));
         }
     }
