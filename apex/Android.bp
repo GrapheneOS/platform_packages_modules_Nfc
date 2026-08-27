@@ -110,6 +110,7 @@ soong_config_module_type {
 custom_bootclasspath_fragment {
     name: "com.android.nfcservices-bootclasspath-fragment",
     contents: ["framework-nfc"],
+    min_sdk_version: "37",
     apex_available: ["com.android.nfcservices"],
     dex_preopt: {
         profile: "packages/modules/Nfc/apex/boot-image-profile.txt",

@@ -71,6 +71,9 @@ public class NfcTagAllowNotificationTest {
         Resources mockResources = Mockito.mock(Resources.class);
         when(mockResources.getString(eq(R.string.tag_app_alert_title))).thenReturn(TITLE);
         when(mockResources.getString(eq(R.string.tag_app_alert_message))).thenReturn(MESSAGE);
+        when(mockResources.getString(eq(R.string.tag_app_alert_action_button))).thenReturn("Allow");
+        when(mockResources.getString(eq(R.string.tag_app_alert_action_blocked_button)))
+                .thenReturn("Block");
         mAppNames = new ArrayList<String>();
         mAppNames.add(NAME);
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
@@ -119,5 +122,7 @@ public class NfcTagAllowNotificationTest {
     public void testStartNotification() {
         mNfcTagAllowNotification.startNotification();
         verify(mMockNotificationManager).createNotificationChannel(any());
+        verify(mMockNotificationManager)
+                .notify(eq(NfcTagAllowNotification.NOTIFICATION_ID_NFC), any());
     }
 }

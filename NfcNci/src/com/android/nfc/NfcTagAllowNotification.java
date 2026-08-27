@@ -74,19 +74,38 @@ public class NfcTagAllowNotification {
             builder.setContentText(message)
                     .setStyle(new Notification.BigTextStyle().bigText(message));
         }
-        Intent infoIntent = new Intent().setAction(NfcAdapter.ACTION_CHANGE_TAG_INTENT_PREFERENCE);
-        PendingIntent pIntent = PendingIntent.getActivity(mContext, 0, infoIntent,
-                PendingIntent.FLAG_ONE_SHOT | PendingIntent.FLAG_IMMUTABLE);
+        Intent infoIntent =
+                new Intent(NfcAdapter.ACTION_CHANGE_TAG_INTENT_PREFERENCE)
+                        .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        PendingIntent pIntent =
+                PendingIntent.getActivity(
+                        mContext,
+                        0,
+                        infoIntent,
+                        PendingIntent.FLAG_ONE_SHOT | PendingIntent.FLAG_IMMUTABLE);
+        Intent actionIntent = new Intent(mContext, NfcTagAllowNotificationReceiver.class);
+        actionIntent.setAction(NfcTagAllowNotificationReceiver.ACTION_TAG_ALLOW);
+        actionIntent.putExtra(NfcTagAllowNotificationReceiver.EXTRA_PENDING_INTENT, pIntent);
+        PendingIntent actionPendingIntent =
+                PendingIntent.getBroadcast(
+                        mContext,
+                        0,
+                        actionIntent,
+                        PendingIntent.FLAG_ONE_SHOT
+                                | PendingIntent.FLAG_IMMUTABLE
+                                | PendingIntent.FLAG_UPDATE_CURRENT);
         String btnAllowStr = mContext.getString(R.string.tag_app_alert_action_button);
         String btnBlockStr = mContext.getString(R.string.tag_app_alert_action_blocked_button);
-        Notification.Action action = new Notification.Action.Builder(null,
-                mAllow ? btnAllowStr : btnBlockStr, pIntent).build();
+        Notification.Action action =
+                new Notification.Action.Builder(
+                                null, mAllow ? btnAllowStr : btnBlockStr, actionPendingIntent)
+                        .build();
         builder.setContentTitle(mContext.getString(R.string.tag_app_alert_title))
                 .setSmallIcon(R.drawable.nfc_icon)
                 .setPriority(NotificationManager.IMPORTANCE_DEFAULT)
                 .setAutoCancel(true)
                 .addAction(action)
-                .setContentIntent(pIntent);
+                .setContentIntent(actionPendingIntent);
         mNotificationChannel = new NotificationChannel(NFC_NOTIFICATION_CHANNEL,
                 mContext.getString(R.string.nfcUserLabel), NotificationManager.IMPORTANCE_DEFAULT);
         NotificationManager notificationManager =

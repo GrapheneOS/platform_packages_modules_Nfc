@@ -965,6 +965,43 @@ public final class NfcOemExtension {
     }
 
     /**
+     * Sets whether to block public APIs from overwriting reader mode when
+     * polling is disabled via {@link NfcAdapter#setReaderModePollingEnabled(boolean)}.
+     *
+     * <p>When set to {@code true}, third-party or public API calls (such as
+     * {@link NfcAdapter#enableReaderMode(
+     * android.app.Activity, NfcAdapter.ReaderCallback, int, android.os.Bundle)}
+     * or {@link NfcAdapter#setDiscoveryTechnology(android.app.Activity, int, int)}) will not be
+     * allowed to re-enable polling while reader mode polling is disabled.
+     * When set to {@code false}, public APIs may overwrite reader mode.
+     *
+     * @param blocked true to block public APIs from overwriting reader mode,
+     *                false otherwise.
+     */
+    @SystemApi
+    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_27Q2_UPDATES)
+    @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS)
+    public void setReaderModeOverwriteBlocked(boolean blocked) {
+        NfcAdapter.callService(
+                () -> NfcAdapter.sService.setReaderModeOverwriteBlocked(blocked));
+    }
+
+    /**
+     * Returns whether public APIs are blocked from overwriting reader mode when
+     * polling is disabled via {@link NfcAdapter#setReaderModePollingEnabled(boolean)}.
+     *
+     * @return true if public APIs are blocked from overwriting reader mode,
+     *         false otherwise.
+     */
+    @SystemApi
+    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_27Q2_UPDATES)
+    @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS)
+    public boolean isReaderModeOverwriteBlocked() {
+        return NfcAdapter.callServiceReturn(
+                () -> NfcAdapter.sService.isReaderModeOverwriteBlocked(), false);
+    }
+
+    /**
      * Get current routing status
      *
      * @return {@link RoutingStatus} indicating the default route, default ISO-DEP

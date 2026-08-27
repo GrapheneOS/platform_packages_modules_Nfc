@@ -109,7 +109,6 @@ import android.os.Process;
 import android.os.RemoteException;
 import android.os.ResultReceiver;
 import android.os.SystemClock;
-import android.os.SystemProperties;
 import android.os.Trace;
 import android.os.UserHandle;
 import android.os.UserManager;
@@ -189,8 +188,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
 public class NfcService implements DeviceHostListener, ForegroundUtils.Callback {
-    static final boolean IS_DEBUGGABLE =
-            SystemProperties.getInt("ro.debuggable", 0) == 1;
     static final boolean DBG = NfcProperties.debug_enabled().orElse(true);
     static final boolean VDBG = NfcProperties.verbose_debug_enabled().orElse(false);
     static final String TAG = "NfcService";
@@ -410,10 +407,13 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     private static int nci_version = NCI_VERSION_1_0;
     // NFC Execution Environment
     // fields below are protected by this
-    private final boolean mPollingDisableAllowed;
-    private HashMap<Integer, ReaderModeDeathRecipient> mPollingDisableDeathRecipients =
+    @VisibleForTesting
+    boolean mPollingDisableAllowed;
+    @VisibleForTesting
+    HashMap<Integer, ReaderModeDeathRecipient> mPollingDisableDeathRecipients =
             new HashMap<Integer, ReaderModeDeathRecipient>();
-    private final ReaderModeDeathRecipient mReaderModeDeathRecipient =
+    @VisibleForTesting
+    final ReaderModeDeathRecipient mReaderModeDeathRecipient =
             new ReaderModeDeathRecipient();
     private final SeServiceDeathRecipient mSeServiceDeathRecipient =
             new SeServiceDeathRecipient();
@@ -501,7 +501,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     Context mContext;
     NfcInjector mNfcInjector;
     NfcEventLog mNfcEventLog;
-    private DeviceHost mDeviceHost;
+    DeviceHost mDeviceHost;
     private GesturePollFrameObserver mGesturePollFrameObserver;
     private SharedPreferences mPrefs;
     private SharedPreferences.Editor mPrefsEditor;
@@ -529,6 +529,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     boolean mIsRecovering;
     boolean mIsNfcUserRestricted;
     boolean mIsRetailDemoModeEnabled = false;
+    boolean mReaderModeOverwriteBlocked = false;
     boolean mIsWatchType;
     boolean mPendingPowerStateUpdate;
     boolean mIsWlcCapable;
@@ -2556,6 +2557,12 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                 if (isNfcEnabled()) {
                     applyRouting(false);
                 }
+            } else if (com.android.nfc.module.flags.Flags.nfcstack27q2Updates()) {
+                mReaderModeParams = new ReaderModeParams();
+                mReaderModeParams.flags = DISABLE_POLLING_FLAGS;
+                if (isNfcEnabled()) {
+                    applyRouting(false);
+                }
             }
         }
     }
@@ -3289,10 +3296,22 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         private void handleTemporaryTechnologyUpdate(IBinder binder, int pollTech, int listenTech,
                 String packageName, int callingUid) {
             checkAndHandleRemovalDetectionMode(false);
+            boolean privilegedCaller = NfcInjector.isPrivileged(callingUid)
+                    || NfcPermissions.checkAdminPermissions(mContext);
+            privilegedCaller |= packageName.equals(SYSTEM_UI);
             synchronized (NfcService.this) {
                 if (!isNfcEnabled()) {
                     Log.d(TAG, "handleTemporaryTechnologyUpdate: NFC is not enabled.");
                     return;
+                }
+                if (mPollingDisableDeathRecipients.size() != 0) {
+                    if (com.android.nfc.module.flags.Flags.nfcstack27q2Updates()
+                            && mReaderModeOverwriteBlocked
+                            && !privilegedCaller) {
+                        Log.e(TAG, "handleTemporaryTechnologyUpdate: active polling is forced to"
+                                + " disable now");
+                        return;
+                    }
                 }
 
                 Log.d(TAG, "handleTemporaryTechnologyUpdate: pollTech=0x"
@@ -3436,9 +3455,13 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                                     callingPid, pollingDisableDeathRecipient);
                         } else {
                             if (mPollingDisableDeathRecipients.size() != 0) {
-                                Log.e(TAG,
-                                        "setReaderMode: active polling is forced to disable now");
-                                return;
+                                if (!com.android.nfc.module.flags.Flags.nfcstack27q2Updates()
+                                        || mReaderModeOverwriteBlocked
+                                        && !privilegedCaller) {
+                                    Log.e(TAG, "setReaderMode: active polling is forced to"
+                                            + " disable now");
+                                    return;
+                                }
                             }
                             binder.linkToDeath(mReaderModeDeathRecipient, 0);
                         }
@@ -3469,6 +3492,9 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                         if (mPollingDisableDeathRecipients.size() == 0) {
                             mReaderModeParams = null;
                             StopPresenceChecking(false);
+                        } else if (com.android.nfc.module.flags.Flags.nfcstack27q2Updates()) {
+                            mReaderModeParams = new ReaderModeParams();
+                            mReaderModeParams.flags = DISABLE_POLLING_FLAGS;
                         }
 
                         if (pollingDisableDeathRecipient != null) {
@@ -3866,11 +3892,45 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
             mWlcStateListener.remove(listener);
         }
 
+        private boolean isCallerTestApp() {
+            int callingUid = mNfcInjector.getCallingUid();
+            if (callingUid == Process.SHELL_UID || callingUid == Process.ROOT_UID) {
+                return true;
+            }
+            PackageManager pm = mContext.getPackageManager();
+            if (pm == null) {
+                return false;
+            }
+            String[] packages = pm.getPackagesForUid(callingUid);
+            if (packages == null) {
+                return false;
+            }
+            UserHandle userHandle = UserHandle.getUserHandleForUid(callingUid);
+            for (String pkg : packages) {
+                try {
+                    ApplicationInfo info = pm.getApplicationInfoAsUser(pkg, 0, userHandle);
+                    if ((info.flags & ApplicationInfo.FLAG_TEST_ONLY) != 0) {
+                        return true;
+                    }
+                } catch (PackageManager.NameNotFoundException ignored) {
+                    // Package was uninstalled or not found for this user; check next package.
+                }
+            }
+            return false;
+        }
+
+        private boolean isTestOrDebugCaller() {
+            return mNfcInjector.isDebuggable()
+                    || mNfcInjector.isRunningInUserTestHarness()
+                    || isCallerTestApp();
+        }
+
         @Override
         public void notifyPollingLoop(PollingFrame frame) {
             NfcPermissions.enforceAdminPermissions(mContext);
-            if (!IS_DEBUGGABLE && !ActivityManager.isRunningInTestHarness()) {
-                Log.e(TAG, "notifyPollingLoop: only allowed in debuggable builds");
+            if (!isTestOrDebugCaller()) {
+                Log.e(TAG, "notifyPollingLoop: only allowed in debuggable builds or "
+                        + "test applications");
                 return;
             }
             try {
@@ -3916,7 +3976,9 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                         + " 03 " + type_str
                         + " 00 " + String.format("%02x", 5 + frame_data_length) + " "
                         + timestampBytes + " " + String.format("%02x", gain) + frame_data_str);
-                ((NativeNfcManager) mDeviceHost).injectNtf(data);
+                if (mDeviceHost instanceof NativeNfcManager) {
+                    ((NativeNfcManager) mDeviceHost).injectNtf(data);
+                }
             } catch (Exception ex) {
                 Log.e(TAG, "notifyPollingLoop: error when notifying polling loop", ex);
             }
@@ -3925,8 +3987,9 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         @Override
         public void notifyTestHceData(int technology, byte[] data) {
             NfcPermissions.enforceAdminPermissions(mContext);
-            if (!IS_DEBUGGABLE && !ActivityManager.isRunningInTestHarness()) {
-                Log.e(TAG, "notifyTestHceData: only allowed in debuggable builds");
+            if (!isTestOrDebugCaller()) {
+                Log.e(TAG, "notifyTestHceData: only allowed in debuggable builds or "
+                        + "test applications");
                 return;
             }
             onHostCardEmulationData(technology, data);
@@ -3935,8 +3998,9 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         @Override
         public void notifyHceDeactivated() {
             NfcPermissions.enforceAdminPermissions(mContext);
-            if (!IS_DEBUGGABLE && !ActivityManager.isRunningInTestHarness()) {
-                Log.e(TAG, "notifyHceDeactivated: only allowed in debuggable builds");
+            if (!isTestOrDebugCaller()) {
+                Log.e(TAG, "notifyHceDeactivated: only allowed in debuggable builds or "
+                        + "test applications");
                 return;
             }
             try {
@@ -4456,6 +4520,24 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
             NfcPermissions.enforceAdminPermissions(mContext);
             return NfcService.this.isRetailDemoModeEnabled();
         }
+
+        @Override
+        public void setReaderModeOverwriteBlocked(boolean blocked)
+                throws RemoteException {
+            NfcPermissions.enforceAdminPermissions(mContext);
+            NfcService.this.setReaderModeOverwriteBlocked(blocked);
+        }
+
+        @Override
+        public boolean isReaderModeOverwriteBlocked() throws RemoteException {
+            NfcPermissions.enforceAdminPermissions(mContext);
+            return NfcService.this.isReaderModeOverwriteBlocked();
+        }
+
+        @Override
+        public boolean isReaderModeAllowed() throws RemoteException {
+            return NfcService.this.isReaderModeAllowed();
+        }
     }
 
     private final IBinder.DeathRecipient mOemExtensionCbDeathRecipient = () -> {
@@ -4501,6 +4583,54 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         synchronized (this) {
             return mIsRetailDemoModeEnabled;
         }
+    }
+
+    /**
+     * Sets whether public APIs are blocked from overwriting reader mode.
+     */
+    public void setReaderModeOverwriteBlocked(boolean blocked) {
+        if (!com.android.nfc.module.flags.Flags.nfcstack27q2Updates()) {
+            return;
+        }
+        synchronized (this) {
+            mReaderModeOverwriteBlocked = blocked;
+        }
+    }
+
+    /**
+     * Returns whether public APIs are blocked from overwriting reader mode.
+     */
+    public boolean isReaderModeOverwriteBlocked() {
+        if (!com.android.nfc.module.flags.Flags.nfcstack27q2Updates()) {
+            return false;
+        }
+        synchronized (this) {
+            return mReaderModeOverwriteBlocked;
+        }
+    }
+
+    /**
+     * Returns whether reader mode is currently allowed.
+     */
+    public boolean isReaderModeAllowed() {
+        if (!isNfcEnabled()) {
+            return false;
+        }
+        if (!com.android.nfc.module.flags.Flags.nfcstack27q2Updates()) {
+            return true;
+        }
+        synchronized (this) {
+            if (mPollingDisableDeathRecipients.size() != 0
+                    && mReaderModeOverwriteBlocked) {
+                return false;
+            }
+            return true;
+        }
+    }
+
+    @VisibleForTesting
+    public boolean isReaderModeAllowed(int callingUid) {
+        return isReaderModeAllowed();
     }
 
     private final IBinder.DeathRecipient mNfcVendorNciCbDeathRecipient = () -> {
@@ -7645,6 +7775,8 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         pw.println("mPowerSavingState=" + mPowerSavingState);
         pw.println("mIsObserveModeSupported=" + mNfcAdapter.isObserveModeSupported());
         pw.println("mIsObserveModeEnabled=" + mNfcAdapter.isObserveModeEnabled());
+        pw.println("mReaderModeOverwriteBlocked="
+                + mReaderModeOverwriteBlocked);
         pw.println("listenTech=0x" + Integer.toHexString(getNfcListenTech()));
         pw.println("pollTech=0x" + Integer.toHexString(getNfcPollTech()));
         pw.println(mCurrentDiscoveryParameters);
