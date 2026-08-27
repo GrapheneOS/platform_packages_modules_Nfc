@@ -410,10 +410,13 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     private static int nci_version = NCI_VERSION_1_0;
     // NFC Execution Environment
     // fields below are protected by this
-    private final boolean mPollingDisableAllowed;
-    private HashMap<Integer, ReaderModeDeathRecipient> mPollingDisableDeathRecipients =
+    @VisibleForTesting
+    boolean mPollingDisableAllowed;
+    @VisibleForTesting
+    HashMap<Integer, ReaderModeDeathRecipient> mPollingDisableDeathRecipients =
             new HashMap<Integer, ReaderModeDeathRecipient>();
-    private final ReaderModeDeathRecipient mReaderModeDeathRecipient =
+    @VisibleForTesting
+    final ReaderModeDeathRecipient mReaderModeDeathRecipient =
             new ReaderModeDeathRecipient();
     private final SeServiceDeathRecipient mSeServiceDeathRecipient =
             new SeServiceDeathRecipient();
@@ -529,6 +532,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     boolean mIsRecovering;
     boolean mIsNfcUserRestricted;
     boolean mIsRetailDemoModeEnabled = false;
+    boolean mReaderModeOverwriteBlocked = false;
     boolean mIsWatchType;
     boolean mPendingPowerStateUpdate;
     boolean mIsWlcCapable;
@@ -2556,6 +2560,12 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                 if (isNfcEnabled()) {
                     applyRouting(false);
                 }
+            } else if (com.android.nfc.module.flags.Flags.nfcstack27q2Updates()) {
+                mReaderModeParams = new ReaderModeParams();
+                mReaderModeParams.flags = DISABLE_POLLING_FLAGS;
+                if (isNfcEnabled()) {
+                    applyRouting(false);
+                }
             }
         }
     }
@@ -3289,10 +3299,22 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         private void handleTemporaryTechnologyUpdate(IBinder binder, int pollTech, int listenTech,
                 String packageName, int callingUid) {
             checkAndHandleRemovalDetectionMode(false);
+            boolean privilegedCaller = NfcInjector.isPrivileged(callingUid)
+                    || NfcPermissions.checkAdminPermissions(mContext);
+            privilegedCaller |= packageName.equals(SYSTEM_UI);
             synchronized (NfcService.this) {
                 if (!isNfcEnabled()) {
                     Log.d(TAG, "handleTemporaryTechnologyUpdate: NFC is not enabled.");
                     return;
+                }
+                if (mPollingDisableDeathRecipients.size() != 0) {
+                    if (com.android.nfc.module.flags.Flags.nfcstack27q2Updates()
+                            && mReaderModeOverwriteBlocked
+                            && !privilegedCaller) {
+                        Log.e(TAG, "handleTemporaryTechnologyUpdate: active polling is forced to"
+                                + " disable now");
+                        return;
+                    }
                 }
 
                 Log.d(TAG, "handleTemporaryTechnologyUpdate: pollTech=0x"
@@ -3436,9 +3458,13 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                                     callingPid, pollingDisableDeathRecipient);
                         } else {
                             if (mPollingDisableDeathRecipients.size() != 0) {
-                                Log.e(TAG,
-                                        "setReaderMode: active polling is forced to disable now");
-                                return;
+                                if (!com.android.nfc.module.flags.Flags.nfcstack27q2Updates()
+                                        || mReaderModeOverwriteBlocked
+                                        && !privilegedCaller) {
+                                    Log.e(TAG, "setReaderMode: active polling is forced to"
+                                            + " disable now");
+                                    return;
+                                }
                             }
                             binder.linkToDeath(mReaderModeDeathRecipient, 0);
                         }
@@ -3469,6 +3495,9 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                         if (mPollingDisableDeathRecipients.size() == 0) {
                             mReaderModeParams = null;
                             StopPresenceChecking(false);
+                        } else if (com.android.nfc.module.flags.Flags.nfcstack27q2Updates()) {
+                            mReaderModeParams = new ReaderModeParams();
+                            mReaderModeParams.flags = DISABLE_POLLING_FLAGS;
                         }
 
                         if (pollingDisableDeathRecipient != null) {
@@ -4456,6 +4485,24 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
             NfcPermissions.enforceAdminPermissions(mContext);
             return NfcService.this.isRetailDemoModeEnabled();
         }
+
+        @Override
+        public void setReaderModeOverwriteBlocked(boolean blocked)
+                throws RemoteException {
+            NfcPermissions.enforceAdminPermissions(mContext);
+            NfcService.this.setReaderModeOverwriteBlocked(blocked);
+        }
+
+        @Override
+        public boolean isReaderModeOverwriteBlocked() throws RemoteException {
+            NfcPermissions.enforceAdminPermissions(mContext);
+            return NfcService.this.isReaderModeOverwriteBlocked();
+        }
+
+        @Override
+        public boolean isReaderModeAllowed() throws RemoteException {
+            return NfcService.this.isReaderModeAllowed();
+        }
     }
 
     private final IBinder.DeathRecipient mOemExtensionCbDeathRecipient = () -> {
@@ -4501,6 +4548,54 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         synchronized (this) {
             return mIsRetailDemoModeEnabled;
         }
+    }
+
+    /**
+     * Sets whether public APIs are blocked from overwriting reader mode.
+     */
+    public void setReaderModeOverwriteBlocked(boolean blocked) {
+        if (!com.android.nfc.module.flags.Flags.nfcstack27q2Updates()) {
+            return;
+        }
+        synchronized (this) {
+            mReaderModeOverwriteBlocked = blocked;
+        }
+    }
+
+    /**
+     * Returns whether public APIs are blocked from overwriting reader mode.
+     */
+    public boolean isReaderModeOverwriteBlocked() {
+        if (!com.android.nfc.module.flags.Flags.nfcstack27q2Updates()) {
+            return false;
+        }
+        synchronized (this) {
+            return mReaderModeOverwriteBlocked;
+        }
+    }
+
+    /**
+     * Returns whether reader mode is currently allowed.
+     */
+    public boolean isReaderModeAllowed() {
+        if (!isNfcEnabled()) {
+            return false;
+        }
+        if (!com.android.nfc.module.flags.Flags.nfcstack27q2Updates()) {
+            return true;
+        }
+        synchronized (this) {
+            if (mPollingDisableDeathRecipients.size() != 0
+                    && mReaderModeOverwriteBlocked) {
+                return false;
+            }
+            return true;
+        }
+    }
+
+    @VisibleForTesting
+    public boolean isReaderModeAllowed(int callingUid) {
+        return isReaderModeAllowed();
     }
 
     private final IBinder.DeathRecipient mNfcVendorNciCbDeathRecipient = () -> {
@@ -7645,6 +7740,8 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         pw.println("mPowerSavingState=" + mPowerSavingState);
         pw.println("mIsObserveModeSupported=" + mNfcAdapter.isObserveModeSupported());
         pw.println("mIsObserveModeEnabled=" + mNfcAdapter.isObserveModeEnabled());
+        pw.println("mReaderModeOverwriteBlocked="
+                + mReaderModeOverwriteBlocked);
         pw.println("listenTech=0x" + Integer.toHexString(getNfcListenTech()));
         pw.println("pollTech=0x" + Integer.toHexString(getNfcPollTech()));
         pw.println(mCurrentDiscoveryParameters);

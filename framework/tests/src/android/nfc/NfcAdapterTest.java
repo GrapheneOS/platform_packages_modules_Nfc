@@ -19,6 +19,7 @@ package android.nfc;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -1023,6 +1024,49 @@ public class NfcAdapterTest {
 
         when(mINfcAdapterServices.isRetailDemoModeEnabled()).thenReturn(false);
         assertFalse(oemExtension.isRetailDemoModeEnabled());
+    }
+
+    @Test
+    public void testSetReaderModeOverwriteBlocked() throws RemoteException {
+        NfcAdapter adapter = createNfcInstance();
+        NfcOemExtension oemExtension = adapter.getNfcOemExtension();
+        assertNotNull(oemExtension);
+
+        oemExtension.setReaderModeOverwriteBlocked(true);
+        verify(mINfcAdapterServices).setReaderModeOverwriteBlocked(true);
+
+        when(mINfcAdapterServices.isReaderModeOverwriteBlocked()).thenReturn(true);
+        assertTrue(oemExtension.isReaderModeOverwriteBlocked());
+
+        oemExtension.setReaderModeOverwriteBlocked(false);
+        verify(mINfcAdapterServices).setReaderModeOverwriteBlocked(false);
+
+        when(mINfcAdapterServices.isReaderModeOverwriteBlocked()).thenReturn(false);
+        assertFalse(oemExtension.isReaderModeOverwriteBlocked());
+    }
+
+    @Test
+    public void testIsReaderModeAllowed() throws RemoteException {
+        NfcAdapter adapter = createNfcInstance();
+        when(mINfcAdapterServices.isReaderModeAllowed()).thenReturn(true);
+        assertTrue(adapter.isReaderModeAllowed());
+
+        when(mINfcAdapterServices.isReaderModeAllowed()).thenReturn(false);
+        assertFalse(adapter.isReaderModeAllowed());
+    }
+
+    @Test
+    public void testIsReaderModeAllowed_noNfcFeature() throws Exception {
+        NfcAdapter adapter = createNfcInstance();
+        try {
+            FieldSetter.setField(adapter, adapter.getClass().getDeclaredField("sHasNfcFeature"),
+                    false);
+            assertThrows(UnsupportedOperationException.class,
+                    () -> adapter.isReaderModeAllowed());
+        } finally {
+            FieldSetter.setField(adapter, adapter.getClass().getDeclaredField("sHasNfcFeature"),
+                    true);
+        }
     }
 
     @Test

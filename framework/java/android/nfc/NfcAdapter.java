@@ -1877,6 +1877,28 @@ public final class NfcAdapter {
     }
 
     /**
+     * Checks whether reader mode is currently allowed on the device.
+     *
+     * <p>When reader mode is suppressed by the system (for example, while the camera
+     * is active and overwrite is blocked), calls to
+     * {@link #enableReaderMode(Activity, ReaderCallback, int, Bundle)} or
+     * {@link #setDiscoveryTechnology(Activity, int, int)} will not activate polling.
+     *
+     * @return true if reader mode is allowed, false if reader mode
+     *         requests are currently blocked.
+     * @throws UnsupportedOperationException if FEATURE_NFC is unavailable.
+     */
+    @FlaggedApi(com.android.nfc.module.flags.Flags.FLAG_NFCSTACK_27Q2_UPDATES)
+    public boolean isReaderModeAllowed() {
+        synchronized (sLock) {
+            if (!sHasNfcFeature) {
+                throw new UnsupportedOperationException();
+            }
+        }
+        return callServiceReturn(() -> sService.isReaderModeAllowed(), false);
+    }
+
+    /**
      * Set the NFC controller to enable specific poll/listen technologies,
      * as specified in parameters, while this Activity is in the foreground.
      *
