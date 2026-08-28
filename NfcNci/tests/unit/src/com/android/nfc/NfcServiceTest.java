@@ -5739,4 +5739,55 @@ public final class NfcServiceTest {
                                         | ScreenStateHelper.SCREEN_POLLING_TAG_MASK),
                         anyBoolean());
     }
+
+    @Test
+    public void testIsCardEmulationActivated() {
+        createNfcServiceWithoutStatsdUtils();
+        when(mCardEmulationManager.isCardEmulationActivated()).thenReturn(false);
+        mNfcService.onEeListenActivated(false);
+        assertThat(mNfcService.isCardEmulationActivated()).isFalse();
+
+        when(mCardEmulationManager.isCardEmulationActivated()).thenReturn(true);
+        assertThat(mNfcService.isCardEmulationActivated()).isTrue();
+
+        when(mCardEmulationManager.isCardEmulationActivated()).thenReturn(false);
+        mNfcService.onEeListenActivated(true);
+        assertThat(mNfcService.isCardEmulationActivated()).isTrue();
+    }
+
+    @Test
+    public void testSetReaderMode_disablePolling_whenCardEmulationActivated_ignored()
+            throws Exception {
+        when(NfcInjector.isPrivileged(anyInt())).thenReturn(true);
+        enableAndVerify();
+        when(mCardEmulationManager.isCardEmulationActivated()).thenReturn(true);
+
+        IBinder binder = mock(IBinder.class);
+        mNfcService.mPollingDisableAllowed = true;
+        mNfcService.mNfcAdapter.setReaderMode(
+                binder, null, NfcService.DISABLE_POLLING_FLAGS, null, PKG_NAME);
+        mLooper.dispatchAll();
+
+        assertThat(mNfcService.mPollingDisableDeathRecipients.containsKey(Process.myPid()))
+                .isFalse();
+        verify(mCardEmulationManager, never()).resetToIdleState();
+    }
+
+    @Test
+    public void testSetReaderMode_normalPolling_whenCardEmulationActivated_proceeds()
+            throws Exception {
+        enableAndVerify();
+        when(mCardEmulationManager.isCardEmulationActivated()).thenReturn(true);
+
+        IBinder binder = mock(IBinder.class);
+        android.nfc.IAppCallback callback = mock(android.nfc.IAppCallback.class);
+
+        mNfcService.mReaderModeParams = null;
+        mNfcService.mNfcAdapter.setReaderMode(
+                binder, callback, NfcAdapter.FLAG_READER_NFC_A, null, PKG_NAME);
+        mLooper.dispatchAll();
+
+        assertThat(mNfcService.mReaderModeParams).isNotNull();
+        assertThat(mNfcService.mReaderModeParams.flags).isEqualTo(NfcAdapter.FLAG_READER_NFC_A);
+    }
 }

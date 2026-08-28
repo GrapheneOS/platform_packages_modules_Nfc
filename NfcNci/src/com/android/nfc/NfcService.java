@@ -3439,6 +3439,12 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                     Log.e(TAG, "setReaderMode: called while NFC is not enabled.");
                     return;
                 }
+                if (disablePolling && isCardEmulationActivated()) {
+                    Log.e(
+                            TAG,
+                            "setReaderMode: Ignore disable polling when card emulation is active.");
+                    return;
+                }
                 if (flags != 0) {
                     if (mGestureTagConnected) {
                         Log.d(TAG, "setReaderMode: Gesture tag connected, disconnecting tag to"
@@ -7936,6 +7942,13 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
             mCardEmulationManager.updateForDefaultSwpToEuicc();
         }
         mDeviceHost.addNfcee();
+    }
+
+    /** Returns true if either host card emulation or off-host SE listen mode is active. */
+    @VisibleForTesting
+    public boolean isCardEmulationActivated() {
+        return (mCardEmulationManager != null && mCardEmulationManager.isCardEmulationActivated())
+                || mEeListenActivated;
     }
 
     private final class GesturePollFrameObserver extends ContentObserver {

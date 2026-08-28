@@ -114,6 +114,13 @@ public class HostNfcFEmulationManager {
         if (DBG) Log.d(TAG, "onHostEmulationActivated");
     }
 
+    /** Returns true if NFC-F host card emulation is currently activated. */
+    public boolean isHostCardEmulationActivated() {
+        synchronized (mLock) {
+            return mState != STATE_IDLE;
+        }
+    }
+
     public void onHostEmulationData(byte[] data) {
         if (DBG) Log.d(TAG, "onHostEmulationData");
         String nfcid2 = findNfcid2(data);

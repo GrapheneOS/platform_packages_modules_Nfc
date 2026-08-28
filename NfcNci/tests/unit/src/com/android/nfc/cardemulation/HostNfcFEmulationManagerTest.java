@@ -571,4 +571,21 @@ public class HostNfcFEmulationManagerTest {
         verify(mMockProto, times(0)).write(anyLong(), anyString());
         verify(mMockProto, times(0)).end(anyLong());
     }
+
+    @Test
+    public void testIsHostCardEmulationActivated() {
+        Looper.prepare();
+        mManager = new HostNfcFEmulationManager(mMockContext, mMockIdentifiersCache);
+
+        assertThat(mManager.isHostCardEmulationActivated()).isFalse();
+
+        mManager.mState = STATE_W4_SERVICE;
+        assertThat(mManager.isHostCardEmulationActivated()).isTrue();
+
+        mManager.mState = STATE_XFER;
+        assertThat(mManager.isHostCardEmulationActivated()).isTrue();
+
+        mManager.mState = STATE_IDLE;
+        assertThat(mManager.isHostCardEmulationActivated()).isFalse();
+    }
 }
