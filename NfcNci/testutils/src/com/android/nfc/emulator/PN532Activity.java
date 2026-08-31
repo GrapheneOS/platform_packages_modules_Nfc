@@ -62,31 +62,43 @@ public class PN532Activity extends BaseEmulatorActivity implements ReaderCallbac
         if (mStressTestTagLoss) {
             Log.d(TAG, "Starting TagLoss stress test thread...");
             mIsPolling = true;
-            new Thread(() -> {
-                android.nfc.tech.IsoDep isoDep = android.nfc.tech.IsoDep.get(tag);
-                if (isoDep != null) {
-                    try {
-                        isoDep.connect();
-                        Log.d(TAG, "IsoDep connected. Starting transceive loop...");
-                        while (mIsPolling && isoDep.isConnected()) {
-                            // Dummy SELECT APDU to maintain session
-                            isoDep.transceive(new byte[]{0x00, (byte) 0xA4, 0x04, 0x00, 0x00});
-                            android.os.SystemClock.sleep(100);
-                        }
-                    } catch (android.nfc.TagLostException e) {
-                        Log.d(TAG, "Caught expected TagLostException: " + e.getMessage());
-                        sendBroadcast(new Intent(ACTION_TAG_LOST_CATCH));
-                    } catch (Exception e) {
-                        Log.e(TAG, "Unexpected exception during transceive: " + e.getMessage());
-                    } finally {
-                        try {
-                            isoDep.close();
-                        } catch (Exception ignored) {}
-                    }
-                } else {
-                    Log.e(TAG, "IsoDep tech not supported on tag.");
-                }
-            }).start();
+            new Thread(
+                            () -> {
+                                android.nfc.tech.IsoDep isoDep = android.nfc.tech.IsoDep.get(tag);
+                                if (isoDep != null) {
+                                    try {
+                                        isoDep.connect();
+                                        Log.d(TAG, "IsoDep connected. Starting transceive loop...");
+                                        while (mIsPolling && isoDep.isConnected()) {
+                                            // Dummy SELECT APDU to maintain session
+                                            isoDep.transceive(
+                                                    new byte[] {
+                                                        0x00, (byte) 0xA4, 0x04, 0x00, 0x00
+                                                    });
+                                            android.os.SystemClock.sleep(100);
+                                        }
+                                    } catch (android.nfc.TagLostException e) {
+                                        Log.d(
+                                                TAG,
+                                                "Caught expected TagLostException: "
+                                                        + e.getMessage());
+                                        sendBroadcast(new Intent(ACTION_TAG_LOST_CATCH));
+                                    } catch (Exception e) {
+                                        Log.e(
+                                                TAG,
+                                                "Unexpected exception during transceive: "
+                                                        + e.getMessage());
+                                    } finally {
+                                        try {
+                                            isoDep.close();
+                                        } catch (Exception ignored) {
+                                        }
+                                    }
+                                } else {
+                                    Log.e(TAG, "IsoDep tech not supported on tag.");
+                                }
+                            })
+                    .start();
         }
     }
 

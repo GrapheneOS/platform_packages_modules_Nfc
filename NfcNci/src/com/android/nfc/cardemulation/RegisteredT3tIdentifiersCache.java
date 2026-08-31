@@ -106,16 +106,15 @@ public class RegisteredT3tIdentifiersCache {
             if (DBG) Log.d(TAG, "resolveNfcid2: resolving NFCID " + nfcid2);
             NfcFServiceInfo resolveInfo;
             resolveInfo = mForegroundT3tIdentifiersCache.get(nfcid2);
-            Log.d(TAG,
+            Log.d(
+                    TAG,
                     "resolveNfcid2: Resolved to: "
                             + (resolveInfo == null ? "null" : resolveInfo.toString()));
             return resolveInfo;
         }
     }
 
-    /**
-     * Returns the NfcFServiceInfo of the enabled foreground service, if any.
-     */
+    /** Returns the NfcFServiceInfo of the enabled foreground service, if any. */
     public NfcFServiceInfo getEnabledForegroundServiceInfo() {
         synchronized (mLock) {
             if (mEnabledForegroundService != null) {
@@ -140,8 +139,7 @@ public class RegisteredT3tIdentifiersCache {
     private int getProfileParentId(int userId) {
         Context userContext;
         try {
-            userContext = mContext.createContextAsUser(
-                    UserHandle.of(userId), /*flags=*/0);
+            userContext = mContext.createContextAsUser(UserHandle.of(userId), /* flags= */ 0);
         } catch (IllegalStateException e) {
             Log.e(TAG, "getProfileParentId: Could not create user context", e);
             return userId;
@@ -158,8 +156,8 @@ public class RegisteredT3tIdentifiersCache {
             for (NfcFServiceInfo service :
                     mUserNfcFServiceInfo.get(mEnabledForegroundServiceUserId)) {
                 if (mEnabledForegroundService.equals(service.getComponent())) {
-                    if (!service.getSystemCode().equalsIgnoreCase("NULL") &&
-                            !service.getNfcid2().equalsIgnoreCase("NULL")) {
+                    if (!service.getSystemCode().equalsIgnoreCase("NULL")
+                            && !service.getNfcid2().equalsIgnoreCase("NULL")) {
                         mForegroundT3tIdentifiersCache.put(service.getNfcid2(), service);
                     }
                     break;
@@ -167,15 +165,20 @@ public class RegisteredT3tIdentifiersCache {
             }
         }
 
-        if (DBG)  {
-            Log.d(TAG,
+        if (DBG) {
+            Log.d(
+                    TAG,
                     "generateForegroundT3tIdentifiersCacheLocked: "
                             + "mForegroundT3tIdentifiersCache: size="
                             + mForegroundT3tIdentifiersCache.size());
-            for (Map.Entry<String, NfcFServiceInfo> entry : mForegroundT3tIdentifiersCache
-                    .entrySet()) {
-                Log.d(TAG, "generateForegroundT3tIdentifiersCacheLocked:    " + entry.getKey() + "/"
-                        + entry.getValue().getComponent().toString());
+            for (Map.Entry<String, NfcFServiceInfo> entry :
+                    mForegroundT3tIdentifiersCache.entrySet()) {
+                Log.d(
+                        TAG,
+                        "generateForegroundT3tIdentifiersCacheLocked:    "
+                                + entry.getKey()
+                                + "/"
+                                + entry.getValue().getComponent().toString());
             }
         }
 
@@ -201,14 +204,17 @@ public class RegisteredT3tIdentifiersCache {
         while (it.hasNext()) {
             Map.Entry<String, NfcFServiceInfo> entry =
                     (Map.Entry<String, NfcFServiceInfo>) it.next();
-            t3tIdentifiers.add(new T3tIdentifier(
-                    entry.getValue().getSystemCode(), entry.getValue().getNfcid2(), entry.getValue().getT3tPmm()));
+            t3tIdentifiers.add(
+                    new T3tIdentifier(
+                            entry.getValue().getSystemCode(),
+                            entry.getValue().getNfcid2(),
+                            entry.getValue().getT3tPmm()));
         }
         mRoutingManager.configureRouting(t3tIdentifiers);
     }
 
     public void onTriggerRoutingTableUpdate() {
-        synchronized(mLock) {
+        synchronized (mLock) {
             updateRoutingLocked(false);
         }
     }
@@ -220,9 +226,7 @@ public class RegisteredT3tIdentifiersCache {
         }
     }
 
-    /**
-     * Enabled Foreground NfcF service changed
-     */
+    /** Enabled Foreground NfcF service changed */
     public void onEnabledForegroundNfcFServiceChanged(int userId, ComponentName component) {
         if (DBG) Log.d(TAG, "onEnabledForegroundNfcFServiceChanged");
         synchronized (mLock) {
@@ -275,8 +279,8 @@ public class RegisteredT3tIdentifiersCache {
         ParcelFileDescriptor pFd;
         try {
             pFd = ParcelFileDescriptor.dup(fd);
-            for (Map.Entry<String, NfcFServiceInfo> entry
-                    : mForegroundT3tIdentifiersCache.entrySet()) {
+            for (Map.Entry<String, NfcFServiceInfo> entry :
+                    mForegroundT3tIdentifiersCache.entrySet()) {
                 pw.println("    NFCID2: " + entry.getKey());
                 pw.println("    NfcFServiceInfo: ");
                 entry.getValue().dump(pFd, pw, args);
@@ -293,16 +297,15 @@ public class RegisteredT3tIdentifiersCache {
     /**
      * Dump debugging information as a RegisteredT3tIdentifiersCacheProto
      *
-     * Note:
-     * See proto definition in frameworks/base/core/proto/android/nfc/card_emulation.proto
+     * <p>Note: See proto definition in frameworks/base/core/proto/android/nfc/card_emulation.proto
      * When writing a nested message, must call {@link ProtoOutputStream#start(long)} before and
-     * {@link ProtoOutputStream#end(long)} after.
-     * Never reuse a proto field number. When removing a field, mark it as reserved.
+     * {@link ProtoOutputStream#end(long)} after. Never reuse a proto field number. When removing a
+     * field, mark it as reserved.
      */
     void dumpDebug(ProtoOutputStream proto) {
         for (NfcFServiceInfo serviceInfo : mForegroundT3tIdentifiersCache.values()) {
-            long token = proto.start(
-                    RegisteredT3tIdentifiersCacheProto.T3T_IDENTIFIER_CACHE_ENTRIES);
+            long token =
+                    proto.start(RegisteredT3tIdentifiersCacheProto.T3T_IDENTIFIER_CACHE_ENTRIES);
             serviceInfo.dumpDebug(proto);
             proto.end(token);
         }

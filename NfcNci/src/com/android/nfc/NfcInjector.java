@@ -61,8 +61,8 @@ import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * To be used for dependency injection (especially helps mocking static dependencies).
- * TODO: Migrate more classes to injector to resolve circular dependencies in the NFC stack.
+ * To be used for dependency injection (especially helps mocking static dependencies). TODO: Migrate
+ * more classes to injector to resolve circular dependencies in the NFC stack.
  */
 public class NfcInjector {
     private static final String TAG = "NfcInjector";
@@ -82,10 +82,8 @@ public class NfcInjector {
     private final NfcDispatcher mNfcDispatcher;
     private final VibrationEffect mVibrationEffect;
     private final BackupManager mBackupManager;
-    @NonNull
-    private final StatsdUtils mStatsdUtils;
-    @NonNull
-    private final StatsdUtilsContext mStatsdUtilsContext;
+    @NonNull private final StatsdUtils mStatsdUtils;
+    @NonNull private final StatsdUtilsContext mStatsdUtilsContext;
     private final ForegroundUtils mForegroundUtils;
     private final NfcDiagnostics mNfcDiagnostics;
     private final NfcServiceManager.ServiceRegisterer mNfcManagerRegisterer;
@@ -103,7 +101,6 @@ public class NfcInjector {
         sInstance = nfcInjector;
     }
 
-
     public NfcInjector(@NonNull Context context, @NonNull Looper mainLooper) {
         if (sInstance != null) throw new IllegalStateException("Nfc injector instance not null");
 
@@ -116,8 +113,12 @@ public class NfcInjector {
         mHandoverDataParser = new HandoverDataParser();
         mDeviceConfigFacade = new DeviceConfigFacade(mContext, new Handler(mainLooper));
         mNfcDispatcher =
-            new NfcDispatcher(mContext, mHandoverDataParser, this,
-                    isInProvisionMode(), mDeviceConfigFacade);
+                new NfcDispatcher(
+                        mContext,
+                        mHandoverDataParser,
+                        this,
+                        isInProvisionMode(),
+                        mDeviceConfigFacade);
         mVibrationEffect = VibrationEffect.createOneShot(200, VibrationEffect.DEFAULT_AMPLITUDE);
         mBackupManager = new BackupManager(mContext);
         mStatsdUtilsContext = new StatsdUtilsContext();
@@ -136,19 +137,24 @@ public class NfcInjector {
         // Create UWB event log thread.
         HandlerThread eventLogThread = new HandlerThread("NfcEventLog");
         eventLogThread.start();
-        mNfcEventLog = new NfcEventLog(mContext, this, eventLogThread.getLooper(),
-                new AtomicFile(new File(NFC_DATA_DIR, EVENT_LOG_FILE_NAME)));
+        mNfcEventLog =
+                new NfcEventLog(
+                        mContext,
+                        this,
+                        eventLogThread.getLooper(),
+                        new AtomicFile(new File(NFC_DATA_DIR, EVENT_LOG_FILE_NAME)));
         mNfcWatchdog = new NfcWatchdog(mContext);
 
-        mKeyguardManager = mContext
-                .createContextAsUser(UserHandle.of(ActivityManager.getCurrentUser()), 0)
-                .getSystemService(KeyguardManager.class);
+        mKeyguardManager =
+                mContext.createContextAsUser(UserHandle.of(ActivityManager.getCurrentUser()), 0)
+                        .getSystemService(KeyguardManager.class);
         sInstance = this;
     }
 
     public CardEmulationManager getCardEmulationManager() {
         if (mCardEmulationManager == null) {
-            mCardEmulationManager = new CardEmulationManager(mContext, sInstance, mDeviceConfigFacade);
+            mCardEmulationManager =
+                    new CardEmulationManager(mContext, sInstance, mDeviceConfigFacade);
         }
         return mCardEmulationManager;
     }
@@ -239,12 +245,9 @@ public class NfcInjector {
         return new NativeNfcManager(mContext, listener);
     }
 
-    /**
-     * NFC apex DE folder.
-     */
+    /** NFC apex DE folder. */
     public static File getDeviceProtectedDataDir() {
-        return ApexEnvironment.getApexEnvironment(APEX_NAME)
-                .getDeviceProtectedDataDir();
+        return ApexEnvironment.getApexEnvironment(APEX_NAME).getDeviceProtectedDataDir();
     }
 
     public LocalDateTime getLocalDateTime() {
@@ -258,26 +261,24 @@ public class NfcInjector {
     public boolean isInProvisionMode() {
         boolean isNfcProvisioningEnabled = false;
         try {
-            isNfcProvisioningEnabled = mContext.getResources().getBoolean(
-                    R.bool.enable_nfc_provisioning);
+            isNfcProvisioningEnabled =
+                    mContext.getResources().getBoolean(R.bool.enable_nfc_provisioning);
         } catch (Resources.NotFoundException e) {
         }
 
         if (isNfcProvisioningEnabled) {
-            return Settings.Global.getInt(mContext.getContentResolver(),
-                    Settings.Global.DEVICE_PROVISIONED, 0) == 0;
+            return Settings.Global.getInt(
+                            mContext.getContentResolver(), Settings.Global.DEVICE_PROVISIONED, 0)
+                    == 0;
         } else {
             return false;
         }
     }
 
-    /**
-     * Returns whether NFC provisioning is enabled.
-     */
+    /** Returns whether NFC provisioning is enabled. */
     public boolean isNfcProvisioningEnabled() {
         try {
-            return mContext.getResources().getBoolean(
-                    R.bool.enable_nfc_provisioning);
+            return mContext.getResources().getBoolean(R.bool.enable_nfc_provisioning);
         } catch (Resources.NotFoundException e) {
             return false;
         }
@@ -293,17 +294,15 @@ public class NfcInjector {
                 manager.getSeManagerServiceRegisterer().get());
     }
 
-    /**
-     * Kill the NFC stack.
-     */
+    /** Kill the NFC stack. */
     public void killNfcStack() {
         System.exit(0);
     }
 
     public boolean isSatelliteModeSensitive() {
         final String satelliteRadios =
-                Settings.Global.getString(mContext.getContentResolver(),
-                        Constants.SETTINGS_SATELLITE_MODE_RADIOS);
+                Settings.Global.getString(
+                        mContext.getContentResolver(), Constants.SETTINGS_SATELLITE_MODE_RADIOS);
         return satelliteRadios == null || satelliteRadios.contains(Settings.Global.RADIO_NFC);
     }
 
@@ -311,12 +310,14 @@ public class NfcInjector {
     public boolean isSatelliteModeOn() {
         if (!isSatelliteModeSensitive()) return false;
         return Settings.Global.getInt(
-                mContext.getContentResolver(), Constants.SETTINGS_SATELLITE_MODE_ENABLED, 0) == 1;
+                        mContext.getContentResolver(), Constants.SETTINGS_SATELLITE_MODE_ENABLED, 0)
+                == 1;
     }
 
     public static boolean isPrivileged(int callingUid) {
         // Check for root uid to help invoking privileged APIs from rooted shell only.
-        return callingUid == Process.SYSTEM_UID || callingUid == Process.NFC_UID
+        return callingUid == Process.SYSTEM_UID
+                || callingUid == Process.NFC_UID
                 || callingUid == Process.ROOT_UID;
     }
 
@@ -363,9 +364,7 @@ public class NfcInjector {
         return SystemClock.elapsedRealtimeNanos();
     }
 
-    /**
-     * Ensure that the watchdog is monitoring the NFC process.
-     */
+    /** Ensure that the watchdog is monitoring the NFC process. */
     public void ensureWatchdogMonitoring() {
         mNfcWatchdog.ensureWatchdogMonitoring();
     }
@@ -384,13 +383,13 @@ public class NfcInjector {
         public static boolean isEuiccSupported() {
             return SystemProperties.getBoolean(NFC_EUICC_SUPPORTED_PROP_KEY, true);
         }
-
     }
 
     /**
      * Returns whether the device unlocked or not.
      *
-     * Need to update mKeyguardManager when user swithed
+     * <p>Need to update mKeyguardManager when user swithed
+     *
      * @see #onUserSwitched()
      */
     public boolean isDeviceLocked() {
@@ -399,23 +398,21 @@ public class NfcInjector {
         }
         if (android.app.Flags.deviceUnlockListener()) {
             return mKeyguardManager.isDeviceLocked()
-                    || (mKeyguardManager.isKeyguardLocked()
-                    && !mKeyguardManager.isDeviceSecure());
+                    || (mKeyguardManager.isKeyguardLocked() && !mKeyguardManager.isDeviceSecure());
         }
         return mKeyguardManager.isKeyguardLocked();
     }
 
     /**
      * Returns whether boot completed or not (used to detect if NFC stack crashed and came back up).
+     *
      * @return
      */
     public boolean isBootCompleted() {
         return "1".equals(SystemProperties.get("sys.boot_completed"));
     }
 
-    /**
-     * Returns whether the uid is signed with the same key as the platform.
-     */
+    /** Returns whether the uid is signed with the same key as the platform. */
     public boolean isSignedWithPlatformKey(int uid) {
         return mContext.getPackageManager().checkSignatures(uid, Process.SYSTEM_UID)
                 == PackageManager.SIGNATURE_MATCH;
@@ -442,12 +439,12 @@ public class NfcInjector {
     /**
      * Refresh context when user switched
      *
-     * isDeviceLocked() is based on context userId.
+     * <p>isDeviceLocked() is based on context userId.
      */
     public void onUserSwitched() {
-        mKeyguardManager = mContext
-                .createContextAsUser(UserHandle.of(ActivityManager.getCurrentUser()), 0)
-                .getSystemService(KeyguardManager.class);
+        mKeyguardManager =
+                mContext.createContextAsUser(UserHandle.of(ActivityManager.getCurrentUser()), 0)
+                        .getSystemService(KeyguardManager.class);
     }
 
     /**
@@ -459,9 +456,9 @@ public class NfcInjector {
         if (userId < 0) {
             userId = ActivityManager.getCurrentUser();
         }
-        mKeyguardManager = mContext
-                .createContextAsUser(UserHandle.of(userId), 0)
-                .getSystemService(KeyguardManager.class);
+        mKeyguardManager =
+                mContext.createContextAsUser(UserHandle.of(userId), 0)
+                        .getSystemService(KeyguardManager.class);
     }
 
     /** Creates a NfcTagAllowNotification object */
@@ -475,5 +472,4 @@ public class NfcInjector {
             Context context, String uri, PendingIntent launchIntent) {
         return new NfcWeblinkNotification(context, uri, launchIntent);
     }
-
 }

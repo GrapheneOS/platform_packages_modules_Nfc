@@ -29,7 +29,7 @@ import android.view.View;
 
 import androidx.annotation.Nullable;
 
-public class NfcEnableAllowlistActivity extends Activity implements View.OnClickListener{
+public class NfcEnableAllowlistActivity extends Activity implements View.OnClickListener {
 
     static final String TAG = "NfcEnableAllowListActivity";
 
@@ -39,20 +39,23 @@ public class NfcEnableAllowlistActivity extends Activity implements View.OnClick
         getWindow().addSystemFlags(SYSTEM_FLAG_HIDE_NON_SYSTEM_OVERLAY_WINDOWS);
         CharSequence appName = intent.getStringExtra(APP_NAME_ENABLING_NFC);
         String formatString = getString(R.string.title_package_enabling_nfc);
-        AlertDialog mAlertDialog = new AlertDialog.Builder(this, R.style.DialogAlertDayNight)
-                .setTitle(String.format(formatString, appName))
-                .setNegativeButton(R.string.enable_nfc_no, null)
-                .setPositiveButton(R.string.enable_nfc_yes, null)
-                .create();
+        AlertDialog mAlertDialog =
+                new AlertDialog.Builder(this, R.style.DialogAlertDayNight)
+                        .setTitle(String.format(formatString, appName))
+                        .setNegativeButton(R.string.enable_nfc_no, null)
+                        .setPositiveButton(R.string.enable_nfc_yes, null)
+                        .create();
 
         mAlertDialog.show();
         super.onCreate(savedInstanceState);
         mAlertDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(this);
-        mAlertDialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(
-                v -> {
-                    Log.i(TAG, "onCreate: Nfc is disallowed by user for app: " + appName);
-                    finish();
-                });
+        mAlertDialog
+                .getButton(AlertDialog.BUTTON_NEGATIVE)
+                .setOnClickListener(
+                        v -> {
+                            Log.i(TAG, "onCreate: Nfc is disallowed by user for app: " + appName);
+                            finish();
+                        });
         mAlertDialog.setOnCancelListener(dialog -> finish());
     }
 

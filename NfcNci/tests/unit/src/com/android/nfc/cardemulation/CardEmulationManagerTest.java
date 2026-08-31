@@ -187,8 +187,7 @@ public class CardEmulationManagerTest {
     private MockitoSession mStaticMockSession;
     private CardEmulationManager mCardEmulationManager;
 
-    @Mock
-    private StatsManager mStatsManager;
+    @Mock private StatsManager mStatsManager;
 
     @Before
     public void setUp() {
@@ -237,14 +236,13 @@ public class CardEmulationManagerTest {
     public void testPullAtomCallbackRegisteredOnInitialize() {
         ArgumentCaptor<NfcAidPullAtomCallback> captor =
                 ArgumentCaptor.forClass(NfcAidPullAtomCallback.class);
-        verify(mStatsManager).setPullAtomCallback(
-                eq(com.android.nfc.NfcStatsLog.NFC_REGISTERED_AID_ENTRY),
-                isNull(),
-                any(Executor.class),
-                captor.capture()
-        );
-        assertEquals(mRegisteredAidCache,
-                captor.getValue().getRegisteredAidCache());
+        verify(mStatsManager)
+                .setPullAtomCallback(
+                        eq(com.android.nfc.NfcStatsLog.NFC_REGISTERED_AID_ENTRY),
+                        isNull(),
+                        any(Executor.class),
+                        captor.capture());
+        assertEquals(mRegisteredAidCache, captor.getValue().getRegisteredAidCache());
     }
 
     private void assertConstructorMethodCalls() {
@@ -1738,7 +1736,7 @@ public class CardEmulationManagerTest {
         verify(mRoutingOptionManager).overrideDefaultOffHostRoute(eq(-1));
         verify(mRoutingOptionManager).getOffHostRouteEse();
         verify(mRoutingOptionManager).getOffHostRouteUicc();
-        verify(mRegisteredAidCache).onRoutingOverridedOrRecovered();
+        verify(mRegisteredAidCache).onRoutingOverriddenOrRecovered();
         verifyNoMoreInteractions(mRoutingOptionManager);
         verifyNoMoreInteractions(mRegisteredAidCache);
     }
@@ -1761,7 +1759,7 @@ public class CardEmulationManagerTest {
         verify(mRoutingOptionManager).overrideDefaultOffHostRoute(eq(0));
         verify(mRoutingOptionManager).getOffHostRouteEse();
         verify(mRoutingOptionManager).getOffHostRouteUicc();
-        verify(mRegisteredAidCache).onRoutingOverridedOrRecovered();
+        verify(mRegisteredAidCache).onRoutingOverriddenOrRecovered();
         verifyNoMoreInteractions(mRoutingOptionManager);
         verifyNoMoreInteractions(mRegisteredAidCache);
     }
@@ -1785,7 +1783,7 @@ public class CardEmulationManagerTest {
         verify(mRoutingOptionManager).getOffHostRouteEse();
         verify(mRoutingOptionManager).getOffHostRouteUicc();
         verify(mRoutingOptionManager, times(2)).getRouteForSecureElement(eq("eSE1"));
-        verify(mRegisteredAidCache).onRoutingOverridedOrRecovered();
+        verify(mRegisteredAidCache).onRoutingOverriddenOrRecovered();
         verifyNoMoreInteractions(mRoutingOptionManager);
         verifyNoMoreInteractions(mRegisteredAidCache);
     }
@@ -1809,7 +1807,7 @@ public class CardEmulationManagerTest {
         verify(mRoutingOptionManager).getOffHostRouteEse();
         verify(mRoutingOptionManager).getOffHostRouteUicc();
         verify(mRoutingOptionManager, times(2)).getRouteForSecureElement(eq("SIM1"));
-        verify(mRegisteredAidCache).onRoutingOverridedOrRecovered();
+        verify(mRegisteredAidCache).onRoutingOverriddenOrRecovered();
         verifyNoMoreInteractions(mRoutingOptionManager);
         verifyNoMoreInteractions(mRegisteredAidCache);
     }
@@ -1822,10 +1820,10 @@ public class CardEmulationManagerTest {
 
         verify(mRegisteredAidCache)
                 .onWalletRoleHolderChanged(eq(WALLET_HOLDER_PACKAGE_NAME), eq(USER_ID));
-        verify(mRoutingOptionManager).recoverOverridedRoutingTable();
+        verify(mRoutingOptionManager).recoverOverriddenRoutingTable();
         verify(mRoutingOptionManager).getOffHostRouteEse();
         verify(mRoutingOptionManager).getOffHostRouteUicc();
-        verify(mRegisteredAidCache).onRoutingOverridedOrRecovered();
+        verify(mRegisteredAidCache).onRoutingOverriddenOrRecovered();
         verifyNoMoreInteractions(mRoutingOptionManager);
         verifyNoMoreInteractions(mRegisteredAidCache);
     }
@@ -2678,7 +2676,7 @@ public class CardEmulationManagerTest {
         iNfcCardEmulation.overrideRoutingTable(1, "eSE", "SIM", "com.android.test");
         verify(mRoutingOptionManager).overrideDefaultIsoDepRoute(anyInt());
         verify(mRoutingOptionManager).overrideDefaultOffHostRoute(anyInt());
-        verify(mRegisteredAidCache).onRoutingOverridedOrRecovered();
+        verify(mRegisteredAidCache).onRoutingOverriddenOrRecovered();
     }
 
     @Test
@@ -2687,15 +2685,15 @@ public class CardEmulationManagerTest {
         assertThat(iNfcCardEmulation).isNotNull();
         when(mForegroundUtils.isInForeground(anyInt())).thenReturn(true);
         iNfcCardEmulation.recoverRoutingTable(1);
-        verify(mRoutingOptionManager).recoverOverridedRoutingTable();
-        verify(mRegisteredAidCache).onRoutingOverridedOrRecovered();
+        verify(mRoutingOptionManager).recoverOverriddenRoutingTable();
+        verify(mRegisteredAidCache).onRoutingOverriddenOrRecovered();
     }
 
     @Test
     public void testGetRoutingStatus() throws RemoteException {
         INfcCardEmulation iNfcCardEmulation = mCardEmulationManager.getNfcCardEmulationInterface();
         assertThat(iNfcCardEmulation).isNotNull();
-        when(mRoutingOptionManager.isRoutingTableOverrided()).thenReturn(true);
+        when(mRoutingOptionManager.isRoutingTableOverridden()).thenReturn(true);
         when(mRoutingOptionManager.getOverrideDefaultRoute()).thenReturn(0x01);
         when(mRoutingOptionManager.getOverrideDefaultIsoDepRoute()).thenReturn(0x02);
         when(mRoutingOptionManager.getOverrideDefaultOffHostRoute()).thenReturn(0x03);

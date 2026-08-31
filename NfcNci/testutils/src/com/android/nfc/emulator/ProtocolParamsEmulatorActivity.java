@@ -17,8 +17,6 @@ package com.android.nfc.emulator;
 
 import android.content.ComponentName;
 
-import com.android.nfc.service.AccessService;
-
 public class ProtocolParamsEmulatorActivity extends BaseEmulatorActivity {
     @Override
     public ComponentName getPreferredServiceComponent() {

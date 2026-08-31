@@ -39,9 +39,7 @@ public class DynamicAidEmulatorActivity extends BaseEmulatorActivity {
         paymentAids.add(HceUtils.VISA_AID);
         // Register a different set of AIDs for the foreground
         mCardEmulation.registerAidsForService(
-                PaymentServiceDynamicAids.COMPONENT,
-                CardEmulation.CATEGORY_PAYMENT,
-                paymentAids);
+                PaymentServiceDynamicAids.COMPONENT, CardEmulation.CATEGORY_PAYMENT, paymentAids);
         makeDefaultWalletRoleHolder();
     }
 

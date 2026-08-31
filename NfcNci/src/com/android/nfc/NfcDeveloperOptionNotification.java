@@ -22,17 +22,9 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
-import android.net.Uri;
-import android.os.UserHandle;
 import android.provider.Settings;
-import android.text.TextUtils;
 
-import com.android.nfc.R;
-
-/**
- * This class handles the Notification Manager for the nfc developer setting notification
- */
-
+/** This class handles the Notification Manager for the nfc developer setting notification */
 public class NfcDeveloperOptionNotification {
     private static final String NFC_NOTIFICATION_CHANNEL = "nfc_logging_channel";
     private NotificationChannel mNotificationChannel;
@@ -48,9 +40,7 @@ public class NfcDeveloperOptionNotification {
         mContext = ctx;
     }
 
-    /**
-     * Start the notification.
-     */
+    /** Start the notification. */
     public void startNotification() {
         Intent settingIntent;
         // Go to developer option after user click the notification
@@ -64,14 +54,17 @@ public class NfcDeveloperOptionNotification {
                 .setPriority(NotificationManager.IMPORTANCE_HIGH)
                 .setOngoing(true)
                 .setAutoCancel(false)
-                .setContentIntent(PendingIntent.getActivity(mContext, 0, settingIntent,
-                        PendingIntent.FLAG_IMMUTABLE));
-        mNotificationChannel = new NotificationChannel(NFC_NOTIFICATION_CHANNEL,
-                mContext.getString(R.string.nfcUserLabel), NotificationManager.IMPORTANCE_DEFAULT);
+                .setContentIntent(
+                        PendingIntent.getActivity(
+                                mContext, 0, settingIntent, PendingIntent.FLAG_IMMUTABLE));
+        mNotificationChannel =
+                new NotificationChannel(
+                        NFC_NOTIFICATION_CHANNEL,
+                        mContext.getString(R.string.nfcUserLabel),
+                        NotificationManager.IMPORTANCE_DEFAULT);
         NotificationManager notificationManager =
                 mContext.getSystemService(NotificationManager.class);
         notificationManager.createNotificationChannel(mNotificationChannel);
         notificationManager.notify(NOTIFICATION_ID_NFC, builder.build());
     }
 }
-

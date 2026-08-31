@@ -21,16 +21,13 @@ import android.annotation.Nullable;
 import java.util.List;
 import java.util.Objects;
 
-/**
- * Copied over from frameworks/base/core/java/com/android/internal/util/ArrayUtils.java
- */
+/** Copied over from frameworks/base/core/java/com/android/internal/util/ArrayUtils.java */
 public class ArrayUtils {
-    private ArrayUtils() { /* cannot be instantiated */ }
+    private ArrayUtils() {
+        /* cannot be instantiated */
+    }
 
-    /**
-     * Return first index of {@code value} in {@code array}, or {@code -1} if
-     * not found.
-     */
+    /** Return first index of {@code value} in {@code array}, or {@code -1} if not found. */
     public static <T> int indexOf(@Nullable T[] array, T value) {
         if (array == null) return -1;
         for (int i = 0; i < array.length; i++) {
@@ -39,29 +36,24 @@ public class ArrayUtils {
         return -1;
     }
 
-    /**
-     * Checks if given array is null or has zero elements.
-     */
+    /** Checks if given array is null or has zero elements. */
     public static boolean isEmpty(@Nullable int[] array) {
         return array == null || array.length == 0;
     }
 
-    /**
-     * True if the byte array is null or has length 0.
-     */
+    /** True if the byte array is null or has length 0. */
     public static boolean isEmpty(@Nullable byte[] array) {
         return array == null || array.length == 0;
     }
 
-    /**
-     * True if the byte array is null or has length 0.
-     */
+    /** True if the byte array is null or has length 0. */
     public static boolean isEmpty(@Nullable Object[] array) {
         return array == null || array.length == 0;
     }
 
     /**
      * Converts from List of bytes to byte array
+     *
      * @param list the list of bytes
      * @return byte array
      */

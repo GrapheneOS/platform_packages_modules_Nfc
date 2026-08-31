@@ -38,8 +38,8 @@ public class ExitFrame {
         if (pollingLoopFilter.equals("*")) {
             mAllowPrefixMatching = true;
             pollingLoopFilter = "";
-        } else if (pollingLoopFilter.indexOf('*') == pollingLoopFilter.length() - 1 &&
-                pollingLoopFilter.charAt(pollingLoopFilter.length() - 2) == '.') {
+        } else if (pollingLoopFilter.indexOf('*') == pollingLoopFilter.length() - 1
+                && pollingLoopFilter.charAt(pollingLoopFilter.length() - 2) == '.') {
             // If .* is the last two characters, we can use this as a prefix
             mAllowPrefixMatching = true;
             // Remove the .* from the filter
@@ -61,7 +61,6 @@ public class ExitFrame {
             throw new IllegalArgumentException(
                     "Firmware exit frames must have an even number of characters.");
         }
-
 
         // Replace all '.' with 0 in the filter and mask. Otherwise set mask to F.
         char[] filterChars = pollingLoopFilter.toCharArray();
@@ -112,8 +111,12 @@ public class ExitFrame {
 
     @Override
     public String toString() {
-        return "ExitFrame{data: " + HexFormat.of().formatHex(mData) + ", mask: "
+        return "ExitFrame{data: "
+                + HexFormat.of().formatHex(mData)
+                + ", mask: "
                 + HexFormat.of().formatHex(mDataMask)
-                + ", isPrefixMatchingAllowed: " + isPrefixMatchingAllowed() + "}";
+                + ", isPrefixMatchingAllowed: "
+                + isPrefixMatchingAllowed()
+                + "}";
     }
 }

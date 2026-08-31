@@ -28,6 +28,7 @@ public class NfcFileUtils {
 
     /**
      * Check if there are any files in the provided directory.
+     *
      * @return true if there are no files, false otherwise.
      */
     public static boolean isEmptyDir(File dir) {

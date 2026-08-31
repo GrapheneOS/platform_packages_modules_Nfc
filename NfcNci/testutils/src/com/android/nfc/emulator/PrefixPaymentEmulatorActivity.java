@@ -39,8 +39,7 @@ public class PrefixPaymentEmulatorActivity extends BaseEmulatorActivity {
     protected void onServicesSetup() {
         if (mState == STATE_SERVICE1_SETTING_UP) {
             mState = STATE_SERVICE2_SETTING_UP;
-            setupServices(
-                    PrefixPaymentService1.COMPONENT, PrefixPaymentService2.COMPONENT);
+            setupServices(PrefixPaymentService1.COMPONENT, PrefixPaymentService2.COMPONENT);
             return;
         }
         makeDefaultWalletRoleHolder();

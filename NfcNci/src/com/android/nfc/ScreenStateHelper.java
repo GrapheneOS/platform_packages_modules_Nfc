@@ -9,9 +9,7 @@ import androidx.annotation.VisibleForTesting;
 
 import com.android.server.display.feature.flags.Flags;
 
-/**
- * Helper class for determining the current screen state for NFC activities.
- */
+/** Helper class for determining the current screen state for NFC activities. */
 public class ScreenStateHelper {
 
     public static final int SCREEN_STATE_UNKNOWN = 0x00;
@@ -24,7 +22,7 @@ public class ScreenStateHelper {
     // TODO (b/321309554): Get the correct value from OEM.
     private static final int DISPLAY_BUILT_IN_DISPLAY_OEM = 1;
 
-    //Polling mask
+    // Polling mask
     static final int SCREEN_POLLING_TAG_MASK = 0x10;
     static final int SCREEN_POLLING_READER_MASK = 0x40;
 
@@ -32,7 +30,8 @@ public class ScreenStateHelper {
     private final DisplayManager mDisplayManager;
 
     ScreenStateHelper(Context context) {
-        this(context.getSystemService(PowerManager.class),
+        this(
+                context.getSystemService(PowerManager.class),
                 context.getSystemService(DisplayManager.class));
     }
 
@@ -88,9 +87,7 @@ public class ScreenStateHelper {
         }
     }
 
-    /**
-     * For debugging only - no i18n
-     */
+    /** For debugging only - no i18n */
     static String screenStateToString(int screenState) {
         switch (screenState) {
             case SCREEN_STATE_OFF_LOCKED:

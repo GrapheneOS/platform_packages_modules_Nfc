@@ -22,9 +22,7 @@ import android.util.SparseLongArray;
 
 import java.io.IOException;
 
-/**
- * Copied over from frameworks/base/core/java/com/android/internal/util/PerfettoTrigger.java
- */
+/** Copied over from frameworks/base/core/java/com/android/internal/util/PerfettoTrigger.java */
 public class PerfettoTrigger {
     private static final String TAG = "PerfettoTrigger";
     private static final String TRIGGER_COMMAND = "/system/bin/trigger_perfetto";
@@ -33,8 +31,8 @@ public class PerfettoTrigger {
     private static final Object sLock = new Object();
 
     /**
-     * @param triggerName The name of the trigger. Must match the value defined in the AOT
-     *                    Perfetto config.
+     * @param triggerName The name of the trigger. Must match the value defined in the AOT Perfetto
+     *     config.
      */
     public static void trigger(String triggerName) {
         // Trace triggering has a non-negligible cost (fork+exec).
@@ -44,8 +42,11 @@ public class PerfettoTrigger {
             long lastTrigger = sLastInvocationPerTrigger.get(triggerName.hashCode());
             long sinceLastTrigger = SystemClock.elapsedRealtime() - lastTrigger;
             if (sinceLastTrigger < THROTTLE_MILLIS) {
-                Log.v(TAG, "trigger: Not triggering " + triggerName
-                        + " - not enough time since last trigger");
+                Log.v(
+                        TAG,
+                        "trigger: Not triggering "
+                                + triggerName
+                                + " - not enough time since last trigger");
                 return;
             }
 

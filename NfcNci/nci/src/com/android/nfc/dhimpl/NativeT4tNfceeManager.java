@@ -15,24 +15,22 @@
  */
 package com.android.nfc.dhimpl;
 
-import com.android.nfc.DeviceHost;
-
 public class NativeT4tNfceeManager {
-  public native int doWriteData(byte[] fileId, byte[] data);
+    public native int doWriteData(byte[] fileId, byte[] data);
 
-  public native byte[] doReadData(byte[] fileId);
+    public native byte[] doReadData(byte[] fileId);
 
-  public native boolean doClearNdefData();
+    public native boolean doClearNdefData();
 
-  public native boolean isNdefOperationOngoing();
+    public native boolean isNdefOperationOngoing();
 
-  public native boolean isNdefNfceeEmulationSupported();
+    public native boolean isNdefNfceeEmulationSupported();
 
-  public native int getNdefNfceeRouteId();
+    public native int getNdefNfceeRouteId();
 
-  public native int getT4TNfceePowerState();
+    public native int getT4TNfceePowerState();
 
-  public native boolean isNdefNfceefeatureEnabled();
+    public native boolean isNdefNfceefeatureEnabled();
 
-  public native byte[] getT4tNfceeAid();
+    public native byte[] getT4tNfceeAid();
 }

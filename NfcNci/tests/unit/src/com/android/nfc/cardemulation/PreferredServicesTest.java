@@ -181,8 +181,7 @@ public class PreferredServicesTest {
         when(mObserver.isWalletRoleFeatureEnabled()).thenReturn(false);
 
         mServices =
-                new PreferredServices(
-                        mContext, mServicesCache, mAidCache, mObserver, mCallback);
+                new PreferredServices(mContext, mServicesCache, mAidCache, mObserver, mCallback);
 
         assertThat(mServices.mContext).isEqualTo(mContext);
         assertThat(mServices.mWalletRoleObserver).isEqualTo(mObserver);
@@ -200,8 +199,7 @@ public class PreferredServicesTest {
     @Test
     public void testConstructorWhenWalletRoleFeatureIsEnabled() {
         mServices =
-                new PreferredServices(
-                        mContext, mServicesCache, mAidCache, mObserver, mCallback);
+                new PreferredServices(mContext, mServicesCache, mAidCache, mObserver, mCallback);
 
         assertThat(mServices.mContext).isEqualTo(mContext);
         assertThat(mServices.mWalletRoleObserver).isEqualTo(mObserver);
@@ -221,8 +219,7 @@ public class PreferredServicesTest {
     @Test
     public void testOnWalletRoleHolderChangedWithNullPackageName() {
         mServices =
-                new PreferredServices(
-                        mContext, mServicesCache, mAidCache, mObserver, mCallback);
+                new PreferredServices(mContext, mServicesCache, mAidCache, mObserver, mCallback);
         mServices.mUserIdDefaultWalletHolder = 42;
         mServices.mDefaultWalletHolderPaymentService = TEST_COMPONENT;
 
@@ -238,8 +235,7 @@ public class PreferredServicesTest {
     @Test
     public void testOnWalletRoleHolderChangedWithNullPackageNameRepeatedly() {
         mServices =
-                new PreferredServices(
-                        mContext, mServicesCache, mAidCache, mObserver, mCallback);
+                new PreferredServices(mContext, mServicesCache, mAidCache, mObserver, mCallback);
         mServices.mUserIdDefaultWalletHolder = 42;
         mServices.mDefaultWalletHolderPaymentService = TEST_COMPONENT;
 
@@ -254,8 +250,7 @@ public class PreferredServicesTest {
     public void testOnWalletRoleHolderChangedWithExistingPackageNameAndExistingServiceInfos() {
         when(mServicesCache.getInstalledServices(eq(USER_ID))).thenReturn(getPaymentServices());
         mServices =
-                new PreferredServices(
-                        mContext, mServicesCache, mAidCache, mObserver, mCallback);
+                new PreferredServices(mContext, mServicesCache, mAidCache, mObserver, mCallback);
 
         mServices.onWalletRoleHolderChanged(WALLET_HOLDER_PACKAGE_NAME, USER_ID);
 
@@ -275,8 +270,7 @@ public class PreferredServicesTest {
         ArrayList<ApduServiceInfo> emptyList = new ArrayList<>();
         when(mServicesCache.getInstalledServices(eq(USER_ID))).thenReturn(emptyList);
         mServices =
-                new PreferredServices(
-                        mContext, mServicesCache, mAidCache, mObserver, mCallback);
+                new PreferredServices(mContext, mServicesCache, mAidCache, mObserver, mCallback);
 
         mServices.onWalletRoleHolderChanged(WALLET_HOLDER_PACKAGE_NAME, USER_ID);
 
@@ -289,8 +283,7 @@ public class PreferredServicesTest {
     public void testOnWalletRoleHolderChangedWithIncorrectPackageName() {
         when(mServicesCache.getInstalledServices(eq(USER_ID))).thenReturn(getPaymentServices());
         mServices =
-                new PreferredServices(
-                        mContext, mServicesCache, mAidCache, mObserver, mCallback);
+                new PreferredServices(mContext, mServicesCache, mAidCache, mObserver, mCallback);
 
         mServices.onWalletRoleHolderChanged(/* defaultWalletHolderPackageName= */ "", USER_ID);
 
@@ -305,8 +298,7 @@ public class PreferredServicesTest {
         when(mServicesCache.getInstalledServices(eq(USER_ID_2))).thenReturn(getPaymentServices());
 
         mServices =
-                new PreferredServices(
-                        mContext, mServicesCache, mAidCache, mObserver, mCallback);
+                new PreferredServices(mContext, mServicesCache, mAidCache, mObserver, mCallback);
 
         mServices.onWalletRoleHolderChanged(WALLET_HOLDER_PACKAGE_NAME, USER_ID);
         mServices.onWalletRoleHolderChanged(WALLET_HOLDER_PACKAGE_NAME, USER_ID_2);
@@ -328,8 +320,7 @@ public class PreferredServicesTest {
     @Test
     public void testSetDefaultForNextTapWithNonNullService_NotifyChange() {
         mServices =
-                new PreferredServices(
-                        mContext, mServicesCache, mAidCache, mObserver, mCallback);
+                new PreferredServices(mContext, mServicesCache, mAidCache, mObserver, mCallback);
         mServices.mForegroundUid = FOREGROUND_UID;
 
         boolean result = mServices.setDefaultForNextTap(USER_ID, TEST_COMPONENT);
@@ -347,8 +338,7 @@ public class PreferredServicesTest {
     @Test
     public void testSetDefaultForNextTapWithNullService_NoChange() {
         mServices =
-                new PreferredServices(
-                        mContext, mServicesCache, mAidCache, mObserver, mCallback);
+                new PreferredServices(mContext, mServicesCache, mAidCache, mObserver, mCallback);
         mServices.mForegroundUid = FOREGROUND_UID;
         mServices.mForegroundRequested = null;
         mServices.mForegroundCurrent = null;
@@ -366,8 +356,7 @@ public class PreferredServicesTest {
     @Test
     public void testSetDefaultForNextTapWithNonNullService_NoChange() {
         mServices =
-                new PreferredServices(
-                        mContext, mServicesCache, mAidCache, mObserver, mCallback);
+                new PreferredServices(mContext, mServicesCache, mAidCache, mObserver, mCallback);
         mServices.mForegroundCurrent = TEST_COMPONENT;
 
         boolean result = mServices.setDefaultForNextTap(FOREGROUND_UID, TEST_COMPONENT);
@@ -383,8 +372,7 @@ public class PreferredServicesTest {
     @Test
     public void testSetDefaultForNextTapWithNullService_NotifyChange() {
         mServices =
-                new PreferredServices(
-                        mContext, mServicesCache, mAidCache, mObserver, mCallback);
+                new PreferredServices(mContext, mServicesCache, mAidCache, mObserver, mCallback);
         mServices.mForegroundUid = FOREGROUND_UID;
         mServices.mForegroundRequested = null;
         mServices.mForegroundCurrent = TEST_COMPONENT;
@@ -404,8 +392,7 @@ public class PreferredServicesTest {
     @Test
     public void testOnServicesUpdatedWithNullForeground_NoChange() {
         mServices =
-                new PreferredServices(
-                        mContext, mServicesCache, mAidCache, mObserver, mCallback);
+                new PreferredServices(mContext, mServicesCache, mAidCache, mObserver, mCallback);
         mServices.mForegroundCurrent = null;
 
         mServices.onServicesUpdated();
@@ -423,8 +410,7 @@ public class PreferredServicesTest {
         when(mObserver.getDefaultWalletRoleHolder(eq(USER_ID)))
                 .thenReturn(new PackageAndUser(USER_ID, WALLET_HOLDER_PACKAGE_NAME));
         mServices =
-                new PreferredServices(
-                        mContext, mServicesCache, mAidCache, mObserver, mCallback);
+                new PreferredServices(mContext, mServicesCache, mAidCache, mObserver, mCallback);
         mServices.mUserIdDefaultWalletHolder = USER_ID;
         mServices.mForegroundCurrent = TEST_COMPONENT;
         mServices.mForegroundCurrentUid = FOREGROUND_UID;
@@ -449,8 +435,7 @@ public class PreferredServicesTest {
         mResolveInfo.category = CardEmulation.CATEGORY_PAYMENT;
         mResolveInfo.defaultService = mServiceInfoNonPayment;
         mServices =
-                new PreferredServices(
-                        mContext, mServicesCache, mAidCache, mObserver, mCallback);
+                new PreferredServices(mContext, mServicesCache, mAidCache, mObserver, mCallback);
         mServices.mUserIdDefaultWalletHolder = USER_ID;
         mServices.mForegroundCurrent = TEST_COMPONENT;
         mServices.mForegroundCurrentUid = FOREGROUND_UID;
@@ -476,8 +461,7 @@ public class PreferredServicesTest {
         mResolveInfo.category = CardEmulation.CATEGORY_PAYMENT;
         mResolveInfo.defaultService = null;
         mServices =
-                new PreferredServices(
-                        mContext, mServicesCache, mAidCache, mObserver, mCallback);
+                new PreferredServices(mContext, mServicesCache, mAidCache, mObserver, mCallback);
         mServices.mUserIdDefaultWalletHolder = USER_ID;
         mServices.mForegroundCurrent = TEST_COMPONENT;
         mServices.mForegroundCurrentUid = FOREGROUND_UID;
@@ -497,8 +481,7 @@ public class PreferredServicesTest {
     public void testRegisterPreferredForegroundServiceWithSuccess() {
         when(mForegroundUtils.registerUidToBackgroundCallback(any(), anyInt())).thenReturn(true);
         mServices =
-                new PreferredServices(
-                        mContext, mServicesCache, mAidCache, mObserver, mCallback);
+                new PreferredServices(mContext, mServicesCache, mAidCache, mObserver, mCallback);
         mServices.mPaymentDefaults.currentPreferred = TEST_COMPONENT;
 
         boolean result = mServices.registerPreferredForegroundService(TEST_COMPONENT, USER_ID);
@@ -512,8 +495,7 @@ public class PreferredServicesTest {
     public void testRegisterPreferredForegroundServiceWithFailure() {
         when(mForegroundUtils.registerUidToBackgroundCallback(any(), anyInt())).thenReturn(false);
         mServices =
-                new PreferredServices(
-                        mContext, mServicesCache, mAidCache, mObserver, mCallback);
+                new PreferredServices(mContext, mServicesCache, mAidCache, mObserver, mCallback);
         mServices.mPaymentDefaults.currentPreferred = TEST_COMPONENT;
 
         boolean result = mServices.registerPreferredForegroundService(TEST_COMPONENT, USER_ID);
@@ -527,8 +509,7 @@ public class PreferredServicesTest {
     public void testUnregisteredPreferredForegroundServiceInForeground_ReturnsSuccess() {
         when(mForegroundUtils.isInForeground(anyInt())).thenReturn(true);
         mServices =
-                new PreferredServices(
-                        mContext, mServicesCache, mAidCache, mObserver, mCallback);
+                new PreferredServices(mContext, mServicesCache, mAidCache, mObserver, mCallback);
         mServices.mForegroundUid = FOREGROUND_UID;
 
         boolean result = mServices.unregisteredPreferredForegroundService(FOREGROUND_UID);
@@ -542,8 +523,7 @@ public class PreferredServicesTest {
     public void testUnregisteredPreferredForegroundServiceInForeground_ReturnsFailure() {
         when(mForegroundUtils.isInForeground(anyInt())).thenReturn(true);
         mServices =
-                new PreferredServices(
-                        mContext, mServicesCache, mAidCache, mObserver, mCallback);
+                new PreferredServices(mContext, mServicesCache, mAidCache, mObserver, mCallback);
         mServices.mForegroundUid = FOREGROUND_UID;
 
         boolean result = mServices.unregisteredPreferredForegroundService(USER_ID);
@@ -557,8 +537,7 @@ public class PreferredServicesTest {
     public void testUnregisteredPreferredForegroundServiceNotInForeground_ReturnsFailure() {
         when(mForegroundUtils.isInForeground(anyInt())).thenReturn(false);
         mServices =
-                new PreferredServices(
-                        mContext, mServicesCache, mAidCache, mObserver, mCallback);
+                new PreferredServices(mContext, mServicesCache, mAidCache, mObserver, mCallback);
 
         boolean result = mServices.unregisteredPreferredForegroundService(USER_ID);
 
@@ -570,8 +549,7 @@ public class PreferredServicesTest {
     @Test
     public void testOnUidToBackground_SuccessfullyUnregistersService() {
         mServices =
-                new PreferredServices(
-                        mContext, mServicesCache, mAidCache, mObserver, mCallback);
+                new PreferredServices(mContext, mServicesCache, mAidCache, mObserver, mCallback);
         mServices.mForegroundUid = FOREGROUND_UID;
 
         mServices.onUidToBackground(FOREGROUND_UID);
@@ -582,8 +560,7 @@ public class PreferredServicesTest {
     @Test
     public void testOnUidToBackground_FailsToUnregisterService() {
         mServices =
-                new PreferredServices(
-                        mContext, mServicesCache, mAidCache, mObserver, mCallback);
+                new PreferredServices(mContext, mServicesCache, mAidCache, mObserver, mCallback);
         mServices.mForegroundUid = FOREGROUND_UID;
 
         mServices.onUidToBackground(USER_ID);
@@ -594,8 +571,7 @@ public class PreferredServicesTest {
     @Test
     public void testOnHostEmulationActivated() {
         mServices =
-                new PreferredServices(
-                        mContext, mServicesCache, mAidCache, mObserver, mCallback);
+                new PreferredServices(mContext, mServicesCache, mAidCache, mObserver, mCallback);
         mServices.mNextTapDefault = TEST_COMPONENT;
 
         mServices.onHostEmulationActivated();
@@ -606,8 +582,7 @@ public class PreferredServicesTest {
     @Test
     public void testOnHostEmulationDeactivated() {
         mServices =
-                new PreferredServices(
-                        mContext, mServicesCache, mAidCache, mObserver, mCallback);
+                new PreferredServices(mContext, mServicesCache, mAidCache, mObserver, mCallback);
         mServices.mClearNextTapDefault = true;
         mServices.mNextTapDefault = TEST_COMPONENT;
 
@@ -621,8 +596,7 @@ public class PreferredServicesTest {
     public void testOnUserSwitchedWithChange() {
         when(mObserver.isWalletRoleFeatureEnabled()).thenReturn(false);
         mServices =
-                new PreferredServices(
-                        mContext, mServicesCache, mAidCache, mObserver, mCallback);
+                new PreferredServices(mContext, mServicesCache, mAidCache, mObserver, mCallback);
         mServices.mPaymentDefaults.preferForeground = false;
         mServices.mPaymentDefaults.currentPreferred = TEST_COMPONENT;
 
@@ -641,8 +615,7 @@ public class PreferredServicesTest {
     public void testOnUserSwitchedWithNoChange() throws Exception {
         when(mUserManager.getEnabledProfiles()).thenReturn(getUserHandles());
         mServices =
-                new PreferredServices(
-                        mContext, mServicesCache, mAidCache, mObserver, mCallback);
+                new PreferredServices(mContext, mServicesCache, mAidCache, mObserver, mCallback);
         mServices.mPaymentDefaults.preferForeground = false;
         mServices.mPaymentDefaults.currentPreferred = null;
         verify(mCallback).onPreferredPaymentServiceChanged(any());
@@ -659,8 +632,7 @@ public class PreferredServicesTest {
     @Test
     public void testPackageHasPreferredServiceWithNullPackageName_ReturnsFalse() {
         mServices =
-                new PreferredServices(
-                        mContext, mServicesCache, mAidCache, mObserver, mCallback);
+                new PreferredServices(mContext, mServicesCache, mAidCache, mObserver, mCallback);
 
         boolean result = mServices.packageHasPreferredService(/* packageName= */ null);
 
@@ -670,8 +642,7 @@ public class PreferredServicesTest {
     @Test
     public void testPackageHasPreferredServiceWithMatchingPackageName_ReturnsTrue() {
         mServices =
-                new PreferredServices(
-                        mContext, mServicesCache, mAidCache, mObserver, mCallback);
+                new PreferredServices(mContext, mServicesCache, mAidCache, mObserver, mCallback);
         mServices.mPaymentDefaults.currentPreferred = TEST_COMPONENT;
 
         boolean result = mServices.packageHasPreferredService(WALLET_HOLDER_PACKAGE_NAME);
@@ -682,8 +653,7 @@ public class PreferredServicesTest {
     @Test
     public void testPackageHasPreferredServiceWithNonMatchingPackageName_ReturnsFalse() {
         mServices =
-                new PreferredServices(
-                        mContext, mServicesCache, mAidCache, mObserver, mCallback);
+                new PreferredServices(mContext, mServicesCache, mAidCache, mObserver, mCallback);
 
         boolean result = mServices.packageHasPreferredService(WALLET_HOLDER_PACKAGE_NAME);
 
@@ -695,8 +665,7 @@ public class PreferredServicesTest {
         when(mObserver.isWalletRoleFeatureEnabled()).thenReturn(false);
         when(mUserManager.getUserName()).thenReturn("");
         mServices =
-                new PreferredServices(
-                        mContext, mServicesCache, mAidCache, mObserver, mCallback);
+                new PreferredServices(mContext, mServicesCache, mAidCache, mObserver, mCallback);
 
         mServices.dump(null, mPrintWriter, null);
 
@@ -708,8 +677,7 @@ public class PreferredServicesTest {
         when(mObserver.isWalletRoleFeatureEnabled()).thenReturn(true);
         when(mUserManager.getUserName()).thenReturn("");
         mServices =
-                new PreferredServices(
-                        mContext, mServicesCache, mAidCache, mObserver, mCallback);
+                new PreferredServices(mContext, mServicesCache, mAidCache, mObserver, mCallback);
 
         mServices.dump(null, mPrintWriter, null);
 
@@ -750,8 +718,7 @@ public class PreferredServicesTest {
     public void testSettingObserverOnChange() {
         when(mUserManager.getUserName()).thenReturn("");
         mServices =
-                new PreferredServices(
-                        mContext, mServicesCache, mAidCache, mObserver, mCallback);
+                new PreferredServices(mContext, mServicesCache, mAidCache, mObserver, mCallback);
         verify(mContentResolver, times(2))
                 .registerContentObserverAsUser(
                         any(), anyBoolean(), mSettingsObserverCaptor.capture(), any());
@@ -766,8 +733,7 @@ public class PreferredServicesTest {
     public void testSettingObserverOnChange_compute() {
         when(mUserManager.getUserName()).thenReturn("");
         mServices =
-                new PreferredServices(
-                        mContext, mServicesCache, mAidCache, mObserver, mCallback);
+                new PreferredServices(mContext, mServicesCache, mAidCache, mObserver, mCallback);
         mServices.mForegroundUid = FOREGROUND_UID;
         boolean result = mServices.setDefaultForNextTap(USER_ID, TEST_COMPONENT);
         assertThat(result).isTrue();

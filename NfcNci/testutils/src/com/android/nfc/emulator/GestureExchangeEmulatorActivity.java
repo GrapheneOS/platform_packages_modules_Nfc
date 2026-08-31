@@ -23,6 +23,7 @@ import com.android.nfc.service.GestureExchangeService;
 
 public class GestureExchangeEmulatorActivity extends BaseEmulatorActivity {
     private static final String TAG = "GestureExchangeEmulatorActivity";
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);

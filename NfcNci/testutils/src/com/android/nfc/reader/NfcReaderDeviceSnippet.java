@@ -15,7 +15,6 @@
  */
 package com.android.nfc.reader;
 
-
 import android.app.Instrumentation;
 import android.content.Intent;
 import android.nfc.NfcAdapter;
@@ -100,6 +99,7 @@ public class NfcReaderDeviceSnippet extends NfcSnippet {
         mContext.startActivity(intent);
         BaseReaderActivity.waitResumed(5, java.util.concurrent.TimeUnit.SECONDS);
     }
+
     /** Open simple reader activity for single payment test */
     @Rpc(description = "Open simple reader activity for single payment test")
     public void startSinglePaymentReaderActivity() throws InterruptedException {
@@ -128,8 +128,7 @@ public class NfcReaderDeviceSnippet extends NfcSnippet {
                 buildReaderIntentWithApduSequence(
                         instrumentation,
                         new CommandApdu[] {
-                                HceUtils.buildSelectApduWithLeBytes(
-                                        HceUtils.GESTURE_EXCHANGE_AID, true)
+                            HceUtils.buildSelectApduWithLeBytes(HceUtils.GESTURE_EXCHANGE_AID, true)
                         },
                         new String[] {"9000"});
         mContext.startActivity(intent);
@@ -144,10 +143,7 @@ public class NfcReaderDeviceSnippet extends NfcSnippet {
             activity.finish();
             try {
                 com.android.compatibility.common.util.CommonTestUtils.waitUntil(
-                        "Activity didn't finish in 5 seconds",
-                        5,
-                        () -> activity.isDestroyed()
-                );
+                        "Activity didn't finish in 5 seconds", 5, () -> activity.isDestroyed());
             } catch (InterruptedException | AssertionError e) {
             }
         }
@@ -187,10 +183,11 @@ public class NfcReaderDeviceSnippet extends NfcSnippet {
                 .getUiAutomation()
                 .adoptShellPermissionIdentity();
         NfcAdapter adapter = NfcAdapter.getDefaultAdapter(mContext);
-        mGestureExchangeCallback = tag -> {
-            Intent intent = new Intent(BaseReaderActivity.ACTION_TEST_PASSED);
-            mContext.sendBroadcast(intent);
-        };
+        mGestureExchangeCallback =
+                tag -> {
+                    Intent intent = new Intent(BaseReaderActivity.ACTION_TEST_PASSED);
+                    mContext.sendBroadcast(intent);
+                };
         adapter.registerGestureExchangeReaderCallback(
                 mContext.getMainExecutor(), mGestureExchangeCallback);
     }

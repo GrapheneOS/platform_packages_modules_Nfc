@@ -196,18 +196,16 @@ public class AidRoutingManagerTest {
     }
 
     /**
-     * Tests the case wherein:
-     *  (1) The default route (mDefaultRoute) is overridden to the value OVERRIDE_DEFAULT_ROUTE.
-     *  (2) Both mOffHostRouteUicc and mOffHostRouteEse are non-null.
-     *  (3) mAidMatchingSupport is equal to AID_MATCHING_PREFIX_ONLY
-     *  (4) mDefaultIsoDepRoute is equal to ROUTE_HOST (so that the default route is registered)
-     *  (5) NCI Version 2 is used.
+     * Tests the case wherein: (1) The default route (mDefaultRoute) is overridden to the value
+     * OVERRIDE_DEFAULT_ROUTE. (2) Both mOffHostRouteUicc and mOffHostRouteEse are non-null. (3)
+     * mAidMatchingSupport is equal to AID_MATCHING_PREFIX_ONLY (4) mDefaultIsoDepRoute is equal to
+     * ROUTE_HOST (so that the default route is registered) (5) NCI Version 2 is used.
      *
-     *  Ultimately, the contents of aidMap should be committed.
+     * <p>Ultimately, the contents of aidMap should be committed.
      */
     @Test
     public void testConfigureRoutingTestCase1_CommitsCache() {
-        when(mRoutingOptionManager.isRoutingTableOverrided()).thenReturn(true);
+        when(mRoutingOptionManager.isRoutingTableOverridden()).thenReturn(true);
         when(mRoutingOptionManager.getDefaultOffHostRoute()).thenReturn(DEFAULT_OFFHOST_ROUTE);
         when(mRoutingOptionManager.getOverrideDefaultRoute()).thenReturn(OVERRIDE_DEFAULT_ROUTE);
         when(mRoutingOptionManager.getOffHostRouteUicc()).thenReturn(OFFHOST_ROUTE_UICC);
@@ -258,18 +256,16 @@ public class AidRoutingManagerTest {
     }
 
     /**
-     * Tests the case wherein:
-     *  (1) The default route (mDefaultRoute) is unmodified (DEFAULT_ROUTE).
-     *  (2) Both mOffHostRouteUicc and mOffHostRouteEse are non-null.
-     *  (3) mAidMatchingSupport is equal to AID_MATCHING_PREFIX_ONLY
-     *  (4) mDefaultIsoDepRoute is equal to ROUTE_HOST (so that the default route is registered)
-     *  (5) NCI Version 1 is used.
+     * Tests the case wherein: (1) The default route (mDefaultRoute) is unmodified (DEFAULT_ROUTE).
+     * (2) Both mOffHostRouteUicc and mOffHostRouteEse are non-null. (3) mAidMatchingSupport is
+     * equal to AID_MATCHING_PREFIX_ONLY (4) mDefaultIsoDepRoute is equal to ROUTE_HOST (so that the
+     * default route is registered) (5) NCI Version 1 is used.
      *
-     *  Ultimately, nothing is committed and an error message is written to NfcStatsLog.
+     * <p>Ultimately, nothing is committed and an error message is written to NfcStatsLog.
      */
     @Test
     public void testConfigureRoutingTestCase2_WritesError() {
-        when(mRoutingOptionManager.isRoutingTableOverrided()).thenReturn(false);
+        when(mRoutingOptionManager.isRoutingTableOverridden()).thenReturn(false);
         when(mRoutingOptionManager.getDefaultOffHostRoute()).thenReturn(DEFAULT_OFFHOST_ROUTE);
         when(mRoutingOptionManager.getDefaultRoute()).thenReturn(DEFAULT_ROUTE);
         when(mRoutingOptionManager.getOffHostRouteUicc()).thenReturn(OFFHOST_ROUTE_UICC);
@@ -312,19 +308,16 @@ public class AidRoutingManagerTest {
     }
 
     /**
-     * Tests the case wherein:
-     *  (1) The default route (mDefaultRoute) is unmodified (DEFAULT_ROUTE).
-     *  (2) Both mOffHostRouteUicc and mOffHostRouteEse are non-null.
-     *  (3) mAidMatchingSupport is equal to AID_MATCHING_ONLY
-     *  (4) mDefaultIsoDepRoute is equal to OVERRIDE_ISODEP_ROUTE (so that the default route is not
-     *  registered)
-     *  (5) NCI Version 2 is used.
+     * Tests the case wherein: (1) The default route (mDefaultRoute) is unmodified (DEFAULT_ROUTE).
+     * (2) Both mOffHostRouteUicc and mOffHostRouteEse are non-null. (3) mAidMatchingSupport is
+     * equal to AID_MATCHING_ONLY (4) mDefaultIsoDepRoute is equal to OVERRIDE_ISODEP_ROUTE (so that
+     * the default route is not registered) (5) NCI Version 2 is used.
      *
-     *  Ultimately, the routing table is not updated and no other action is taken.
+     * <p>Ultimately, the routing table is not updated and no other action is taken.
      */
     @Test
     public void testConfigureRoutingTestCase3_DoNothing() {
-        when(mRoutingOptionManager.isRoutingTableOverrided()).thenReturn(false);
+        when(mRoutingOptionManager.isRoutingTableOverridden()).thenReturn(false);
         when(mRoutingOptionManager.getDefaultOffHostRoute()).thenReturn(DEFAULT_OFFHOST_ROUTE);
         when(mRoutingOptionManager.getDefaultRoute()).thenReturn(DEFAULT_ROUTE);
         when(mRoutingOptionManager.getOffHostRouteUicc()).thenReturn(OFFHOST_ROUTE_UICC);
@@ -363,20 +356,17 @@ public class AidRoutingManagerTest {
     }
 
     /**
-     * Tests the case wherein:
-     *  (1) The default route (mDefaultRoute) is unmodified (DEFAULT_ROUTE).
-     *  (2) Both mOffHostRouteUicc and mOffHostRouteEse are non-null.
-     *  (3) mAidMatchingSupport is equal to AID_MATCHING_ONLY
-     *  (4) mDefaultIsoDepRoute is equal to OVERRIDE_ISODEP_ROUTE (so that the default route is not
-     *  registered)
-     *  (5) NCI Version 2 is used.
+     * Tests the case wherein: (1) The default route (mDefaultRoute) is unmodified (DEFAULT_ROUTE).
+     * (2) Both mOffHostRouteUicc and mOffHostRouteEse are non-null. (3) mAidMatchingSupport is
+     * equal to AID_MATCHING_ONLY (4) mDefaultIsoDepRoute is equal to OVERRIDE_ISODEP_ROUTE (so that
+     * the default route is not registered) (5) NCI Version 2 is used.
      *
-     *  This case is identical to Test Case 3, with the exception of the value of the force
-     *  variable, which causes the cache to be committed.
+     * <p>This case is identical to Test Case 3, with the exception of the value of the force
+     * variable, which causes the cache to be committed.
      */
     @Test
     public void testConfigureRoutingTestCase4_CommitsCache() {
-        when(mRoutingOptionManager.isRoutingTableOverrided()).thenReturn(false);
+        when(mRoutingOptionManager.isRoutingTableOverridden()).thenReturn(false);
         when(mRoutingOptionManager.getDefaultOffHostRoute()).thenReturn(DEFAULT_OFFHOST_ROUTE);
         when(mRoutingOptionManager.getDefaultRoute()).thenReturn(DEFAULT_ROUTE);
         when(mRoutingOptionManager.getOffHostRouteUicc()).thenReturn(OFFHOST_ROUTE_UICC);
@@ -409,18 +399,16 @@ public class AidRoutingManagerTest {
     }
 
     /**
-     * Tests the case wherein:
-     *  (1) The default route (mDefaultRoute) is overridden to the value OVERRIDE_DEFAULT_ROUTE.
-     *  (2) Both mOffHostRouteUicc and mOffHostRouteEse are null.
-     *  (3) mAidMatchingSupport is equal to AID_MATCHING_EXACT_OR_PREFIX
-     *  (4) mDefaultIsoDepRoute is equal to ROUTE_HOST (so that the default route is registered)
-     *  (5) NCI Version 2 is used.
+     * Tests the case wherein: (1) The default route (mDefaultRoute) is overridden to the value
+     * OVERRIDE_DEFAULT_ROUTE. (2) Both mOffHostRouteUicc and mOffHostRouteEse are null. (3)
+     * mAidMatchingSupport is equal to AID_MATCHING_EXACT_OR_PREFIX (4) mDefaultIsoDepRoute is equal
+     * to ROUTE_HOST (so that the default route is registered) (5) NCI Version 2 is used.
      *
-     *  Ultimately, the contents of aidMap should be committed.
+     * <p>Ultimately, the contents of aidMap should be committed.
      */
     @Test
     public void testConfigureRoutingTestCase5_CommitsCache() {
-        when(mRoutingOptionManager.isRoutingTableOverrided()).thenReturn(true);
+        when(mRoutingOptionManager.isRoutingTableOverridden()).thenReturn(true);
         when(mRoutingOptionManager.getOverrideDefaultRoute()).thenReturn(OVERRIDE_DEFAULT_ROUTE);
         when(mRoutingOptionManager.getOverrideDefaultOffHostRoute())
                 .thenReturn(DEFAULT_OFFHOST_ROUTE);
@@ -473,18 +461,17 @@ public class AidRoutingManagerTest {
     }
 
     /**
-     * Tests the case wherein:
-     *  (1) The default route (mDefaultRoute) is overridden to the value OVERRIDE_DEFAULT_ROUTE.
-     *  (2) Both mOffHostRouteUicc and mOffHostRouteEse are null.
-     *  (3) mAidMatchingSupport is equal to AID_MATCHING_EXACT_OR_SUBSET_OR_PREFIX
-     *  (4) mDefaultIsoDepRoute is equal to ROUTE_HOST (so that the default route is registered)
-     *  (5) NCI Version 2 is used.
+     * Tests the case wherein: (1) The default route (mDefaultRoute) is overridden to the value
+     * OVERRIDE_DEFAULT_ROUTE. (2) Both mOffHostRouteUicc and mOffHostRouteEse are null. (3)
+     * mAidMatchingSupport is equal to AID_MATCHING_EXACT_OR_SUBSET_OR_PREFIX (4)
+     * mDefaultIsoDepRoute is equal to ROUTE_HOST (so that the default route is registered) (5) NCI
+     * Version 2 is used.
      *
-     *  Ultimately, the contents of aidMap should be committed.
+     * <p>Ultimately, the contents of aidMap should be committed.
      */
     @Test
     public void testConfigureRoutingTestCase6_CommitsCache() {
-        when(mRoutingOptionManager.isRoutingTableOverrided()).thenReturn(true);
+        when(mRoutingOptionManager.isRoutingTableOverridden()).thenReturn(true);
         when(mRoutingOptionManager.getOverrideDefaultRoute()).thenReturn(OVERRIDE_DEFAULT_ROUTE);
         when(mRoutingOptionManager.getOverrideDefaultOffHostRoute())
                 .thenReturn(DEFAULT_OFFHOST_ROUTE);
@@ -541,19 +528,17 @@ public class AidRoutingManagerTest {
     }
 
     /**
-     * Tests the case wherein:
-     *  (1) The default route (mDefaultRoute) is unmodified (DEFAULT_ROUTE).
-     *  (2) Both mOffHostRouteUicc and mOffHostRouteEse are null.
-     *  (3) mAidMatchingSupport is equal to AID_MATCHING_PREFIX_ONLY
-     *  (4) mDefaultIsoDepRoute is equal to ROUTE_HOST (so that the default route is registered)
-     *  (5) NCI Version 1 is used.
+     * Tests the case wherein: (1) The default route (mDefaultRoute) is unmodified (DEFAULT_ROUTE).
+     * (2) Both mOffHostRouteUicc and mOffHostRouteEse are null. (3) mAidMatchingSupport is equal to
+     * AID_MATCHING_PREFIX_ONLY (4) mDefaultIsoDepRoute is equal to ROUTE_HOST (so that the default
+     * route is registered) (5) NCI Version 1 is used.
      *
-     *  Ultimately, due to the value of mAidRoutingTableSize, the contents of the cache are
-     *  committed.
+     * <p>Ultimately, due to the value of mAidRoutingTableSize, the contents of the cache are
+     * committed.
      */
     @Test
     public void testConfigureRoutingTestCase7_CommitsCache() {
-        when(mRoutingOptionManager.isRoutingTableOverrided()).thenReturn(false);
+        when(mRoutingOptionManager.isRoutingTableOverridden()).thenReturn(false);
         when(mRoutingOptionManager.getDefaultOffHostRoute()).thenReturn(DEFAULT_OFFHOST_ROUTE);
         when(mRoutingOptionManager.getDefaultRoute()).thenReturn(DEFAULT_ROUTE);
         when(mRoutingOptionManager.getOffHostRouteUicc()).thenReturn(null);
@@ -623,7 +608,7 @@ public class AidRoutingManagerTest {
 
     @Test
     public void testConfigureRouting_SecureNfcStateChanged_ForcesCommit() {
-        when(mRoutingOptionManager.isRoutingTableOverrided()).thenReturn(true);
+        when(mRoutingOptionManager.isRoutingTableOverridden()).thenReturn(true);
         when(mRoutingOptionManager.getOverrideDefaultRoute()).thenReturn(OVERRIDE_DEFAULT_ROUTE);
         when(mRoutingOptionManager.getOverrideDefaultOffHostRoute())
                 .thenReturn(DEFAULT_OFFHOST_ROUTE);
@@ -663,7 +648,7 @@ public class AidRoutingManagerTest {
 
     @Test
     public void testConfigureRouting_SecureNfcStateNotChanged_SkipsCommit() {
-        when(mRoutingOptionManager.isRoutingTableOverrided()).thenReturn(true);
+        when(mRoutingOptionManager.isRoutingTableOverridden()).thenReturn(true);
         when(mRoutingOptionManager.getOverrideDefaultRoute()).thenReturn(OVERRIDE_DEFAULT_ROUTE);
         when(mRoutingOptionManager.getOverrideDefaultOffHostRoute())
                 .thenReturn(DEFAULT_OFFHOST_ROUTE);

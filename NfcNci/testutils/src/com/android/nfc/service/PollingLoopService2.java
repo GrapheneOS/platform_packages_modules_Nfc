@@ -1,4 +1,3 @@
-
 /*
  * Copyright (C) 2014 The Android Open Source Project
  *
@@ -17,23 +16,22 @@
 
 package com.android.nfc.service;
 
+import android.content.ComponentName;
 import android.content.Intent;
 import android.nfc.cardemulation.PollingFrame;
 import android.util.Log;
 
 import com.android.nfc.utils.HceUtils;
-import android.content.ComponentName;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class PollingLoopService2 extends HceService {
     public static final ComponentName COMPONENT =
-            new ComponentName(
-                    "com.android.nfc.emulator", PollingLoopService2.class.getName());
+            new ComponentName("com.android.nfc.emulator", PollingLoopService2.class.getName());
 
     public static final String POLLING_FRAME_ACTION =
-           "com.android.nfc.service.POLLING_FRAME_ACTION";
+            "com.android.nfc.service.POLLING_FRAME_ACTION";
     public static final String POLLING_FRAME_EXTRA = "POLLING_FRAME_EXTRA";
     public static final String SERVICE_NAME_EXTRA = "SERVICE_NAME_EXTRA";
     public static final String TAG = "PollingLoopService2";
@@ -43,6 +41,7 @@ public class PollingLoopService2 extends HceService {
                 HceUtils.COMMAND_APDUS_BY_SERVICE.get(PollingLoopService.class.getName()),
                 HceUtils.RESPONSE_APDUS_BY_SERVICE.get(PollingLoopService.class.getName()));
     }
+
     @Override
     public ComponentName getComponent() {
         return PollingLoopService2.COMPONENT;
@@ -53,8 +52,7 @@ public class PollingLoopService2 extends HceService {
         Log.d(TAG, "processPollingFrames of size " + frames.size());
         Intent pollingFrameIntent = new Intent(POLLING_FRAME_ACTION);
         pollingFrameIntent.putExtra(EXTRA_COMPONENT, getComponent());
-        pollingFrameIntent.putExtra(
-                EXTRA_DURATION, System.currentTimeMillis() - mStartTime);
+        pollingFrameIntent.putExtra(EXTRA_DURATION, System.currentTimeMillis() - mStartTime);
         pollingFrameIntent.putExtra(POLLING_FRAME_EXTRA, new ArrayList<PollingFrame>(frames));
         pollingFrameIntent.putExtra(SERVICE_NAME_EXTRA, this.getClass().getName());
         sendBroadcast(pollingFrameIntent);

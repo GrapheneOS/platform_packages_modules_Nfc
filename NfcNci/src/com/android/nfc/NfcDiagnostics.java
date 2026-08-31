@@ -25,9 +25,7 @@ import android.os.Build;
 import android.os.SystemClock;
 import android.util.Log;
 
-/**
- * A class to trigger bugreport and other logs for Nfc related failures
- */
+/** A class to trigger bugreport and other logs for Nfc related failures */
 public class NfcDiagnostics {
     private static final String TAG = "NfcDiagnostics";
     private static final int MS_IN_HOUR = 60 * 60 * 1000;
@@ -38,17 +36,23 @@ public class NfcDiagnostics {
     private long mLastBugReportTimeMs;
 
     static class SystemBuildProperties {
-        /** @return if it is an eng build. */
+        /**
+         * @return if it is an eng build.
+         */
         public boolean isEngBuild() {
             return Build.TYPE.equals("eng");
         }
 
-        /** @return if it is an userdebug build. */
+        /**
+         * @return if it is an userdebug build.
+         */
         public boolean isUserdebugBuild() {
             return Build.TYPE.equals("userdebug");
         }
 
-        /** @return if it is a normal user build. */
+        /**
+         * @return if it is a normal user build.
+         */
         public boolean isUserBuild() {
             return Build.TYPE.equals("user");
         }
@@ -59,10 +63,7 @@ public class NfcDiagnostics {
         mSystemBuildProperties = new SystemBuildProperties();
     }
 
-    /**
-     * Take a bug report if it is in user debug build and there is no recent bug
-     * report
-     */
+    /** Take a bug report if it is in user debug build and there is no recent bug report */
     public void takeBugReport(String bugTitle, String description) {
         if (!mSystemBuildProperties.isUserdebugBuild()) {
             Log.d(TAG, "takeBugReport: Skip because it can be triggered only in userDebug build");
@@ -83,14 +84,16 @@ public class NfcDiagnostics {
     }
 
     private boolean takeBugreportThroughBetterBug(String bugTitle, String description) {
-        Intent launchBetterBugIntent = new BetterBugIntentBuilder()
-                .setIssueTitle(bugTitle)
-                .setHappenedTimestamp(System.currentTimeMillis())
-                .setAdditionalComment(description)
-                .build();
-        boolean isIntentUnSafe = mContext
-                .getPackageManager().queryIntentActivities(launchBetterBugIntent, 0)
-                .isEmpty();
+        Intent launchBetterBugIntent =
+                new BetterBugIntentBuilder()
+                        .setIssueTitle(bugTitle)
+                        .setHappenedTimestamp(System.currentTimeMillis())
+                        .setAdditionalComment(description)
+                        .build();
+        boolean isIntentUnSafe =
+                mContext.getPackageManager()
+                        .queryIntentActivities(launchBetterBugIntent, 0)
+                        .isEmpty();
         if (isIntentUnSafe) {
             Log.d(TAG, "takeBugreportThroughBetterBug: intent is unsafe " + bugTitle);
             return false;
@@ -136,9 +139,7 @@ public class NfcDiagnostics {
         return mLastBugReportTimeMs;
     }
 
-    /**
-     * Builder for communicating with the betterbug.
-     */
+    /** Builder for communicating with the betterbug. */
     private static class BetterBugIntentBuilder {
 
         private static final String ACTION_FILE_BUG_DEEPLINK =
@@ -160,8 +161,8 @@ public class NfcDiagnostics {
         private final Intent mBetterBugIntent;
 
         BetterBugIntentBuilder() {
-            mBetterBugIntent = new Intent().setAction(ACTION_FILE_BUG_DEEPLINK)
-                    .putExtra(EXTRA_DEEPLINK, true);
+            mBetterBugIntent =
+                    new Intent().setAction(ACTION_FILE_BUG_DEEPLINK).putExtra(EXTRA_DEEPLINK, true);
             setAutoUpload(DEFAULT_AUTO_UPLOAD_ENABLED);
             setBugreportRequired(DEFAULT_BUGREPORT_REQUIRED);
             setBugAssignee(DEFAULT_BUG_ASSIGNEE);
@@ -193,7 +194,7 @@ public class NfcDiagnostics {
             return this;
         }
 
-       public BetterBugIntentBuilder setAdditionalComment(String additionalComment) {
+        public BetterBugIntentBuilder setAdditionalComment(String additionalComment) {
             mBetterBugIntent.putExtra(EXTRA_ADDITIONAL_COMMENT, additionalComment);
             return this;
         }

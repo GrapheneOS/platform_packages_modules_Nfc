@@ -172,8 +172,8 @@ public final class NfcDispatcherTest {
         Display display = mock(Display.class);
         when(display.getState()).thenReturn(Display.STATE_OFF);
         when(mDisplayManager.getDisplay(anyInt())).thenReturn(display);
-        when(mDisplayManager.getDisplays()).thenReturn(new Display[]{display});
-        when(mDisplayManager.getDisplays(any())).thenReturn(new Display[]{display});
+        when(mDisplayManager.getDisplays()).thenReturn(new Display[] {display});
+        when(mDisplayManager.getDisplays(any())).thenReturn(new Display[] {display});
         when(mMockContext.getSystemService(UserManager.class)).thenReturn(mUserManager);
         when(mMockContext.getSystemService(BluetoothManager.class)).thenReturn(mBluetoothManager);
         when(mBluetoothManager.getAdapter()).thenReturn(mBluetoothAdapter);
@@ -458,23 +458,25 @@ public final class NfcDispatcherTest {
         when(mPowerManager.isInteractive()).thenReturn(true);
         when(mKeyguardManager.isKeyguardLocked()).thenReturn(false);
 
-        Tag tag = Tag.createMockTag(null, new int[]{1}, new Bundle[0], 0L);
+        Tag tag = Tag.createMockTag(null, new int[] {1}, new Bundle[0], 0L);
         Ndef ndef = mock(Ndef.class);
         when(Ndef.get(tag)).thenReturn(ndef);
         NdefMessage ndefMessage = mock(NdefMessage.class);
         when(ndef.getCachedNdefMessage()).thenReturn(ndefMessage);
         NdefRecord ndefRecord = NdefRecord.createUri("https://www.example.com");
-        when(ndefMessage.getRecords()).thenReturn(new NdefRecord[]{ndefRecord});
+        when(ndefMessage.getRecords()).thenReturn(new NdefRecord[] {ndefRecord});
 
         INfcOemExtensionCallback nfcOemExtensionCallback = mock(INfcOemExtensionCallback.class);
         mNfcDispatcher.setOemExtension(nfcOemExtensionCallback);
 
-        org.mockito.stubbing.Answer<Void> answer = invocation -> {
-            ResultReceiver receiver = invocation.getArgument(2);
-            receiver.send(1, null);
-            return null;
-        };
-        org.mockito.Mockito.doAnswer(answer).when(nfcOemExtensionCallback)
+        org.mockito.stubbing.Answer<Void> answer =
+                invocation -> {
+                    ResultReceiver receiver = invocation.getArgument(2);
+                    receiver.send(1, null);
+                    return null;
+                };
+        org.mockito.Mockito.doAnswer(answer)
+                .when(nfcOemExtensionCallback)
                 .onNdefMessage(any(), any(), any());
 
         int result = mNfcDispatcher.dispatchTag(tag);
@@ -496,27 +498,34 @@ public final class NfcDispatcherTest {
         if (Looper.myLooper() == null) {
             Looper.prepare();
         }
-        mNfcDispatcher = new NfcDispatcher(
-                mMockContext, new HandoverDataParser(), mNfcInjector, false, mDeviceConfigFacade);
+        mNfcDispatcher =
+                new NfcDispatcher(
+                        mMockContext,
+                        new HandoverDataParser(),
+                        mNfcInjector,
+                        false,
+                        mDeviceConfigFacade);
 
         try {
-            Tag tag = Tag.createMockTag(null, new int[]{1}, new Bundle[0], 0L);
+            Tag tag = Tag.createMockTag(null, new int[] {1}, new Bundle[0], 0L);
             Ndef ndef = mock(Ndef.class);
             when(Ndef.get(tag)).thenReturn(ndef);
             NdefMessage ndefMessage = mock(NdefMessage.class);
             when(ndef.getCachedNdefMessage()).thenReturn(ndefMessage);
             NdefRecord ndefRecord = NdefRecord.createUri("https://www.example.com");
-            when(ndefMessage.getRecords()).thenReturn(new NdefRecord[]{ndefRecord});
+            when(ndefMessage.getRecords()).thenReturn(new NdefRecord[] {ndefRecord});
 
             INfcOemExtensionCallback nfcOemExtensionCallback = mock(INfcOemExtensionCallback.class);
             mNfcDispatcher.setOemExtension(nfcOemExtensionCallback);
 
-            org.mockito.stubbing.Answer<Void> answer = invocation -> {
-                ResultReceiver receiver = invocation.getArgument(2);
-                receiver.send(1, null);
-                return null;
-            };
-            org.mockito.Mockito.doAnswer(answer).when(nfcOemExtensionCallback)
+            org.mockito.stubbing.Answer<Void> answer =
+                    invocation -> {
+                        ResultReceiver receiver = invocation.getArgument(2);
+                        receiver.send(1, null);
+                        return null;
+                    };
+            org.mockito.Mockito.doAnswer(answer)
+                    .when(nfcOemExtensionCallback)
                     .onNdefMessage(any(), any(), any());
 
             int result = mNfcDispatcher.dispatchTag(tag);
@@ -1933,7 +1942,7 @@ public final class NfcDispatcherTest {
         when(mockDisplay.getState()).thenReturn(android.view.Display.STATE_OFF);
         when(mDisplayManager.getDisplay(anyInt())).thenReturn(mockDisplay);
         when(mDisplayManager.getDisplays(anyString()))
-                .thenReturn(new android.view.Display[]{mockDisplay});
+                .thenReturn(new android.view.Display[] {mockDisplay});
         mNfcDispatcher.setProvisioningMode(false);
 
         PendingIntent pendingIntent = mock(PendingIntent.class);

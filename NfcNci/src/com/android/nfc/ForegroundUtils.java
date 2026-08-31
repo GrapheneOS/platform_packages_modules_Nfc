@@ -46,8 +46,8 @@ public class ForegroundUtils implements ActivityManager.OnUidImportanceListener 
     public ForegroundUtils(ActivityManager am) {
         mActivityManager = am;
         try {
-            mActivityManager.addOnUidImportanceListener(this,
-                    ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND);
+            mActivityManager.addOnUidImportanceListener(
+                    this, ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND);
         } catch (Exception e) {
             // Should not happen!
             Log.e(TAG, "ForegroundUtils: could not register UidImportanceListener");
@@ -72,15 +72,15 @@ public class ForegroundUtils implements ActivityManager.OnUidImportanceListener 
     }
 
     /**
-     * Checks whether the specified UID has any activities running in the foreground,
-     * and if it does, registers a callback for when that UID no longer has any foreground
-     * activities. This is done atomically, so callers can be ensured that they will
-     * get a callback if this method returns true.
+     * Checks whether the specified UID has any activities running in the foreground, and if it
+     * does, registers a callback for when that UID no longer has any foreground activities. This is
+     * done atomically, so callers can be ensured that they will get a callback if this method
+     * returns true.
      *
      * @param callback Callback to be called
      * @param uid The UID to be checked
-     * @return true when the UID has an Activity in the foreground and the callback
-     * , false otherwise
+     * @return true when the UID has an Activity in the foreground and the callback , false
+     *     otherwise
      */
     public boolean registerUidToBackgroundCallback(Callback callback, int uid) {
         synchronized (mLock) {
@@ -108,8 +108,7 @@ public class ForegroundUtils implements ActivityManager.OnUidImportanceListener 
     }
 
     /**
-     * @return a list of UIDs currently in the foreground, or an empty list
-     *         if none are found.
+     * @return a list of UIDs currently in the foreground, or an empty list if none are found.
      */
     public List<Integer> getForegroundUids() {
         ArrayList<Integer> uids = null;
@@ -193,12 +192,17 @@ public class ForegroundUtils implements ActivityManager.OnUidImportanceListener 
             Log.d(TAG, "onUidImportance: Foreground UID status");
             synchronized (mLock) {
                 for (int j = 0; j < mForegroundUids.size(); j++) {
-                    Log.d(TAG, "onUidImportance: UID: " + Integer.toString(mForegroundUids.keyAt(j))
-                            + " is in foreground: " + Boolean.toString(mForegroundUids.valueAt(j)));
+                    Log.d(
+                            TAG,
+                            "onUidImportance: UID: "
+                                    + Integer.toString(mForegroundUids.keyAt(j))
+                                    + " is in foreground: "
+                                    + Boolean.toString(mForegroundUids.valueAt(j)));
                 }
             }
         }
     }
+
     @VisibleForTesting
     public SparseArray<List<Callback>> getBackgroundCallbacks() {
         synchronized (mLock) {

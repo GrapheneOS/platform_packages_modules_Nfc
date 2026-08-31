@@ -45,7 +45,9 @@ public class SimpleReaderActivity extends BaseReaderActivity implements NfcAdapt
         super.onResume();
         Intent intent = getIntent();
 
-        mAdapter.enableReaderMode(this, this,
+        mAdapter.enableReaderMode(
+                this,
+                this,
                 NfcAdapter.FLAG_READER_NFC_A
                         | NfcAdapter.FLAG_READER_NFC_B
                         | NfcAdapter.FLAG_READER_NFC_F
@@ -117,8 +119,12 @@ public class SimpleReaderActivity extends BaseReaderActivity implements NfcAdapt
                     byte[] expectedResponse = HceUtils.hexStringToBytes(mResponses[count]);
                     Log.d(TAG, HceUtils.getHexBytes("APDU response: ", response));
                     if (!wildCard && !Arrays.equals(response, expectedResponse)) {
-                        Log.d(TAG, "Unexpected APDU response: " + HceUtils.getHexBytes("", response)
-                                + " expected: " + mResponses[count]);
+                        Log.d(
+                                TAG,
+                                "Unexpected APDU response: "
+                                        + HceUtils.getHexBytes("", response)
+                                        + " expected: "
+                                        + mResponses[count]);
                         success = false;
                         break;
                     }
@@ -138,8 +144,10 @@ public class SimpleReaderActivity extends BaseReaderActivity implements NfcAdapt
                         byte[] lastResponse =
                                 HceUtils.hexStringToBytes(mResponses[mResponses.length - 1]);
                         if (lastResponse.length > 5) {
-                            String url = new String(java.util.Arrays.copyOfRange(
-                                    lastResponse, 5, lastResponse.length - 2));
+                            String url =
+                                    new String(
+                                            java.util.Arrays.copyOfRange(
+                                                    lastResponse, 5, lastResponse.length - 2));
                             // Add prefix based on protocol code (0x04 for https://)
                             if (lastResponse[4] == 0x04) {
                                 url = "https://" + url;

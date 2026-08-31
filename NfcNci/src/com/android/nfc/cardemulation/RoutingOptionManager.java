@@ -73,7 +73,7 @@ public class RoutingOptionManager {
     int mOverrideDefaultFelicaRoute = ROUTE_UNKNOWN;
     int mOverrideDefaultScRoute = ROUTE_UNKNOWN;
 
-    boolean mIsRoutingTableOverrided = false;
+    boolean mIsRoutingTableOverridden = false;
 
     boolean mIsAutoChangeCapable = true;
     boolean mIsUiccCapable = false;
@@ -91,22 +91,28 @@ public class RoutingOptionManager {
         int index;
         // Up to two eUICCs can be supported depending on whether MEP is supported or not.
         int[] eUiccIndexs = new int[2];
+
         SimSettings(int numberOfUicc, int startIndexOfEuicc) {
             type = TelephonyUtils.SIM_TYPE_UNKNOWN;
             index = 0;
             if (numberOfUicc != 0 && numberOfUicc > startIndexOfEuicc) {
                 eUiccIndexs[0] = startIndexOfEuicc;
-                eUiccIndexs[1] = (numberOfUicc > startIndexOfEuicc + 1) ?
-                        startIndexOfEuicc + 1 : startIndexOfEuicc;
+                eUiccIndexs[1] =
+                        (numberOfUicc > startIndexOfEuicc + 1)
+                                ? startIndexOfEuicc + 1
+                                : startIndexOfEuicc;
             }
         }
+
         String getName() {
             return SE_PREFIX_SIM + (index + 1);
         }
+
         void setType(int type) {
             this.type = type;
             setIndex();
         }
+
         private void setIndex() {
             switch (type) {
                 case TelephonyUtils.SIM_TYPE_UICC:
@@ -127,22 +133,31 @@ public class RoutingOptionManager {
     SimSettings mPreferredSimSettings;
 
     int mMepMode;
+
     @VisibleForTesting
     native int doGetDefaultRouteDestination();
+
     @VisibleForTesting
     native int doGetDefaultIsoDepRouteDestination();
+
     @VisibleForTesting
     native int doGetDefaultOffHostRouteDestination();
+
     @VisibleForTesting
     native int doGetDefaultFelicaRouteDestination();
+
     @VisibleForTesting
     native int doGetDefaultScRouteDestination();
+
     @VisibleForTesting
     native byte[] doGetOffHostUiccDestination();
+
     @VisibleForTesting
     native byte[] doGetOffHostEseDestination();
+
     @VisibleForTesting
     native int doGetAidMatchingMode();
+
     native int doGetEuiccMepMode();
 
     private static RoutingOptionManager sInstance;
@@ -193,8 +208,8 @@ public class RoutingOptionManager {
             Log.d(TAG, "mNdefNfceeRoute=0x" + Integer.toHexString(mNdefNfceeRoute));
         }
 
-        mPreferredSimSettings = new SimSettings((mOffHostRouteUicc != null) ?
-                mOffHostRouteUicc.length : 0, 1);
+        mPreferredSimSettings =
+                new SimSettings((mOffHostRouteUicc != null) ? mOffHostRouteUicc.length : 0, 1);
         mMepMode = doGetEuiccMepMode();
         createLookUpTable();
     }
@@ -203,12 +218,16 @@ public class RoutingOptionManager {
         Log.d(TAG, "overwriteRoutingTable()");
         if (mOverrideDefaultRoute != ROUTE_UNKNOWN) {
             if (mOverrideDefaultRoute == ROUTE_DEFAULT) {
-                Log.i(TAG, "overwriteRoutingTable: overwrite mDefaultRoute with "
-                        + "default config value");
+                Log.i(
+                        TAG,
+                        "overwriteRoutingTable: overwrite mDefaultRoute with "
+                                + "default config value");
                 mDefaultRoute = doGetDefaultRouteDestination();
             } else {
-                Log.d(TAG, "overwriteRoutingTable: mDefaultRoute : "
-                    + Integer.toHexString(mOverrideDefaultRoute));
+                Log.d(
+                        TAG,
+                        "overwriteRoutingTable: mDefaultRoute : "
+                                + Integer.toHexString(mOverrideDefaultRoute));
                 mDefaultRoute = mOverrideDefaultRoute;
             }
             writeRoutingOption(KEY_DEFAULT_ROUTE, getSecureElementForRoute(mDefaultRoute));
@@ -216,12 +235,16 @@ public class RoutingOptionManager {
 
         if (mOverrideDefaultIsoDepRoute != ROUTE_UNKNOWN) {
             if (mOverrideDefaultIsoDepRoute == ROUTE_DEFAULT) {
-                Log.i(TAG, "overwriteRoutingTable: overwrite mDefaultIsoDepRoute "
-                        + "with default config value");
+                Log.i(
+                        TAG,
+                        "overwriteRoutingTable: overwrite mDefaultIsoDepRoute "
+                                + "with default config value");
                 mDefaultIsoDepRoute = doGetDefaultIsoDepRouteDestination();
             } else {
-                Log.d(TAG, "overwriteRoutingTable: mDefaultIsoDepRoute : "
-                        + Integer.toHexString(mOverrideDefaultIsoDepRoute));
+                Log.d(
+                        TAG,
+                        "overwriteRoutingTable: mDefaultIsoDepRoute : "
+                                + Integer.toHexString(mOverrideDefaultIsoDepRoute));
                 mDefaultIsoDepRoute = mOverrideDefaultIsoDepRoute;
             }
             writeRoutingOption(
@@ -230,12 +253,16 @@ public class RoutingOptionManager {
 
         if (mOverrideDefaultOffHostRoute != ROUTE_UNKNOWN) {
             if (mOverrideDefaultOffHostRoute == ROUTE_DEFAULT) {
-                Log.i(TAG, "overwriteRoutingTable: overwrite mDefaultOffHostRoute with "
-                        + "default config value");
+                Log.i(
+                        TAG,
+                        "overwriteRoutingTable: overwrite mDefaultOffHostRoute with "
+                                + "default config value");
                 mDefaultOffHostRoute = doGetDefaultOffHostRouteDestination();
             } else {
-                Log.d(TAG, "overwriteRoutingTable: mDefaultOffHostRoute : "
-                        + Integer.toHexString(mOverrideDefaultOffHostRoute));
+                Log.d(
+                        TAG,
+                        "overwriteRoutingTable: mDefaultOffHostRoute : "
+                                + Integer.toHexString(mOverrideDefaultOffHostRoute));
                 mDefaultOffHostRoute = mOverrideDefaultOffHostRoute;
             }
             writeRoutingOption(
@@ -244,12 +271,16 @@ public class RoutingOptionManager {
 
         if (mOverrideDefaultFelicaRoute != ROUTE_UNKNOWN) {
             if (mOverrideDefaultFelicaRoute == ROUTE_DEFAULT) {
-                Log.i(TAG, "overwriteRoutingTable: overwrite mDefaultFelicaRoute with "
-                        + "default config value");
+                Log.i(
+                        TAG,
+                        "overwriteRoutingTable: overwrite mDefaultFelicaRoute with "
+                                + "default config value");
                 mDefaultFelicaRoute = doGetDefaultFelicaRouteDestination();
             } else {
-                Log.d(TAG, "overwriteRoutingTable: mDefaultFelicaRoute : "
-                        + Integer.toHexString(mOverrideDefaultFelicaRoute));
+                Log.d(
+                        TAG,
+                        "overwriteRoutingTable: mDefaultFelicaRoute : "
+                                + Integer.toHexString(mOverrideDefaultFelicaRoute));
                 mDefaultFelicaRoute = mOverrideDefaultFelicaRoute;
             }
             writeRoutingOption(
@@ -258,20 +289,26 @@ public class RoutingOptionManager {
 
         if (mOverrideDefaultScRoute != ROUTE_UNKNOWN) {
             if (mOverrideDefaultScRoute == ROUTE_DEFAULT) {
-                Log.i(TAG, "overwriteRoutingTable: overwrite mDefaultScRoute with "
-                        + "default config value");
+                Log.i(
+                        TAG,
+                        "overwriteRoutingTable: overwrite mDefaultScRoute with "
+                                + "default config value");
                 mDefaultScRoute = doGetDefaultScRouteDestination();
             } else {
-                Log.d(TAG, "overwriteRoutingTable: mDefaultScRoute : "
-                            + Integer.toHexString(mOverrideDefaultScRoute));
+                Log.d(
+                        TAG,
+                        "overwriteRoutingTable: mDefaultScRoute : "
+                                + Integer.toHexString(mOverrideDefaultScRoute));
                 mDefaultScRoute = mOverrideDefaultScRoute;
             }
-            writeRoutingOption(
-                    KEY_DEFAULT_SC_ROUTE, getSecureElementForRoute(mDefaultScRoute));
+            writeRoutingOption(KEY_DEFAULT_SC_ROUTE, getSecureElementForRoute(mDefaultScRoute));
         }
 
-        mOverrideDefaultRoute = mOverrideDefaultIsoDepRoute = mOverrideDefaultOffHostRoute =
-                mOverrideDefaultScRoute = mOverrideDefaultFelicaRoute = ROUTE_UNKNOWN;
+        mOverrideDefaultRoute =
+                mOverrideDefaultIsoDepRoute =
+                        mOverrideDefaultOffHostRoute =
+                                mOverrideDefaultScRoute =
+                                        mOverrideDefaultFelicaRoute = ROUTE_UNKNOWN;
     }
 
     public void overrideDefaultRoute(int defaultRoute) {
@@ -298,10 +335,7 @@ public class RoutingOptionManager {
         NfcService.getInstance().setTechnologyABFRoute(offHostRoute, offHostRoute);
     }
 
-    /**
-     * Overwrite the default technolygy route destinations in the routing table
-     *
-     */
+    /** Overwrite the default technolygy route destinations in the routing table */
     public void overrideDefaultTechRoute(int abRoute, int fRoute) {
         if (abRoute != ROUTE_UNKNOWN) {
             mOverrideDefaultOffHostRoute = abRoute;
@@ -309,8 +343,10 @@ public class RoutingOptionManager {
                 abRoute = doGetDefaultOffHostRouteDestination();
             }
         } else {
-            abRoute = mOverrideDefaultOffHostRoute != ROUTE_UNKNOWN
-                    ? mOverrideDefaultOffHostRoute : getDefaultOffHostRoute();
+            abRoute =
+                    mOverrideDefaultOffHostRoute != ROUTE_UNKNOWN
+                            ? mOverrideDefaultOffHostRoute
+                            : getDefaultOffHostRoute();
         }
         if (fRoute != ROUTE_UNKNOWN) {
             mOverrideDefaultFelicaRoute = fRoute;
@@ -318,8 +354,10 @@ public class RoutingOptionManager {
                 fRoute = doGetDefaultFelicaRouteDestination();
             }
         } else {
-            fRoute = mOverrideDefaultFelicaRoute != ROUTE_UNKNOWN
-                    ? mOverrideDefaultFelicaRoute : getDefaultFelicaRoute();
+            fRoute =
+                    mOverrideDefaultFelicaRoute != ROUTE_UNKNOWN
+                            ? mOverrideDefaultFelicaRoute
+                            : getDefaultFelicaRoute();
         }
         NfcService.getInstance().setTechnologyABFRoute(abRoute, fRoute);
     }
@@ -333,11 +371,12 @@ public class RoutingOptionManager {
         NfcService.getInstance().setSystemCodeRoute(scRoute);
     }
 
-    public void recoverOverridedRoutingTable() {
+    public void recoverOverriddenRoutingTable() {
         NfcService.getInstance().setIsoDepProtocolRoute(mDefaultIsoDepRoute);
         NfcService.getInstance().setTechnologyABFRoute(mDefaultOffHostRoute, mDefaultFelicaRoute);
-        mOverrideDefaultRoute = mOverrideDefaultIsoDepRoute = mOverrideDefaultOffHostRoute =
-            mOverrideDefaultFelicaRoute = ROUTE_UNKNOWN;
+        mOverrideDefaultRoute =
+                mOverrideDefaultIsoDepRoute =
+                        mOverrideDefaultOffHostRoute = mOverrideDefaultFelicaRoute = ROUTE_UNKNOWN;
     }
 
     public int getOverrideDefaultRoute() {
@@ -392,14 +431,16 @@ public class RoutingOptionManager {
         return mAidMatchingSupport;
     }
 
-    public int getMepMode() { return mMepMode;}
+    public int getMepMode() {
+        return mMepMode;
+    }
 
-    public boolean isRoutingTableOverrided() {
+    public boolean isRoutingTableOverridden() {
         return mOverrideDefaultRoute != ROUTE_UNKNOWN
-            || mOverrideDefaultIsoDepRoute != ROUTE_UNKNOWN
-            || mOverrideDefaultOffHostRoute != ROUTE_UNKNOWN
-            || mOverrideDefaultFelicaRoute != ROUTE_UNKNOWN
-            || mOverrideDefaultScRoute != ROUTE_UNKNOWN;
+                || mOverrideDefaultIsoDepRoute != ROUTE_UNKNOWN
+                || mOverrideDefaultOffHostRoute != ROUTE_UNKNOWN
+                || mOverrideDefaultFelicaRoute != ROUTE_UNKNOWN
+                || mOverrideDefaultScRoute != ROUTE_UNKNOWN;
     }
 
     private void createLookUpTable() {
@@ -419,12 +460,20 @@ public class RoutingOptionManager {
         addOrUpdateTableItems(SE_PREFIX_ESE, mOffHostRouteEse);
 
         for (Map.Entry<String, Integer> entry : mRouteForSecureElement.entrySet()) {
-            Log.d(TAG, "createLookUpTable: route=" + entry.getKey() + ", nfceeId="
-                    + Integer.toHexString(entry.getValue()));
+            Log.d(
+                    TAG,
+                    "createLookUpTable: route="
+                            + entry.getKey()
+                            + ", nfceeId="
+                            + Integer.toHexString(entry.getValue()));
         }
         for (Map.Entry<Integer, String> entry : mSecureElementForRoute.entrySet()) {
-            Log.d(TAG, "createLookUpTable: nfceeId=" + Integer.toHexString(entry.getKey())
-                    + ", route=" + entry.getValue());
+            Log.d(
+                    TAG,
+                    "createLookUpTable: nfceeId="
+                            + Integer.toHexString(entry.getKey())
+                            + ", route="
+                            + entry.getValue());
         }
     }
 
@@ -445,10 +494,14 @@ public class RoutingOptionManager {
             Log.d(TAG, "readRoutingOptionsFromPrefs: create mPrefs in readRoutingOptions");
             mContext = context;
             mPrefs = context.getSharedPreferences(PREF_ROUTING_OPTIONS, Context.MODE_PRIVATE);
-            mIsUiccCapable = context.getPackageManager().hasSystemFeature(
-                    PackageManager.FEATURE_NFC_OFF_HOST_CARD_EMULATION_UICC);
-            mIsEseCapable = context.getPackageManager().hasSystemFeature(
-                    PackageManager.FEATURE_NFC_OFF_HOST_CARD_EMULATION_ESE);
+            mIsUiccCapable =
+                    context.getPackageManager()
+                            .hasSystemFeature(
+                                    PackageManager.FEATURE_NFC_OFF_HOST_CARD_EMULATION_UICC);
+            mIsEseCapable =
+                    context.getPackageManager()
+                            .hasSystemFeature(
+                                    PackageManager.FEATURE_NFC_OFF_HOST_CARD_EMULATION_ESE);
         }
 
         // If the OEM does not set default routes in the overlay and if no app has overwritten
@@ -468,7 +521,7 @@ public class RoutingOptionManager {
         if (!mPrefs.contains(KEY_DEFAULT_ISO_DEP_ROUTE)
                 || prefsIsEmptyStr(KEY_DEFAULT_ISO_DEP_ROUTE)) {
             writeRoutingOption(
-                KEY_DEFAULT_ISO_DEP_ROUTE, deviceConfigFacade.getDefaultIsoDepRoute());
+                    KEY_DEFAULT_ISO_DEP_ROUTE, deviceConfigFacade.getDefaultIsoDepRoute());
         }
         mDefaultIsoDepRoute =
                 getRouteForSecureElement(mPrefs.getString(KEY_DEFAULT_ISO_DEP_ROUTE, null));
@@ -477,7 +530,7 @@ public class RoutingOptionManager {
         if (!mPrefs.contains(KEY_DEFAULT_OFFHOST_ROUTE)
                 || prefsIsEmptyStr(KEY_DEFAULT_OFFHOST_ROUTE)) {
             writeRoutingOption(
-                KEY_DEFAULT_OFFHOST_ROUTE, deviceConfigFacade.getDefaultOffHostRoute());
+                    KEY_DEFAULT_OFFHOST_ROUTE, deviceConfigFacade.getDefaultOffHostRoute());
         }
         mDefaultOffHostRoute =
                 getRouteForSecureElement(mPrefs.getString(KEY_DEFAULT_OFFHOST_ROUTE, null));
@@ -493,8 +546,7 @@ public class RoutingOptionManager {
 
         // read default system code route
         if (!mPrefs.contains(KEY_DEFAULT_SC_ROUTE) || prefsIsEmptyStr(KEY_DEFAULT_SC_ROUTE)) {
-            writeRoutingOption(
-                KEY_DEFAULT_SC_ROUTE, deviceConfigFacade.getDefaultScRoute());
+            writeRoutingOption(KEY_DEFAULT_SC_ROUTE, deviceConfigFacade.getDefaultScRoute());
         }
         mDefaultScRoute = getRouteForSecureElement(mPrefs.getString(KEY_DEFAULT_SC_ROUTE, null));
 
@@ -522,23 +574,29 @@ public class RoutingOptionManager {
             Log.d(TAG, "writeRoutingOption: Add " + key + ":" + name + " to mPrefs.");
             return;
         }
-        int route = switch (key) {
-            case KEY_DEFAULT_ROUTE -> doGetDefaultRouteDestination();
-            case KEY_DEFAULT_ISO_DEP_ROUTE -> doGetDefaultIsoDepRouteDestination();
-            case KEY_DEFAULT_OFFHOST_ROUTE -> doGetDefaultOffHostRouteDestination();
-            case KEY_DEFAULT_FELICA_ROUTE -> doGetDefaultFelicaRouteDestination();
-            case KEY_DEFAULT_SC_ROUTE -> doGetDefaultScRouteDestination();
-            default -> {
-                Log.e(TAG, "writeRoutingOption: Unexpected key:" + key);
-                yield ROUTE_UNKNOWN;
-            }
-        };
+        int route =
+                switch (key) {
+                    case KEY_DEFAULT_ROUTE -> doGetDefaultRouteDestination();
+                    case KEY_DEFAULT_ISO_DEP_ROUTE -> doGetDefaultIsoDepRouteDestination();
+                    case KEY_DEFAULT_OFFHOST_ROUTE -> doGetDefaultOffHostRouteDestination();
+                    case KEY_DEFAULT_FELICA_ROUTE -> doGetDefaultFelicaRouteDestination();
+                    case KEY_DEFAULT_SC_ROUTE -> doGetDefaultScRouteDestination();
+                    default -> {
+                        Log.e(TAG, "writeRoutingOption: Unexpected key:" + key);
+                        yield ROUTE_UNKNOWN;
+                    }
+                };
         if (route == ROUTE_UNKNOWN) {
             return;
         }
         mPrefs.edit().putString(key, getSecureElementForRoute(route)).apply();
-        Log.d(TAG, "writeRoutingOption: Add default " + key + ":"
-                + getSecureElementForRoute(route) + " to mPrefs.");
+        Log.d(
+                TAG,
+                "writeRoutingOption: Add default "
+                        + key
+                        + ":"
+                        + getSecureElementForRoute(route)
+                        + " to mPrefs.");
     }
 
     private void writeRoutingOption(String key, boolean value) {
@@ -546,8 +604,8 @@ public class RoutingOptionManager {
     }
 
     public int getRouteForSecureElement(String se) {
-        boolean telephonySubscriptionEnabled = mContext.getResources().getBoolean(
-                R.bool.telephony_subscription_routing_enabled);
+        boolean telephonySubscriptionEnabled =
+                mContext.getResources().getBoolean(R.bool.telephony_subscription_routing_enabled);
         if (telephonySubscriptionEnabled) {
             return Optional.ofNullable(mRouteForSecureElement.get(renameSecureElementIfSimType(se)))
                     .orElseGet(() -> 0x00);
@@ -583,35 +641,43 @@ public class RoutingOptionManager {
     }
 
     public String getSecureElementForRoute(int route) {
-        return Optional.ofNullable(mSecureElementForRoute.get(route)).orElseGet(()->DEVICE_HOST);
+        return Optional.ofNullable(mSecureElementForRoute.get(route)).orElseGet(() -> DEVICE_HOST);
     }
 
     // Implement eSIM support
     public void onPreferredSimChanged(int simType) {
         mPreferredSimSettings.setType(simType);
     }
+
     public String getPreferredSim() {
         return mPreferredSimSettings.getName();
     }
+
     public String renameSecureElementIfSimType(String seName) {
         return seName.startsWith(SE_PREFIX_SIM) ? mPreferredSimSettings.getName() : seName;
     }
+
     private int getAlternativeRouteIfSimIsInvalid(int route) {
         // TODO - Implement
         if (getSecureElementForRoute(route).startsWith(SE_PREFIX_SIM)) {
-            boolean telephonySubscriptionEnabled = mContext.getResources().getBoolean(
-                    R.bool.telephony_subscription_routing_enabled);
+            boolean telephonySubscriptionEnabled =
+                    mContext.getResources()
+                            .getBoolean(R.bool.telephony_subscription_routing_enabled);
             if (telephonySubscriptionEnabled) {
                 if (mPreferredSimSettings.type == TelephonyUtils.SIM_TYPE_UNKNOWN) {
-                    Log.e(TAG, "getAlternativeRouteIfSimIsInvalid: sim "
-                            + String.format("0x%02X", route) + " is invalid");
-                    return getRouteForSecureElement(mIsEseCapable
-                            ? (SE_PREFIX_ESE + 1) : DEVICE_HOST);
+                    Log.e(
+                            TAG,
+                            "getAlternativeRouteIfSimIsInvalid: sim "
+                                    + String.format("0x%02X", route)
+                                    + " is invalid");
+                    return getRouteForSecureElement(
+                            mIsEseCapable ? (SE_PREFIX_ESE + 1) : DEVICE_HOST);
                 }
             }
         }
         return route;
     }
+
     // Implement eSIM support
     private void addOrUpdateTableItems(String prefix, byte[] routes) {
         if (routes != null && routes.length != 0) {

@@ -20,10 +20,7 @@ import android.util.proto.ProtoOutputStream;
 
 import java.util.Objects;
 
-/**
- * Parameters for enabling NFC tag discovery and polling,
- * and host card emulation.
- */
+/** Parameters for enabling NFC tag discovery and polling, and host card emulation. */
 public final class NfcDiscoveryParameters {
 
     public static class Builder {
@@ -117,7 +114,8 @@ public final class NfcDiscoveryParameters {
 
     @Override
     public int hashCode() {
-        return Objects.hash(mTechMask, mEnableLowPowerDiscovery, mEnableReaderMode, mEnableHostRouting);
+        return Objects.hash(
+                mTechMask, mEnableLowPowerDiscovery, mEnableReaderMode, mEnableHostRouting);
     }
 
     @Override
@@ -130,10 +128,10 @@ public final class NfcDiscoveryParameters {
             return false;
         }
         NfcDiscoveryParameters params = (NfcDiscoveryParameters) obj;
-        return mTechMask == params.mTechMask &&
-                (mEnableLowPowerDiscovery == params.mEnableLowPowerDiscovery) &&
-                (mEnableReaderMode == params.mEnableReaderMode) &&
-                (mEnableHostRouting == params.mEnableHostRouting);
+        return mTechMask == params.mTechMask
+                && (mEnableLowPowerDiscovery == params.mEnableLowPowerDiscovery)
+                && (mEnableReaderMode == params.mEnableReaderMode)
+                && (mEnableHostRouting == params.mEnableHostRouting);
     }
 
     @Override

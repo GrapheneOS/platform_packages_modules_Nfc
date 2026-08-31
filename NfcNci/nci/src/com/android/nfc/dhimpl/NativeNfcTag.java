@@ -159,8 +159,7 @@ public class NativeNfcTag implements TagEndpoint {
                     tagDisconnectedCallback.onTagDisconnected();
                 }
             }
-            if (DBG)
-                Log.d(TAG, "Stopping background presence check");
+            if (DBG) Log.d(TAG, "Stopping background presence check");
         }
     }
 
@@ -206,9 +205,8 @@ public class NativeNfcTag implements TagEndpoint {
     }
 
     /**
-     * connectWithIdx() is use by findAndReadNdef()
-     * Update of variables mConnectedTechIndex and mConnectedHandle when
-     * performing reconnect().
+     * connectWithIdx() is use by findAndReadNdef() Update of variables mConnectedTechIndex and
+     * mConnectedHandle when performing reconnect().
      */
     public synchronized int connectWithIdx(int idx) {
         if (DBG) Log.d(TAG, "connectWithIdx: idx: " + idx);
@@ -245,7 +243,7 @@ public class NativeNfcTag implements TagEndpoint {
             watchdog = mWatchdog;
         }
         if (watchdog == null) {
-           return true;
+            return true;
         }
         return false;
     }
@@ -312,6 +310,7 @@ public class NativeNfcTag implements TagEndpoint {
         }
         return false;
     }
+
     private void clearConnectedContext() {
         mConnectedTechIndex = -1;
         mConnectedHandle = -1;
@@ -744,8 +743,8 @@ public class NativeNfcTag implements TagEndpoint {
                 switch (mTechList[i]) {
                     case TagTechnology.NFC_A:
                         if ((mTechActBytes[i] != null) && (mTechActBytes[i].length > 0)) {
-                            extras.putShort(NfcA.EXTRA_SAK,
-                                    (short) (mTechActBytes[i][0] & (short) 0xFF));
+                            extras.putShort(
+                                    NfcA.EXTRA_SAK, (short) (mTechActBytes[i][0] & (short) 0xFF));
                         } else {
                             // Unfortunately Jewel doesn't have act bytes,
                             // ignore this case.
@@ -809,8 +808,8 @@ public class NativeNfcTag implements TagEndpoint {
 
                     case TagTechnology.MIFARE_CLASSIC:
                         if ((mTechActBytes[i] != null) && (mTechActBytes[i].length > 0)) {
-                            extras.putShort(NfcA.EXTRA_SAK,
-                                    (short) (mTechActBytes[i][0] & (short) 0xFF));
+                            extras.putShort(
+                                    NfcA.EXTRA_SAK, (short) (mTechActBytes[i][0] & (short) 0xFF));
                         }
                         extras.putByteArray(NfcA.EXTRA_ATQA, mTechPollBytes[i]);
                         break;

@@ -16,19 +16,19 @@
 
 package com.android.nfc.service;
 
-import com.android.nfc.utils.HceUtils;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.nfc.cardemulation.PollingFrame;
 import android.util.Log;
 
+import com.android.nfc.utils.HceUtils;
+
 import java.util.ArrayList;
 import java.util.List;
 
 public class ExitFrameService extends HceService {
-    public static final ComponentName COMPONENT = new ComponentName(
-            "com.android.nfc.emulator", ExitFrameService.class.getName()
-    );
+    public static final ComponentName COMPONENT =
+            new ComponentName("com.android.nfc.emulator", ExitFrameService.class.getName());
 
     public static final String POLLING_FRAME_ACTION =
             "com.android.nfc.service.POLLING_FRAME_ACTION";
@@ -52,8 +52,7 @@ public class ExitFrameService extends HceService {
         Log.d(TAG, "processPollingFrames of size " + frames.size());
         Intent pollingFrameIntent = new Intent(POLLING_FRAME_ACTION);
         pollingFrameIntent.putExtra(EXTRA_COMPONENT, getComponent());
-        pollingFrameIntent.putExtra(
-                EXTRA_DURATION, System.currentTimeMillis() - mStartTime);
+        pollingFrameIntent.putExtra(EXTRA_DURATION, System.currentTimeMillis() - mStartTime);
         pollingFrameIntent.putExtra(POLLING_FRAME_EXTRA, new ArrayList<PollingFrame>(frames));
         pollingFrameIntent.putExtra(SERVICE_NAME_EXTRA, this.getClass().getName());
         sendBroadcast(pollingFrameIntent);

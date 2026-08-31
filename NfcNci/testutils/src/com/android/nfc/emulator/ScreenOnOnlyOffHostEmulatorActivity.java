@@ -20,7 +20,6 @@ import android.os.Bundle;
 import android.util.Log;
 
 import com.android.nfc.service.ScreenOnOnlyOffHostService;
-import com.android.nfc.service.TransportService2;
 
 public class ScreenOnOnlyOffHostEmulatorActivity extends BaseEmulatorActivity {
     protected static final String TAG = "ScreenOnOnlyOffHost";
@@ -32,15 +31,14 @@ public class ScreenOnOnlyOffHostEmulatorActivity extends BaseEmulatorActivity {
     }
 
     @Override
-    public ComponentName getPreferredServiceComponent(){
+    public ComponentName getPreferredServiceComponent() {
         return ScreenOnOnlyOffHostService.COMPONENT;
     }
 
     @Override
     protected void onServicesSetup() {
         boolean setOffHostRes =
-                mCardEmulation.setOffHostForService(
-                        ScreenOnOnlyOffHostService.COMPONENT, "eSE");
+                mCardEmulation.setOffHostForService(ScreenOnOnlyOffHostService.COMPONENT, "eSE");
         Log.d(TAG, "OffHostService set: " + setOffHostRes);
     }
 }

@@ -19,39 +19,34 @@ public class NfcPermissions {
 
     private static final String TAG = "NfcPermissions";
 
-    /**
-     * NFC ADMIN permission - only for system apps
-     */
+    /** NFC ADMIN permission - only for system apps */
     private static final String ADMIN_PERM = android.Manifest.permission.WRITE_SECURE_SETTINGS;
+
     private static final String ADMIN_PERM_ERROR = "WRITE_SECURE_SETTINGS permission required";
 
-    /**
-     * Regular NFC permission
-     */
+    /** Regular NFC permission */
     static final String NFC_PERMISSION = android.Manifest.permission.NFC;
+
     private static final String NFC_PERM_ERROR = "NFC permission required";
 
-    /**
-     * NFC PREFERRED PAYMENT INFO permission
-     */
+    /** NFC PREFERRED PAYMENT INFO permission */
     static final String NFC_PREFERRED_PAYMENT_INFO_PERMISSION =
             android.Manifest.permission.NFC_PREFERRED_PAYMENT_INFO;
+
     private static final String NFC_PREFERRED_PAYMENT_INFO_PERM_ERROR =
             "NFC_PREFERRED_PAYMENT_INFO permission required";
 
-    /**
-     * NFC SET CONTROLLER ALWAYS ON permission
-     */
+    /** NFC SET CONTROLLER ALWAYS ON permission */
     static final String NFC_SET_CONTROLLER_ALWAYS_ON =
             android.Manifest.permission.NFC_SET_CONTROLLER_ALWAYS_ON;
+
     private static final String NFC_SET_CONTROLLER_ALWAYS_ON_ERROR =
             "NFC_SET_CONTROLLER_ALWAYS_ON permission required";
 
-    /**
-     * NFC PERFORM_GESTURE_EXCHANGE permission
-     */
+    /** NFC PERFORM_GESTURE_EXCHANGE permission */
     static final String GESTURE_EXCHANGE_PERMISSION =
             android.Manifest.permission.PERFORM_GESTURE_EXCHANGE;
+
     private static final String GESTURE_EXCHANGE_PERM_ERROR =
             "GESTURE_EXCHANGE permission required";
 
@@ -69,12 +64,10 @@ public class NfcPermissions {
     private final Context mContext;
     private final AppOpsManager mAppOpsManager;
 
-
     public NfcPermissions(Context context) {
         mContext = context;
         mAppOpsManager = mContext.getSystemService(AppOpsManager.class);
     }
-
 
     public static void validateUserId(int userId) {
         if (userId != UserHandle.getUserHandleForUid(Binder.getCallingUid()).getIdentifier()) {
@@ -82,14 +75,13 @@ public class NfcPermissions {
         }
     }
 
-    /**
-     * Validate whether the profileId belongs to current user
-     */
+    /** Validate whether the profileId belongs to current user */
     public static void validateProfileId(Context context, int profileId) {
         // Propagate the state change to all user profiles
-        UserManager um = context.createContextAsUser(
-                UserHandle.of(ActivityManager.getCurrentUser()), /*flags=*/0)
-                .getSystemService(UserManager.class);
+        UserManager um =
+                context.createContextAsUser(
+                                UserHandle.of(ActivityManager.getCurrentUser()), /* flags= */ 0)
+                        .getSystemService(UserManager.class);
         List<UserHandle> luh = um.getEnabledProfiles();
 
         for (UserHandle uh : luh) {
@@ -114,31 +106,25 @@ public class NfcPermissions {
     }
 
     public static void enforcePreferredPaymentInfoPermissions(Context context) {
-        context.enforceCallingOrSelfPermission(NFC_PREFERRED_PAYMENT_INFO_PERMISSION,
-                NFC_PREFERRED_PAYMENT_INFO_PERM_ERROR);
+        context.enforceCallingOrSelfPermission(
+                NFC_PREFERRED_PAYMENT_INFO_PERMISSION, NFC_PREFERRED_PAYMENT_INFO_PERM_ERROR);
     }
 
-    /**
-     * Permission check for android.Manifest.permission.NFC_SET_CONTROLLER_ALWAYS_ON
-     */
+    /** Permission check for android.Manifest.permission.NFC_SET_CONTROLLER_ALWAYS_ON */
     public static void enforceSetControllerAlwaysOnPermissions(Context context) {
-        context.enforceCallingOrSelfPermission(NFC_SET_CONTROLLER_ALWAYS_ON,
-                NFC_SET_CONTROLLER_ALWAYS_ON_ERROR);
+        context.enforceCallingOrSelfPermission(
+                NFC_SET_CONTROLLER_ALWAYS_ON, NFC_SET_CONTROLLER_ALWAYS_ON_ERROR);
     }
 
-    /**
-     * Permission check for android.Manifest.permission.PERFORM_GESTURE_EXCHANGE
-     */
+    /** Permission check for android.Manifest.permission.PERFORM_GESTURE_EXCHANGE */
     public static boolean checkGestureExchangePermissions(Context context) {
         return context.checkCallingPermission(GESTURE_EXCHANGE_PERMISSION) == PERMISSION_GRANTED;
     }
 
-    /**
-     * Permission check for android.Manifest.permission.PERFORM_GESTURE_EXCHANGE
-     */
+    /** Permission check for android.Manifest.permission.PERFORM_GESTURE_EXCHANGE */
     public static void enforceGestureExchangePermissions(Context context) {
-        context.enforceCallingOrSelfPermission(GESTURE_EXCHANGE_PERMISSION,
-                GESTURE_EXCHANGE_PERM_ERROR);
+        context.enforceCallingOrSelfPermission(
+                GESTURE_EXCHANGE_PERMISSION, GESTURE_EXCHANGE_PERM_ERROR);
     }
 
     /** Enforces android.permission.NFC_PAYMENT_AID_READER */
@@ -168,15 +154,13 @@ public class NfcPermissions {
         return context.checkCallingOrSelfPermission(NFC_PAYMENT_AID_CE) == PERMISSION_GRANTED;
     }
 
-    /**
-     * Returns the DevicePolicyManager from context
-     */
+    /** Returns the DevicePolicyManager from context */
     public static DevicePolicyManager retrieveDevicePolicyManagerFromContext(Context context) {
         DevicePolicyManager devicePolicyManager =
                 context.getSystemService(DevicePolicyManager.class);
         if (devicePolicyManager == null
-                && context.getPackageManager().hasSystemFeature(
-                PackageManager.FEATURE_DEVICE_ADMIN)) {
+                && context.getPackageManager()
+                        .hasSystemFeature(PackageManager.FEATURE_DEVICE_ADMIN)) {
             Log.w(TAG, "retrieveDevicePolicyManagerFromContext: Error");
         }
         return devicePolicyManager;
@@ -192,8 +176,7 @@ public class NfcPermissions {
             Log.e(TAG, "isDeviceOwner: packageName is null, returning false");
             return false;
         }
-        DevicePolicyManager devicePolicyManager =
-                retrieveDevicePolicyManagerFromUserContext(uid);
+        DevicePolicyManager devicePolicyManager = retrieveDevicePolicyManagerFromUserContext(uid);
         if (devicePolicyManager == null) return false;
         return devicePolicyManager.isDeviceOwnerApp(packageName);
     }
@@ -202,8 +185,9 @@ public class NfcPermissions {
     private Context createPackageContextAsUser(int uid) {
         Context userContext = null;
         try {
-            userContext = mContext.createPackageContextAsUser(mContext.getPackageName(), 0,
-                    UserHandle.getUserHandleForUid(uid));
+            userContext =
+                    mContext.createPackageContextAsUser(
+                            mContext.getPackageName(), 0, UserHandle.getUserHandleForUid(uid));
         } catch (PackageManager.NameNotFoundException e) {
             Log.e(TAG, "createPackageContextAsUser: Unknown package name");
             return null;
@@ -226,9 +210,7 @@ public class NfcPermissions {
         }
     }
 
-    /**
-     * Returns true if the |callingUid|/|callingPackage| is the profile owner.
-     */
+    /** Returns true if the |callingUid|/|callingPackage| is the profile owner. */
     public boolean isProfileOwner(int uid, @Nullable String packageName) {
         // Cannot determine if the app is DO/PO if packageName is null. So, will return false to be
         // safe.
@@ -236,19 +218,17 @@ public class NfcPermissions {
             Log.e(TAG, "isProfileOwner: packageName is null, returning false");
             return false;
         }
-        DevicePolicyManager devicePolicyManager =
-                retrieveDevicePolicyManagerFromUserContext(uid);
+        DevicePolicyManager devicePolicyManager = retrieveDevicePolicyManagerFromUserContext(uid);
         if (devicePolicyManager == null) return false;
         return devicePolicyManager.isProfileOwnerApp(packageName);
     }
 
     /**
-     * API to validate if a package name belongs to a UID. Throws SecurityException
-     * if pkgName does not belongs to a UID
+     * API to validate if a package name belongs to a UID. Throws SecurityException if pkgName does
+     * not belongs to a UID
      *
      * @param pkgName package name of the application requesting access
      * @param uid The uid of the package
-     *
      */
     public void checkPackage(int uid, String pkgName) throws SecurityException {
         if (pkgName == null) {

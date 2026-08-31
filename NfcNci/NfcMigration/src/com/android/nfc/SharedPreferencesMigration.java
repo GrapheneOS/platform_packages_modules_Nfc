@@ -42,9 +42,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Used to migrate shared preferences files stored by
- * {@link com.android.nfc.NfcService} from AOSP stack to NFC mainline
- * module.
+ * Used to migrate shared preferences files stored by {@link com.android.nfc.NfcService} from AOSP
+ * stack to NFC mainline module.
  */
 public class SharedPreferencesMigration {
     private static final String TAG = "SharedPreferencesMigration";
@@ -53,7 +52,8 @@ public class SharedPreferencesMigration {
     private static final String PREF_NFC_ON = "nfc_on";
     private static final String PREF_SECURE_NFC_ON = "secure_nfc_on";
     private static final String PREF_NFC_READER_OPTION_ON = "nfc_reader_on";
-    private static final String PREF_MIGRATION_TO_MAINLINE_COMPLETE = "migration_to_mainline_complete";
+    private static final String PREF_MIGRATION_TO_MAINLINE_COMPLETE =
+            "migration_to_mainline_complete";
 
     private final SharedPreferences mSharedPreferences;
     private SharedPreferences mTagAppPrefListPreferences;
@@ -82,8 +82,8 @@ public class SharedPreferencesMigration {
     }
 
     public boolean hasAlreadyMigrated() {
-        return mSharedPreferences.getAll().isEmpty() ||
-                mSharedPreferences.getBoolean(PREF_MIGRATION_TO_MAINLINE_COMPLETE, false);
+        return mSharedPreferences.getAll().isEmpty()
+                || mSharedPreferences.getBoolean(PREF_MIGRATION_TO_MAINLINE_COMPLETE, false);
     }
 
     public void markMigrationComplete() {
@@ -107,25 +107,29 @@ public class SharedPreferencesMigration {
             if (mNfcAdapter.isEnabled() == enable) return true;
             CountDownLatch countDownLatch = new CountDownLatch(1);
             AtomicInteger state = new AtomicInteger(NfcAdapter.STATE_OFF);
-            BroadcastReceiver nfcChangeListener = new BroadcastReceiver() {
-                @Override
-                public void onReceive(Context context, Intent intent) {
-                    int s = intent.getIntExtra(NfcAdapter.EXTRA_ADAPTER_STATE, NfcAdapter.STATE_OFF);
-                    if (s == NfcAdapter.STATE_TURNING_ON || s == NfcAdapter.STATE_TURNING_OFF) {
-                        return;
-                    }
-                    context.unregisterReceiver(this);
-                    state.set(s);
-                    countDownLatch.countDown();
-                }
-            };
+            BroadcastReceiver nfcChangeListener =
+                    new BroadcastReceiver() {
+                        @Override
+                        public void onReceive(Context context, Intent intent) {
+                            int s =
+                                    intent.getIntExtra(
+                                            NfcAdapter.EXTRA_ADAPTER_STATE, NfcAdapter.STATE_OFF);
+                            if (s == NfcAdapter.STATE_TURNING_ON
+                                    || s == NfcAdapter.STATE_TURNING_OFF) {
+                                return;
+                            }
+                            context.unregisterReceiver(this);
+                            state.set(s);
+                            countDownLatch.countDown();
+                        }
+                    };
             HandlerThread handlerThread = new HandlerThread("nfc_migration_state_listener");
             handlerThread.start();
             Handler handler = new Handler(handlerThread.getLooper());
             IntentFilter intentFilter = new IntentFilter();
             intentFilter.addAction(NfcAdapter.ACTION_ADAPTER_STATE_CHANGED);
-            mContext.getApplicationContext().registerReceiver(
-                    nfcChangeListener, intentFilter, null, handler);
+            mContext.getApplicationContext()
+                    .registerReceiver(nfcChangeListener, intentFilter, null, handler);
             if (enable) {
                 if (!mNfcAdapter.enable()) return false;
             } else {
@@ -140,14 +144,20 @@ public class SharedPreferencesMigration {
     }
 
     public void handleMigration() {
-        Log.i(TAG, "handleMigration: Migrating preferences: " + mSharedPreferences.getAll()
-                + ", " + mTagAppPrefListPreferences.getAll());
+        Log.i(
+                TAG,
+                "handleMigration: Migrating preferences: "
+                        + mSharedPreferences.getAll()
+                        + ", "
+                        + mTagAppPrefListPreferences.getAll());
         if (mSharedPreferences.contains(PREF_NFC_ON)) {
             boolean enableNfc = mSharedPreferences.getBoolean(PREF_NFC_ON, false);
             Log.d(TAG, "handleMigration: enableNfc: " + enableNfc);
             if (!setNfcEnabled(enableNfc)) {
-                Log.e(TAG, "handleMigration: Failed to set NFC "
-                        + (enableNfc ? "enabled" : "disabled"));
+                Log.e(
+                        TAG,
+                        "handleMigration: Failed to set NFC "
+                                + (enableNfc ? "enabled" : "disabled"));
             }
         }
         if (mSharedPreferences.contains(PREF_SECURE_NFC_ON)) {
@@ -159,7 +169,7 @@ public class SharedPreferencesMigration {
         }
         if (mSharedPreferences.contains(PREF_NFC_READER_OPTION_ON)) {
             boolean enableReaderOption =
-                mSharedPreferences.getBoolean(PREF_NFC_READER_OPTION_ON, false);
+                    mSharedPreferences.getBoolean(PREF_NFC_READER_OPTION_ON, false);
             Log.d(TAG, "handleMigration: enableSecureNfc: " + enableReaderOption);
             if (!mNfcAdapter.enableReaderOption(enableReaderOption)) {
                 Log.e(TAG, "handleMigration: enableReaderOption failed");
@@ -169,19 +179,24 @@ public class SharedPreferencesMigration {
             try {
                 for (Integer userId : getEnabledUserIds()) {
                     String jsonString =
-                            mTagAppPrefListPreferences.getString(Integer.toString(userId),
-                                    (new JSONObject()).toString());
+                            mTagAppPrefListPreferences.getString(
+                                    Integer.toString(userId), (new JSONObject()).toString());
                     if (jsonString != null) {
                         JSONObject jsonObject = new JSONObject(jsonString);
                         Iterator<String> keysItr = jsonObject.keys();
                         while (keysItr.hasNext()) {
                             String pkg = keysItr.next();
                             Boolean allow = jsonObject.getBoolean(pkg);
-                            Log.d(TAG, "handleMigration: setTagIntentAppPreferenceForUser: " + pkg
-                                    + " = " + allow);
-                            if (mNfcAdapter.setTagIntentAppPreferenceForUser(userId, pkg,
-                                    allow) != NfcAdapter.TAG_INTENT_APP_PREF_RESULT_SUCCESS) {
-                                Log.e(TAG,
+                            Log.d(
+                                    TAG,
+                                    "handleMigration: setTagIntentAppPreferenceForUser: "
+                                            + pkg
+                                            + " = "
+                                            + allow);
+                            if (mNfcAdapter.setTagIntentAppPreferenceForUser(userId, pkg, allow)
+                                    != NfcAdapter.TAG_INTENT_APP_PREF_RESULT_SUCCESS) {
+                                Log.e(
+                                        TAG,
                                         "handleMigration: setTagIntentAppPreferenceForUser failed");
                             }
                         }
@@ -192,5 +207,4 @@ public class SharedPreferencesMigration {
             }
         }
     }
-
 }

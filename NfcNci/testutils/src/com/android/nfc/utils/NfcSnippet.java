@@ -1,4 +1,3 @@
-
 /*
  * Copyright (C) 2024 The Android Open Source Project
  *
@@ -42,8 +41,7 @@ public abstract class NfcSnippet implements Snippet {
     protected final Context mContext = instrumentation.getContext();
     private UiDevice mDevice;
 
-    public NfcSnippet() {
-    }
+    public NfcSnippet() {}
 
     private UiDevice getDevice() {
         if (mDevice == null) {
@@ -111,16 +109,18 @@ public abstract class NfcSnippet implements Snippet {
         }
         CountDownLatch countDownLatch = new CountDownLatch(1);
         IntentFilter intentFilter = new IntentFilter(NfcAdapter.ACTION_ADAPTER_STATE_CHANGED);
-        final BroadcastReceiver receiver = new BroadcastReceiver() {
-            @Override
-            public void onReceive(Context context, Intent intent) {
-                if (NfcAdapter.ACTION_ADAPTER_STATE_CHANGED.equals(intent.getAction())) {
-                    int state = intent.getIntExtra(NfcAdapter.EXTRA_ADAPTER_STATE,
-                            NfcAdapter.STATE_OFF);
-                    if (expectedState == state) countDownLatch.countDown();
-                }
-            }
-        };
+        final BroadcastReceiver receiver =
+                new BroadcastReceiver() {
+                    @Override
+                    public void onReceive(Context context, Intent intent) {
+                        if (NfcAdapter.ACTION_ADAPTER_STATE_CHANGED.equals(intent.getAction())) {
+                            int state =
+                                    intent.getIntExtra(
+                                            NfcAdapter.EXTRA_ADAPTER_STATE, NfcAdapter.STATE_OFF);
+                            if (expectedState == state) countDownLatch.countDown();
+                        }
+                    }
+                };
         mContext.registerReceiver(receiver, intentFilter);
         if (enable) {
             nfcAdapter.enable();
@@ -128,7 +128,7 @@ public abstract class NfcSnippet implements Snippet {
             nfcAdapter.disable();
         }
         if (!countDownLatch.await(5, TimeUnit.SECONDS)) {
-            throw  new IllegalStateException("Waiting for NFC state change failed");
+            throw new IllegalStateException("Waiting for NFC state change failed");
         }
     }
 

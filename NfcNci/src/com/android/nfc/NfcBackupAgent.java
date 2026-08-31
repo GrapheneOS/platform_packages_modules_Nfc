@@ -32,15 +32,14 @@ import android.util.Log;
 import java.io.IOException;
 
 /**
- * Performs backup and restore of NFC settings.
- * This agent uses SharedPreferencesBackupHelper to handle two preference files:
- * 1. NfcService.PREF: Contains general NFC settings like the on/off state.
- * 2. NfcService.PREF_TAG_APP_LIST: Contains preferences for tag-related applications.
+ * Performs backup and restore of NFC settings. This agent uses SharedPreferencesBackupHelper to
+ * handle two preference files: 1. NfcService.PREF: Contains general NFC settings like the on/off
+ * state. 2. NfcService.PREF_TAG_APP_LIST: Contains preferences for tag-related applications.
  *
- * To enable backup/restore metrics, this class overrides onBackup() and onRestore()
- * to wrap the superclass's implementation, allowing success or failure events to be logged
- * via BackupRestoreEventLogger without altering the data format, ensuring backward
- * and forward compatibility.
+ * <p>To enable backup/restore metrics, this class overrides onBackup() and onRestore() to wrap the
+ * superclass's implementation, allowing success or failure events to be logged via
+ * BackupRestoreEventLogger without altering the data format, ensuring backward and forward
+ * compatibility.
  */
 public class NfcBackupAgent extends BackupAgentHelper {
     private static final String TAG = "NfcBackupAgent";
@@ -70,8 +69,9 @@ public class NfcBackupAgent extends BackupAgentHelper {
     }
 
     /**
-     * Checks if the agent is running within a unit test environment.
-     * This is determined by checking for the presence of a known testing framework class.
+     * Checks if the agent is running within a unit test environment. This is determined by checking
+     * for the presence of a known testing framework class.
+     *
      * @return true if running in a test, false otherwise.
      */
     private boolean isRunningInTest() {
@@ -87,8 +87,8 @@ public class NfcBackupAgent extends BackupAgentHelper {
     }
 
     /**
-     * Lazily initializes and returns the BackupRestoreEventLogger instance.
-     * Returns null if running in a test environment to prevent crashes.
+     * Lazily initializes and returns the BackupRestoreEventLogger instance. Returns null if running
+     * in a test environment to prevent crashes.
      */
     private BackupRestoreEventLogger getLogger() {
         if (isRunningInTest()) {
@@ -102,8 +102,9 @@ public class NfcBackupAgent extends BackupAgentHelper {
     }
 
     @Override
-    public void onBackup(ParcelFileDescriptor oldState, BackupDataOutput data,
-            ParcelFileDescriptor newState) throws IOException {
+    public void onBackup(
+            ParcelFileDescriptor oldState, BackupDataOutput data, ParcelFileDescriptor newState)
+            throws IOException {
         BackupRestoreEventLogger logger = getLogger();
         try {
             super.onBackup(oldState, data, newState);
@@ -153,16 +154,16 @@ public class NfcBackupAgent extends BackupAgentHelper {
         DeviceConfigFacade deviceConfigFacade = NfcInjector.getInstance().getDeviceConfigFacade();
 
         if (nfcAdapter != null) {
-            SharedPreferences prefs = getSharedPreferences(NfcService.PREF,
-                Context.MODE_MULTI_PROCESS);
-            if (prefs.getBoolean(NfcService.PREF_NFC_ON,
-                    deviceConfigFacade.getNfcDefaultState())) {
+            SharedPreferences prefs =
+                    getSharedPreferences(NfcService.PREF, Context.MODE_MULTI_PROCESS);
+            if (prefs.getBoolean(NfcService.PREF_NFC_ON, deviceConfigFacade.getNfcDefaultState())) {
                 nfcAdapter.enable();
             } else {
                 nfcAdapter.disable();
             }
 
-            if (prefs.getBoolean(NfcService.PREF_NFC_READER_OPTION_ON,
+            if (prefs.getBoolean(
+                    NfcService.PREF_NFC_READER_OPTION_ON,
                     deviceConfigFacade.getDefaultReaderOption())) {
                 nfcAdapter.enableReaderOption(true);
             } else {
@@ -170,8 +171,9 @@ public class NfcBackupAgent extends BackupAgentHelper {
             }
 
             int userId = ActivityManager.getCurrentUser();
-            if (prefs.getBoolean(NfcService.PREF_SECURE_NFC_ON + "_" + userId,
-                    deviceConfigFacade.getDefaultSecureNfcState())
+            if (prefs.getBoolean(
+                            NfcService.PREF_SECURE_NFC_ON + "_" + userId,
+                            deviceConfigFacade.getDefaultSecureNfcState())
                     && nfcAdapter.isSecureNfcSupported()) {
                 nfcAdapter.enableSecureNfc(true);
             } else {

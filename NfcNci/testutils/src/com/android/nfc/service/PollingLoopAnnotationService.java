@@ -39,8 +39,8 @@ public class PollingLoopAnnotationService extends HostApduService {
     public static final String POLLING_FRAME_EXTRA = "POLLING_FRAME_EXTRA";
 
     public static final ComponentName COMPONENT =
-            new ComponentName("com.android.nfc.emulator",
-                    PollingLoopAnnotationService.class.getName());
+            new ComponentName(
+                    "com.android.nfc.emulator", PollingLoopAnnotationService.class.getName());
 
     private boolean mSeenAnnotation = false;
 

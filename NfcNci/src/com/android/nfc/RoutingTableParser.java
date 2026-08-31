@@ -32,9 +32,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Vector;
 
-/**
-* Parse the Routing Table from the last backup lmrt cmd and dump it with a clear typography
-*/
+/** Parse the Routing Table from the last backup lmrt cmd and dump it with a clear typography */
 public class RoutingTableParser {
     static final boolean DBG = NfcProperties.debug_enabled().orElse(true);
     private static final String TAG = "RoutingTableParser";
@@ -58,21 +56,32 @@ public class RoutingTableParser {
         String getEntryStr(byte[] entry);
     }
 
-    private GetEntryStr[] mGetEntryStrFuncs = new GetEntryStr[] {
-        new GetEntryStr() { public String getEntryStr(byte[] entry) {
-                return getTechStr(entry); } },
-        new GetEntryStr() { public String getEntryStr(byte[] entry) {
-                return getProtoStr(entry); } },
-        new GetEntryStr() { public String getEntryStr(byte[] entry) {
-                return getAidStr(entry); } },
-        new GetEntryStr() { public String getEntryStr(byte[] entry) {
-                return getSystemCodeStr(entry); } },
-    };
+    private GetEntryStr[] mGetEntryStrFuncs =
+            new GetEntryStr[] {
+                new GetEntryStr() {
+                    public String getEntryStr(byte[] entry) {
+                        return getTechStr(entry);
+                    }
+                },
+                new GetEntryStr() {
+                    public String getEntryStr(byte[] entry) {
+                        return getProtoStr(entry);
+                    }
+                },
+                new GetEntryStr() {
+                    public String getEntryStr(byte[] entry) {
+                        return getAidStr(entry);
+                    }
+                },
+                new GetEntryStr() {
+                    public String getEntryStr(byte[] entry) {
+                        return getSystemCodeStr(entry);
+                    }
+                },
+            };
 
     private String getTechStr(byte[] tech) {
-        String[] tech_mask_list = {
-            "TECHNOLOGY_A", "TECHNOLOGY_B", "TECHNOLOGY_F", "TECHNOLOGY_V"
-        };
+        String[] tech_mask_list = {"TECHNOLOGY_A", "TECHNOLOGY_B", "TECHNOLOGY_F", "TECHNOLOGY_V"};
 
         if (tech[0] > tech_mask_list.length) {
             return "UNSUPPORTED_TECH";
@@ -112,9 +121,7 @@ public class RoutingTableParser {
         return "SYSTEMCODE_" + systemCodeStr;
     }
 
-    /**
-     * Check SystemCode string by inputting systemCode
-     */
+    /** Check SystemCode string by inputting systemCode */
     @VisibleForTesting
     public String accessGetSystemCodeStr(byte[] sc) {
         return getSystemCodeStr(sc);
@@ -127,9 +134,7 @@ public class RoutingTableParser {
         return "False";
     }
 
-    /**
-     * Check BlockCtrl String by inputting mask
-     */
+    /** Check BlockCtrl String by inputting mask */
     @VisibleForTesting
     public String accessGetBlockCtrlStr(byte mask) {
         return getBlockCtrlStr(mask);
@@ -153,16 +158,14 @@ public class RoutingTableParser {
         return prefix_subset_str;
     }
 
-    /**
-     * Check Prefix String by inputting mask and type
-     */
+    /** Check Prefix String by inputting mask and type */
     @VisibleForTesting
     public String accessGetPrefixSubsetStr(byte mask, byte type) {
         return getPrefixSubsetStr(mask, type);
     }
 
-    private String formatRow(String entry, String eeId,
-            String pwrState, String blkCtrl, String extra) {
+    private String formatRow(
+            String entry, String eeId, String pwrState, String blkCtrl, String extra) {
         String fmt = "\t%-36s\t%8s\t%-11s\t%-10s\t%-10s";
         return String.format(fmt, entry, eeId, pwrState, blkCtrl, extra);
     }
@@ -174,8 +177,8 @@ public class RoutingTableParser {
         public final byte mPowerState;
         public final byte[] mEntry;
 
-        private RoutingEntryInfo(byte qualifier, byte type, byte eeId, byte pwrState,
-                byte[] entry) {
+        private RoutingEntryInfo(
+                byte qualifier, byte type, byte eeId, byte pwrState, byte[] entry) {
             mQualifier = qualifier;
             mType = type;
             mNfceeId = eeId;
@@ -195,7 +198,7 @@ public class RoutingTableParser {
     }
 
     private boolean validateEntryInfo(byte type, byte[] entry) {
-        switch(type) {
+        switch (type) {
             case TYPE_TECHNOLOGY:
                 if (entry.length != 1) return false;
                 break;
@@ -214,9 +217,7 @@ public class RoutingTableParser {
         return true;
     }
 
-    /**
-    * Check commit status by inputting type and entry
-    */
+    /** Check commit status by inputting type and entry */
     @VisibleForTesting
     public int getCommitStatus(byte type, byte[] entry) {
         if (!validateEntryInfo(type, entry)) return STATS_NOT_FOUND;
@@ -281,9 +282,7 @@ public class RoutingTableParser {
         }
     }
 
-    /**
-    * Parse the raw data of routing table
-    */
+    /** Parse the raw data of routing table */
     public void parse(byte[] rt) {
         int offset = 0;
 
@@ -294,8 +293,10 @@ public class RoutingTableParser {
             byte type = (byte) (rt[offset] & 0x0F);
             if (type >= TYPE_UNSUPPORTED) {
                 // Unrecognizable entry type
-                Log.e(TAG, String.format("parse: Unrecognizable entry type=0x%02X, stop parsing",
-                        type));
+                Log.e(
+                        TAG,
+                        String.format(
+                                "parse: Unrecognizable entry type=0x%02X, stop parsing", type));
                 return;
             }
             if (offset + 1 >= rt.length) {
@@ -312,9 +313,7 @@ public class RoutingTableParser {
         }
     }
 
-    /**
-    * Get Routing Table from the last backup lmrt cmd and parse it
-    */
+    /** Get Routing Table from the last backup lmrt cmd and parse it */
     public void update(DeviceHost dh) {
         sRoutingTableMaxSize = dh.getMaxRoutingTableSize();
         byte[] rt = dh.getRoutingTable();
@@ -322,15 +321,17 @@ public class RoutingTableParser {
         parse(rt);
     }
 
-    /**
-    * Get Routing Table from the last backup lmrt cmd and dump it
-    */
+    /** Get Routing Table from the last backup lmrt cmd and dump it */
     public void dump(DeviceHost dh, PrintWriter pw) {
         update(dh);
 
         pw.println("--- dumpRoutingTable: start ---");
-        pw.println(String.format(Locale.US, "RoutingTableSize=%d/%d",
-                sRoutingTableSize, sRoutingTableMaxSize));
+        pw.println(
+                String.format(
+                        Locale.US,
+                        "RoutingTableSize=%d/%d",
+                        sRoutingTableSize,
+                        sRoutingTableMaxSize));
         pw.println(formatRow("Entry", "NFCEE_ID", "Power State", "Block Ctrl", "Extra Info"));
 
         for (RoutingEntryInfo routingEntry : sRoutingTable) {
@@ -355,16 +356,22 @@ public class RoutingTableParser {
         update(dh);
         List<Entry> entries = new ArrayList<>();
         for (RoutingEntryInfo info : sRoutingTable) {
-            String entry = switch (info.mType) {
-                case TYPE_TECHNOLOGY -> getTechStr(info.mEntry);
-                case TYPE_PROTOCOL -> getProtoStr(info.mEntry);
-                case TYPE_AID -> getAidStr(info.mEntry);
-                case TYPE_SYSTEMCODE -> new String(info.mEntry, StandardCharsets.UTF_8);
-                default -> null;
-            };
-            entries.add(new Entry(entry, info.mType, info.mNfceeId,
-                    RoutingOptionManager.getInstance()
-                    .getSecureElementForRoute((int) (info.mNfceeId & 0xFF)), info.mPowerState));
+            String entry =
+                    switch (info.mType) {
+                        case TYPE_TECHNOLOGY -> getTechStr(info.mEntry);
+                        case TYPE_PROTOCOL -> getProtoStr(info.mEntry);
+                        case TYPE_AID -> getAidStr(info.mEntry);
+                        case TYPE_SYSTEMCODE -> new String(info.mEntry, StandardCharsets.UTF_8);
+                        default -> null;
+                    };
+            entries.add(
+                    new Entry(
+                            entry,
+                            info.mType,
+                            info.mNfceeId,
+                            RoutingOptionManager.getInstance()
+                                    .getSecureElementForRoute((int) (info.mNfceeId & 0xFF)),
+                            info.mPowerState));
         }
         return entries;
     }

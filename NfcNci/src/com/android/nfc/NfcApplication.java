@@ -33,16 +33,14 @@ public class NfcApplication extends Application {
     static final String TAG = "NfcApplication";
     NfcService mNfcService;
 
-    public NfcApplication() {
-
-    }
+    public NfcApplication() {}
 
     @Override
     public void onCreate() {
         super.onCreate();
         PackageManager pm = getApplicationContext().getPackageManager();
         if (!pm.hasSystemFeature(Constants.FEATURE_NFC_ANY)) {
-                return;
+            return;
         }
 
         boolean isMainProcess = false;
@@ -55,9 +53,9 @@ public class NfcApplication extends Application {
         List processes = am.getRunningAppProcesses();
         Iterator i = processes.iterator();
         while (i.hasNext()) {
-            RunningAppProcessInfo appInfo = (RunningAppProcessInfo)(i.next());
+            RunningAppProcessInfo appInfo = (RunningAppProcessInfo) (i.next());
             if (appInfo.pid == Process.myPid()) {
-                isMainProcess =  (getPackageName().equals(appInfo.processName));
+                isMainProcess = (getPackageName().equals(appInfo.processName));
                 break;
             }
         }

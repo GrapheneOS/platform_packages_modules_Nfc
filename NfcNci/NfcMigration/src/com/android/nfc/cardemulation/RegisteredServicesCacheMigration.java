@@ -50,9 +50,8 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Used to migrate persistent cache files stored by
- * {@link com.android.nfc.cardemulation.RegisteredServicesCache} from AOSP stack to NFC mainline
- * module.
+ * Used to migrate persistent cache files stored by {@link
+ * com.android.nfc.cardemulation.RegisteredServicesCache} from AOSP stack to NFC mainline module.
  */
 public class RegisteredServicesCacheMigration {
     static final String TAG = "RegisteredServicesCacheMigration";
@@ -64,6 +63,7 @@ public class RegisteredServicesCacheMigration {
     private final SparseArray<UserServices> mUserServices = new SparseArray<UserServices>();
     private final SettingsFile mDynamicSettingsFile;
     private final SettingsFile mOthersFile;
+
     static class DynamicSettings {
         public final int uid;
         public final HashMap<String, AidGroup> aidGroups = new HashMap<>();
@@ -73,7 +73,7 @@ public class RegisteredServicesCacheMigration {
         DynamicSettings(int uid) {
             this.uid = uid;
         }
-    };
+    }
 
     static class OtherServiceStatus {
         public final int uid;
@@ -83,22 +83,21 @@ public class RegisteredServicesCacheMigration {
             this.uid = uid;
             this.checked = checked;
         }
-    };
+    }
 
     static class UserServices {
-        /**
-         * All services that have registered
-         */
+        /** All services that have registered */
         final HashMap<ComponentName, ApduServiceInfo> services =
                 new HashMap<>(); // Re-built at run-time
+
         final HashMap<ComponentName, DynamicSettings> dynamicSettings =
                 new HashMap<>(); // In memory cache of dynamic settings
-        final HashMap<ComponentName, OtherServiceStatus> others =
-                new HashMap<>();
-    };
+        final HashMap<ComponentName, OtherServiceStatus> others = new HashMap<>();
+    }
 
     static class SettingsFile {
         final AtomicFile mFile;
+
         SettingsFile(Context context, String path) {
             File dir = context.getFilesDir();
             mFile = new AtomicFile(new File(dir, path));
@@ -156,11 +155,16 @@ public class RegisteredServicesCacheMigration {
     }
 
     public void handleMigration() {
-        UserManager um = mContext.createContextAsUser(
-                        UserHandle.of(ActivityManager.getCurrentUser()), /*flags=*/0)
-                .getSystemService(UserManager.class);
-        Log.i(TAG, "handleMigration: Migrating cache files: " + mDynamicSettingsFile + ", "
-                + mOthersFile);
+        UserManager um =
+                mContext.createContextAsUser(
+                                UserHandle.of(ActivityManager.getCurrentUser()), /* flags= */ 0)
+                        .getSystemService(UserManager.class);
+        Log.i(
+                TAG,
+                "handleMigration: Migrating cache files: "
+                        + mDynamicSettingsFile
+                        + ", "
+                        + mOthersFile);
         for (UserHandle uh : um.getEnabledProfiles()) {
             handleMigrationDynamicSettings(uh.getIdentifier());
             handleMigrationOtherServices(uh.getIdentifier());
@@ -172,9 +176,10 @@ public class RegisteredServicesCacheMigration {
                 mCardEmulation.getServices(CATEGORY_PAYMENT, userId);
         List<ApduServiceInfo> validOtherServices =
                 mCardEmulation.getServices(CATEGORY_OTHER, userId);
-        List<ApduServiceInfo> validServices = Stream.of(validPaymentServices, validOtherServices)
-                .flatMap(List::stream)
-                .collect(Collectors.toList());
+        List<ApduServiceInfo> validServices =
+                Stream.of(validPaymentServices, validOtherServices)
+                        .flatMap(List::stream)
+                        .collect(Collectors.toList());
         Log.d(TAG, "getAllServices: " + validServices);
         return validServices;
     }
@@ -186,17 +191,12 @@ public class RegisteredServicesCacheMigration {
             return defaultValue;
         }
 
-        if (value.equals("1")
-                ||  value.equals("true")
-                ||  value.equals("TRUE"))
-            result = true;
+        if (value.equals("1") || value.equals("true") || value.equals("TRUE")) result = true;
 
         return result;
     }
 
-    /**
-     * invalidateCache for specific userId.
-     */
+    /** invalidateCache for specific userId. */
     private void handleMigrationDynamicSettings(int userId) {
         final List<ApduServiceInfo> validServices = getAllServices(userId);
         if (validServices == null || validServices.isEmpty()) {
@@ -218,37 +218,53 @@ public class RegisteredServicesCacheMigration {
                 continue;
             } else {
                 for (AidGroup group : dynamicSettings.aidGroups.values()) {
-                    Log.d(TAG, "handleMigrationDynamicSettings: registerAidsForService: "
-                            + component + " = " + group.getAids());
+                    Log.d(
+                            TAG,
+                            "handleMigrationDynamicSettings: registerAidsForService: "
+                                    + component
+                                    + " = "
+                                    + group.getAids());
                     if (!mCardEmulation.registerAidsForService(
                             component, group.getCategory(), group.getAids())) {
-                        Log.e(TAG, "handleMigrationDynamicSettings: "
-                                + "registerAidsForService failed");
+                        Log.e(
+                                TAG,
+                                "handleMigrationDynamicSettings: "
+                                        + "registerAidsForService failed");
                     }
                 }
                 if (dynamicSettings.offHostSE != null) {
-                    Log.d(TAG, "handleMigrationDynamicSettings: setOffHostForService: " + component
-                            + " = " + dynamicSettings.offHostSE);
-                    if (!mCardEmulation.setOffHostForService(component, dynamicSettings.offHostSE)) {
+                    Log.d(
+                            TAG,
+                            "handleMigrationDynamicSettings: setOffHostForService: "
+                                    + component
+                                    + " = "
+                                    + dynamicSettings.offHostSE);
+                    if (!mCardEmulation.setOffHostForService(
+                            component, dynamicSettings.offHostSE)) {
                         Log.e(TAG, "handleMigrationDynamicSettings: setOffHostForService failed");
                     }
                 }
                 if (dynamicSettings.shouldDefaultToObserveModeStr != null) {
-                    boolean shouldDefaultToObserveMode = convertValueToBoolean(
-                            dynamicSettings.shouldDefaultToObserveModeStr, false);
-                    Log.d(TAG,
+                    boolean shouldDefaultToObserveMode =
+                            convertValueToBoolean(
+                                    dynamicSettings.shouldDefaultToObserveModeStr, false);
+                    Log.d(
+                            TAG,
                             "handleMigrationDynamicSettings: "
                                     + "setShouldDefaultToObserveModeForService: "
-                                    + component + " = " + shouldDefaultToObserveMode);
+                                    + component
+                                    + " = "
+                                    + shouldDefaultToObserveMode);
                     if (!mCardEmulation.setShouldDefaultToObserveModeForService(
                             component, shouldDefaultToObserveMode)) {
-                        Log.e(TAG, "handleMigrationDynamicSettings: "
-                                + "setShouldDefaultToObserveModeForService failed");
+                        Log.e(
+                                TAG,
+                                "handleMigrationDynamicSettings: "
+                                        + "setShouldDefaultToObserveModeForService failed");
                     }
                 }
             }
         }
-
     }
 
     private void handleMigrationOtherServices(int userId) {
@@ -270,29 +286,35 @@ public class RegisteredServicesCacheMigration {
                 try {
                     Method setServiceEnabledForCategoryOtherMethod =
                             CardEmulation.class.getMethod(
-                                    "setServiceEnabledForCategoryOther", ComponentName.class,
-                                    boolean.class, int.class);
-                    Log.d(TAG, "handleMigrationOtherServices: setServiceEnabledForCategoryOther: "
-                            + component + " = " + status.checked);
+                                    "setServiceEnabledForCategoryOther",
+                                    ComponentName.class,
+                                    boolean.class,
+                                    int.class);
+                    Log.d(
+                            TAG,
+                            "handleMigrationOtherServices: setServiceEnabledForCategoryOther: "
+                                    + component
+                                    + " = "
+                                    + status.checked);
                     setServiceEnabledForCategoryOtherMethod.invoke(
                             mCardEmulation, component, status.checked, userId);
                     // TODO: Add formal API
                     // mCardEmulation.setServiceEnabledForCategoryOther(
                     //      component, status.checked, userId);
                 } catch (Exception e) {
-                    Log.e(TAG, "handleMigrationOtherServices: Failed to set other service status",
+                    Log.e(
+                            TAG,
+                            "handleMigrationOtherServices: Failed to set other service status",
                             e);
-
                 }
             }
         }
     }
 
-    private Map<Integer, List<Pair<ComponentName, DynamicSettings>>>
-    readDynamicSettingsFromFile(SettingsFile settingsFile) {
+    private Map<Integer, List<Pair<ComponentName, DynamicSettings>>> readDynamicSettingsFromFile(
+            SettingsFile settingsFile) {
         Log.d(TAG, "readDynamicSettingsFromFile: Reading dynamic AIDs");
-        Map<Integer, List<Pair<ComponentName, DynamicSettings>>> readSettingsMap =
-                new HashMap<>();
+        Map<Integer, List<Pair<ComponentName, DynamicSettings>>> readSettingsMap = new HashMap<>();
         InputStream fis = null;
         try {
             if (!settingsFile.exists()) {
@@ -303,8 +325,8 @@ public class RegisteredServicesCacheMigration {
             XmlPullParser parser = Xml.newPullParser();
             parser.setInput(fis, null);
             int eventType = parser.getEventType();
-            while (eventType != XmlPullParser.START_TAG &&
-                    eventType != XmlPullParser.END_DOCUMENT) {
+            while (eventType != XmlPullParser.START_TAG
+                    && eventType != XmlPullParser.END_DOCUMENT) {
                 eventType = parser.next();
             }
             String tagName = parser.getName();
@@ -321,23 +343,26 @@ public class RegisteredServicesCacheMigration {
                         if ("service".equals(tagName) && parser.getDepth() == 2) {
                             String compString = parser.getAttributeValue(null, "component");
                             String uidString = parser.getAttributeValue(null, "uid");
-                            String offHostString
-                                    = parser.getAttributeValue(null, "offHostSE");
+                            String offHostString = parser.getAttributeValue(null, "offHostSE");
                             shouldDefaultToObserveModeStr =
                                     parser.getAttributeValue(null, "shouldDefaultToObserveMode");
                             if (compString == null || uidString == null) {
-                                Log.e(TAG, "readDynamicSettingsFromFile: "
-                                        + "Invalid service attributes");
+                                Log.e(
+                                        TAG,
+                                        "readDynamicSettingsFromFile: "
+                                                + "Invalid service attributes");
                             } else {
                                 try {
                                     currentUid = Integer.parseInt(uidString);
-                                    currentComponent = ComponentName
-                                            .unflattenFromString(compString);
+                                    currentComponent =
+                                            ComponentName.unflattenFromString(compString);
                                     currentOffHostSE = offHostString;
                                     inService = true;
                                 } catch (NumberFormatException e) {
-                                    Log.e(TAG, "readDynamicSettingsFromFile: "
-                                            + "Could not parse service uid");
+                                    Log.e(
+                                            TAG,
+                                            "readDynamicSettingsFromFile: "
+                                                    + "Could not parse service uid");
                                 }
                             }
                         }
@@ -346,29 +371,33 @@ public class RegisteredServicesCacheMigration {
                             if (group != null) {
                                 currentGroups.add(group);
                             } else {
-                                Log.e(TAG, "readDynamicSettingsFromFile: "
-                                        + "Could not parse AID group");
+                                Log.e(
+                                        TAG,
+                                        "readDynamicSettingsFromFile: "
+                                                + "Could not parse AID group");
                             }
                         }
                     } else if (eventType == XmlPullParser.END_TAG) {
                         if ("service".equals(tagName)) {
                             // See if we have a valid service
-                            if (currentComponent != null && currentUid >= 0 &&
-                                    (currentGroups.size() > 0 || currentOffHostSE != null)) {
-                                final int userId = UserHandle.
-                                        getUserHandleForUid(currentUid).getIdentifier();
+                            if (currentComponent != null
+                                    && currentUid >= 0
+                                    && (currentGroups.size() > 0 || currentOffHostSE != null)) {
+                                final int userId =
+                                        UserHandle.getUserHandleForUid(currentUid).getIdentifier();
                                 Log.d(TAG, "readDynamicSettingsFromFile: ## user id - " + userId);
                                 DynamicSettings dynSettings = new DynamicSettings(currentUid);
                                 for (AidGroup group : currentGroups) {
                                     dynSettings.aidGroups.put(group.getCategory(), group);
                                 }
                                 dynSettings.offHostSE = currentOffHostSE;
-                                dynSettings.shouldDefaultToObserveModeStr
-                                        = shouldDefaultToObserveModeStr;
+                                dynSettings.shouldDefaultToObserveModeStr =
+                                        shouldDefaultToObserveModeStr;
                                 if (!readSettingsMap.containsKey(userId)) {
                                     readSettingsMap.put(userId, new ArrayList<>());
                                 }
-                                readSettingsMap.get(userId)
+                                readSettingsMap
+                                        .get(userId)
                                         .add(new Pair<>(currentComponent, dynSettings));
                             }
                             currentUid = -1;
@@ -379,7 +408,7 @@ public class RegisteredServicesCacheMigration {
                         }
                     }
                     eventType = parser.next();
-                };
+                }
             }
         } catch (Exception e) {
             Log.e(TAG, "readDynamicSettingsFromFile: Could not parse dynamic AIDs file, e=", e);
@@ -396,23 +425,23 @@ public class RegisteredServicesCacheMigration {
     }
 
     private void readDynamicSettingsLocked() {
-        Map<Integer, List<Pair<ComponentName, DynamicSettings>>> readSettingsMap
-                = readDynamicSettingsFromFile(mDynamicSettingsFile);
-        for (Integer userId: readSettingsMap.keySet()) {
+        Map<Integer, List<Pair<ComponentName, DynamicSettings>>> readSettingsMap =
+                readDynamicSettingsFromFile(mDynamicSettingsFile);
+        for (Integer userId : readSettingsMap.keySet()) {
             UserServices services = findOrCreateUserLocked(userId);
-            List<Pair<ComponentName, DynamicSettings>> componentNameDynamicServiceStatusPairs
-                    = readSettingsMap.get(userId);
+            List<Pair<ComponentName, DynamicSettings>> componentNameDynamicServiceStatusPairs =
+                    readSettingsMap.get(userId);
             int pairsSize = componentNameDynamicServiceStatusPairs.size();
             for (int i = 0; i < pairsSize; i++) {
-                Pair<ComponentName, DynamicSettings> pair
-                        = componentNameDynamicServiceStatusPairs.get(i);
+                Pair<ComponentName, DynamicSettings> pair =
+                        componentNameDynamicServiceStatusPairs.get(i);
                 services.dynamicSettings.put(pair.first, pair.second);
             }
         }
     }
 
-    private Map<Integer, List<Pair<ComponentName, OtherServiceStatus>>>
-    readOtherFromFile(SettingsFile settingsFile) {
+    private Map<Integer, List<Pair<ComponentName, OtherServiceStatus>>> readOtherFromFile(
+            SettingsFile settingsFile) {
         Map<Integer, List<Pair<ComponentName, OtherServiceStatus>>> readSettingsMap =
                 new HashMap<>();
         Log.d(TAG, "readOtherFromFile");
@@ -427,8 +456,8 @@ public class RegisteredServicesCacheMigration {
             XmlPullParser parser = Xml.newPullParser();
             parser.setInput(fis, null);
             int eventType = parser.getEventType();
-            while (eventType != XmlPullParser.START_TAG &&
-                    eventType != XmlPullParser.END_DOCUMENT) {
+            while (eventType != XmlPullParser.START_TAG
+                    && eventType != XmlPullParser.END_DOCUMENT) {
                 eventType = parser.next();
             }
             String tagName = parser.getName();
@@ -470,7 +499,8 @@ public class RegisteredServicesCacheMigration {
                                 if (!readSettingsMap.containsKey(userId)) {
                                     readSettingsMap.put(userId, new ArrayList<>());
                                 }
-                                readSettingsMap.get(userId)
+                                readSettingsMap
+                                        .get(userId)
                                         .add(new Pair<>(currentComponent, status));
                             }
                             currentUid = -1;
@@ -497,18 +527,17 @@ public class RegisteredServicesCacheMigration {
     }
 
     private void readOthersLocked() {
-        Map<Integer, List<Pair<ComponentName, OtherServiceStatus>>> readSettingsMap
-                = readOtherFromFile(mOthersFile);
-        for (Integer userId: readSettingsMap.keySet()) {
+        Map<Integer, List<Pair<ComponentName, OtherServiceStatus>>> readSettingsMap =
+                readOtherFromFile(mOthersFile);
+        for (Integer userId : readSettingsMap.keySet()) {
             UserServices services = findOrCreateUserLocked(userId);
-            List<Pair<ComponentName, OtherServiceStatus>> componentNameOtherServiceStatusPairs
-                    = readSettingsMap.get(userId);
+            List<Pair<ComponentName, OtherServiceStatus>> componentNameOtherServiceStatusPairs =
+                    readSettingsMap.get(userId);
             int pairsSize = componentNameOtherServiceStatusPairs.size();
             for (int i = 0; i < pairsSize; i++) {
-                Pair<ComponentName, OtherServiceStatus> pair
-                        = componentNameOtherServiceStatusPairs.get(i);
-                services.others.put(pair.first,
-                        pair.second);
+                Pair<ComponentName, OtherServiceStatus> pair =
+                        componentNameOtherServiceStatusPairs.get(i);
+                services.others.put(pair.first, pair.second);
             }
         }
     }

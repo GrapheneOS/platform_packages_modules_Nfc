@@ -25,9 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * Parse current RF DISCOVERY Config and dump it with a clear typography
- */
+/** Parse current RF DISCOVERY Config and dump it with a clear typography */
 public class RfDiscoverCmdParser {
     static final boolean DBG = NfcProperties.debug_enabled().orElse(true);
     private static final String TAG = "RfDiscoverCmdParser";
@@ -82,7 +80,8 @@ public class RfDiscoverCmdParser {
             case NFC_F_PASSIVE_LISTEN_MODE -> "NFC_F_PASSIVE_LISTEN_MODE";
             case NFC_ACTIVE_LISTEN_MODE -> "NFC_ACTIVE_LISTEN_MODE";
             default -> {
-                if ((mode >= 0x04 && mode <= 0x05) || (mode >= 0x07 && mode <= 0x6F)
+                if ((mode >= 0x04 && mode <= 0x05)
+                        || (mode >= 0x07 && mode <= 0x6F)
                         || (mode >= 0x84 && mode <= 0xEF)) {
                     yield "RFU (Reserved for Future Use)";
                 } else if (mode >= 0x70 && mode <= 0x7F) {
@@ -96,9 +95,7 @@ public class RfDiscoverCmdParser {
         };
     }
 
-    /**
-     * Parse the raw data of routing table
-     */
+    /** Parse the raw data of routing table */
     public void parse(byte[] config) {
         mDiscoverConfiguration.clear();
         mNumOfConfigs = 0;
@@ -123,9 +120,7 @@ public class RfDiscoverCmdParser {
         }
     }
 
-    /**
-     * Get current Rf discover configuration and parse it
-     */
+    /** Get current Rf discover configuration and parse it */
     public void update(DeviceHost dh) {
         if (dh != null) {
             byte[] discoverConfig = dh.getRfDiscoverConfig();
@@ -133,9 +128,7 @@ public class RfDiscoverCmdParser {
         }
     }
 
-    /**
-     * Return current Rf discover configuration
-     */
+    /** Return current Rf discover configuration */
     public List<RfDiscoverConfig> getRfDiscoverConfigurations(DeviceHost dh) {
         update(dh);
         List<RfDiscoverConfig> configs = new ArrayList<>();
@@ -145,9 +138,7 @@ public class RfDiscoverCmdParser {
         return configs;
     }
 
-    /**
-     * Get current Rf discover configuration and dump it
-     */
+    /** Get current Rf discover configuration and dump it */
     public void dump(DeviceHost dh, PrintWriter pw) {
         update(dh);
 

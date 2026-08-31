@@ -15,7 +15,6 @@
  */
 package com.android.nfc.emulator;
 
-
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
@@ -126,7 +125,8 @@ public class PollingLoopEmulatorActivity extends BaseEmulatorActivity {
         }
         Log.d(
                 TAG,
-                "seenCorrectPollingLoop?: " + seenCorrectPollingLoop()
+                "seenCorrectPollingLoop?: "
+                        + seenCorrectPollingLoop()
                         + ", mNfcACount: "
                         + mNfcACount
                         + ", mNfcBCount: "

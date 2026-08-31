@@ -28,20 +28,22 @@ import com.android.nfc.service.PollingLoopService;
 public class OffHostEmulatorActivity extends BaseEmulatorActivity {
     public static final String EXTRA_ENABLE_OBSERVE_MODE = "EXTRA_ENABLE_OBSERVE_MODE";
 
-    private CardEmulation.NfcEventCallback mEventListener = new CardEmulation.NfcEventCallback() {
-        @Override
-        public void onOffHostAidSelected(String aid, String offHostSe) {
-            Log.d(TAG, "onOffHostAidSelected: " + aid + ", " + offHostSe);
-            if (getAidsForService(OffHostService.COMPONENT).contains(aid)) {
-                Intent intent = new Intent(BaseEmulatorActivity.ACTION_OFFHOST_AID_SELECTED);
-                intent.putExtra(EXTRA_OFFHOST_AID_SELECTED_AID, aid);
-                intent.putExtra(EXTRA_OFFHOST_AID_SELECTED_SE, offHostSe);
-                sendBroadcast(intent);
-            } else {
-                Log.e(TAG, "Unknown AID detected in offHostAidSelected callback");
-            }
-        }
-    };
+    private CardEmulation.NfcEventCallback mEventListener =
+            new CardEmulation.NfcEventCallback() {
+                @Override
+                public void onOffHostAidSelected(String aid, String offHostSe) {
+                    Log.d(TAG, "onOffHostAidSelected: " + aid + ", " + offHostSe);
+                    if (getAidsForService(OffHostService.COMPONENT).contains(aid)) {
+                        Intent intent =
+                                new Intent(BaseEmulatorActivity.ACTION_OFFHOST_AID_SELECTED);
+                        intent.putExtra(EXTRA_OFFHOST_AID_SELECTED_AID, aid);
+                        intent.putExtra(EXTRA_OFFHOST_AID_SELECTED_SE, offHostSe);
+                        sendBroadcast(intent);
+                    } else {
+                        Log.e(TAG, "Unknown AID detected in offHostAidSelected callback");
+                    }
+                }
+            };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -55,8 +57,7 @@ public class OffHostEmulatorActivity extends BaseEmulatorActivity {
         registerEventListener(mEventListener);
         if (getIntent().getBooleanExtra(EXTRA_ENABLE_OBSERVE_MODE, false)) {
             // Still need to set a preferred service to be able to set observe mode.
-            mCardEmulation.setPreferredService(
-                    this, PollingLoopService.COMPONENT);
+            mCardEmulation.setPreferredService(this, PollingLoopService.COMPONENT);
             mAdapter.setObserveModeEnabled(true);
         }
     }

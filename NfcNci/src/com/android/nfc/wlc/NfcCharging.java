@@ -247,8 +247,10 @@ public class NfcCharging {
         // Disable discovery and restart polling loop only if not screen state change pending
         if (!NfcService.getInstance().sendScreenMessageAfterNfcCharging()) {
             if (DBG) {
-                Log.d(TAG, "stopNfcCharging: No pending screen state change, "
-                        + "stop Nfc charging presence check");
+                Log.d(
+                        TAG,
+                        "stopNfcCharging: No pending screen state change, "
+                                + "stop Nfc charging presence check");
             }
             stopNfcChargingPresenceChecking();
         }
@@ -267,8 +269,7 @@ public class NfcCharging {
                 ndefRecords = mNdefMessage.getRecords();
                 if (ndefRecords != null && ndefRecords.length > 0) {
                     if (DBG) {
-                        Log.d(TAG, "checkWlcCapMsg: number of ndefRecords = "
-                                + ndefRecords.length);
+                        Log.d(TAG, "checkWlcCapMsg: number of ndefRecords = " + ndefRecords.length);
                     }
                     mNdefType = ndefRecords[0].getType();
 
@@ -323,7 +324,7 @@ public class NfcCharging {
             if (TCapWt < 250) TCapWt = 250;
             if (DBG) Log.d(TAG, "checkWlcCapMsg: TCapWt = " + TCapWt);
             TNdefRdWt = (int) (mNdefPayload[3] & 0xFF) * 10;
-            if (mNdefPayload[3] == 0 || mNdefPayload[3] == (byte)0xFF) TNdefRdWt = 2540;
+            if (mNdefPayload[3] == 0 || mNdefPayload[3] == (byte) 0xFF) TNdefRdWt = 2540;
             if (DBG) Log.d(TAG, "checkWlcCapMsg: TNdefRdWt = " + TNdefRdWt);
             WlcCap_NdefWrTo = mNdefPayload[4];
             if (WlcCap_NdefWrTo == 0 || WlcCap_NdefWrTo > 4) WlcCap_NdefWrTo = 4;
@@ -344,24 +345,30 @@ public class NfcCharging {
                             checkWlcStaiMsg(mNdefPayload2);
                         } else if (Arrays.equals(mNdefType, USIWLC)) {
                             if (DBG) {
-                                Log.d(TAG,
+                                Log.d(
+                                        TAG,
                                         "checkWlcCapMsg: mNdefPayload USIWLC = "
-                                                + bytesToHex(mNdefPayload2) + " length = "
+                                                + bytesToHex(mNdefPayload2)
+                                                + " length = "
                                                 + mNdefPayload2.length);
                             }
 
                             if (mNdefPayload2.length > 8) {
                                 mVendorId = (mNdefPayload2[8] << 8 | mNdefPayload2[7]) >> 4;
-                                Log.d(TAG, "checkWlcCapMsg: VendorId = "
-                                        + Integer.toHexString(mVendorId));
+                                Log.d(
+                                        TAG,
+                                        "checkWlcCapMsg: VendorId = "
+                                                + Integer.toHexString(mVendorId));
                                 WlcDeviceInfo.put(VendorId, mVendorId);
                                 mDeviceId = (long) ((mNdefPayload2[7] & 0x0F)) << 48;
                                 for (int j = 6; j > 0; j--) {
                                     mDeviceId |= (long) (mNdefPayload2[j] & 0xFF) << ((j - 1) * 8);
                                 }
                                 if (DBG) {
-                                    Log.d(TAG, "checkWlcCapMsg: DeviceId = "
-                                            + Long.toHexString(mDeviceId));
+                                    Log.d(
+                                            TAG,
+                                            "checkWlcCapMsg: DeviceId = "
+                                                    + Long.toHexString(mDeviceId));
                                 }
                             }
                         }
@@ -431,7 +438,7 @@ public class NfcCharging {
             WlcCtl_WptInfoReq = (mNdefPayload[1] & 0x1);
             if (WlcCtl_WptReq == 0) WlcCtl_WptInfoReq = 0;
 
-            if ((mNdefPayload[2] <= 0x14) || (mNdefPayload[2] >= (byte)0xF6)) {
+            if ((mNdefPayload[2] <= 0x14) || (mNdefPayload[2] >= (byte) 0xF6)) {
                 WlcCtl_PowerAdjReq = mNdefPayload[2];
             } else {
                 WlcCtl_PowerAdjReq = 0;
@@ -497,8 +504,10 @@ public class NfcCharging {
             WlcCtl_BatteryLevel = mPayload[pos];
             WlcDeviceInfo.put(BatteryLevel, (int) mPayload[pos]);
             if (DBG) {
-                Log.d(TAG, "checkWlcStaiMsg: WlcCtl_BatteryLevel = "
-                        + WlcDeviceInfo.get(BatteryLevel));
+                Log.d(
+                        TAG,
+                        "checkWlcStaiMsg: WlcCtl_BatteryLevel = "
+                                + WlcDeviceInfo.get(BatteryLevel));
             }
         }
         if (((ControlByte & 0x02) == 0x02) && (pos + 1) < mPayload.length) {
@@ -526,12 +535,12 @@ public class NfcCharging {
     public void sendWLCPI(TagEndpoint tag, NdefMessage ndefMsg) {
         NdefMessage WLCP_INFO =
                 constructWLCPI(
-                    (byte) Ptx,
-                    (byte) 0x00,
-                    (byte) 0x00,
-                    (byte) 0x00,
-                    (byte) 0x00,
-                    (byte) 0x00);
+                        (byte) Ptx,
+                        (byte) 0x00,
+                        (byte) 0x00,
+                        (byte) 0x00,
+                        (byte) 0x00,
+                        (byte) 0x00);
         if (tag.writeNdef(WLCP_INFO.toByteArray())) {
             Log.d(TAG, "sendWLCPI: Write NDEF success");
         } else {
@@ -645,12 +654,14 @@ public class NfcCharging {
                 if (DBG) Log.d(TAG, "run: Starting WLC flow");
                 while (isPresent && !isStopped && !isFull) {
                     if (DBG) {
-                        Log.d(TAG, "run: isPresent= "
-                                + isPresent
-                                + " isStopped= "
-                                + isStopped
-                                + " isFull= "
-                                + isFull);
+                        Log.d(
+                                TAG,
+                                "run: isPresent= "
+                                        + isPresent
+                                        + " isStopped= "
+                                        + isStopped
+                                        + " isFull= "
+                                        + isFull);
                     }
                     try {
                         if (watchdogTimeout > 0) {
@@ -669,8 +680,10 @@ public class NfcCharging {
                 isPresent = false;
                 NfcChargingOnGoing = false;
                 if (DBG) {
-                    Log.d(TAG, "run: WLC state machine interrupted, NfcChargingOnGoing is "
-                            + NfcChargingOnGoing);
+                    Log.d(
+                            TAG,
+                            "run: WLC state machine interrupted, NfcChargingOnGoing is "
+                                    + NfcChargingOnGoing);
                 }
                 resetInternalValues();
             }
@@ -686,7 +699,8 @@ public class NfcCharging {
             // Disable discovery and restart polling loop only if not screen state change pending
             if (!NfcService.getInstance().sendScreenMessageAfterNfcCharging()) {
                 if (DBG) {
-                    Log.d(TAG,
+                    Log.d(
+                            TAG,
                             "run: No pending screen state change, "
                                     + "stop Nfc charging presence check");
                 }
@@ -749,9 +763,11 @@ public class NfcCharging {
                             mWatchdogWlc.full();
                             NfcChargingOnGoing = false;
                             if (DBG) {
-                                Log.d(TAG, "HandleWLCState: MODE_REQ is BATTERY_FULL, "
-                                        + "NfcChargingOnGoing is "
-                                            + NfcChargingOnGoing);
+                                Log.d(
+                                        TAG,
+                                        "HandleWLCState: MODE_REQ is BATTERY_FULL, "
+                                                + "NfcChargingOnGoing is "
+                                                + NfcChargingOnGoing);
                             }
                             wt = TCapWt;
                             WLCState = STATE_24;
@@ -812,7 +828,8 @@ public class NfcCharging {
                         }
                         WLCL_Presence = false;
                         if (DBG) {
-                            Log.d(TAG,
+                            Log.d(
+                                    TAG,
                                     "HandleWLCState: WLCCAP :too much retry, conclude procedure ");
                         }
                         WLCState = STATE_2;
@@ -845,8 +862,7 @@ public class NfcCharging {
             case STATE_12:
                 // SM12-SM15
                 if (DBG) {
-                    Log.d(TAG, "HandleWLCState: STATE_12 ("
-                            + convert_state_2_str(STATE_12) + ")");
+                    Log.d(TAG, "HandleWLCState: STATE_12 (" + convert_state_2_str(STATE_12) + ")");
                 }
 
                 if (TagHandler != null) {
@@ -854,10 +870,12 @@ public class NfcCharging {
                     if (mNdefMessage != null) {
                         if (checkWlcCtlMsg(mNdefMessage)) {
                             if (DBG) {
-                                Log.d(TAG, "HandleWLCState: WlcCtl_Cnt_new: "
-                                        + WlcCtl_Cnt_new
-                                        + "(mCnt +1)%8) = "
-                                        + ((mCnt + 1) % 7));
+                                Log.d(
+                                        TAG,
+                                        "HandleWLCState: WlcCtl_Cnt_new: "
+                                                + WlcCtl_Cnt_new
+                                                + "(mCnt +1)%8) = "
+                                                + ((mCnt + 1) % 7));
                             }
 
                             if (mCnt == -1) {
@@ -870,7 +888,8 @@ public class NfcCharging {
                                 } else if (mNwcc_retry == 3) {
                                     // go to error
                                     if (DBG) {
-                                        Log.d(TAG,
+                                        Log.d(
+                                                TAG,
                                                 "HandleWLCState: WLCL_CTL : "
                                                         + "Max mNwcc_retry reached");
                                     }
@@ -883,8 +902,10 @@ public class NfcCharging {
 
                                 WLCL_Presence = false;
                                 if (DBG) {
-                                    Log.d(TAG, "HandleWLCState: WLCL_CTL : "
-                                            + "Presence Check Failed ");
+                                    Log.d(
+                                            TAG,
+                                            "HandleWLCState: WLCL_CTL : "
+                                                    + "Presence Check Failed ");
                                 }
                             }
                             mNwcc_retry = 0;
@@ -904,7 +925,8 @@ public class NfcCharging {
                             } else if (mNwcc_retry == 3) {
                                 // go to error
                                 if (DBG) {
-                                    Log.d(TAG,
+                                    Log.d(
+                                            TAG,
                                             "HandleWLCState: WLCL_CTL not valid: "
                                                     + "Max mNwcc_retry reached");
                                 }

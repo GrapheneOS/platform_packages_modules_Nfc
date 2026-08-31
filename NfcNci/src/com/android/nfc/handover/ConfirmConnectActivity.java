@@ -37,15 +37,16 @@ public class ConfirmConnectActivity extends Activity {
     static final String TAG = "ConfirmConnectActivity";
     BluetoothDevice mDevice;
     AlertDialog mAlert = null;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getWindow().addSystemFlags(SYSTEM_FLAG_HIDE_NON_SYSTEM_OVERLAY_WINDOWS);
-        AlertDialog.Builder builder = new AlertDialog.Builder(this,
-                R.style.DialogAlertDayNight);
+        AlertDialog.Builder builder = new AlertDialog.Builder(this, R.style.DialogAlertDayNight);
         Intent launchIntent = getIntent();
-        mDevice = launchIntent.getParcelableExtra(
-                BluetoothDevice.EXTRA_DEVICE, BluetoothDevice.class);
+        mDevice =
+                launchIntent.getParcelableExtra(
+                        BluetoothDevice.EXTRA_DEVICE, BluetoothDevice.class);
         if (mDevice == null) finish();
         Resources res = getResources();
         String btExtraName = launchIntent.getStringExtra(BluetoothDevice.EXTRA_NAME);
@@ -53,34 +54,41 @@ public class ConfirmConnectActivity extends Activity {
             // If name is empty in the handover data, use a generic name.
             btExtraName = getApplicationContext().getResources().getString(R.string.device);
         }
-        String confirmString = String.format(res.getString(R.string.confirm_pairing),
-                "\"" + btExtraName.replaceAll("\\r|\\n", "") + "\"");
+        String confirmString =
+                String.format(
+                        res.getString(R.string.confirm_pairing),
+                        "\"" + btExtraName.replaceAll("\\r|\\n", "") + "\"");
         builder.setMessage(confirmString)
-               .setCancelable(false)
-               .setPositiveButton(res.getString(R.string.pair_yes),
-                       new DialogInterface.OnClickListener() {
-                   public void onClick(DialogInterface dialog, int id) {
-                        Intent allowIntent = new Intent(BluetoothPeripheralHandover.ACTION_ALLOW_CONNECT);
-                        allowIntent.putExtra(BluetoothDevice.EXTRA_DEVICE, mDevice);
-                        allowIntent.setPackage(getPackageName());
-                        sendBroadcast(allowIntent);
-                        mAlert.dismiss();
-                        ConfirmConnectActivity.this.mAlert = null;
-                        ConfirmConnectActivity.this.finish();
-                   }
-               })
-               .setNegativeButton(res.getString(R.string.pair_no),
-                       new DialogInterface.OnClickListener() {
-                   public void onClick(DialogInterface dialog, int id) {
-                       Intent denyIntent = new Intent(BluetoothPeripheralHandover.ACTION_DENY_CONNECT);
-                       denyIntent.putExtra(BluetoothDevice.EXTRA_DEVICE, mDevice);
-                       denyIntent.setPackage(getPackageName());
-                       sendBroadcast(denyIntent);
-                       mAlert.dismiss();
-                       ConfirmConnectActivity.this.mAlert = null;
-                       ConfirmConnectActivity.this.finish();
-                   }
-               });
+                .setCancelable(false)
+                .setPositiveButton(
+                        res.getString(R.string.pair_yes),
+                        new DialogInterface.OnClickListener() {
+                            public void onClick(DialogInterface dialog, int id) {
+                                Intent allowIntent =
+                                        new Intent(
+                                                BluetoothPeripheralHandover.ACTION_ALLOW_CONNECT);
+                                allowIntent.putExtra(BluetoothDevice.EXTRA_DEVICE, mDevice);
+                                allowIntent.setPackage(getPackageName());
+                                sendBroadcast(allowIntent);
+                                mAlert.dismiss();
+                                ConfirmConnectActivity.this.mAlert = null;
+                                ConfirmConnectActivity.this.finish();
+                            }
+                        })
+                .setNegativeButton(
+                        res.getString(R.string.pair_no),
+                        new DialogInterface.OnClickListener() {
+                            public void onClick(DialogInterface dialog, int id) {
+                                Intent denyIntent =
+                                        new Intent(BluetoothPeripheralHandover.ACTION_DENY_CONNECT);
+                                denyIntent.putExtra(BluetoothDevice.EXTRA_DEVICE, mDevice);
+                                denyIntent.setPackage(getPackageName());
+                                sendBroadcast(denyIntent);
+                                mAlert.dismiss();
+                                ConfirmConnectActivity.this.mAlert = null;
+                                ConfirmConnectActivity.this.finish();
+                            }
+                        });
         mAlert = builder.create();
         mAlert.show();
 
@@ -104,27 +112,29 @@ public class ConfirmConnectActivity extends Activity {
         super.onDestroy();
     }
 
-    private final BroadcastReceiver mReceiver = new BroadcastReceiver() {
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            if (BluetoothPeripheralHandover.ACTION_TIMEOUT_CONNECT.equals(intent.getAction())) {
-                finish();
-            }
-            /*
-              if Bluetooth turned off from Notification Panel, finish this activity.
-              Also, sendBroadcast(ACTION_DENY_CONNECT) because otherwise when Bluetooth
-              is later turned On, headset seen as paired.
-            */
-            else if (BluetoothPeripheralHandover.ACTION_CANCEL_CONNECT
-                    .equals(intent.getAction())) {
-                Log.i(TAG, "Received ACTION_CANCEL_CONNECT action.");
-                Intent denyIntent =
-                        new Intent(BluetoothPeripheralHandover.ACTION_DENY_CONNECT);
-                denyIntent.putExtra(BluetoothDevice.EXTRA_DEVICE, mDevice);
-                denyIntent.setPackage(getPackageName());
-                context.sendBroadcast(denyIntent);
-                finish();
-            }
-        }
-    };
+    private final BroadcastReceiver mReceiver =
+            new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context context, Intent intent) {
+                    if (BluetoothPeripheralHandover.ACTION_TIMEOUT_CONNECT.equals(
+                            intent.getAction())) {
+                        finish();
+                    }
+                    /*
+                      if Bluetooth turned off from Notification Panel, finish this activity.
+                      Also, sendBroadcast(ACTION_DENY_CONNECT) because otherwise when Bluetooth
+                      is later turned On, headset seen as paired.
+                    */
+                    else if (BluetoothPeripheralHandover.ACTION_CANCEL_CONNECT.equals(
+                            intent.getAction())) {
+                        Log.i(TAG, "Received ACTION_CANCEL_CONNECT action.");
+                        Intent denyIntent =
+                                new Intent(BluetoothPeripheralHandover.ACTION_DENY_CONNECT);
+                        denyIntent.putExtra(BluetoothDevice.EXTRA_DEVICE, mDevice);
+                        denyIntent.setPackage(getPackageName());
+                        context.sendBroadcast(denyIntent);
+                        finish();
+                    }
+                }
+            };
 }
