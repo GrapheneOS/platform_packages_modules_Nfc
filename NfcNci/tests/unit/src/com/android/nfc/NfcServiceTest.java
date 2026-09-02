@@ -3232,6 +3232,7 @@ public final class NfcServiceTest {
         verify(mDeviceHost).setNfcSecure(true);
         verify(mNfcEventLog, times(2)).logEvent(any());
         verify(mCardEmulationManager).onTriggerRoutingTableUpdate();
+        assertThat(mNfcService.getAndClearSecureNfcStateChange()).isTrue();
     }
 
     @Test

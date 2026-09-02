@@ -3171,6 +3171,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
 
                 mPrefsEditor.apply();
                 mIsSecureNfcEnabled = enable;
+                mSecureNfcStateChanged = true;
                 mBackupManager.dataChanged();
                 mDeviceHost.setNfcSecure(enable);
                 mNfcEventLog.logEvent(
