@@ -41,7 +41,7 @@ rust_ffi_shared {
         "libandroid_logger",
     ],
     host_supported: false,
-    min_sdk_version: "37",
+    min_sdk_version: "36",
     apex_available: [
         "//apex_available:platform",
         "com.android.nfcservices",

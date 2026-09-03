@@ -27,7 +27,7 @@
             <option name="required_feature" value="android.hardware.nfc.hce" />
         </target_preparer>
         <target_preparer class="AndroidMinSdkVersionCheckDecorator">
-            <option name="min_sdk_version" value="37" />
+            <option name="min_sdk_version" value="36" />
         </target_preparer>
         <target_preparer class="AndroidInstallAppsDecorator" />
     </device>
@@ -37,7 +37,7 @@
             <option name="required_feature" value="android.hardware.nfc.hce" />
         </target_preparer>
         <target_preparer class="AndroidMinSdkVersionCheckDecorator">
-            <option name="min_sdk_version" value="37" />
+            <option name="min_sdk_version" value="36" />
         </target_preparer>
         <target_preparer class="AndroidInstallAppsDecorator" />
     </device>

@@ -5643,7 +5643,22 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         return data;
     }
 
+    @SuppressWarnings("NewApi")
     private void addDeviceLockedStateListener() {
+        if (!SdkLevel.isAtLeastC()) return;
+        if (mDeviceLockedStateListener == null) {
+            mDeviceLockedStateListener =
+                    new DeviceLockedStateListener() {
+                        @Override
+                        public void onDeviceLockedStateChanged(boolean isDeviceLocked) {
+                            if (mIsWlcCapable && mNfcCharging.NfcChargingOnGoing) {
+                                mPendingPowerStateUpdate = true;
+                                return;
+                            }
+                            applyScreenState(mScreenStateHelper.checkScreenState());
+                        }
+                    };
+        }
         try {
             mKeyguard.addDeviceLockedStateListener(
                     mContext.getMainExecutor(), mDeviceLockedStateListener);
@@ -5661,12 +5676,19 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         }
     }
 
+    @SuppressWarnings("NewApi")
     private void refreshKeyguardListeners(int userId) {
+        if (SdkLevel.isAtLeastC() && mDeviceLockedStateListener != null) {
+            try {
+                mKeyguard.removeDeviceLockedStateListener(mDeviceLockedStateListener);
+            } catch (Exception e) {
+                Log.e(TAG, "refreshKeyguardListeners remove device lock: e=" + e);
+            }
+        }
         try {
-            mKeyguard.removeDeviceLockedStateListener(mDeviceLockedStateListener);
             mKeyguard.removeKeyguardLockedStateListener(mIKeyguardLockedStateListener);
         } catch (Exception e) {
-            Log.e(TAG, "refreshKeyguardListeners remove: e=" + e);
+            Log.e(TAG, "refreshKeyguardListeners remove keyguard lock: e=" + e);
         }
         mKeyguard =
                 mContext.createContextAsUser(UserHandle.of(userId), 0)
@@ -5706,17 +5728,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
             };
 
     /** Receives Device lock state updates */
-    private DeviceLockedStateListener mDeviceLockedStateListener =
-            new DeviceLockedStateListener() {
-                @Override
-                public void onDeviceLockedStateChanged(boolean isDeviceLocked) {
-                    if (mIsWlcCapable && mNfcCharging.NfcChargingOnGoing) {
-                        mPendingPowerStateUpdate = true;
-                        return;
-                    }
-                    applyScreenState(mScreenStateHelper.checkScreenState());
-                }
-            };
+    private DeviceLockedStateListener mDeviceLockedStateListener = null;
 
     private void addThermalStatusListener() {
         try {

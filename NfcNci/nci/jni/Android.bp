@@ -99,7 +99,7 @@ cc_defaults {
         // does not ship one in /product
         "libnfc-nci.conf-default",
     ],
-    min_sdk_version: "37",
+    min_sdk_version: "36",
     visibility: [
         "//cts:__subpackages__",
         "//packages/modules/Nfc/NfcNci:__subpackages__",

@@ -44,7 +44,7 @@ custom_apex {
     name: "com.android.nfcservices",
     manifest: "manifest.json",
     apps: ["NfcNciApex"],
-    defaults: ["c-launched-apex-module"],
+    defaults: ["b-launched-apex-module"],
     multilib: {
         first: {
             // Extractor process runs only with the primary ABI.
@@ -110,7 +110,6 @@ soong_config_module_type {
 custom_bootclasspath_fragment {
     name: "com.android.nfcservices-bootclasspath-fragment",
     contents: ["framework-nfc"],
-    min_sdk_version: "37",
     apex_available: ["com.android.nfcservices"],
     dex_preopt: {
         profile: "packages/modules/Nfc/apex/boot-image-profile.txt",

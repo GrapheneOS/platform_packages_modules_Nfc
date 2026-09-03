@@ -4464,6 +4464,9 @@ public final class NfcServiceTest {
 
     @Test
     public void testDeviceLockedStateChanged_duringWlc() throws Exception {
+        when(SdkLevel.isAtLeastC()).thenCallRealMethod();
+        if (!SdkLevel.isAtLeastC()) return;
+        createNfcService();
         mNfcService.mIsWlcCapable = true;
         mNfcCharging.NfcChargingOnGoing = true;
         mNfcService.mPendingPowerStateUpdate = false;
@@ -5612,6 +5615,10 @@ public final class NfcServiceTest {
 
     @Test
     public void testUserSwitched_refreshesKeyguardListeners() throws Exception {
+        when(SdkLevel.isAtLeastC()).thenCallRealMethod();
+        if (!SdkLevel.isAtLeastC()) return;
+        createNfcService();
+
         int newUserId = 10;
         KeyguardManager newKeyguardManager = mock(KeyguardManager.class);
         when(newKeyguardManager.isKeyguardLocked()).thenReturn(false);
@@ -5630,6 +5637,33 @@ public final class NfcServiceTest {
         verify(mApplication, atLeastOnce())
                 .createContextAsUser(eq(UserHandle.of(newUserId)), anyInt());
         verify(newKeyguardManager).addDeviceLockedStateListener(any(), any());
+        verify(newKeyguardManager).addKeyguardLockedStateListener(any(), any());
+        verify(newKeyguardManager, atLeastOnce()).isKeyguardLocked();
+    }
+
+    @Test
+    public void testUserSwitched_refreshesKeyguardListeners_sdkBelowC() throws Exception {
+        when(SdkLevel.isAtLeastC()).thenReturn(false);
+        createNfcService();
+
+        int newUserId = 10;
+        KeyguardManager newKeyguardManager = mock(KeyguardManager.class);
+        when(newKeyguardManager.isKeyguardLocked()).thenReturn(false);
+        when(mApplication.getSystemService(KeyguardManager.class)).thenReturn(newKeyguardManager);
+
+        BroadcastReceiver receiver = mGlobalReceiver.getValue();
+        Assert.assertNotNull(receiver);
+        Intent intent = new Intent(Intent.ACTION_USER_SWITCHED);
+        intent.putExtra(Intent.EXTRA_USER_HANDLE, newUserId);
+
+        receiver.onReceive(mApplication, intent);
+        mLooper.dispatchAll();
+
+        verify(mKeyguardManager, never()).removeDeviceLockedStateListener(any());
+        verify(mKeyguardManager).removeKeyguardLockedStateListener(any());
+        verify(mApplication, atLeastOnce())
+                .createContextAsUser(eq(UserHandle.of(newUserId)), anyInt());
+        verify(newKeyguardManager, never()).addDeviceLockedStateListener(any(), any());
         verify(newKeyguardManager).addKeyguardLockedStateListener(any(), any());
         verify(newKeyguardManager, atLeastOnce()).isKeyguardLocked();
     }
