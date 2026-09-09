@@ -92,26 +92,28 @@ public class GestureExchangeObserveModeEmulatorActivity extends BaseEmulatorActi
         return GestureExchangeService.COMPONENT;
     }
 
-    final BroadcastReceiver mPollingLoopReceiver = new BroadcastReceiver() {
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            String action = intent.getAction();
-            if (action.equals(PollingLoopService.POLLING_FRAME_ACTION)) {
-                List<PollingFrame> frames = intent.getParcelableArrayListExtra(
-                        PollingLoopService.POLLING_FRAME_EXTRA, PollingFrame.class);
-                for (PollingFrame frame : frames) {
-                    if (frame.getType() == PollingFrame.POLLING_LOOP_TYPE_UNKNOWN) {
-                        String data = HexFormat.of().formatHex(frame.getData());
-                        if (mCustomFrame != null && data.equalsIgnoreCase(mCustomFrame)) {
-                            if (!mSentBroadcast) {
-                                mSentBroadcast = true;
-                                Intent bcast = new Intent(SEEN_CORRECT_POLLING_LOOP_ACTION);
-                                sendBroadcast(bcast);
+    final BroadcastReceiver mPollingLoopReceiver =
+            new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context context, Intent intent) {
+                    String action = intent.getAction();
+                    if (action.equals(PollingLoopService.POLLING_FRAME_ACTION)) {
+                        List<PollingFrame> frames =
+                                intent.getParcelableArrayListExtra(
+                                        PollingLoopService.POLLING_FRAME_EXTRA, PollingFrame.class);
+                        for (PollingFrame frame : frames) {
+                            if (frame.getType() == PollingFrame.POLLING_LOOP_TYPE_UNKNOWN) {
+                                String data = HexFormat.of().formatHex(frame.getData());
+                                if (mCustomFrame != null && data.equalsIgnoreCase(mCustomFrame)) {
+                                    if (!mSentBroadcast) {
+                                        mSentBroadcast = true;
+                                        Intent bcast = new Intent(SEEN_CORRECT_POLLING_LOOP_ACTION);
+                                        sendBroadcast(bcast);
+                                    }
+                                }
                             }
                         }
                     }
                 }
-            }
-        }
-    };
+            };
 }

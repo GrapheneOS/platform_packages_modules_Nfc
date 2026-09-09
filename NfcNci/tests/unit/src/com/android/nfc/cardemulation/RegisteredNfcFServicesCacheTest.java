@@ -289,13 +289,11 @@ public class RegisteredNfcFServicesCacheTest {
     }
 
     /**
-     * Tests the case wherein:
-     * -) All three objects in mUserServices (one each in services, dynamicSystemCode, and
-     * dynamicNfcid2) have unique UIDs.
-     * -) A random NFCID2 is not requested
+     * Tests the case wherein: -) All three objects in mUserServices (one each in services,
+     * dynamicSystemCode, and dynamicNfcid2) have unique UIDs. -) A random NFCID2 is not requested
      *
-     * Ultimately, an update (consisting of mNfcFService) is committed through the callback class,
-     * and the contents of dynamicSystemCode and dynamicNfcid2 are erased.
+     * <p>Ultimately, an update (consisting of mNfcFService) is committed through the callback
+     * class, and the contents of dynamicSystemCode and dynamicNfcid2 are erased.
      */
     @Test
     public void testInvalidateCacheWithValidServicesCase1_CommitsCache() {
@@ -317,13 +315,11 @@ public class RegisteredNfcFServicesCacheTest {
     }
 
     /**
-     * Tests the case wherein:
-     * -) The mNfcServiceInfo object in mUserServices.services shares the same UID as the object
-     * in dynamicSystemCode.
-     * -) A random NFCID2 is not requested
+     * Tests the case wherein: -) The mNfcServiceInfo object in mUserServices.services shares the
+     * same UID as the object in dynamicSystemCode. -) A random NFCID2 is not requested
      *
-     * Ultimately, an update (consisting of mNfcFService) is committed through the callback class,
-     * and the contents of dynamicNfcid2 are erased.
+     * <p>Ultimately, an update (consisting of mNfcFService) is committed through the callback
+     * class, and the contents of dynamicNfcid2 are erased.
      */
     @Test
     public void testInvalidateCacheWithValidServicesCase2_CommitsCache() {
@@ -346,13 +342,11 @@ public class RegisteredNfcFServicesCacheTest {
     }
 
     /**
-     * Tests the case wherein:
-     * -) The mNfcServiceInfo object in mUserServices.services shares the same UID as the object
-     * in dynamicNfcid2.
-     * -) A random NFCID2 is not requested
+     * Tests the case wherein: -) The mNfcServiceInfo object in mUserServices.services shares the
+     * same UID as the object in dynamicNfcid2. -) A random NFCID2 is not requested
      *
-     * Ultimately, an update (consisting of mNfcFService) is committed through the callback class,
-     * and the contents of dynamicSystemCode are erased.
+     * <p>Ultimately, an update (consisting of mNfcFService) is committed through the callback
+     * class, and the contents of dynamicSystemCode are erased.
      */
     @Test
     public void testInvalidateCacheWithValidServicesCase3_CommitsCache() {
@@ -375,13 +369,11 @@ public class RegisteredNfcFServicesCacheTest {
     }
 
     /**
-     * Tests the case wherein:
-     * -) All three objects in mUserServices (one each in services, dynamicSystemCode, and
-     * dynamicNfcid2) have unique UIDs.
-     * -) A random NFCID2 is requested
+     * Tests the case wherein: -) All three objects in mUserServices (one each in services,
+     * dynamicSystemCode, and dynamicNfcid2) have unique UIDs. -) A random NFCID2 is requested
      *
-     * Ultimately, an update (consisting of mNfcFService) is committed through the callback class,
-     * and the contents of dynamicSystemCode are erased.
+     * <p>Ultimately, an update (consisting of mNfcFService) is committed through the callback
+     * class, and the contents of dynamicSystemCode are erased.
      */
     @Test
     public void testInvalidateCacheWithValidServicesCase4_CommitsCache() {

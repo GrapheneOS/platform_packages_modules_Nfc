@@ -65,9 +65,12 @@ public class NfcProprietaryCaps {
         return mIsReaderModeAnnotationSupported;
     }
 
-    public NfcProprietaryCaps(PassiveObserveMode passiveObserveMode,
-            boolean isPollingFrameNotificationSupported, boolean isPowerSavingModeSupported,
-            boolean isAutotransactPollingLoopFilterSupported, int numberOfExitFramesSupported,
+    public NfcProprietaryCaps(
+            PassiveObserveMode passiveObserveMode,
+            boolean isPollingFrameNotificationSupported,
+            boolean isPowerSavingModeSupported,
+            boolean isAutotransactPollingLoopFilterSupported,
+            int numberOfExitFramesSupported,
             boolean isReaderModeAnnotationSupported) {
         mPassiveObserveMode = passiveObserveMode;
         mIsPollingFrameNotificationSupported = isPollingFrameNotificationSupported;
@@ -82,7 +85,7 @@ public class NfcProprietaryCaps {
         PassiveObserveMode passiveObserveMode = PassiveObserveMode.NOT_SUPPORTED;
         boolean isPollingFrameNotificationSupported = false;
         boolean isPowerSavingModeSupported = false;
-        boolean isAutotransactPollingLoopFilterSupported  = false;
+        boolean isAutotransactPollingLoopFilterSupported = false;
         int numberOfExitFramesSupported = 0;
         boolean isReaderModeAnnotationSupported = false;
         int offset = 0;
@@ -101,12 +104,13 @@ public class NfcProprietaryCaps {
                 }
                 switch (id) {
                     case PASSIVE_OBSERVE_MODE:
-                        passiveObserveMode = switch (caps[value_offset]) {
-                            case 0 -> PassiveObserveMode.NOT_SUPPORTED;
-                            case 1 -> PassiveObserveMode.SUPPORT_WITH_RF_DEACTIVATION;
-                            case 2 -> PassiveObserveMode.SUPPORT_WITHOUT_RF_DEACTIVATION;
-                            default -> passiveObserveMode;
-                        };
+                        passiveObserveMode =
+                                switch (caps[value_offset]) {
+                                    case 0 -> PassiveObserveMode.NOT_SUPPORTED;
+                                    case 1 -> PassiveObserveMode.SUPPORT_WITH_RF_DEACTIVATION;
+                                    case 2 -> PassiveObserveMode.SUPPORT_WITHOUT_RF_DEACTIVATION;
+                                    default -> passiveObserveMode;
+                                };
                         break;
                     case POLLING_FRAME_NTF:
                         isPollingFrameNotificationSupported = caps[value_offset] == 0x1;
@@ -122,13 +126,16 @@ public class NfcProprietaryCaps {
                     case READER_MODE_ANNOTATIONS_SUPPORTED:
                         isReaderModeAnnotationSupported = caps[value_offset] == 0x1;
                         break;
-
                 }
             }
         }
-        return new NfcProprietaryCaps(passiveObserveMode, isPollingFrameNotificationSupported,
-                isPowerSavingModeSupported, isAutotransactPollingLoopFilterSupported,
-                numberOfExitFramesSupported, isReaderModeAnnotationSupported);
+        return new NfcProprietaryCaps(
+                passiveObserveMode,
+                isPollingFrameNotificationSupported,
+                isPowerSavingModeSupported,
+                isAutotransactPollingLoopFilterSupported,
+                numberOfExitFramesSupported,
+                isReaderModeAnnotationSupported);
     }
 
     @Override

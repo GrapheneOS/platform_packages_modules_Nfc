@@ -36,8 +36,9 @@ public class NdefUrlReaderActivity extends BaseReaderActivity {
     protected void onResume() {
         super.onResume();
         Intent intent = new Intent(this, getClass()).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        android.app.PendingIntent pendingIntent = android.app.PendingIntent.getActivity(this, 0,
-                intent, android.app.PendingIntent.FLAG_MUTABLE);
+        android.app.PendingIntent pendingIntent =
+                android.app.PendingIntent.getActivity(
+                        this, 0, intent, android.app.PendingIntent.FLAG_MUTABLE);
         mAdapter.enableForegroundDispatch(this, pendingIntent, null, null);
     }
 
@@ -74,5 +75,4 @@ public class NdefUrlReaderActivity extends BaseReaderActivity {
             }
         }
     }
-
 }

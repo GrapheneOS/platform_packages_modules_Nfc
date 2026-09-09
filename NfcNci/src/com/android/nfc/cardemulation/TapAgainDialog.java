@@ -78,13 +78,14 @@ public class TapAgainDialog extends AlertActivity implements DialogInterface.OnC
             return;
         }
 
-        final BroadcastReceiver receiver = new BroadcastReceiver() {
-            @Override
-            public void onReceive(Context context, Intent intent) {
-                mClosedOnRequest = true;
-                finish();
-            }
-        };
+        final BroadcastReceiver receiver =
+                new BroadcastReceiver() {
+                    @Override
+                    public void onReceive(Context context, Intent intent) {
+                        mClosedOnRequest = true;
+                        finish();
+                    }
+                };
         mReceiver = new AtomicReference<BroadcastReceiver>(receiver);
         IntentFilter filter = new IntentFilter(ACTION_CLOSE);
         filter.addAction(Intent.ACTION_SCREEN_OFF);
@@ -93,17 +94,20 @@ public class TapAgainDialog extends AlertActivity implements DialogInterface.OnC
         View view = getLayoutInflater().inflate(com.android.nfc.R.layout.tapagain, null);
         Toolbar toolbar = (Toolbar) view.findViewById(com.android.nfc.R.id.tap_again_toolbar);
         toolbar.setNavigationIcon(getDrawable(com.android.nfc.R.drawable.ic_close));
-        toolbar.setNavigationOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                finish();
-            }
-        });
+        toolbar.setNavigationOnClickListener(
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        finish();
+                    }
+                });
 
         PackageManager pm = getPackageManager();
         ImageView iv = (ImageView) view.findViewById(com.android.nfc.R.id.tap_again_appicon);
-        Drawable icon = pm.getUserBadgedIcon(serviceInfo.loadIcon(pm),
-                UserHandle.getUserHandleForUid(serviceInfo.getUid()));
+        Drawable icon =
+                pm.getUserBadgedIcon(
+                        serviceInfo.loadIcon(pm),
+                        UserHandle.getUserHandleForUid(serviceInfo.getUid()));
 
         iv.setImageDrawable(icon);
 
@@ -115,9 +119,7 @@ public class TapAgainDialog extends AlertActivity implements DialogInterface.OnC
         window.addFlags(WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD);
     }
 
-    /**
-     * Safely unregister the broadcast receiver and empty the mReceiver internal elements.
-     */
+    /** Safely unregister the broadcast receiver and empty the mReceiver internal elements. */
     public void close() {
         final BroadcastReceiver receiver = mReceiver.getAndSet(null);
         if (receiver != null) {

@@ -23,8 +23,7 @@ public class StatsdUtilsContext {
     public static final String TAG = "StatsdUtilsContext";
 
     /** The trigger source of the next observe mode state change, if known */
-    @Nullable
-    private Integer mObserveModeTriggerSource = null;
+    @Nullable private Integer mObserveModeTriggerSource = null;
 
     public StatsdUtilsContext() {}
 

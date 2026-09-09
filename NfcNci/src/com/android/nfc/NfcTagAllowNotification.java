@@ -26,10 +26,7 @@ import android.nfc.NfcAdapter;
 
 import java.util.List;
 
-/**
- * This class handles the Notification Manager for the tag app allowlist info
- */
-
+/** This class handles the Notification Manager for the tag app allowlist info */
 public class NfcTagAllowNotification {
     private static final String NFC_NOTIFICATION_CHANNEL = "nfc_tag_notification_channel";
     private NotificationChannel mNotificationChannel;
@@ -50,9 +47,7 @@ public class NfcTagAllowNotification {
         mAllow = allow;
     }
 
-    /**
-     * Start the notification.
-     */
+    /** Start the notification. */
     public void startNotification() {
         if (mAppNames.size() == 0) return;
 
@@ -106,12 +101,14 @@ public class NfcTagAllowNotification {
                 .setAutoCancel(true)
                 .addAction(action)
                 .setContentIntent(actionPendingIntent);
-        mNotificationChannel = new NotificationChannel(NFC_NOTIFICATION_CHANNEL,
-                mContext.getString(R.string.nfcUserLabel), NotificationManager.IMPORTANCE_DEFAULT);
+        mNotificationChannel =
+                new NotificationChannel(
+                        NFC_NOTIFICATION_CHANNEL,
+                        mContext.getString(R.string.nfcUserLabel),
+                        NotificationManager.IMPORTANCE_DEFAULT);
         NotificationManager notificationManager =
                 mContext.getSystemService(NotificationManager.class);
         notificationManager.createNotificationChannel(mNotificationChannel);
         notificationManager.notify(NOTIFICATION_ID_NFC, builder.build());
     }
 }
-

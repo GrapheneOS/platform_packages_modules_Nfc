@@ -35,17 +35,14 @@ import java.util.Arrays;
 /**
  * Interprets and executes 'adb shell cmd nfc [args]'.
  *
- * To add new commands:
- * - onCommand: Add a case "<command>" execute. Return a 0
- *   if command executed successfully.
- * - onHelp: add a description string.
+ * <p>To add new commands: - onCommand: Add a case "<command>" execute. Return a 0 if command
+ * executed successfully. - onHelp: add a description string.
  *
- * Permissions: currently root permission is required for some commands. Others will
- * enforce the corresponding API permissions.
+ * <p>Permissions: currently root permission is required for some commands. Others will enforce the
+ * corresponding API permissions.
  */
 public class NfcShellCommand extends BasicShellCommandHandler {
-    @VisibleForTesting
-    public static String SHELL_PACKAGE_NAME = "com.android.shell";
+    @VisibleForTesting public static String SHELL_PACKAGE_NAME = "com.android.shell";
     private static final int DISABLE_POLLING_FLAGS = 0x1000;
     private static final int ENABLE_POLLING_FLAGS = 0x0000;
 
@@ -57,10 +54,7 @@ public class NfcShellCommand extends BasicShellCommandHandler {
     // methods already enforce permissions of the invoking shell (non-rooted shell has limited
     // set of privileges).
     private static final String[] NON_PRIVILEGED_COMMANDS = {
-            "help",
-            "disable-nfc",
-            "enable-nfc",
-            "status",
+        "help", "disable-nfc", "enable-nfc", "status",
     };
     private final NfcService mNfcService;
     private final Context mContext;
@@ -73,17 +67,15 @@ public class NfcShellCommand extends BasicShellCommandHandler {
 
     @VisibleForTesting
     NfcShellCommand(NfcService nfcService, Context context, PrintWriter printWriter) {
-       this(nfcService, context);
-       mPrintWriter = printWriter;
+        this(nfcService, context);
+        mPrintWriter = printWriter;
     }
 
     @VisibleForTesting
     @Override
     public PrintWriter getOutPrintWriter() {
-        if( mPrintWriter != null )
-            return mPrintWriter;
-        else
-            return super.getOutPrintWriter();
+        if (mPrintWriter != null) return mPrintWriter;
+        else return super.getOutPrintWriter();
     }
 
     @Override
@@ -97,7 +89,11 @@ public class NfcShellCommand extends BasicShellCommandHandler {
             final int uid = Binder.getCallingUid();
             if (uid != Process.ROOT_UID) {
                 throw new SecurityException(
-                        "Uid " + uid + " does not have access to " + cmd + " nfc command "
+                        "Uid "
+                                + uid
+                                + " does not have access to "
+                                + cmd
+                                + " nfc command "
                                 + "(or such command doesn't exist)");
             }
         }
@@ -124,7 +120,7 @@ public class NfcShellCommand extends BasicShellCommandHandler {
                             getNextArgRequiredTrueOrFalse("enable-polling", "disable-polling");
                     int flags = enable_polling ? ENABLE_POLLING_FLAGS : DISABLE_POLLING_FLAGS;
                     mNfcService.mNfcAdapter.setReaderMode(
-                        new Binder(), null, flags, null, SHELL_PACKAGE_NAME);
+                            new Binder(), null, flags, null, SHELL_PACKAGE_NAME);
                     return 0;
                 case "set-observe-mode":
                     boolean enable = getNextArgRequiredTrueOrFalse("enable", "disable");
@@ -144,65 +140,85 @@ public class NfcShellCommand extends BasicShellCommandHandler {
                     boolean enableDta = getNextArgRequiredTrueOrFalse("enable", "disable");
                     configureDta(enableDta);
                     return 0;
-                case "set-offhost-se": {
-                    int userId = Integer.parseInt(getNextArg());
-                    String packageName = getNextArg();
-                    String serviceClsName = getNextArg();
-                    ComponentName componentName = new ComponentName(packageName, serviceClsName);
-                    String offHostSe = getNextArg();
-                    mNfcService.mCardEmulationManager
-                            .getNfcCardEmulationInterface()
-                            .setOffHostForService(userId, componentName, offHostSe);
-                    return 0;
-                }
-                case "reset-offhost-se": {
-                    int userId = Integer.parseInt(getNextArg());
-                    String packageName = getNextArg();
-                    String serviceClsName = getNextArg();
-                    ComponentName componentName = new ComponentName(packageName, serviceClsName);
-                    mNfcService.mCardEmulationManager
-                            .getNfcCardEmulationInterface()
-                            .unsetOffHostForService(userId, componentName);
-                    return 0;
-                }
-                case "register-aid-group": {
-                    int userId = Integer.parseInt(getNextArg());
-                    String packageName = getNextArg();
-                    String serviceClsName = getNextArg();
-                    ComponentName componentName = new ComponentName(packageName, serviceClsName);
-                    String aids = getNextArg();
-                    String category = getNextArg();
-                    AidGroup aidGroup = new AidGroup(Arrays.asList(aids.split("\\s*,\\s*")),
-                            category);
-                    mNfcService.mCardEmulationManager
-                            .getNfcCardEmulationInterface()
-                            .registerAidGroupForService(userId, componentName, aidGroup);
-                    return 0;
-                }
-                case "remove-aid-group": {
-                    int userId = Integer.parseInt(getNextArg());
-                    String packageName = getNextArg();
-                    String serviceClsName = getNextArg();
-                    ComponentName componentName = new ComponentName(packageName, serviceClsName);
-                    String category = getNextArg();
-                    mNfcService.mCardEmulationManager
-                            .getNfcCardEmulationInterface()
-                            .removeAidGroupForService(userId, componentName, category);
-                    return 0;
-                }
-                case "overwrite-routing-table": {
-                    int userId = Integer.parseInt(getNextArg());
-                    String protocol = getNextArg();
-                    String technologyAB = getNextArg();
-                    String technologyF = getNextArg();
-                    String defaultAid = getNextArg();
-                    String defaultSystemCode = getNextArg();
-                    mNfcService.mCardEmulationManager
-                            .getNfcCardEmulationInterface()
-                            .overwriteRoutingTable(userId, defaultAid, protocol, technologyAB,
-                                    technologyF, defaultSystemCode, SHELL_PACKAGE_NAME);
-                    return 0;
-                }
+                case "set-offhost-se":
+                    {
+                        int userId = Integer.parseInt(getNextArg());
+                        String packageName = getNextArg();
+                        String serviceClsName = getNextArg();
+                        ComponentName componentName =
+                                new ComponentName(packageName, serviceClsName);
+                        String offHostSe = getNextArg();
+                        mNfcService
+                                .mCardEmulationManager
+                                .getNfcCardEmulationInterface()
+                                .setOffHostForService(userId, componentName, offHostSe);
+                        return 0;
+                    }
+                case "reset-offhost-se":
+                    {
+                        int userId = Integer.parseInt(getNextArg());
+                        String packageName = getNextArg();
+                        String serviceClsName = getNextArg();
+                        ComponentName componentName =
+                                new ComponentName(packageName, serviceClsName);
+                        mNfcService
+                                .mCardEmulationManager
+                                .getNfcCardEmulationInterface()
+                                .unsetOffHostForService(userId, componentName);
+                        return 0;
+                    }
+                case "register-aid-group":
+                    {
+                        int userId = Integer.parseInt(getNextArg());
+                        String packageName = getNextArg();
+                        String serviceClsName = getNextArg();
+                        ComponentName componentName =
+                                new ComponentName(packageName, serviceClsName);
+                        String aids = getNextArg();
+                        String category = getNextArg();
+                        AidGroup aidGroup =
+                                new AidGroup(Arrays.asList(aids.split("\\s*,\\s*")), category);
+                        mNfcService
+                                .mCardEmulationManager
+                                .getNfcCardEmulationInterface()
+                                .registerAidGroupForService(userId, componentName, aidGroup);
+                        return 0;
+                    }
+                case "remove-aid-group":
+                    {
+                        int userId = Integer.parseInt(getNextArg());
+                        String packageName = getNextArg();
+                        String serviceClsName = getNextArg();
+                        ComponentName componentName =
+                                new ComponentName(packageName, serviceClsName);
+                        String category = getNextArg();
+                        mNfcService
+                                .mCardEmulationManager
+                                .getNfcCardEmulationInterface()
+                                .removeAidGroupForService(userId, componentName, category);
+                        return 0;
+                    }
+                case "overwrite-routing-table":
+                    {
+                        int userId = Integer.parseInt(getNextArg());
+                        String protocol = getNextArg();
+                        String technologyAB = getNextArg();
+                        String technologyF = getNextArg();
+                        String defaultAid = getNextArg();
+                        String defaultSystemCode = getNextArg();
+                        mNfcService
+                                .mCardEmulationManager
+                                .getNfcCardEmulationInterface()
+                                .overwriteRoutingTable(
+                                        userId,
+                                        defaultAid,
+                                        protocol,
+                                        technologyAB,
+                                        technologyF,
+                                        defaultSystemCode,
+                                        SHELL_PACKAGE_NAME);
+                        return 0;
+                    }
                 default:
                     return handleDefaultCommands(cmd);
             }
@@ -221,8 +237,7 @@ public class NfcShellCommand extends BasicShellCommandHandler {
         final PrintWriter pw = getOutPrintWriter();
         pw.println("  configure-dta");
         try {
-            INfcDta dtaService =
-                    mNfcService.mNfcAdapter.getNfcDtaInterface(SHELL_PACKAGE_NAME);
+            INfcDta dtaService = mNfcService.mNfcAdapter.getNfcDtaInterface(SHELL_PACKAGE_NAME);
             if (enable) {
                 pw.println("  enableDta()");
                 dtaService.enableDta();
@@ -242,10 +257,15 @@ public class NfcShellCommand extends BasicShellCommandHandler {
         } else if (falseString.equals(arg)) {
             return false;
         } else {
-            throw new IllegalArgumentException("Expected '" + trueString + "' or '" + falseString
-                    + "' as next arg but got '" + arg + "'");
+            throw new IllegalArgumentException(
+                    "Expected '"
+                            + trueString
+                            + "' or '"
+                            + falseString
+                            + "' as next arg but got '"
+                            + arg
+                            + "'");
         }
-
     }
 
     private boolean getNextArgRequiredTrueOrFalse(String trueString, String falseString)
@@ -282,13 +302,15 @@ public class NfcShellCommand extends BasicShellCommandHandler {
         pw.println("    Set offhost SE for a registered service");
         pw.println("  reset-offhost-se <userId> <package> <service_class>");
         pw.println("    Reset offhost SE for a registered service");
-        pw.println("  register-aid-group <userId> <package> <service_class> "
-                + "<aids(comma separated> <category>");
+        pw.println(
+                "  register-aid-group <userId> <package> <service_class> "
+                        + "<aids(comma separated> <category>");
         pw.println("    Register AID group for a registered service");
         pw.println("  remove-aid-group <userId> <package> <service_class> <category>");
         pw.println("    Remove AID group for a registered service");
-        pw.println("  overwrite-routing-table <userId> <protocol> <technologyAB> <technolygyF> "
-                + "<defaultAID> <defaultSystemCode>");
+        pw.println(
+                "  overwrite-routing-table <userId> <protocol> <technologyAB> <technolygyF> "
+                        + "<defaultAID> <defaultSystemCode>");
         pw.println("    Overwrite default route destinations in the routing table");
     }
 

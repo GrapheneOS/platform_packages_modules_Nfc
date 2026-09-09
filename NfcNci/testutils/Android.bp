@@ -64,7 +64,7 @@ android_test {
         "compatibility-device-util-axt",
         "nfc-multidevice-utils",
     ],
-    min_sdk_version: "37",
+    min_sdk_version: "36",
     visibility: [
         "//cts:__subpackages__",
         "//packages/modules/Nfc/NfcNci:__subpackages__",

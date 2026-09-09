@@ -102,8 +102,7 @@ public final class NfcCardEmulationOccurredTest {
         when(mNfcAdapter.getAdapterState()).thenReturn(NfcAdapter.STATE_ON);
         when(mMockNfcInjector.getDeviceConfigFacade())
                 .thenReturn(Mockito.mock(DeviceConfigFacade.class));
-        when(mMockNfcInjector.getStatsdUtilsContext())
-                .thenReturn(new StatsdUtilsContext());
+        when(mMockNfcInjector.getStatsdUtilsContext()).thenReturn(new StatsdUtilsContext());
         ApduServiceInfo apduServiceInfo = Mockito.mock(ApduServiceInfo.class);
         when(apduServiceInfo.requiresUnlock()).thenReturn(false);
         when(apduServiceInfo.requiresScreenOn()).thenReturn(false);

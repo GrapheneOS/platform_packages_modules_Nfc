@@ -24,6 +24,7 @@ import java.util.concurrent.CountDownLatch;
 public class NfcCallbackResultReceiver extends ResultReceiver {
     CountDownLatch mCountDownLatch;
     OnReceiveResultListener mListener;
+
     public NfcCallbackResultReceiver(CountDownLatch latch, OnReceiveResultListener listener) {
         super(null);
         mListener = listener;
@@ -39,6 +40,7 @@ public class NfcCallbackResultReceiver extends ResultReceiver {
     public static class OnReceiveResultListener {
         int resultCode;
         Bundle resultData;
+
         void onReceiveResult(int resultCode, Bundle resultData) {
             this.resultCode = resultCode;
             this.resultData = resultData;

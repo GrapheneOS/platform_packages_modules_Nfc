@@ -55,19 +55,19 @@ public class EnabledNfcFServices implements com.android.nfc.ForegroundUtils.Call
     boolean mActivated = false;
 
     public interface Callback {
-        /**
-         * Notify when enabled foreground NfcF service is changed.
-         */
+        /** Notify when enabled foreground NfcF service is changed. */
         void onEnabledForegroundNfcFServiceChanged(int userId, ComponentName service);
     }
 
-    public EnabledNfcFServices(Context context,
+    public EnabledNfcFServices(
+            Context context,
             RegisteredNfcFServicesCache nfcFServiceCache,
-            RegisteredT3tIdentifiersCache t3tIdentifiersCache, Callback callback) {
+            RegisteredT3tIdentifiersCache t3tIdentifiersCache,
+            Callback callback) {
         if (DBG) Log.d(TAG, "EnabledNfcFServices");
         mContext = context;
-        mForegroundUtils = ForegroundUtils.getInstance(
-                context.getSystemService(ActivityManager.class));
+        mForegroundUtils =
+                ForegroundUtils.getInstance(context.getSystemService(ActivityManager.class));
         mNfcFServiceCache = nfcFServiceCache;
         mT3tIdentifiersCache = t3tIdentifiersCache;
         mCallback = callback;
@@ -79,16 +79,18 @@ public class EnabledNfcFServices implements com.android.nfc.ForegroundUtils.Call
         boolean changed = false;
         synchronized (mLock) {
             if (mActivated) {
-                Log.d(TAG, "computeEnabledForegroundService: configuration will be postponed "
-                        + "until deactivation");
+                Log.d(
+                        TAG,
+                        "computeEnabledForegroundService: configuration will be postponed "
+                                + "until deactivation");
                 mComputeFgRequested = true;
                 return;
             }
             mComputeFgRequested = false;
             foregroundRequested = mForegroundRequested;
-            if (mForegroundRequested != null &&
-                    (mForegroundComponent == null ||
-                    !mForegroundRequested.equals(mForegroundComponent))) {
+            if (mForegroundRequested != null
+                    && (mForegroundComponent == null
+                            || !mForegroundRequested.equals(mForegroundComponent))) {
                 mForegroundComponent = mForegroundRequested;
                 changed = true;
             } else if (mForegroundRequested == null && mForegroundComponent != null) {
@@ -109,8 +111,10 @@ public class EnabledNfcFServices implements com.android.nfc.ForegroundUtils.Call
         boolean changed = false;
         synchronized (mLock) {
             if (mForegroundComponent != null) {
-                Log.d(TAG, "onServicesUpdated: Removing foreground enabled service because of"
-                        + " service update");
+                Log.d(
+                        TAG,
+                        "onServicesUpdated: Removing foreground enabled service because of"
+                                + " service update");
                 mForegroundRequested = null;
                 mForegroundUid = -1;
                 changed = true;
@@ -126,20 +130,21 @@ public class EnabledNfcFServices implements com.android.nfc.ForegroundUtils.Call
         boolean success = false;
         synchronized (mLock) {
             int userId = UserHandle.getUserHandleForUid(callingUid).getIdentifier();
-            NfcFServiceInfo serviceInfo = mNfcFServiceCache.getService(
-                    userId, service);
+            NfcFServiceInfo serviceInfo = mNfcFServiceCache.getService(userId, service);
             if (serviceInfo == null) {
                 return false;
             } else {
-                if (serviceInfo.getSystemCode().equalsIgnoreCase("NULL") ||
-                        serviceInfo.getNfcid2().equalsIgnoreCase("NULL") ||
-                        serviceInfo.getT3tPmm().equalsIgnoreCase("NULL")) {
+                if (serviceInfo.getSystemCode().equalsIgnoreCase("NULL")
+                        || serviceInfo.getNfcid2().equalsIgnoreCase("NULL")
+                        || serviceInfo.getT3tPmm().equalsIgnoreCase("NULL")) {
                     return false;
                 }
             }
             if (service.equals(mForegroundRequested) && mForegroundUid == callingUid) {
-                Log.e(TAG, "registerEnabledForegroundService: The service is already requested "
-                        + "to the foreground service");
+                Log.e(
+                        TAG,
+                        "registerEnabledForegroundService: The service is already requested "
+                                + "to the foreground service");
                 return true;
             }
             if (mForegroundUtils.registerUidToBackgroundCallback(this, callingUid)) {
@@ -147,8 +152,10 @@ public class EnabledNfcFServices implements com.android.nfc.ForegroundUtils.Call
                 mForegroundUid = callingUid;
                 success = true;
             } else {
-                Log.e(TAG, "registerEnabledForegroundService: Calling UID is not in "
-                        + "the foreground, ignorning!");
+                Log.e(
+                        TAG,
+                        "registerEnabledForegroundService: Calling UID is not in "
+                                + "the foreground, ignoring!");
             }
         }
         if (success) {
@@ -179,8 +186,10 @@ public class EnabledNfcFServices implements com.android.nfc.ForegroundUtils.Call
         if (mForegroundUtils.isInForeground(callingUid)) {
             return unregisterForegroundService(callingUid);
         } else {
-            Log.e(TAG, "unregisterEnabledForegroundService: Calling UID is not in "
-                    + "the foreground, ignorning!");
+            Log.e(
+                    TAG,
+                    "unregisterEnabledForegroundService: Calling UID is not in "
+                            + "the foreground, ignoring!");
             return false;
         }
     }
@@ -233,17 +242,15 @@ public class EnabledNfcFServices implements com.android.nfc.ForegroundUtils.Call
         }
     }
 
-    public void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
-    }
+    public void dump(FileDescriptor fd, PrintWriter pw, String[] args) {}
 
     /**
      * Dump debugging information as a EnabledNfcFServicesProto
      *
-     * Note:
-     * See proto definition in frameworks/base/core/proto/android/nfc/card_emulation.proto
+     * <p>Note: See proto definition in frameworks/base/core/proto/android/nfc/card_emulation.proto
      * When writing a nested message, must call {@link ProtoOutputStream#start(long)} before and
-     * {@link ProtoOutputStream#end(long)} after.
-     * Never reuse a proto field number. When removing a field, mark it as reserved.
+     * {@link ProtoOutputStream#end(long)} after. Never reuse a proto field number. When removing a
+     * field, mark it as reserved.
      */
     public void dumpDebug(ProtoOutputStream proto) {
         synchronized (mLock) {

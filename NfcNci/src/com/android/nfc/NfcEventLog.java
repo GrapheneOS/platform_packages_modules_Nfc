@@ -34,30 +34,30 @@ import java.io.PrintWriter;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayDeque;
 
-/**
- * Used to store important NFC event logs persistently for debugging purposes.
- */
+/** Used to store important NFC event logs persistently for debugging purposes. */
 public final class NfcEventLog {
     private static final String TAG = "NfcEventLog";
+
     @VisibleForTesting
     public static final DateTimeFormatter FORMATTER =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS");
+
     private final Context mContext;
     private final NfcInjector mNfcInjector;
-    private final Handler mHander;
+    private final Handler mHandler;
     private final int mMaxEventNum;
     private final AtomicFile mLogFile;
     private final ArrayDeque<NfcEventProto.Event> mEventList;
 
-    public NfcEventLog(Context context, NfcInjector nfcInjector, Looper looper,
-            AtomicFile logFile) {
+    public NfcEventLog(
+            Context context, NfcInjector nfcInjector, Looper looper, AtomicFile logFile) {
         mContext = context;
         mNfcInjector = nfcInjector;
         mMaxEventNum = context.getResources().getInteger(R.integer.max_event_log_num);
         mEventList = new ArrayDeque<>(0);
-        mHander = new Handler(looper);
+        mHandler = new Handler(looper);
         mLogFile = logFile;
-        mHander.post(() -> readListFromLogFile());
+        mHandler.post(() -> readListFromLogFile());
     }
 
     private byte[] readLogFile() {
@@ -105,10 +105,9 @@ public final class NfcEventLog {
     }
 
     private void writeListToLogFile() {
-        NfcEventProto.EventList.Builder eventListBuilder =
-                NfcEventProto.EventList.newBuilder();
+        NfcEventProto.EventList.Builder eventListBuilder = NfcEventProto.EventList.newBuilder();
         synchronized (mEventList) {
-            for (NfcEventProto.Event event:  mEventList) {
+            for (NfcEventProto.Event event : mEventList) {
                 eventListBuilder.addEvents(event);
             }
         }
@@ -132,27 +131,30 @@ public final class NfcEventLog {
     }
 
     /**
-     * Log NFC event
-     * Does not block the main NFC thread for logging, posts it to the logging thraead.
+     * Log NFC event Does not block the main NFC thread for logging, posts it to the logging thread.
      */
     public void logEvent(NfcEventProto.EventType eventType) {
-        mHander.post(() -> {
-            NfcEventProto.Event event = NfcEventProto.Event.newBuilder()
-                    .setTimestamp(mNfcInjector.getLocalDateTime().format(FORMATTER))
-                    .setEventType(eventType)
-                    .build();
-            addAndWriteListToLogFile(event);
-        });
+        mHandler.post(
+                () -> {
+                    NfcEventProto.Event event =
+                            NfcEventProto.Event.newBuilder()
+                                    .setTimestamp(mNfcInjector.getLocalDateTime().format(FORMATTER))
+                                    .setEventType(eventType)
+                                    .build();
+                    addAndWriteListToLogFile(event);
+                });
     }
 
     public void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
         pw.println("===== Nfc Event Log =====");
         synchronized (mEventList) {
-            for (NfcEventProto.Event event: mEventList) {
+            for (NfcEventProto.Event event : mEventList) {
                 // Cleanup the proto string output to make it more readable.
-                String eventTypeString = event.getEventType().toString()
-                    .replaceAll("# com.android.nfc.proto.*", "")
-                    .replaceAll("\\s+", " ");
+                String eventTypeString =
+                        event.getEventType()
+                                .toString()
+                                .replaceAll("# com.android.nfc.proto.*", "")
+                                .replaceAll("\\s+", " ");
                 pw.println(event.getTimestamp() + ": " + eventTypeString);
             }
         }

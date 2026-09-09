@@ -16,13 +16,13 @@
 
 package com.android.nfc.service;
 
-import com.android.nfc.utils.HceUtils;
 import android.content.ComponentName;
 
+import com.android.nfc.utils.HceUtils;
+
 public class PaymentService1 extends HceService {
-    public static final ComponentName COMPONENT = new ComponentName(
-            "com.android.nfc.emulator", PaymentService1.class.getName()
-    );
+    public static final ComponentName COMPONENT =
+            new ComponentName("com.android.nfc.emulator", PaymentService1.class.getName());
 
     public PaymentService1() {
         super(

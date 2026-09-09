@@ -20,7 +20,6 @@ import android.os.Bundle;
 
 import java.util.List;
 
-
 public class SimpleEmulatorActivity extends BaseEmulatorActivity {
     protected static final String TAG = "SimpleEmulatorActivity";
 
@@ -28,7 +27,8 @@ public class SimpleEmulatorActivity extends BaseEmulatorActivity {
     public static final String EXTRA_IS_PAYMENT_ACTIVITY = "EXTRA_IS_PAYMENT_ACTIVITY";
     public static final String EXTRA_PREFERRED_SERVICE = "EXTRA_PREFERRED_SERVICE";
     public static final String EXTRA_EXPECTED_SERVICE = "EXTRA_EXPECTED_SERVICE";
-    public static final String EXTRA_SHOULD_DISABLE_SERVICES_ON_DESTROY = "EXTRA_SHOULD_DISABLE_SERVICES_ON_DESTROY";
+    public static final String EXTRA_SHOULD_DISABLE_SERVICES_ON_DESTROY =
+            "EXTRA_SHOULD_DISABLE_SERVICES_ON_DESTROY";
 
     private ComponentName mPreferredService = null;
 
@@ -69,8 +69,8 @@ public class SimpleEmulatorActivity extends BaseEmulatorActivity {
 
     @Override
     protected void onApduSequenceComplete(ComponentName component, long duration) {
-        ComponentName expectedComponent = getIntent().getParcelableExtra(
-                EXTRA_EXPECTED_SERVICE, ComponentName.class);
+        ComponentName expectedComponent =
+                getIntent().getParcelableExtra(EXTRA_EXPECTED_SERVICE, ComponentName.class);
         if (component.equals(expectedComponent)) {
             setTestPassed();
         }

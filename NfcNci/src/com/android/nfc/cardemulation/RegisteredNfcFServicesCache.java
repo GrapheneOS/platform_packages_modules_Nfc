@@ -64,7 +64,8 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 public class RegisteredNfcFServicesCache {
-    static final String XML_INDENT_OUTPUT_FEATURE = "http://xmlpull.org/v1/doc/features.html#indent-output";
+    static final String XML_INDENT_OUTPUT_FEATURE =
+            "http://xmlpull.org/v1/doc/features.html#indent-output";
     static final String TAG = "RegisteredNfcFServicesCache";
     static final boolean DBG = NfcProperties.debug_enabled().orElse(true);
     static final boolean VDBG = NfcProperties.verbose_debug_enabled().orElse(false);
@@ -73,6 +74,7 @@ public class RegisteredNfcFServicesCache {
     final AtomicReference<BroadcastReceiver> mReceiver;
 
     final Object mLock = new Object();
+
     // All variables below synchronized on mLock
 
     // mUserHandles holds the UserHandles of all the profiles that belong to current user
@@ -88,7 +90,7 @@ public class RegisteredNfcFServicesCache {
 
     public interface Callback {
         void onNfcFServicesUpdated(int userId, final List<NfcFServiceInfo> services);
-    };
+    }
 
     static class DynamicSystemCode {
         public final int uid;
@@ -98,7 +100,7 @@ public class RegisteredNfcFServicesCache {
             this.uid = uid;
             this.systemCode = systemCode;
         }
-    };
+    }
 
     static class DynamicNfcid2 {
         public final int uid;
@@ -108,20 +110,19 @@ public class RegisteredNfcFServicesCache {
             this.uid = uid;
             this.nfcid2 = nfcid2;
         }
-    };
+    }
 
     @VisibleForTesting
     static class UserServices {
-        /**
-         * All services that have registered
-         */
+        /** All services that have registered */
         final HashMap<ComponentName, NfcFServiceInfo> services =
                 new HashMap<>(); // Re-built at run-time
+
         final HashMap<ComponentName, DynamicSystemCode> dynamicSystemCode =
                 new HashMap<>(); // In memory cache of dynamic System Code store
         final HashMap<ComponentName, DynamicNfcid2> dynamicNfcid2 =
                 new HashMap<>(); // In memory cache of dynamic NFCID2 store
-    };
+    }
 
     private UserServices findOrCreateUserLocked(int userId) {
         UserServices userServices = mUserServices.get(userId);
@@ -146,7 +147,7 @@ public class RegisteredNfcFServicesCache {
         // Handle case where user context cannot be created
         Context userContext;
         try {
-            userContext = mContext.createContextAsUser(UserHandle.of(userId), /*flags=*/0);
+            userContext = mContext.createContextAsUser(UserHandle.of(userId), /* flags= */ 0);
         } catch (IllegalStateException e) {
             Log.e(TAG, "getProfileParentId: Cannot create context for user: " + userId);
             return userId; // Return original userId as fallback
@@ -158,8 +159,8 @@ public class RegisteredNfcFServicesCache {
         this(context, callback, null, null);
     }
 
-    public RegisteredNfcFServicesCache(Context context, Callback callback,
-            com.android.nfc.NfcInjector nfcInjector) {
+    public RegisteredNfcFServicesCache(
+            Context context, Callback callback, com.android.nfc.NfcInjector nfcInjector) {
         this(context, callback, null, nfcInjector);
     }
 
@@ -169,49 +170,63 @@ public class RegisteredNfcFServicesCache {
     }
 
     @VisibleForTesting
-    RegisteredNfcFServicesCache(Context context, Callback callback, AtomicFile atomicFile,
+    RegisteredNfcFServicesCache(
+            Context context,
+            Callback callback,
+            AtomicFile atomicFile,
             com.android.nfc.NfcInjector nfcInjector) {
         mContext = context;
         mCallback = callback;
 
         refreshUserProfilesLocked();
 
-        final BroadcastReceiver receiver = new BroadcastReceiver() {
-            @Override
-            public void onReceive(Context context, Intent intent) {
-                final int uid = intent.getIntExtra(Intent.EXTRA_UID, -1);
-                String action = intent.getAction();
-                if (VDBG) Log.d(TAG, "onReceive: Intent action: " + action);
-                if (uid == -1) return;
-                int userId = UserHandle.getUserHandleForUid(uid).getIdentifier();
-                int currentUser = ActivityManager.getCurrentUser();
-                if (currentUser != getProfileParentId(context, userId)) {
-                    // Cache will automatically be updated on user switch
-                    if (VDBG) {
-                        Log.d(TAG,
-                                "onReceive: Ignoring package change intent from non-current user");
+        final BroadcastReceiver receiver =
+                new BroadcastReceiver() {
+                    @Override
+                    public void onReceive(Context context, Intent intent) {
+                        final int uid = intent.getIntExtra(Intent.EXTRA_UID, -1);
+                        String action = intent.getAction();
+                        if (VDBG) Log.d(TAG, "onReceive: Intent action: " + action);
+                        if (uid == -1) return;
+                        int userId = UserHandle.getUserHandleForUid(uid).getIdentifier();
+                        int currentUser = ActivityManager.getCurrentUser();
+                        if (currentUser != getProfileParentId(context, userId)) {
+                            // Cache will automatically be updated on user switch
+                            if (VDBG) {
+                                Log.d(
+                                        TAG,
+                                        "onReceive: Ignoring package change intent from non-current"
+                                                + " user");
+                            }
+                            return;
+                        }
+                        // If app not removed, check if the app has any valid CE services.
+                        if (!Intent.ACTION_PACKAGE_REMOVED.equals(action)
+                                && !Utils.hasCeServicesWithValidPermissions(
+                                        mContext, intent, userId)) {
+                            if (VDBG) {
+                                Log.d(
+                                        TAG,
+                                        "onReceive: Ignoring package change intent from non-CE"
+                                                + " app");
+                            }
+                            return;
+                        }
+                        boolean replaced =
+                                intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)
+                                        && (Intent.ACTION_PACKAGE_ADDED.equals(action)
+                                                || Intent.ACTION_PACKAGE_REMOVED.equals(action));
+                        if (!replaced) {
+                            invalidateCache(UserHandle.getUserHandleForUid(uid).getIdentifier());
+                        } else {
+                            if (DBG)
+                                Log.d(
+                                        TAG,
+                                        "onReceive: Ignoring package intent due to package being"
+                                                + " replaced.");
+                        }
                     }
-                    return;
-                }
-                // If app not removed, check if the app has any valid CE services.
-                if (!Intent.ACTION_PACKAGE_REMOVED.equals(action) &&
-                        !Utils.hasCeServicesWithValidPermissions(mContext, intent, userId)) {
-                    if (VDBG) {
-                        Log.d(TAG, "onReceive: Ignoring package change intent from non-CE app");
-                    }
-                    return;
-                }
-                boolean replaced = intent.getBooleanExtra(Intent.EXTRA_REPLACING, false) &&
-                        (Intent.ACTION_PACKAGE_ADDED.equals(action) ||
-                                Intent.ACTION_PACKAGE_REMOVED.equals(action));
-                if (!replaced) {
-                    invalidateCache(UserHandle.getUserHandleForUid(uid).getIdentifier());
-                } else {
-                    if (DBG) Log.d(TAG,
-                            "onReceive: Ignoring package intent due to package being replaced.");
-                }
-            }
-        };
+                };
         mReceiver = new AtomicReference<BroadcastReceiver>(receiver);
 
         IntentFilter intentFilter = new IntentFilter();
@@ -237,7 +252,7 @@ public class RegisteredNfcFServicesCache {
         File dataDir = mContext.getFilesDir();
         if (atomicFile == null) {
             mDynamicSystemCodeNfcid2File =
-                new AtomicFile(new File(dataDir, "dynamic_systemcode_nfcid2.xml"));
+                    new AtomicFile(new File(dataDir, "dynamic_systemcode_nfcid2.xml"));
         } else {
             mDynamicSystemCodeNfcid2File = atomicFile;
         }
@@ -258,8 +273,8 @@ public class RegisteredNfcFServicesCache {
         }
     }
 
-    boolean containsServiceLocked(ArrayList<NfcFServiceInfo> services,
-            ComponentName componentName) {
+    boolean containsServiceLocked(
+            ArrayList<NfcFServiceInfo> services, ComponentName componentName) {
         for (NfcFServiceInfo service : services) {
             if (service.getComponent().equals(componentName)) return true;
         }
@@ -293,20 +308,30 @@ public class RegisteredNfcFServicesCache {
         try {
             userContext = mContext.createPackageContextAsUser("android", 0, UserHandle.of(userId));
         } catch (Exception e) {
-            Log.w(TAG, "createPackageContextAsUser failed for user: " + userId
-                    + ", falling back to createContextAsUser", e);
+            Log.w(
+                    TAG,
+                    "createPackageContextAsUser failed for user: "
+                            + userId
+                            + ", falling back to createContextAsUser",
+                    e);
         }
 
         if (userContext == null) {
             try {
                 userContext = mContext.createContextAsUser(UserHandle.of(userId), 0);
             } catch (IllegalStateException e) {
-                Log.e(TAG, "getInstalledServices: Cannot create context for user: " + userId
-                        + " - package not available for this user profile");
+                Log.e(
+                        TAG,
+                        "getInstalledServices: Cannot create context for user: "
+                                + userId
+                                + " - package not available for this user profile");
                 return new ArrayList<NfcFServiceInfo>();
             } catch (Exception e) {
-                Log.e(TAG, "getInstalledServices: Failed to create fallback context for user: "
-                        + userId, e);
+                Log.e(
+                        TAG,
+                        "getInstalledServices: Failed to create fallback context for user: "
+                                + userId,
+                        e);
                 return new ArrayList<NfcFServiceInfo>();
             }
         }
@@ -320,27 +345,32 @@ public class RegisteredNfcFServicesCache {
 
         ArrayList<NfcFServiceInfo> validServices = new ArrayList<NfcFServiceInfo>();
 
-        List<ResolveInfo> resolvedServices = pm.queryIntentServicesAsUser(
-                new Intent(HostNfcFService.SERVICE_INTERFACE),
-                ResolveInfoFlags.of(PackageManager.GET_META_DATA), UserHandle.of(userId));
+        List<ResolveInfo> resolvedServices =
+                pm.queryIntentServicesAsUser(
+                        new Intent(HostNfcFService.SERVICE_INTERFACE),
+                        ResolveInfoFlags.of(PackageManager.GET_META_DATA),
+                        UserHandle.of(userId));
 
         for (ResolveInfo resolvedService : resolvedServices) {
             try {
                 ServiceInfo si = resolvedService.serviceInfo;
                 ComponentName componentName = new ComponentName(si.packageName, si.name);
                 // Check if the package holds the NFC permission
-                if (pm.checkPermission(android.Manifest.permission.NFC, si.packageName) !=
-                        PackageManager.PERMISSION_GRANTED) {
-                    Log.e(TAG,
-                            "getInstalledServices: Skipping NfcF service " + componentName
+                if (pm.checkPermission(android.Manifest.permission.NFC, si.packageName)
+                        != PackageManager.PERMISSION_GRANTED) {
+                    Log.e(
+                            TAG,
+                            "getInstalledServices: Skipping NfcF service "
+                                    + componentName
                                     + ": it does not require the permission "
                                     + android.Manifest.permission.NFC);
                     continue;
                 }
-                if (!android.Manifest.permission.BIND_NFC_SERVICE.equals(
-                        si.permission)) {
-                    Log.e(TAG,
-                            "getInstalledServices: Skipping NfcF service " + componentName
+                if (!android.Manifest.permission.BIND_NFC_SERVICE.equals(si.permission)) {
+                    Log.e(
+                            TAG,
+                            "getInstalledServices: Skipping NfcF service "
+                                    + componentName
                                     + ": it does not require the permission "
                                     + android.Manifest.permission.BIND_NFC_SERVICE);
                     continue;
@@ -350,14 +380,23 @@ public class RegisteredNfcFServicesCache {
                     validServices.add(service);
                 }
             } catch (XmlPullParserException e) {
-                Log.w(TAG, "getInstalledServices: Unable to load component info "
-                        + resolvedService.toString(), e);
+                Log.w(
+                        TAG,
+                        "getInstalledServices: Unable to load component info "
+                                + resolvedService.toString(),
+                        e);
             } catch (IOException e) {
-                Log.w(TAG, "getInstalledServices: Unable to load component info "
-                        + resolvedService.toString(), e);
+                Log.w(
+                        TAG,
+                        "getInstalledServices: Unable to load component info "
+                                + resolvedService.toString(),
+                        e);
             } catch (IndexOutOfBoundsException e) {
-                Log.e(TAG, "getInstalledServices: Failed to parse service "
-                        + resolvedService.toString(), e);
+                Log.e(
+                        TAG,
+                        "getInstalledServices: Failed to parse service "
+                                + resolvedService.toString(),
+                        e);
             }
         }
 
@@ -420,8 +459,7 @@ public class RegisteredNfcFServicesCache {
                 userServices.services.remove(service.getComponent());
             }
             // Apply dynamic System Code mappings
-            ArrayList<ComponentName> toBeRemovedDynamicSystemCode =
-                    new ArrayList<ComponentName>();
+            ArrayList<ComponentName> toBeRemovedDynamicSystemCode = new ArrayList<ComponentName>();
             for (Map.Entry<ComponentName, DynamicSystemCode> entry :
                     userServices.dynamicSystemCode.entrySet()) {
                 // Verify component / uid match
@@ -436,8 +474,7 @@ public class RegisteredNfcFServicesCache {
                 }
             }
             // Apply dynamic NFCID2 mappings
-            ArrayList<ComponentName> toBeRemovedDynamicNfcid2 =
-                    new ArrayList<ComponentName>();
+            ArrayList<ComponentName> toBeRemovedDynamicNfcid2 = new ArrayList<ComponentName>();
             for (Map.Entry<ComponentName, DynamicNfcid2> entry :
                     userServices.dynamicNfcid2.entrySet()) {
                 // Verify component / uid match
@@ -452,34 +489,37 @@ public class RegisteredNfcFServicesCache {
                 }
             }
             for (ComponentName removedComponent : toBeRemovedDynamicSystemCode) {
-                Log.d(TAG, "invalidateCache: Removing dynamic System Code registered by "
-                        + removedComponent);
+                Log.d(
+                        TAG,
+                        "invalidateCache: Removing dynamic System Code registered by "
+                                + removedComponent);
                 userServices.dynamicSystemCode.remove(removedComponent);
             }
             for (ComponentName removedComponent : toBeRemovedDynamicNfcid2) {
-                Log.d(TAG, "invalidateCache: Removing dynamic NFCID2 registered by "
-                        + removedComponent);
+                Log.d(
+                        TAG,
+                        "invalidateCache: Removing dynamic NFCID2 registered by "
+                                + removedComponent);
                 userServices.dynamicNfcid2.remove(removedComponent);
             }
             // Assign a NFCID2 for services requesting a random NFCID2, then apply
             boolean nfcid2Assigned = false;
             for (Map.Entry<ComponentName, NfcFServiceInfo> entry :
-                userServices.services.entrySet()) {
+                    userServices.services.entrySet()) {
                 NfcFServiceInfo service = entry.getValue();
                 if (service.getNfcid2().equalsIgnoreCase("RANDOM")) {
                     String randomNfcid2 = generateRandomNfcid2();
                     service.setDynamicNfcid2(randomNfcid2);
-                    DynamicNfcid2 dynamicNfcid2 =
-                            new DynamicNfcid2(service.getUid(), randomNfcid2);
+                    DynamicNfcid2 dynamicNfcid2 = new DynamicNfcid2(service.getUid(), randomNfcid2);
                     userServices.dynamicNfcid2.put(entry.getKey(), dynamicNfcid2);
                     nfcid2Assigned = true;
                 }
             }
 
             // Persist to filesystem
-            if (toBeRemovedDynamicSystemCode.size() > 0 ||
-                    toBeRemovedDynamicNfcid2.size() > 0 ||
-                    nfcid2Assigned) {
+            if (toBeRemovedDynamicSystemCode.size() > 0
+                    || toBeRemovedDynamicNfcid2.size() > 0
+                    || nfcid2Assigned) {
                 writeDynamicSystemCodeNfcid2Locked();
             }
 
@@ -504,16 +544,18 @@ public class RegisteredNfcFServicesCache {
         FileInputStream fis = null;
         try {
             if (!mDynamicSystemCodeNfcid2File.getBaseFile().exists()) {
-                Log.d(TAG, "readDynamicSystemCodeNfcid2Locked: Dynamic System Code, "
-                        + "NFCID2 file does not exist");
+                Log.d(
+                        TAG,
+                        "readDynamicSystemCodeNfcid2Locked: Dynamic System Code, "
+                                + "NFCID2 file does not exist");
                 return;
             }
             fis = mDynamicSystemCodeNfcid2File.openRead();
             XmlPullParser parser = Xml.newPullParser();
             parser.setInput(fis, null);
             int eventType = parser.getEventType();
-            while (eventType != XmlPullParser.START_TAG &&
-                    eventType != XmlPullParser.END_DOCUMENT) {
+            while (eventType != XmlPullParser.START_TAG
+                    && eventType != XmlPullParser.END_DOCUMENT) {
                 eventType = parser.next();
             }
             String tagName = parser.getName();
@@ -527,13 +569,13 @@ public class RegisteredNfcFServicesCache {
                     tagName = parser.getName();
                     if (eventType == XmlPullParser.START_TAG) {
                         if ("service".equals(tagName) && parser.getDepth() == 2) {
-                            String compString =
-                                    parser.getAttributeValue(null, "component");
-                            String uidString =
-                                    parser.getAttributeValue(null, "uid");
+                            String compString = parser.getAttributeValue(null, "component");
+                            String uidString = parser.getAttributeValue(null, "uid");
                             if (compString == null || uidString == null) {
-                                Log.e(TAG, "readDynamicSystemCodeNfcid2Locked: "
-                                        + "Invalid service attributes");
+                                Log.e(
+                                        TAG,
+                                        "readDynamicSystemCodeNfcid2Locked: "
+                                                + "Invalid service attributes");
                             } else {
                                 try {
                                     componentName = ComponentName.unflattenFromString(compString);
@@ -542,8 +584,10 @@ public class RegisteredNfcFServicesCache {
                                     description = parser.getAttributeValue(null, "description");
                                     nfcid2 = parser.getAttributeValue(null, "nfcid2");
                                 } catch (NumberFormatException e) {
-                                    Log.e(TAG, "readDynamicSystemCodeNfcid2Locked: "
-                                            + "Could not parse service uid");
+                                    Log.e(
+                                            TAG,
+                                            "readDynamicSystemCodeNfcid2Locked: "
+                                                    + "Could not parse service uid");
                                 }
                             }
                         }
@@ -551,8 +595,8 @@ public class RegisteredNfcFServicesCache {
                         if ("service".equals(tagName)) {
                             // See if we have a valid service
                             if (componentName != null && currentUid >= 0) {
-                                final int userId = UserHandle.
-                                        getUserHandleForUid(currentUid).getIdentifier();
+                                final int userId =
+                                        UserHandle.getUserHandleForUid(currentUid).getIdentifier();
                                 UserServices userServices = findOrCreateUserLocked(userId);
                                 if (systemCode != null) {
                                     DynamicSystemCode dynamicSystemCode =
@@ -563,8 +607,7 @@ public class RegisteredNfcFServicesCache {
                                 if (nfcid2 != null) {
                                     DynamicNfcid2 dynamicNfcid2 =
                                             new DynamicNfcid2(currentUid, nfcid2);
-                                    userServices.dynamicNfcid2.put(
-                                            componentName, dynamicNfcid2);
+                                    userServices.dynamicNfcid2.put(componentName, dynamicNfcid2);
                                 }
                             }
                             componentName = null;
@@ -575,11 +618,13 @@ public class RegisteredNfcFServicesCache {
                         }
                     }
                     eventType = parser.next();
-                };
+                }
             }
         } catch (Exception e) {
-            Log.e(TAG, "readDynamicSystemCodeNfcid2Locked: Could not parse dynamic System Code, "
-                    + "NFCID2 file, trashing");
+            Log.e(
+                    TAG,
+                    "readDynamicSystemCodeNfcid2Locked: Could not parse dynamic System Code, "
+                            + "NFCID2 file, trashing");
             mDynamicSystemCodeNfcid2File.delete();
         } finally {
             if (fis != null) {
@@ -611,7 +656,9 @@ public class RegisteredNfcFServicesCache {
                     out.attribute(null, "uid", Integer.toString(entry.getValue().uid));
                     out.attribute(null, "system-code", entry.getValue().systemCode);
                     if (userServices.dynamicNfcid2.containsKey(entry.getKey())) {
-                        out.attribute(null, "nfcid2",
+                        out.attribute(
+                                null,
+                                "nfcid2",
                                 userServices.dynamicNfcid2.get(entry.getKey()).nfcid2);
                     }
                     out.endTag(null, "service");
@@ -632,10 +679,11 @@ public class RegisteredNfcFServicesCache {
             mDynamicSystemCodeNfcid2File.finishWrite(fos);
             return true;
         } catch (Exception e) {
-            Log.e(TAG,
+            Log.e(
+                    TAG,
                     "writeDynamicSystemCodeNfcid2Locked: "
                             + "Error writing dynamic System Code, NFCID2",
-                            e);
+                    e);
             if (fos != null) {
                 mDynamicSystemCodeNfcid2File.failWrite(fos);
             }
@@ -643,23 +691,28 @@ public class RegisteredNfcFServicesCache {
         }
     }
 
-    public boolean registerSystemCodeForService(int userId, int uid,
-            ComponentName componentName, String systemCode) {
+    public boolean registerSystemCodeForService(
+            int userId, int uid, ComponentName componentName, String systemCode) {
         if (DBG) Log.d(TAG, "registerSystemCodeForService");
         ArrayList<NfcFServiceInfo> newServices = null;
         boolean success;
         synchronized (mLock) {
             if (mActivated) {
-                Log.d(TAG, "registerSystemCodeForService: failed to register "
-                        + "System Code during activation");
+                Log.d(
+                        TAG,
+                        "registerSystemCodeForService: failed to register "
+                                + "System Code during activation");
                 return false;
             }
             UserServices userServices = findOrCreateUserLocked(userId);
             // Check if we can find this service
             NfcFServiceInfo service = getService(userId, componentName);
             if (service == null) {
-                Log.e(TAG, "registerSystemCodeForService: Service " + componentName
-                        + " does not exist.");
+                Log.e(
+                        TAG,
+                        "registerSystemCodeForService: Service "
+                                + componentName
+                                + " does not exist.");
                 return false;
             }
             if (service.getUid() != uid) {
@@ -670,10 +723,13 @@ public class RegisteredNfcFServicesCache {
                 Log.e(TAG, "registerSystemCodeForService: UID mismatch.");
                 return false;
             }
-            if (!systemCode.equalsIgnoreCase("NULL") &&
-                    !NfcFCardEmulation.isValidSystemCode(systemCode)) {
-                Log.e(TAG, "registerSystemCodeForService: System Code " + systemCode
-                        + " is not a valid System Code");
+            if (!systemCode.equalsIgnoreCase("NULL")
+                    && !NfcFCardEmulation.isValidSystemCode(systemCode)) {
+                Log.e(
+                        TAG,
+                        "registerSystemCodeForService: System Code "
+                                + systemCode
+                                + " is not a valid System Code");
                 return false;
             }
             // Apply dynamic System Code mappings
@@ -723,8 +779,8 @@ public class RegisteredNfcFServicesCache {
         return registerSystemCodeForService(userId, uid, componentName, "NULL");
     }
 
-    public boolean setNfcid2ForService(int userId, int uid,
-            ComponentName componentName, String nfcid2) {
+    public boolean setNfcid2ForService(
+            int userId, int uid, ComponentName componentName, String nfcid2) {
         if (DBG) Log.d(TAG, "setNfcid2ForService");
         ArrayList<NfcFServiceInfo> newServices = null;
         boolean success;
@@ -831,17 +887,22 @@ public class RegisteredNfcFServicesCache {
         // Get UserManager for current user - handle case where context creation fails
         UserManager um;
         try {
-            um = mContext.createContextAsUser(
-                    UserHandle.of(ActivityManager.getCurrentUser()), /*flags=*/0)
-                    .getSystemService(UserManager.class);
+            um =
+                    mContext.createContextAsUser(
+                                    UserHandle.of(ActivityManager.getCurrentUser()), /* flags= */ 0)
+                            .getSystemService(UserManager.class);
         } catch (IllegalStateException e) {
-            Log.e(TAG, "refreshUserProfilesLocked: Cannot create context for current user: "
-                    + ActivityManager.getCurrentUser());
+            Log.e(
+                    TAG,
+                    "refreshUserProfilesLocked: Cannot create context for current user: "
+                            + ActivityManager.getCurrentUser());
             return;
         }
         if (um == null) {
-            Log.e(TAG, "refreshUserProfilesLocked: UserManager not available, "
-                    + "fallback to current user");
+            Log.e(
+                    TAG,
+                    "refreshUserProfilesLocked: UserManager not available, "
+                            + "fallback to current user");
             mUserHandles = new ArrayList<>();
             mUserHandles.add(UserHandle.of(ActivityManager.getCurrentUser()));
         } else {
@@ -861,11 +922,15 @@ public class RegisteredNfcFServicesCache {
         long min = 0L;
         long max = 0xFFFFFFFFFFFFL;
 
-        long randomNfcid2 = (long)Math.floor(Math.random() * (max-min+1)) + min;
-        return String.format("02FE%02X%02X%02X%02X%02X%02X",
-                (randomNfcid2 >>> 8 * 5) & 0xFF, (randomNfcid2 >>> 8 * 4) & 0xFF,
-                (randomNfcid2 >>> 8 * 3) & 0xFF, (randomNfcid2 >>> 8 * 2) & 0xFF,
-                (randomNfcid2 >>> 8 * 1) & 0xFF, (randomNfcid2 >>> 8 * 0) & 0xFF);
+        long randomNfcid2 = (long) Math.floor(Math.random() * (max - min + 1)) + min;
+        return String.format(
+                "02FE%02X%02X%02X%02X%02X%02X",
+                (randomNfcid2 >>> 8 * 5) & 0xFF,
+                (randomNfcid2 >>> 8 * 4) & 0xFF,
+                (randomNfcid2 >>> 8 * 3) & 0xFF,
+                (randomNfcid2 >>> 8 * 2) & 0xFF,
+                (randomNfcid2 >>> 8 * 1) & 0xFF,
+                (randomNfcid2 >>> 8 * 0) & 0xFF);
     }
 
     public void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
@@ -877,7 +942,7 @@ public class RegisteredNfcFServicesCache {
                 for (UserHandle uh : mUserHandles) {
                     Context userContext;
                     try {
-                        userContext = mContext.createContextAsUser(uh, /*flags=*/0);
+                        userContext = mContext.createContextAsUser(uh, /* flags= */ 0);
                     } catch (IllegalStateException e) {
                         Log.e(TAG, "dump: Could not create user context", e);
                         continue;
@@ -902,11 +967,10 @@ public class RegisteredNfcFServicesCache {
     /**
      * Dump debugging information as a RegisteredNfcFServicesCacheProto
      *
-     * Note:
-     * See proto definition in frameworks/base/core/proto/android/nfc/card_emulation.proto
+     * <p>Note: See proto definition in frameworks/base/core/proto/android/nfc/card_emulation.proto
      * When writing a nested message, must call {@link ProtoOutputStream#start(long)} before and
-     * {@link ProtoOutputStream#end(long)} after.
-     * Never reuse a proto field number. When removing a field, mark it as reserved.
+     * {@link ProtoOutputStream#end(long)} after. Never reuse a proto field number. When removing a
+     * field, mark it as reserved.
      */
     void dumpDebug(ProtoOutputStream proto) {
         synchronized (mLock) {

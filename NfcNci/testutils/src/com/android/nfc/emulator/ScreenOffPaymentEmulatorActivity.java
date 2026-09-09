@@ -63,8 +63,7 @@ public class ScreenOffPaymentEmulatorActivity extends BaseEmulatorActivity {
 
     @Override
     public void onApduSequenceComplete(ComponentName component, long duration) {
-        if (component.equals(ScreenOffPaymentService.COMPONENT)
-                && mState == STATE_SCREEN_OFF) {
+        if (component.equals(ScreenOffPaymentService.COMPONENT) && mState == STATE_SCREEN_OFF) {
             setTestPassed();
         }
     }

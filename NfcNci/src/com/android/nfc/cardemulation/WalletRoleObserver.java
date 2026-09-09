@@ -44,70 +44,80 @@ public class WalletRoleObserver {
     public interface Callback {
         void onWalletRoleHolderChanged(String holder, int userId);
     }
+
     private Context mContext;
     private NfcEventLog mNfcEventLog;
     private RoleManager mRoleManager;
-    @VisibleForTesting
-    final OnRoleHoldersChangedListener mOnRoleHoldersChangedListener;
+    @VisibleForTesting final OnRoleHoldersChangedListener mOnRoleHoldersChangedListener;
     private Callback mCallback;
     private int mCurrentUser;
 
-    public WalletRoleObserver(Context context, RoleManager roleManager,
-            Callback callback, NfcInjector nfcInjector) {
+    public WalletRoleObserver(
+            Context context, RoleManager roleManager, Callback callback, NfcInjector nfcInjector) {
         this.mContext = context;
         this.mRoleManager = roleManager;
         this.mCallback = callback;
         this.mNfcEventLog = nfcInjector.getNfcEventLog();
         this.mCurrentUser = ActivityManager.getCurrentUser();
-        this.mOnRoleHoldersChangedListener = (roleName, user) -> {
-            if (!roleName.equals(RoleManager.ROLE_WALLET)) {
-                return;
-            }
+        this.mOnRoleHoldersChangedListener =
+                (roleName, user) -> {
+                    if (!roleName.equals(RoleManager.ROLE_WALLET)) {
+                        return;
+                    }
 
-            Context userContext;
-            try {
-                userContext = mContext.createContextAsUser(UserHandle.of(mCurrentUser), 0);
-            } catch (IllegalStateException e) {
-                Log.e(TAG, "createContextAsUser failed for user " + mCurrentUser, e);
-                return;
-            }
-            RoleManager userRoleManager = userContext.getSystemService(RoleManager.class);
-            if (userRoleManager == null) {
-                return;
-            }
+                    Context userContext;
+                    try {
+                        userContext = mContext.createContextAsUser(UserHandle.of(mCurrentUser), 0);
+                    } catch (IllegalStateException e) {
+                        Log.e(TAG, "createContextAsUser failed for user " + mCurrentUser, e);
+                        return;
+                    }
+                    RoleManager userRoleManager = userContext.getSystemService(RoleManager.class);
+                    if (userRoleManager == null) {
+                        return;
+                    }
 
-            if (Flags.walletRoleCrossUserEnabled()) {
-                if (!Objects.equals(user,
-                        userRoleManager.getActiveUserForRole(RoleManager.ROLE_WALLET))) {
-                    return;
-                }
+                    if (Flags.walletRoleCrossUserEnabled()) {
+                        if (!Objects.equals(
+                                user,
+                                userRoleManager.getActiveUserForRole(RoleManager.ROLE_WALLET))) {
+                            return;
+                        }
 
-                UserManager userManager = mContext.getSystemService(UserManager.class);
-                if (!Objects.equals(user, UserHandle.of(mCurrentUser)) &&
-                        !Objects.equals(userManager.getProfileParent(user),
-                                UserHandle.of(mCurrentUser))) {
-                    return;
-                }
-            }
+                        UserManager userManager = mContext.getSystemService(UserManager.class);
+                        if (!Objects.equals(user, UserHandle.of(mCurrentUser))
+                                && !Objects.equals(
+                                        userManager.getProfileParent(user),
+                                        UserHandle.of(mCurrentUser))) {
+                            return;
+                        }
+                    }
 
-            List<String> roleHolders = roleManager.getRoleHoldersAsUser(RoleManager.ROLE_WALLET,
-                    user);
-            String roleHolder = roleHolders.isEmpty() ? null : roleHolders.get(0);
-            if (DBG) {
-                Log.i(TAG, "WalletRoleObserver: Wallet role changed for user "
-                        + user.getIdentifier() + " to " + roleHolder);
-            }
-            mNfcEventLog.logEvent(
-                    NfcEventProto.EventType.newBuilder()
-                            .setWalletRoleHolderChange(
-                                NfcEventProto.NfcWalletRoleHolderChange.newBuilder()
-                                .setPackageName(roleHolder != null ? roleHolder : "none")
-                                .build())
-                            .build());
-            callback.onWalletRoleHolderChanged(roleHolder, user.getIdentifier());
-        };
-        this.mRoleManager.addOnRoleHoldersChangedListenerAsUser(context.getMainExecutor(),
-                mOnRoleHoldersChangedListener, UserHandle.ALL);
+                    List<String> roleHolders =
+                            roleManager.getRoleHoldersAsUser(RoleManager.ROLE_WALLET, user);
+                    String roleHolder = roleHolders.isEmpty() ? null : roleHolders.get(0);
+                    if (DBG) {
+                        Log.i(
+                                TAG,
+                                "WalletRoleObserver: Wallet role changed for user "
+                                        + user.getIdentifier()
+                                        + " to "
+                                        + roleHolder);
+                    }
+                    mNfcEventLog.logEvent(
+                            NfcEventProto.EventType.newBuilder()
+                                    .setWalletRoleHolderChange(
+                                            NfcEventProto.NfcWalletRoleHolderChange.newBuilder()
+                                                    .setPackageName(
+                                                            roleHolder != null
+                                                                    ? roleHolder
+                                                                    : "none")
+                                                    .build())
+                                    .build());
+                    callback.onWalletRoleHolderChanged(roleHolder, user.getIdentifier());
+                };
+        this.mRoleManager.addOnRoleHoldersChangedListenerAsUser(
+                context.getMainExecutor(), mOnRoleHoldersChangedListener, UserHandle.ALL);
     }
 
     public PackageAndUser getDefaultWalletRoleHolder(int userId) {
@@ -128,8 +138,7 @@ public class WalletRoleObserver {
             }
 
             if (SdkLevel.isAtLeastB() && Flags.walletRoleCrossUserEnabled()) {
-                roleUserHandle = userRoleManager.getActiveUserForRole(
-                        RoleManager.ROLE_WALLET);
+                roleUserHandle = userRoleManager.getActiveUserForRole(RoleManager.ROLE_WALLET);
 
                 if (roleUserHandle == null) {
                     Log.d(TAG, "getDefaultWalletRoleHolder: No active user for role");
@@ -139,8 +148,8 @@ public class WalletRoleObserver {
                 return noRoleHolderResult;
             }
 
-            List<String> roleHolders = mRoleManager.getRoleHoldersAsUser(RoleManager.ROLE_WALLET,
-                    roleUserHandle);
+            List<String> roleHolders =
+                    mRoleManager.getRoleHoldersAsUser(RoleManager.ROLE_WALLET, roleUserHandle);
             if (roleHolders.isEmpty()) {
                 return new PackageAndUser(roleUserHandle.getIdentifier(), null);
             }
@@ -164,8 +173,15 @@ public class WalletRoleObserver {
         mCurrentUser = userId;
         PackageAndUser roleHolder = getDefaultWalletRoleHolder(userId);
         if (DBG) {
-            Log.i(TAG, "onUserSwitched: Wallet role for user " + userId + ": "
-                    + roleHolder.getUserId() + " (" + roleHolder.getPackage() + ")");
+            Log.i(
+                    TAG,
+                    "onUserSwitched: Wallet role for user "
+                            + userId
+                            + ": "
+                            + roleHolder.getUserId()
+                            + " ("
+                            + roleHolder.getPackage()
+                            + ")");
         }
         mCallback.onWalletRoleHolderChanged(roleHolder.getPackage(), roleHolder.getUserId());
     }

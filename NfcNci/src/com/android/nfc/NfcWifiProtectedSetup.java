@@ -1,20 +1,19 @@
 /*
-* Copyright (C) 2014 The Android Open Source Project
-*
-* Licensed under the Apache License, Version 2.0 (the "License");
-* you may not use this file except in compliance with the License.
-* You may obtain a copy of the License at
-*
-*      http://www.apache.org/licenses/LICENSE-2.0
-*
-* Unless required by applicable law or agreed to in writing, software
-* distributed under the License is distributed on an "AS IS" BASIS,
-* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-* See the License for the specific language governing permissions and
-* limitations under the License.
-*/
+ * Copyright (C) 2014 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 package com.android.nfc;
-
 
 import android.app.ActivityManager;
 import android.content.Context;
@@ -52,7 +51,7 @@ public final class NfcWifiProtectedSetup {
 
     private static final short AUTH_TYPE_OPEN = 0x0001;
     private static final short AUTH_TYPE_WPA_PSK = 0x0002;
-    private static final short AUTH_TYPE_WPA_EAP =  0x0008;
+    private static final short AUTH_TYPE_WPA_EAP = 0x0008;
     private static final short AUTH_TYPE_WPA2_EAP = 0x0010;
     private static final short AUTH_TYPE_WPA2_PSK = 0x0020;
     private static final short AUTH_TYPE_WPA_AND_WPA2_PSK = 0x0022;
@@ -62,16 +61,16 @@ public final class NfcWifiProtectedSetup {
     private NfcWifiProtectedSetup() {}
 
     /**
-     * Tries to parse the NDEF message as Wifi Protected Setup (WPS) token and setup Wifi.
-     * If OEM callback is registered, it might delegate the confirmation activity launch to OEM.
+     * Tries to parse the NDEF message as Wifi Protected Setup (WPS) token and setup Wifi. If OEM
+     * callback is registered, it might delegate the confirmation activity launch to OEM.
      *
      * @param ndef the NDEF tag to parse
      * @param context the context
      * @param oemCallback the OEM callback
      * @return true if it matched WPS token and handled it (or delegated it)
      */
-    public static boolean tryNfcWifiSetup(Ndef ndef, Context context,
-            INfcOemExtensionCallback oemCallback) {
+    public static boolean tryNfcWifiSetup(
+            Ndef ndef, Context context, INfcOemExtensionCallback oemCallback) {
 
         if (ndef == null || context == null) {
             return false;
@@ -91,22 +90,24 @@ public final class NfcWifiProtectedSetup {
         }
 
         UserManager um = context.getSystemService(UserManager.class);
-        if (wifiConfiguration != null && !um.hasUserRestrictionForUser(
-                UserManager.DISALLOW_CONFIG_WIFI,
-                // hasUserRestriction does not support UserHandle.CURRENT.
-                UserHandle.of(ActivityManager.getCurrentUser()))
+        if (wifiConfiguration != null
+                && !um.hasUserRestrictionForUser(
+                        UserManager.DISALLOW_CONFIG_WIFI,
+                        // hasUserRestriction does not support UserHandle.CURRENT.
+                        UserHandle.of(ActivityManager.getCurrentUser()))
                 && !um.hasUserRestrictionForUser(
                         UserManager.DISALLOW_ADD_WIFI_CONFIG,
                         // hasUserRestriction does not support UserHandle.CURRENT.
-                        UserHandle.of(ActivityManager.getCurrentUser())
-        )) {
-            Intent configureNetworkIntent = new Intent()
-                    .putExtra(EXTRA_WIFI_CONFIG, wifiConfiguration)
-                    .setClass(context, ConfirmConnectToWifiNetworkActivity.class)
-                    .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                        UserHandle.of(ActivityManager.getCurrentUser()))) {
+            Intent configureNetworkIntent =
+                    new Intent()
+                            .putExtra(EXTRA_WIFI_CONFIG, wifiConfiguration)
+                            .setClass(context, ConfirmConnectToWifiNetworkActivity.class)
+                            .setFlags(
+                                    Intent.FLAG_ACTIVITY_NEW_TASK
+                                            | Intent.FLAG_ACTIVITY_CLEAR_TASK);
 
-            if (com.android.nfc.module.flags.Flags.nfcstack26q4Updates()
-                    && oemCallback != null) {
+            if (com.android.nfc.module.flags.Flags.nfcstack26q4Updates() && oemCallback != null) {
                 try {
                     oemCallback.onLaunchConfirmConnectToWifiNetworkActivity(configureNetworkIntent);
                     return true;
@@ -200,7 +201,8 @@ public final class NfcWifiProtectedSetup {
     }
 
     private static void populateAllowedKeyManagement(BitSet allowedKeyManagement, short authType) {
-        if (authType == AUTH_TYPE_WPA_PSK || authType == AUTH_TYPE_WPA2_PSK
+        if (authType == AUTH_TYPE_WPA_PSK
+                || authType == AUTH_TYPE_WPA2_PSK
                 || authType == AUTH_TYPE_WPA_AND_WPA2_PSK) {
             allowedKeyManagement.set(WifiConfiguration.KeyMgmt.WPA_PSK);
         } else if (authType == AUTH_TYPE_WPA_EAP || authType == AUTH_TYPE_WPA2_EAP) {

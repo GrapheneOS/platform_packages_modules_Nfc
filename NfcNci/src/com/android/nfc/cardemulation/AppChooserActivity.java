@@ -69,12 +69,13 @@ public class AppChooserActivity extends AppCompatActivity
     private CardEmulation mCardEmuManager;
     private String mCategory;
 
-    final BroadcastReceiver mReceiver = new BroadcastReceiver() {
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            finish();
-        }
-    };
+    final BroadcastReceiver mReceiver =
+            new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context context, Intent intent) {
+                    finish();
+                }
+            };
 
     @Override
     protected void onDestroy() {
@@ -82,8 +83,11 @@ public class AppChooserActivity extends AppCompatActivity
         unregisterReceiver(mReceiver);
     }
 
-    protected void onCreate(Bundle savedInstanceState, String category,
-            ArrayList<ApduServiceInfo> options, ComponentName failedComponent) {
+    protected void onCreate(
+            Bundle savedInstanceState,
+            String category,
+            ArrayList<ApduServiceInfo> options,
+            ComponentName failedComponent) {
         super.onCreate(savedInstanceState);
 
         IntentFilter filter = new IntentFilter(Intent.ACTION_SCREEN_OFF);
@@ -124,24 +128,24 @@ public class AppChooserActivity extends AppCompatActivity
 
         setContentView(com.android.nfc.R.layout.cardemu_resolver_bottomsheet);
 
-
         findViewById(com.android.nfc.R.id.touch_outside).setOnClickListener(v -> finish());
         BottomSheetBehavior.from(findViewById(com.android.nfc.R.id.bottom_sheet))
-                .setBottomSheetCallback(new BottomSheetBehavior.BottomSheetCallback() {
-                    @Override
-                    public void onStateChanged(@NonNull View bottomSheet, int newState) {
-                        switch (newState) {
-                            case BottomSheetBehavior.STATE_HIDDEN:
-                            finish();
-                            break;
-                        }
-                    }
+                .setBottomSheetCallback(
+                        new BottomSheetBehavior.BottomSheetCallback() {
+                            @Override
+                            public void onStateChanged(@NonNull View bottomSheet, int newState) {
+                                switch (newState) {
+                                    case BottomSheetBehavior.STATE_HIDDEN:
+                                        finish();
+                                        break;
+                                }
+                            }
 
-                    @Override
-                    public void onSlide(@NonNull View bottomSheet, float slideOffset) {
-                    // no op
-                    }
-               });
+                            @Override
+                            public void onSlide(@NonNull View bottomSheet, float slideOffset) {
+                                // no op
+                            }
+                        });
 
         CharSequence applicationLabel = "unknown";
         if (failedComponent != null) {
@@ -150,7 +154,6 @@ public class AppChooserActivity extends AppCompatActivity
                 applicationLabel = info.loadLabel(pm);
             } catch (NameNotFoundException e) {
             }
-
         }
         mTextView = (TextView) findViewById(com.android.nfc.R.id.appchooser_text);
         if (options.size() == 0 && failedComponent != null) {
@@ -183,7 +186,8 @@ public class AppChooserActivity extends AppCompatActivity
     protected void onCreate(Bundle savedInstanceState) {
         if (DBG) Log.d(TAG, "onCreate");
         Intent intent = getIntent();
-        ArrayList<ApduServiceInfo> services = intent.getParcelableArrayListExtra(EXTRA_APDU_SERVICES);
+        ArrayList<ApduServiceInfo> services =
+                intent.getParcelableArrayListExtra(EXTRA_APDU_SERVICES);
         String category = intent.getStringExtra(EXTRA_CATEGORY);
         ComponentName failedComponent = intent.getParcelableExtra(EXTRA_FAILED_COMPONENT);
         onCreate(savedInstanceState, category, services, failedComponent);
@@ -209,8 +213,8 @@ public class AppChooserActivity extends AppCompatActivity
         Drawable displayIcon;
         Drawable displayBanner;
 
-        public DisplayAppInfo(ApduServiceInfo serviceInfo, CharSequence label, Drawable icon,
-                Drawable banner) {
+        public DisplayAppInfo(
+                ApduServiceInfo serviceInfo, CharSequence label, Drawable icon, Drawable banner) {
             this.serviceInfo = serviceInfo;
             displayIcon = icon;
             displayLabel = label;
@@ -223,7 +227,10 @@ public class AppChooserActivity extends AppCompatActivity
         private final boolean mIsPayment;
         private List<DisplayAppInfo> mList;
 
-        ListAdapter(Context context, PackageManager pm, boolean isPayment,
+        ListAdapter(
+                Context context,
+                PackageManager pm,
+                boolean isPayment,
                 ArrayList<ApduServiceInfo> services) {
             LayoutInflater inflater = null;
             try {
@@ -239,15 +246,20 @@ public class AppChooserActivity extends AppCompatActivity
                 CharSequence label = service.getDescription();
                 if (label == null) label = service.loadLabel(pm);
 
-                Drawable icon = pm.getUserBadgedIcon(service.loadIcon(pm),
-                        UserHandle.getUserHandleForUid(service.getUid()));
+                Drawable icon =
+                        pm.getUserBadgedIcon(
+                                service.loadIcon(pm),
+                                UserHandle.getUserHandleForUid(service.getUid()));
 
                 Drawable banner = null;
                 if (mIsPayment) {
                     banner = service.loadBanner(pm);
                     if (banner == null) {
-                        Log.e(TAG, "ListAdapter: Not showing " + label
-                                + " because no banner specified");
+                        Log.e(
+                                TAG,
+                                "ListAdapter: Not showing "
+                                        + label
+                                        + " because no banner specified");
                         continue;
                     }
                 }
@@ -276,11 +288,11 @@ public class AppChooserActivity extends AppCompatActivity
             View view;
             if (convertView == null && mInflater != null) {
                 if (mIsPayment) {
-                    view = mInflater.inflate(
-                            com.android.nfc.R.layout.cardemu_payment_item, parent, false);
+                    view =
+                            mInflater.inflate(
+                                    com.android.nfc.R.layout.cardemu_payment_item, parent, false);
                 } else {
-                    view = mInflater.inflate(
-                            com.android.nfc.R.layout.cardemu_item, parent, false);
+                    view = mInflater.inflate(com.android.nfc.R.layout.cardemu_item, parent, false);
                 }
                 final ViewHolder holder = new ViewHolder(view);
                 view.setTag(holder);
@@ -305,6 +317,7 @@ public class AppChooserActivity extends AppCompatActivity
         public TextView text;
         public ImageView icon;
         public ImageView banner;
+
         public ViewHolder(View view) {
             text = (TextView) view.findViewById(com.android.nfc.R.id.applabel);
             icon = (ImageView) view.findViewById(com.android.nfc.R.id.appicon);

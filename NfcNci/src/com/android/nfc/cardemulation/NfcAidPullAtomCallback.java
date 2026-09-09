@@ -24,9 +24,7 @@ import com.android.nfc.cardemulation.RegisteredAidCache.RegisteredAidEntry;
 
 import java.util.List;
 
-/**
- * Callback for pulling NFC registered AID routing table entries for statsd.
- */
+/** Callback for pulling NFC registered AID routing table entries for statsd. */
 public class NfcAidPullAtomCallback implements StatsManager.StatsPullAtomCallback {
     private final RegisteredAidCache mRegisteredAidCache;
 
@@ -43,20 +41,18 @@ public class NfcAidPullAtomCallback implements StatsManager.StatsPullAtomCallbac
         if (atomTag != NfcStatsLog.NFC_REGISTERED_AID_ENTRY) {
             return StatsManager.PULL_SKIP;
         }
-        List<RegisteredAidEntry> entries =
-                mRegisteredAidCache.getRegisteredAidEntries();
+        List<RegisteredAidEntry> entries = mRegisteredAidCache.getRegisteredAidEntries();
         for (RegisteredAidEntry entry : entries) {
-            StatsEvent event = NfcStatsLog.buildStatsEvent(
-                    NfcStatsLog.NFC_REGISTERED_AID_ENTRY,
-                    entry.uid,
-                    entry.aid,
-                    entry.aidFilterType,
-                    entry.category,
-                    entry.isDynamic
-            );
+            StatsEvent event =
+                    NfcStatsLog.buildStatsEvent(
+                            NfcStatsLog.NFC_REGISTERED_AID_ENTRY,
+                            entry.uid,
+                            entry.aid,
+                            entry.aidFilterType,
+                            entry.category,
+                            entry.isDynamic);
             data.add(event);
         }
         return StatsManager.PULL_SUCCESS;
     }
 }
-

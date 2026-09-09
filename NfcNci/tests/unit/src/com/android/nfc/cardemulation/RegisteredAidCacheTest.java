@@ -1142,7 +1142,7 @@ public class RegisteredAidCacheTest {
     }
 
     @Test
-    public void testOnRoutingOverridedOrRecovered()
+    public void testOnRoutingOverriddenOrRecovered()
             throws NoSuchFieldException, IllegalAccessException, RemoteException {
         mRegisteredAidCache =
                 new RegisteredAidCache(mContext, mWalletRoleObserver, mAidRoutingManager);
@@ -1167,7 +1167,7 @@ public class RegisteredAidCacheTest {
 
         assertEquals(
                 AidRoutingManager.CONFIGURE_ROUTING_FAILURE_TABLE_FULL,
-                mRegisteredAidCache.onRoutingOverridedOrRecovered());
+                mRegisteredAidCache.onRoutingOverriddenOrRecovered());
         verify(mNfcOemExtensionCallback).onRoutingTableFull();
     }
 
@@ -2155,8 +2155,8 @@ public class RegisteredAidCacheTest {
 
     @Test
     public void testGetRegisteredAidEntries_returnsEmptyListWhenEmpty() {
-        mRegisteredAidCache = new RegisteredAidCache(
-                mContext, mWalletRoleObserver, mAidRoutingManager);
+        mRegisteredAidCache =
+                new RegisteredAidCache(mContext, mWalletRoleObserver, mAidRoutingManager);
         List<RegisteredAidCache.RegisteredAidEntry> entries =
                 mRegisteredAidCache.getRegisteredAidEntries();
         assertNotNull(entries);
@@ -2165,23 +2165,22 @@ public class RegisteredAidCacheTest {
 
     @Test
     public void testGetRegisteredAidEntries_returnsCorrectEntries() {
-        mRegisteredAidCache = new RegisteredAidCache(
-                mContext, mWalletRoleObserver, mAidRoutingManager);
+        mRegisteredAidCache =
+                new RegisteredAidCache(mContext, mWalletRoleObserver, mAidRoutingManager);
         List<ApduServiceInfo> apduServiceInfos = new ArrayList<>();
-        apduServiceInfos.add(createServiceInfoForAidRouting(
-                WALLET_PAYMENT_SERVICE,
-                true,
-                List.of(PAYMENT_AID_1, PAYMENT_AID_2),
-                List.of(CardEmulation.CATEGORY_PAYMENT,
-                        CardEmulation.CATEGORY_PAYMENT),
-                false,
-                true,
-                USER_ID,
-                true,
-                true));
+        apduServiceInfos.add(
+                createServiceInfoForAidRouting(
+                        WALLET_PAYMENT_SERVICE,
+                        true,
+                        List.of(PAYMENT_AID_1, PAYMENT_AID_2),
+                        List.of(CardEmulation.CATEGORY_PAYMENT, CardEmulation.CATEGORY_PAYMENT),
+                        false,
+                        true,
+                        USER_ID,
+                        true,
+                        true));
 
-        mRegisteredAidCache.generateUserApduServiceInfoLocked(
-                USER_ID, apduServiceInfos);
+        mRegisteredAidCache.generateUserApduServiceInfoLocked(USER_ID, apduServiceInfos);
         mRegisteredAidCache.generateServiceMapLocked(apduServiceInfos);
 
         List<RegisteredAidCache.RegisteredAidEntry> entries =

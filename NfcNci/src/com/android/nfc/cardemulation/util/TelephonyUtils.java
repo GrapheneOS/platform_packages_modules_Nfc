@@ -29,7 +29,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;
 
-public class TelephonyUtils extends SubscriptionManager.OnSubscriptionsChangedListener{
+public class TelephonyUtils extends SubscriptionManager.OnSubscriptionsChangedListener {
     private final String TAG = "TelephonyUtils";
     public static final int SUBSCRIPTION_STATE_UNKNOWN = -1;
     public static final int SUBSCRIPTION_STATE_ACTIVATE = 1;
@@ -63,16 +63,19 @@ public class TelephonyUtils extends SubscriptionManager.OnSubscriptionsChangedLi
     // while eUICC is not included. This is based on the SIM power maintenance policy.
     // For UICC, also check the application state.
     public static Predicate<SubscriptionInfo> SUBSCRIPTION_ACTIVE_CONDITION_FOR_UICC =
-            subscriptionInfo -> !subscriptionInfo.isEmbedded()
-                    && subscriptionInfo.areUiccApplicationsEnabled();
+            subscriptionInfo ->
+                    !subscriptionInfo.isEmbedded() && subscriptionInfo.areUiccApplicationsEnabled();
     public static Predicate<SubscriptionInfo> SUBSCRIPTION_ACTIVE_CONDITION_FOR_EUICC =
             subscriptionInfo -> subscriptionInfo.isEmbedded();
 
-    int mMepMode ;   // TODO - How to set MEP mode. Port value is depending on MEP Mode
+    int mMepMode; // TODO - How to set MEP mode. Port value is depending on MEP Mode
+
     public interface Callback {
         void onActiveSubscriptionsUpdated(List<SubscriptionInfo> activeSubscriptionList);
     }
+
     Callback mCallback;
+
     private static class Singleton {
         private static TelephonyUtils sInstance = null;
     }
@@ -87,7 +90,7 @@ public class TelephonyUtils extends SubscriptionManager.OnSubscriptionsChangedLi
     public TelephonyUtils(Context context) {
         mTelephonyManager = context.getSystemService(TelephonyManager.class);
         mSubscriptionManager = SubscriptionManager.from(context);
-        mMepMode = MEP_MODE_B;  //TODO - How to check MEP mode from eSIM
+        mMepMode = MEP_MODE_B; // TODO - How to check MEP mode from eSIM
     }
 
     public void registerSubscriptionChangedCallback(Callback callback) {
@@ -101,8 +104,8 @@ public class TelephonyUtils extends SubscriptionManager.OnSubscriptionsChangedLi
     }
 
     public boolean isEuiccSubscription(int subscriptionId) {
-        return (subscriptionId != SUBSCRIPTION_ID_UICC) &&
-                (subscriptionId != SUBSCRIPTION_ID_UNKNOWN);
+        return (subscriptionId != SUBSCRIPTION_ID_UICC)
+                && (subscriptionId != SUBSCRIPTION_ID_UNKNOWN);
     }
 
     public List<SubscriptionInfo> getActiveSubscriptions() {
@@ -112,13 +115,20 @@ public class TelephonyUtils extends SubscriptionManager.OnSubscriptionsChangedLi
 
     public int findPhysicalSlotIndex(SubscriptionInfo subscriptionInfo) {
         return mTelephonyManager.getUiccCardsInfo().stream()
-                .filter(info->!info.isEuicc())
-                .filter(card->card.getPorts().stream()
-                        .anyMatch(port->
-                                port.getLogicalSlotIndex() == subscriptionInfo.getSimSlotIndex()))
+                .filter(info -> !info.isEuicc())
+                .filter(
+                        card ->
+                                card.getPorts().stream()
+                                        .anyMatch(
+                                                port ->
+                                                        port.getLogicalSlotIndex()
+                                                                == subscriptionInfo
+                                                                        .getSimSlotIndex()))
                 .map(UiccCardInfo::getPhysicalSlotIndex)
-                .findFirst().orElseGet(()->-1);
+                .findFirst()
+                .orElseGet(() -> -1);
     }
+
     @Override
     public void onSubscriptionsChanged() {
         Log.d(TAG, "onSubscriptionsChanged");
@@ -129,38 +139,40 @@ public class TelephonyUtils extends SubscriptionManager.OnSubscriptionsChangedLi
         }
 
         mCallback.onActiveSubscriptionsUpdated(
-            mSubscriptionManager.getActiveSubscriptionInfoList());
+                mSubscriptionManager.getActiveSubscriptionInfoList());
     }
 
     public String updateSwpStatusForEuicc(int simType) {
-        return transmitApduToActiveSubscription(0x80, 0x7C, 0x02,
-                getPort(simType), 0x00, "");
+        return transmitApduToActiveSubscription(0x80, 0x7C, 0x02, getPort(simType), 0x00, "");
     }
 
     private String transmitApduToActiveSubscription(
             int cla, int ins, int p1, int p2, int p3, String data) {
-        AtomicReference<String > response = new AtomicReference<>();
+        AtomicReference<String> response = new AtomicReference<>();
         findFirstActiveSubscriptionInfo(SUBSCRIPTION_ACTIVE_CONDITION_FOR_EUICC)
                 .ifPresentOrElse(
                         subscriptionInfo -> {
-                            String result = mTelephonyManager
-                                    .createForSubscriptionId(subscriptionInfo.getSubscriptionId())
-                                    .iccTransmitApduBasicChannel(cla, ins, p1, p2, p3, data);
+                            String result =
+                                    mTelephonyManager
+                                            .createForSubscriptionId(
+                                                    subscriptionInfo.getSubscriptionId())
+                                            .iccTransmitApduBasicChannel(
+                                                    cla, ins, p1, p2, p3, data);
                             response.set(result);
-                        } ,
-                        ()-> {
-                            Log.d(TAG, "transmitApduToActiveSubscription: Send APDU fail because "
-                                    + "active subscription is not exist");
+                        },
+                        () -> {
+                            Log.d(
+                                    TAG,
+                                    "transmitApduToActiveSubscription: Send APDU fail because "
+                                            + "active subscription is not exist");
                             response.set("FFFF");
-                        }
-                );
+                        });
         return response.get();
     }
 
     private Optional<SubscriptionInfo> findFirstActiveSubscriptionInfo(
             Predicate<SubscriptionInfo> condition) {
-        return getActiveSubscriptions().stream().filter(condition)
-                .findFirst();
+        return getActiveSubscriptions().stream().filter(condition).findFirst();
     }
 
     // TODO - port value updated according to MEP Mode

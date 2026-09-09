@@ -93,12 +93,9 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
-/**
- * Dispatch of NFC events to start activities
- */
+/** Dispatch of NFC events to start activities */
 class NfcDispatcher {
-    private static final boolean DBG =
-            NfcProperties.debug_enabled().orElse(true);
+    private static final boolean DBG = NfcProperties.debug_enabled().orElse(true);
     private static final String TAG = "NfcDispatcher";
 
     static final int DISPATCH_SUCCESS = 1;
@@ -133,13 +130,19 @@ class NfcDispatcher {
 
     INfcOemExtensionCallback mNfcOemExtensionCallback;
 
-    NfcDispatcher(Context context,
-                  HandoverDataParser handoverDataParser,
-                  NfcInjector nfcInjector,
-                  boolean provisionOnly, DeviceConfigFacade deviceConfigFacade) {
+    NfcDispatcher(
+            Context context,
+            HandoverDataParser handoverDataParser,
+            NfcInjector nfcInjector,
+            boolean provisionOnly,
+            DeviceConfigFacade deviceConfigFacade) {
         mContext = context;
-        mTechListFilters = new RegisteredComponentCache(mContext,
-                NfcAdapter.ACTION_TECH_DISCOVERED, NfcAdapter.ACTION_TECH_DISCOVERED, nfcInjector);
+        mTechListFilters =
+                new RegisteredComponentCache(
+                        mContext,
+                        NfcAdapter.ACTION_TECH_DISCOVERED,
+                        NfcAdapter.ACTION_TECH_DISCOVERED,
+                        nfcInjector);
         mContentResolver = context.getContentResolver();
         mHandoverDataParser = handoverDataParser;
         mNfcInjector = nfcInjector;
@@ -149,8 +152,8 @@ class NfcDispatcher {
         mDeviceSupportsBluetooth =
                 (bluetoothManager != null && bluetoothManager.getAdapter() != null);
         mForegroundUid = Process.INVALID_UID;
-        mForegroundUtils = ForegroundUtils.getInstance(
-                context.getSystemService(ActivityManager.class));
+        mForegroundUtils =
+                ForegroundUtils.getInstance(context.getSystemService(ActivityManager.class));
         mDeviceConfigFacade = deviceConfigFacade;
         synchronized (this) {
             mProvisioningOnly = provisionOnly;
@@ -160,10 +163,10 @@ class NfcDispatcher {
         if (provisionOnly) {
             try {
                 // Get accepted mime-types
-                provisionMimes = context.getResources().
-                        getStringArray(R.array.provisioning_mime_types);
+                provisionMimes =
+                        context.getResources().getStringArray(R.array.provisioning_mime_types);
             } catch (NotFoundException e) {
-               provisionMimes = null;
+                provisionMimes = null;
             }
         }
         mProvisioningMimes = provisionMimes;
@@ -177,6 +180,7 @@ class NfcDispatcher {
     void setOemExtension(INfcOemExtensionCallback nfcOemExtensionCallback) {
         mNfcOemExtensionCallback = nfcOemExtensionCallback;
     }
+
     @Override
     protected void finalize() throws Throwable {
         mContext.unregisterReceiver(mBluetoothStatusReceiver);
@@ -184,14 +188,19 @@ class NfcDispatcher {
     }
 
     public synchronized void resetForegroundDispatch() {
-        setForegroundDispatch(null, null, new String[][]{});
+        setForegroundDispatch(null, null, new String[][] {});
     }
 
-    public synchronized void setForegroundDispatch(PendingIntent intent,
-            IntentFilter[] filters, String[][] techLists) {
-        if (DBG)  {
-            Log.d(TAG, "setForegroundDispatch: Uid " + Binder.getCallingUid()
-                    + (intent == null ? " Reset Foreground Dispatch" : " Set Foreground Dispatch"));
+    public synchronized void setForegroundDispatch(
+            PendingIntent intent, IntentFilter[] filters, String[][] techLists) {
+        if (DBG) {
+            Log.d(
+                    TAG,
+                    "setForegroundDispatch: Uid "
+                            + Binder.getCallingUid()
+                            + (intent == null
+                                    ? " Reset Foreground Dispatch"
+                                    : " Set Foreground Dispatch"));
         }
         mOverrideIntent = intent;
         mOverrideFilters = filters;
@@ -221,39 +230,31 @@ class NfcDispatcher {
         }
     }
 
-    /**
-     * Sets whether the dispatcher is in provisioning-only mode.
-     */
+    /** Sets whether the dispatcher is in provisioning-only mode. */
     public synchronized void setProvisioningMode(boolean provisioningOnly) {
         mProvisioningOnly = provisioningOnly;
     }
 
-    /**
-     * Sets whether retail demo mode is enabled.
-     */
+    /** Sets whether retail demo mode is enabled. */
     public synchronized void setRetailDemoModeEnabled(boolean enabled) {
         mIsRetailDemoModeEnabled = enabled;
     }
 
     private static Intent createNfcResolverIntent(
-            Intent target,
-            CharSequence title,
-            List<ResolveInfo> resolutionList) {
+            Intent target, CharSequence title, List<ResolveInfo> resolutionList) {
         Intent resolverIntent = new Intent(NfcAdapter.ACTION_SHOW_NFC_RESOLVER);
         resolverIntent.putExtra(Intent.EXTRA_INTENT, target);
         resolverIntent.putExtra(Intent.EXTRA_TITLE, title);
         resolverIntent.putParcelableArrayListExtra(
                 NfcAdapter.EXTRA_RESOLVE_INFOS, new ArrayList<>(resolutionList));
-        resolverIntent.setFlags(
-                Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        resolverIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         return resolverIntent;
     }
 
     private static List<ResolveInfo> queryNfcIntentActivitiesAsUser(
             PackageManager packageManager, Intent intent, UserHandle uh) {
-        return packageManager.queryIntentActivitiesAsUser(intent,
-                ResolveInfoFlags.of(MATCH_DEFAULT_ONLY | MATCH_CLONE_PROFILE),
-                uh);
+        return packageManager.queryIntentActivitiesAsUser(
+                intent, ResolveInfoFlags.of(MATCH_DEFAULT_ONLY | MATCH_CLONE_PROFILE), uh);
     }
 
     private static boolean isMatchAdditionalActivityFilters(ResolveInfo info) {
@@ -268,20 +269,22 @@ class NfcDispatcher {
                 Log.w(TAG, "Activity " + info.activityInfo.name + " stopped");
                 return false;
             }
-            boolean hasPermission = TextUtils.equals(info.activityInfo.permission,
-                    "android.permission.DISPATCH_NFC_MESSAGE");
+            boolean hasPermission =
+                    TextUtils.equals(
+                            info.activityInfo.permission,
+                            "android.permission.DISPATCH_NFC_MESSAGE");
             if (!hasPermission) {
-                Log.w(TAG, "Activity " + info.activityInfo.name
-                        + " does not have DISPATCH_NFC_MESSAGE permission");
+                Log.w(
+                        TAG,
+                        "Activity "
+                                + info.activityInfo.name
+                                + " does not have DISPATCH_NFC_MESSAGE permission");
             }
             return hasPermission;
         }
     }
 
-
-    /**
-     * Helper for re-used objects and methods during a single tag dispatch.
-     */
+    /** Helper for re-used objects and methods during a single tag dispatch. */
     static class DispatchInfo {
         public final Intent intent;
         public final Tag tag;
@@ -300,8 +303,12 @@ class NfcDispatcher {
             this(context, nfcInjector, tag, message, null);
         }
 
-        DispatchInfo(Context context, NfcInjector nfcInjector,
-                Tag tag, NdefMessage message, INfcOemExtensionCallback oemCallback) {
+        DispatchInfo(
+                Context context,
+                NfcInjector nfcInjector,
+                Tag tag,
+                NdefMessage message,
+                INfcOemExtensionCallback oemCallback) {
             mNfcOemExtensionCallback = oemCallback;
             intent = new Intent();
             intent.putExtra(NfcAdapter.EXTRA_TAG, tag);
@@ -376,10 +383,12 @@ class NfcDispatcher {
             boolean status = false;
             List<UserHandle> luh = getCurrentActiveUserHandles();
             for (UserHandle uh : luh) {
-                List<ResolveInfo> activities = queryNfcIntentActivitiesAsUser(
-                        packageManager, intent, uh);;
-                activities = activities.stream().filter(activity -> activity.activityInfo.exported)
-                        .collect(Collectors.toList());
+                List<ResolveInfo> activities =
+                        queryNfcIntentActivitiesAsUser(packageManager, intent, uh);
+                activities =
+                        activities.stream()
+                                .filter(activity -> activity.activityInfo.exported)
+                                .collect(Collectors.toList());
                 if (activities.size() > 0) {
                     status = true;
                 }
@@ -388,8 +397,9 @@ class NfcDispatcher {
         }
 
         public boolean isWebIntent() {
-            return ndefUri != null && ndefUri.normalizeScheme().getScheme() != null &&
-                ndefUri.normalizeScheme().getScheme().startsWith("http");
+            return ndefUri != null
+                    && ndefUri.normalizeScheme().getScheme() != null
+                    && ndefUri.normalizeScheme().getScheme().startsWith("http");
         }
 
         public boolean isVerifiedAppLink() {
@@ -486,13 +496,19 @@ class NfcDispatcher {
             for (ResolveInfo resolveInfo : activities) {
                 ActivityInfo activityInfo = resolveInfo.activityInfo;
                 String pkgName = activityInfo.packageName;
-                String appName = context.getPackageManager().getApplicationLabel(
-                        activityInfo.applicationInfo).toString();
+                String appName =
+                        context.getPackageManager()
+                                .getApplicationLabel(activityInfo.applicationInfo)
+                                .toString();
                 Map<String, Boolean> preflist =
                         mNfcAdapter.getTagIntentAppPreferenceForUser(userId);
                 if (DBG) {
-                    Log.i(TAG, "checkPrefList: Intent: " + intent.toString()
-                            + ", activityInfo: " + activityInfo);
+                    Log.i(
+                            TAG,
+                            "checkPrefList: Intent: "
+                                    + intent.toString()
+                                    + ", activityInfo: "
+                                    + activityInfo);
                 }
                 if (preflist.containsKey(pkgName)) {
                     if (!preflist.get(pkgName)) {
@@ -550,19 +566,15 @@ class NfcDispatcher {
         }
 
         /**
-         * Launch the activity via a (single) NFC root task, so that it
-         * creates a new task stack instead of interfering with any existing
-         * task stack for that activity.
-         * NfcRootActivity acts as the task root, it immediately calls
-         * start activity on the intent it is passed.
+         * Launch the activity via a (single) NFC root task, so that it creates a new task stack
+         * instead of interfering with any existing task stack for that activity. NfcRootActivity
+         * acts as the task root, it immediately calls start activity on the intent it is passed.
          */
         boolean tryStartActivity() {
             return tryStartActivityInternal(false);
         }
 
-        /**
-         * Same as tryStartActivity(), but do more check before start
-         */
+        /** Same as tryStartActivity(), but do more check before start */
         boolean tryStartActivitySafer() {
             return tryStartActivityInternal(true);
         }
@@ -574,16 +586,23 @@ class NfcDispatcher {
             // to determine if there is an Activity to handle this intent, and base the
             // result of off that.
             // try current user if there is an Activity to handle this intent
-            List<ResolveInfo> activities = queryNfcIntentActivitiesAsUser(
-                    packageManager, intent, UserHandle.of(ActivityManager.getCurrentUser()));
-            activities = activities.stream().filter(activity -> {
-                if (checkEligible) {
-                    return activity.activityInfo.exported
-                            && isMatchAdditionalActivityFilters(activity);
-                } else {
-                    return activity.activityInfo.exported;
-                }
-            }).collect(Collectors.toList());
+            List<ResolveInfo> activities =
+                    queryNfcIntentActivitiesAsUser(
+                            packageManager,
+                            intent,
+                            UserHandle.of(ActivityManager.getCurrentUser()));
+            activities =
+                    activities.stream()
+                            .filter(
+                                    activity -> {
+                                        if (checkEligible) {
+                                            return activity.activityInfo.exported
+                                                    && isMatchAdditionalActivityFilters(activity);
+                                        } else {
+                                            return activity.activityInfo.exported;
+                                        }
+                                    })
+                            .collect(Collectors.toList());
             if (mIsTagAppPrefSupported) {
                 activities = checkPrefList(activities, ActivityManager.getCurrentUser());
             }
@@ -598,7 +617,8 @@ class NfcDispatcher {
                 } else {
                     NfcStatsLog.write(NfcStatsLog.NFC_READER_CONFLICT_OCCURRED);
                 }
-                NfcStatsLog.write(NfcStatsLog.NFC_TAG_OCCURRED,
+                NfcStatsLog.write(
+                        NfcStatsLog.NFC_TAG_OCCURRED,
                         NfcStatsLog.NFC_TAG_OCCURRED__TYPE__APP_LAUNCH,
                         uid,
                         tag.getTechCodeList(),
@@ -611,8 +631,10 @@ class NfcDispatcher {
             userHandles.remove(UserHandle.of(ActivityManager.getCurrentUser()));
             for (UserHandle uh : userHandles) {
                 activities = queryNfcIntentActivitiesAsUser(packageManager, intent, uh);
-                activities = activities.stream().filter(activity -> activity.activityInfo.exported)
-                        .collect(Collectors.toList());
+                activities =
+                        activities.stream()
+                                .filter(activity -> activity.activityInfo.exported)
+                                .collect(Collectors.toList());
                 if (mIsTagAppPrefSupported) {
                     activities = checkPrefList(activities, uh.getIdentifier());
                 }
@@ -627,7 +649,8 @@ class NfcDispatcher {
                     } else {
                         NfcStatsLog.write(NfcStatsLog.NFC_READER_CONFLICT_OCCURRED);
                     }
-                    NfcStatsLog.write(NfcStatsLog.NFC_TAG_OCCURRED,
+                    NfcStatsLog.write(
+                            NfcStatsLog.NFC_TAG_OCCURRED,
                             NfcStatsLog.NFC_TAG_OCCURRED__TYPE__APP_LAUNCH,
                             uid,
                             tag.getTechCodeList(),
@@ -643,9 +666,13 @@ class NfcDispatcher {
             if (com.android.nfc.module.flags.Flags.nfcstack26q4Updates()
                     && mNfcOemExtensionCallback != null
                     && (NfcAdapter.ACTION_SHOW_NFC_RESOLVER.equals(intentToStart.getAction())
-                    || (intentToStart.getComponent() != null
-                    && TechListChooserActivity.class.getName().equals(
-                            intentToStart.getComponent().getClassName())))) {
+                            || (intentToStart.getComponent() != null
+                                    && TechListChooserActivity.class
+                                            .getName()
+                                            .equals(
+                                                    intentToStart
+                                                            .getComponent()
+                                                            .getClassName())))) {
                 try {
                     mNfcOemExtensionCallback.onLaunchTechListChooserActivity(intentToStart);
                     return true;
@@ -654,10 +681,15 @@ class NfcDispatcher {
                 }
             }
             // try current user if there is an Activity to handle this intent
-            List<ResolveInfo> activities = queryNfcIntentActivitiesAsUser(
-                    packageManager, intentToStart, UserHandle.of(ActivityManager.getCurrentUser()));
-            activities = activities.stream().filter(activity -> activity.activityInfo.exported)
-                    .collect(Collectors.toList());
+            List<ResolveInfo> activities =
+                    queryNfcIntentActivitiesAsUser(
+                            packageManager,
+                            intentToStart,
+                            UserHandle.of(ActivityManager.getCurrentUser()));
+            activities =
+                    activities.stream()
+                            .filter(activity -> activity.activityInfo.exported)
+                            .collect(Collectors.toList());
             if (activities.size() > 0) {
                 if (DBG) Log.d(TAG, "tryStartActivity: currentUser");
                 rootIntent.putExtra(NfcRootActivity.EXTRA_LAUNCH_INTENT, intentToStart);
@@ -667,7 +699,8 @@ class NfcDispatcher {
                 if (activities.size() == 1) {
                     uid = activities.get(0).activityInfo.applicationInfo.uid;
                 }
-                NfcStatsLog.write(NfcStatsLog.NFC_TAG_OCCURRED,
+                NfcStatsLog.write(
+                        NfcStatsLog.NFC_TAG_OCCURRED,
                         NfcStatsLog.NFC_TAG_OCCURRED__TYPE__APP_LAUNCH,
                         uid,
                         tag.getTechCodeList(),
@@ -680,8 +713,10 @@ class NfcDispatcher {
             userHandles.remove(UserHandle.of(ActivityManager.getCurrentUser()));
             for (UserHandle uh : userHandles) {
                 activities = queryNfcIntentActivitiesAsUser(packageManager, intentToStart, uh);
-                activities = activities.stream().filter(activity -> activity.activityInfo.exported)
-                        .collect(Collectors.toList());
+                activities =
+                        activities.stream()
+                                .filter(activity -> activity.activityInfo.exported)
+                                .collect(Collectors.toList());
                 if (mIsTagAppPrefSupported) {
                     activities = checkPrefList(activities, uh.getIdentifier());
                 }
@@ -695,7 +730,8 @@ class NfcDispatcher {
                     if (activities.size() == 1) {
                         uid = activities.get(0).activityInfo.applicationInfo.uid;
                     }
-                    NfcStatsLog.write(NfcStatsLog.NFC_TAG_OCCURRED,
+                    NfcStatsLog.write(
+                            NfcStatsLog.NFC_TAG_OCCURRED,
                             NfcStatsLog.NFC_TAG_OCCURRED__TYPE__APP_LAUNCH,
                             uid,
                             tag.getTechCodeList(),
@@ -708,9 +744,10 @@ class NfcDispatcher {
         }
 
         List<UserHandle> getCurrentActiveUserHandles() {
-            UserManager um = context.createContextAsUser(
-                    UserHandle.of(ActivityManager.getCurrentUser()), /*flags=*/0)
-                    .getSystemService(UserManager.class);
+            UserManager um =
+                    context.createContextAsUser(
+                                    UserHandle.of(ActivityManager.getCurrentUser()), /* flags= */ 0)
+                            .getSystemService(UserManager.class);
             if (um == null) {
                 return Collections.emptyList();
             }
@@ -746,7 +783,8 @@ class NfcDispatcher {
                 default:
                     muteType = NfcStatsLog.NFC_TAG_OCCURRED__TYPE__APP_LAUNCH_TAG_MUTE;
             }
-            NfcStatsLog.write(NfcStatsLog.NFC_TAG_OCCURRED,
+            NfcStatsLog.write(
+                    NfcStatsLog.NFC_TAG_OCCURRED,
                     muteType,
                     uid,
                     tag.getTechCodeList(),
@@ -755,11 +793,13 @@ class NfcDispatcher {
         }
     }
 
-    /** Returns:
+    /**
+     * Returns:
+     *
      * <ul>
-     *  <li /> DISPATCH_SUCCESS if dispatched to an activity,
-     *  <li /> DISPATCH_FAIL if no activities were found to dispatch to,
-     *  <li /> DISPATCH_UNLOCK if the tag was used to unlock the device
+     *   <li />DISPATCH_SUCCESS if dispatched to an activity,
+     *   <li />DISPATCH_FAIL if no activities were found to dispatch to,
+     *   <li />DISPATCH_UNLOCK if the tag was used to unlock the device
      * </ul>
      */
     public int dispatchTag(Tag tag) {
@@ -791,8 +831,7 @@ class NfcDispatcher {
                 && mScreenStateHelper.checkScreenState()
                         != ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED) {
             screenUnlocked = handleNfcUnlock(tag);
-            if (!screenUnlocked)
-                return DISPATCH_FAIL;
+            if (!screenUnlocked) return DISPATCH_FAIL;
         }
 
         if (ndef != null) {
@@ -806,13 +845,13 @@ class NfcDispatcher {
 
         if (DBG) Log.d(TAG, "dispatchTag: " + tag.toString() + " message: " + message);
 
-        DispatchInfo dispatch = new DispatchInfo(
-                mContext, mNfcInjector, tag, message, mNfcOemExtensionCallback);
+        DispatchInfo dispatch =
+                new DispatchInfo(mContext, mNfcInjector, tag, message, mNfcOemExtensionCallback);
 
         resumeAppSwitches();
 
-        if (tryOverrides(dispatch, tag, message, overrideIntent, overrideFilters,
-                overrideTechLists)) {
+        if (tryOverrides(
+                dispatch, tag, message, overrideIntent, overrideFilters, overrideTechLists)) {
             NfcStatsLog.write(
                     NfcStatsLog.NFC_TAG_OCCURRED,
                     NfcStatsLog.NFC_TAG_OCCURRED__TYPE__FOREGROUND_DISPATCH,
@@ -832,8 +871,7 @@ class NfcDispatcher {
             return screenUnlocked ? DISPATCH_UNLOCK : DISPATCH_SUCCESS;
         }
 
-        if (NfcWifiProtectedSetup.tryNfcWifiSetup(
-                ndef, mContext, mNfcOemExtensionCallback)) {
+        if (NfcWifiProtectedSetup.tryNfcWifiSetup(ndef, mContext, mNfcOemExtensionCallback)) {
             if (DBG) Log.i(TAG, "dispatchTag: matched NFC WPS TOKEN");
             NfcStatsLog.write(
                     NfcStatsLog.NFC_TAG_OCCURRED,
@@ -859,8 +897,8 @@ class NfcDispatcher {
             }
             // Restrict to mime-types in allowlist.
             String ndefMimeType = message.getRecords()[0].toMimeType();
-            if (provisioningMimes == null ||
-                    !(Arrays.asList(provisioningMimes).contains(ndefMimeType))) {
+            if (provisioningMimes == null
+                    || !(Arrays.asList(provisioningMimes).contains(ndefMimeType))) {
                 Log.e(TAG, "dispatchTag: Dropping NFC intent in provisioning mode.");
                 return DISPATCH_FAIL;
             }
@@ -891,12 +929,13 @@ class NfcDispatcher {
         }
 
         if (DBG) Log.i(TAG, "dispatchTag: no match");
-        NfcStatsLog.write(NfcStatsLog.NFC_TAG_OCCURRED,
-              NfcStatsLog.NFC_TAG_OCCURRED__TYPE__OTHERS,
-              -1,
-              tag.getTechCodeList(),
-              BluetoothProtoEnums.MAJOR_CLASS_UNCATEGORIZED,
-              "");
+        NfcStatsLog.write(
+                NfcStatsLog.NFC_TAG_OCCURRED,
+                NfcStatsLog.NFC_TAG_OCCURRED__TYPE__OTHERS,
+                -1,
+                tag.getTechCodeList(),
+                BluetoothProtoEnums.MAJOR_CLASS_UNCATEGORIZED,
+                "");
         return DISPATCH_FAIL;
     }
 
@@ -905,49 +944,48 @@ class NfcDispatcher {
     }
 
     /**
-     * Checks for the presence of a URL stored in a tag with tech NfcBarcode.
-     * If found, decodes URL and returns NdefMessage message containing an
-     * NdefRecord containing the decoded URL. If not found, returns null.
+     * Checks for the presence of a URL stored in a tag with tech NfcBarcode. If found, decodes URL
+     * and returns NdefMessage message containing an NdefRecord containing the decoded URL. If not
+     * found, returns null.
      *
-     * URLs are decoded as follows:
+     * <p>URLs are decoded as follows:
      *
-     * Ignore first byte (which is 0x80 ORd with a manufacturer ID, corresponding
-     * to ISO/IEC 7816-6).
-     * The second byte describes the payload data format. There are four defined data
-     * format values that identify URL data. Depending on the data format value, the
-     * associated prefix is appended to the URL data:
+     * <p>Ignore first byte (which is 0x80 ORd with a manufacturer ID, corresponding to ISO/IEC
+     * 7816-6). The second byte describes the payload data format. There are four defined data
+     * format values that identify URL data. Depending on the data format value, the associated
+     * prefix is appended to the URL data:
      *
-     * 0x01: URL with "http://www." prefix
-     * 0x02: URL with "https://www." prefix
-     * 0x03: URL with "http://" prefix
-     * 0x04: URL with "https://" prefix
+     * <p>0x01: URL with "http://www." prefix 0x02: URL with "https://www." prefix 0x03: URL with
+     * "http://" prefix 0x04: URL with "https://" prefix
      *
-     * Other data format values do not identify URL data and are not handled by this function.
-     * URL payload is encoded in US-ASCII, following the limitations defined in RFC3987.
-     * see http://www.ietf.org/rfc/rfc3987.txt
+     * <p>Other data format values do not identify URL data and are not handled by this function.
+     * URL payload is encoded in US-ASCII, following the limitations defined in RFC3987. see
+     * http://www.ietf.org/rfc/rfc3987.txt
      *
-     * The final two bytes of a tag with tech NfcBarcode are always reserved for CRC data,
-     * and are therefore not part of the payload. They are ignored in the decoding of a URL.
+     * <p>The final two bytes of a tag with tech NfcBarcode are always reserved for CRC data, and
+     * are therefore not part of the payload. They are ignored in the decoding of a URL.
      *
-     * The default assumption is that the URL occupies the entire payload of the NfcBarcode
-     * ID and all bytes of the NfcBarcode payload are decoded until the CRC (final two bytes)
-     * is reached. However, the OPTIONAL early terminator byte 0xfe can be used to signal
-     * an early end of the URL. Once this function reaches an early terminator byte 0xfe,
-     * URL decoding stops and the NdefMessage is created and returned. Any payload data after
-     * the first early terminator byte is ignored for the purposes of URL decoding.
+     * <p>The default assumption is that the URL occupies the entire payload of the NfcBarcode ID
+     * and all bytes of the NfcBarcode payload are decoded until the CRC (final two bytes) is
+     * reached. However, the OPTIONAL early terminator byte 0xfe can be used to signal an early end
+     * of the URL. Once this function reaches an early terminator byte 0xfe, URL decoding stops and
+     * the NdefMessage is created and returned. Any payload data after the first early terminator
+     * byte is ignored for the purposes of URL decoding.
      */
     private NdefMessage decodeNfcBarcodeUri(NfcBarcode nfcBarcode) {
-        final byte URI_PREFIX_HTTP_WWW  = (byte) 0x01; // "http://www."
+        final byte URI_PREFIX_HTTP_WWW = (byte) 0x01; // "http://www."
         final byte URI_PREFIX_HTTPS_WWW = (byte) 0x02; // "https://www."
-        final byte URI_PREFIX_HTTP      = (byte) 0x03; // "http://"
-        final byte URI_PREFIX_HTTPS     = (byte) 0x04; // "https://"
+        final byte URI_PREFIX_HTTP = (byte) 0x03; // "http://"
+        final byte URI_PREFIX_HTTPS = (byte) 0x04; // "https://"
 
         NdefMessage message = null;
         byte[] tagId = nfcBarcode.getTag().getId();
         // All tags of NfcBarcode technology and Kovio type have lengths of a multiple of 16 bytes
         if (tagId.length >= 4
-                && (tagId[1] == URI_PREFIX_HTTP_WWW || tagId[1] == URI_PREFIX_HTTPS_WWW
-                    || tagId[1] == URI_PREFIX_HTTP || tagId[1] == URI_PREFIX_HTTPS)) {
+                && (tagId[1] == URI_PREFIX_HTTP_WWW
+                        || tagId[1] == URI_PREFIX_HTTPS_WWW
+                        || tagId[1] == URI_PREFIX_HTTP
+                        || tagId[1] == URI_PREFIX_HTTPS)) {
             // Look for optional URI terminator (0xfe), used to indicate the end of a URI prior to
             // the end of the full NfcBarcode payload. No terminator means that the URI occupies the
             // entire length of the payload field. Exclude checking the CRC in the final two bytes
@@ -960,15 +998,20 @@ class NfcDispatcher {
             }
             byte[] payload = new byte[end - 1]; // Skip also first byte (manufacturer ID)
             System.arraycopy(tagId, 1, payload, 0, payload.length);
-            NdefRecord uriRecord = new NdefRecord(
-                    NdefRecord.TNF_WELL_KNOWN, NdefRecord.RTD_URI, tagId, payload);
+            NdefRecord uriRecord =
+                    new NdefRecord(NdefRecord.TNF_WELL_KNOWN, NdefRecord.RTD_URI, tagId, payload);
             message = new NdefMessage(uriRecord);
         }
         return message;
     }
 
-    boolean tryOverrides(DispatchInfo dispatch, Tag tag, NdefMessage message, PendingIntent overrideIntent,
-            IntentFilter[] overrideFilters, String[][] overrideTechLists) {
+    boolean tryOverrides(
+            DispatchInfo dispatch,
+            Tag tag,
+            NdefMessage message,
+            PendingIntent overrideIntent,
+            IntentFilter[] overrideFilters,
+            String[][] overrideTechLists) {
         if (overrideIntent == null) {
             return false;
         }
@@ -981,11 +1024,11 @@ class NfcDispatcher {
         // NDEF
         if (message != null) {
             intent = dispatch.setNdefIntent();
-            if (intent != null &&
-                    isFilterMatch(intent, overrideFilters, overrideTechLists != null)) {
+            if (intent != null
+                    && isFilterMatch(intent, overrideFilters, overrideTechLists != null)) {
                 try {
-                    overrideIntent.send(mContext, Activity.RESULT_OK, intent, null, null, null,
-                            optionsBundle);
+                    overrideIntent.send(
+                            mContext, Activity.RESULT_OK, intent, null, null, null, optionsBundle);
                     if (DBG) Log.i(TAG, "tryOverrides: matched NDEF override");
                     return true;
                 } catch (CanceledException e) {
@@ -999,8 +1042,8 @@ class NfcDispatcher {
         intent = dispatch.setTechIntent();
         if (isTechMatch(tag, overrideTechLists)) {
             try {
-                overrideIntent.send(mContext, Activity.RESULT_OK, intent, null, null, null,
-                        optionsBundle);
+                overrideIntent.send(
+                        mContext, Activity.RESULT_OK, intent, null, null, null, optionsBundle);
                 if (DBG) Log.i(TAG, "tryOverrides: matched TECH override");
                 return true;
             } catch (CanceledException e) {
@@ -1013,8 +1056,8 @@ class NfcDispatcher {
         intent = dispatch.setTagIntent();
         if (isFilterMatch(intent, overrideFilters, overrideTechLists != null)) {
             try {
-                overrideIntent.send(mContext, Activity.RESULT_OK, intent, null, null, null,
-                        optionsBundle);
+                overrideIntent.send(
+                        mContext, Activity.RESULT_OK, intent, null, null, null, optionsBundle);
                 if (DBG) Log.i(TAG, "tryOverrides: matched TAG override");
                 return true;
             } catch (CanceledException e) {
@@ -1033,7 +1076,7 @@ class NfcDispatcher {
                 }
             }
         } else if (!hasTechFilter) {
-            return true;  // always match if both filters and techlists are null
+            return true; // always match if both filters and techlists are null
         }
         return false;
     }
@@ -1057,7 +1100,7 @@ class NfcDispatcher {
         if (message == null || mNfcOemExtensionCallback == null) {
             return false;
         }
-        return receiveOemCallbackResult(tag,message);
+        return receiveOemCallbackResult(tag, message);
     }
 
     private String getAidFromGestureTag(Tag tag) {
@@ -1070,17 +1113,17 @@ class NfcDispatcher {
         return null;
     }
 
-    boolean tryActivityOrLaunchAppStore(DispatchInfo dispatch, List<String> packages,
-        boolean isAar) {
+    boolean tryActivityOrLaunchAppStore(
+            DispatchInfo dispatch, List<String> packages, boolean isAar) {
         return tryActivityOrLaunchAppStore(dispatch, packages, isAar, false);
     }
 
-    boolean tryActivityOrLaunchAppStore(DispatchInfo dispatch, List<String> packages,
-            boolean isAar, boolean provisioningOnly) {
+    boolean tryActivityOrLaunchAppStore(
+            DispatchInfo dispatch, List<String> packages, boolean isAar, boolean provisioningOnly) {
         for (String pkg : packages) {
             dispatch.intent.setPackage(pkg);
             if (dispatch.tryStartActivitySafer()) {
-                if (DBG)  {
+                if (DBG) {
                     if (isAar) {
                         Log.i(TAG, "tryActivityOrLaunchAppStore: matched AAR to NDEF");
                     } else {
@@ -1102,11 +1145,12 @@ class NfcDispatcher {
             PackageManager pm;
             for (UserHandle uh : luh) {
                 try {
-                    pm = mContext.createPackageContextAsUser("android", 0,
-                            uh).getPackageManager();
+                    pm = mContext.createPackageContextAsUser("android", 0, uh).getPackageManager();
                 } catch (NameNotFoundException e) {
-                    Log.e(TAG, "tryActivityOrLaunchAppStore: "
-                            + "Could not create user package context");
+                    Log.e(
+                            TAG,
+                            "tryActivityOrLaunchAppStore: "
+                                    + "Could not create user package context");
                     return false;
                 }
                 Intent appLaunchIntent = pm.getLaunchIntentForPackage(firstPackage);
@@ -1118,17 +1162,22 @@ class NfcDispatcher {
                         appLaunchIntent.putExtra(NfcAdapter.EXTRA_AID, aid);
                     }
                     ResolveInfo ri = pm.resolveActivity(appLaunchIntent, 0);
-                    if (ri != null && ri.activityInfo != null && ri.activityInfo.exported
+                    if (ri != null
+                            && ri.activityInfo != null
+                            && ri.activityInfo.exported
                             && dispatch.tryStartActivity(appLaunchIntent)) {
-                        if (DBG)  {
+                        if (DBG) {
                             if (isAar) {
-                                Log.i(TAG, "tryActivityOrLaunchAppStore: "
-                                        + "matched AAR to application launch");
+                                Log.i(
+                                        TAG,
+                                        "tryActivityOrLaunchAppStore: "
+                                                + "matched AAR to application launch");
                             } else {
-                                Log.i(TAG, "tryActivityOrLaunchAppStore: "
-                                        + "matched OEM to application launch");
+                                Log.i(
+                                        TAG,
+                                        "tryActivityOrLaunchAppStore: "
+                                                + "matched OEM to application launch");
                             }
-
                         }
                         return true;
                     }
@@ -1142,7 +1191,7 @@ class NfcDispatcher {
                 marketIntent = getOemAppSearchIntent(firstPackage);
             }
             if (marketIntent != null && dispatch.tryStartActivity(marketIntent)) {
-                if (DBG)  {
+                if (DBG) {
                     if (isAar) {
                         Log.i(TAG, "tryActivityOrLaunchAppStore: matched AAR to market launch");
                     } else {
@@ -1217,11 +1266,13 @@ class NfcDispatcher {
 
         for (UserHandle uh : luh) {
             try {
-                PackageManager pm = mContext.createPackageContextAsUser("android", 0,
-                        uh).getPackageManager();
+                PackageManager pm =
+                        mContext.createPackageContextAsUser("android", 0, uh).getPackageManager();
                 ResolveInfo ri = pm.resolveActivity(intent, 0);
 
-                if (ri != null && ri.activityInfo != null && ri.activityInfo.exported
+                if (ri != null
+                        && ri.activityInfo != null
+                        && ri.activityInfo.exported
                         && dispatch.tryStartActivitySafer()) {
                     if (DBG) Log.i(TAG, "tryNdef: matched NDEF");
                     return true;
@@ -1257,8 +1308,8 @@ class NfcDispatcher {
                 return null;
             }
             try {
-                boolean success = latch.await(
-                        WAIT_FOR_OEM_CALLBACK_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+                boolean success =
+                        latch.await(WAIT_FOR_OEM_CALLBACK_TIMEOUT_MS, TimeUnit.MILLISECONDS);
                 if (!success) {
                     return null;
                 } else {
@@ -1271,6 +1322,7 @@ class NfcDispatcher {
         }
         return null;
     }
+
     boolean tryTech(DispatchInfo dispatch, Tag tag) {
         dispatch.setTechIntent();
 
@@ -1290,8 +1342,7 @@ class NfcDispatcher {
 
         for (UserHandle uh : luh) {
             try {
-                pm = mContext.createPackageContextAsUser("android", 0,
-                        uh).getPackageManager();
+                pm = mContext.createPackageContextAsUser("android", 0, uh).getPackageManager();
             } catch (NameNotFoundException e) {
                 Log.e(TAG, "tryTech: Could not create user package context");
                 return false;
@@ -1299,8 +1350,7 @@ class NfcDispatcher {
             // Check each registered activity to see if it matches
             for (ComponentInfo info : registered) {
                 // Don't allow wild card matching
-                if (filterMatch(tagTechs, info.techs)
-                        && isComponentEnabled(pm, info.resolveInfo)) {
+                if (filterMatch(tagTechs, info.techs) && isComponentEnabled(pm, info.resolveInfo)) {
                     // Add the activity as a match if it's not already in the list
                     // Check if exported flag is not explicitly set to false to prevent
                     // SecurityExceptions.
@@ -1311,8 +1361,11 @@ class NfcDispatcher {
                             matches.add(info.resolveInfo);
                         } else {
                             String pkgName = info.resolveInfo.activityInfo.packageName;
-                            String appName = mContext.getPackageManager().getApplicationLabel(
-                                    info.resolveInfo.activityInfo.applicationInfo).toString();
+                            String appName =
+                                    mContext.getPackageManager()
+                                            .getApplicationLabel(
+                                                    info.resolveInfo.activityInfo.applicationInfo)
+                                            .toString();
                             int userId = uh.getIdentifier();
                             Map<String, Boolean> preflist =
                                     mNfcAdapter.getTagIntentAppPreferenceForUser(userId);
@@ -1375,8 +1428,8 @@ class NfcDispatcher {
             } else {
                 intent = new Intent(mContext, TechListChooserActivity.class);
                 intent.putExtra(Intent.EXTRA_INTENT, dispatch.intent);
-                intent.putParcelableArrayListExtra(TechListChooserActivity.EXTRA_RESOLVE_INFOS,
-                        matches);
+                intent.putParcelableArrayListExtra(
+                        TechListChooserActivity.EXTRA_RESOLVE_INFOS, matches);
             }
             if (DBG) Log.i(TAG, "tryTech: matched multiple TECH");
             NfcStatsLog.write(NfcStatsLog.NFC_READER_CONFLICT_OCCURRED);
@@ -1400,7 +1453,8 @@ class NfcDispatcher {
         HandoverDataParser.BluetoothHandoverData handover = mHandoverDataParser.parseBluetooth(m);
         if (handover == null || !handover.valid) return false;
         UserManager um = mContext.getSystemService(UserManager.class);
-        if (um.hasUserRestrictionForUser(UserManager.DISALLOW_CONFIG_BLUETOOTH,
+        if (um.hasUserRestrictionForUser(
+                UserManager.DISALLOW_CONFIG_BLUETOOTH,
                 // hasUserRestriction does not support UserHandle.CURRENT
                 UserHandle.of(ActivityManager.getCurrentUser()))) {
             return false;
@@ -1409,7 +1463,7 @@ class NfcDispatcher {
         Intent intent = new Intent(mContext, PeripheralHandoverService.class);
         intent.putExtra(PeripheralHandoverService.EXTRA_PERIPHERAL_DEVICE, handover.device);
         intent.putExtra(
-            PeripheralHandoverService.EXTRA_PERIPHERAL_NAME, getPeripheralName(handover));
+                PeripheralHandoverService.EXTRA_PERIPHERAL_NAME, getPeripheralName(handover));
         intent.putExtra(PeripheralHandoverService.EXTRA_PERIPHERAL_TRANSPORT, handover.transport);
         if (handover.oobData != null) {
             intent.putExtra(PeripheralHandoverService.EXTRA_PERIPHERAL_OOB_DATA, handover.oobData);
@@ -1428,43 +1482,49 @@ class NfcDispatcher {
             bundle.putBinder("oem_callback", mNfcOemExtensionCallback.asBinder());
             intent.putExtras(bundle);
         }
-        Context contextAsUser = mContext.createContextAsUser(
-            UserHandle.of(ActivityManager.getCurrentUser()), /* flags= */ 0);
+        Context contextAsUser =
+                mContext.createContextAsUser(
+                        UserHandle.of(ActivityManager.getCurrentUser()), /* flags= */ 0);
         contextAsUser.startService(intent);
 
         int btClass = BluetoothProtoEnums.MAJOR_CLASS_UNCATEGORIZED;
         String btName = "";
         if (handover.btClass != null) {
             if (DBG) {
-                Log.d(TAG, "tryPeripheralHandover: handover.btClass: "
-                        + handover.btClass.getMajorDeviceClass());
+                Log.d(
+                        TAG,
+                        "tryPeripheralHandover: handover.btClass: "
+                                + handover.btClass.getMajorDeviceClass());
             }
             btClass = handover.btClass.getMajorDeviceClass();
 
-            Set<Integer> knownBtClasses = Set.of(BluetoothProtoEnums.MAJOR_CLASS_MISC,
-                    BluetoothProtoEnums.MAJOR_CLASS_COMPUTER,
-                    BluetoothProtoEnums.MAJOR_CLASS_PHONE,
-                    BluetoothProtoEnums.MAJOR_CLASS_NETWORKING,
-                    BluetoothProtoEnums.MAJOR_CLASS_AUDIO_VIDEO,
-                    BluetoothProtoEnums.MAJOR_CLASS_PERIPHERAL,
-                    BluetoothProtoEnums.MAJOR_CLASS_IMAGING,
-                    BluetoothProtoEnums.MAJOR_CLASS_WEARABLE,
-                    BluetoothProtoEnums.MAJOR_CLASS_TOY,
-                    BluetoothProtoEnums.MAJOR_CLASS_HEALTH);
+            Set<Integer> knownBtClasses =
+                    Set.of(
+                            BluetoothProtoEnums.MAJOR_CLASS_MISC,
+                            BluetoothProtoEnums.MAJOR_CLASS_COMPUTER,
+                            BluetoothProtoEnums.MAJOR_CLASS_PHONE,
+                            BluetoothProtoEnums.MAJOR_CLASS_NETWORKING,
+                            BluetoothProtoEnums.MAJOR_CLASS_AUDIO_VIDEO,
+                            BluetoothProtoEnums.MAJOR_CLASS_PERIPHERAL,
+                            BluetoothProtoEnums.MAJOR_CLASS_IMAGING,
+                            BluetoothProtoEnums.MAJOR_CLASS_WEARABLE,
+                            BluetoothProtoEnums.MAJOR_CLASS_TOY,
+                            BluetoothProtoEnums.MAJOR_CLASS_HEALTH);
 
             if (!knownBtClasses.contains(btClass)) {
                 // invalid values out of defined enum
                 btClass = BluetoothProtoEnums.MAJOR_CLASS_UNCATEGORIZED;
 
-            } else if (btClass != BluetoothProtoEnums.MAJOR_CLASS_UNCATEGORIZED &&
-                    btClass != BluetoothProtoEnums.MAJOR_CLASS_HEALTH) {
+            } else if (btClass != BluetoothProtoEnums.MAJOR_CLASS_UNCATEGORIZED
+                    && btClass != BluetoothProtoEnums.MAJOR_CLASS_HEALTH) {
                 // do not collect names for HEALTH and UNKNOWN
                 if (DBG) Log.d(TAG, "tryPeripheralHandover: handover.name: " + handover.name);
                 btName = handover.name;
             }
         }
 
-        NfcStatsLog.write(NfcStatsLog.NFC_TAG_OCCURRED,
+        NfcStatsLog.write(
+                NfcStatsLog.NFC_TAG_OCCURRED,
                 NfcStatsLog.NFC_TAG_OCCURRED__TYPE__BT_PAIRING,
                 -1,
                 tag.getTechCodeList(),
@@ -1474,15 +1534,13 @@ class NfcDispatcher {
         return true;
     }
 
-
     /**
      * Tells the ActivityManager to resume allowing app switches.
      *
-     * If the current app called stopAppSwitches() then our startActivity() can
-     * be delayed for several seconds. This happens with the default home
-     * screen.  As a system service we can override this behavior with
-     * resumeAppSwitches().
-    */
+     * <p>If the current app called stopAppSwitches() then our startActivity() can be delayed for
+     * several seconds. This happens with the default home screen. As a system service we can
+     * override this behavior with resumeAppSwitches().
+     */
     void resumeAppSwitches() {
         //// Should be auto resumed after S
         // try {
@@ -1503,16 +1561,16 @@ class NfcDispatcher {
     }
 
     static String checkForAar(NdefRecord record) {
-        if (record.getTnf() == NdefRecord.TNF_EXTERNAL_TYPE &&
-                Arrays.equals(record.getType(), NdefRecord.RTD_ANDROID_APP)) {
+        if (record.getTnf() == NdefRecord.TNF_EXTERNAL_TYPE
+                && Arrays.equals(record.getType(), NdefRecord.RTD_ANDROID_APP)) {
             return new String(record.getPayload(), StandardCharsets.US_ASCII);
         }
         return null;
     }
 
     /**
-     * Returns an intent that can be used to find an application not currently
-     * installed on the device.
+     * Returns an intent that can be used to find an application not currently installed on the
+     * device.
      */
     static Intent getAppSearchIntent(String pkg) {
         Intent market = new Intent(Intent.ACTION_VIEW);
@@ -1522,13 +1580,13 @@ class NfcDispatcher {
 
     static boolean isComponentEnabled(PackageManager pm, ResolveInfo info) {
         boolean enabled = false;
-        ComponentName compname = new ComponentName(
-                info.activityInfo.packageName, info.activityInfo.name);
+        ComponentName compname =
+                new ComponentName(info.activityInfo.packageName, info.activityInfo.name);
         try {
             // Note that getActivityInfo() will internally call
             // isEnabledLP() to determine whether the component
             // enabled. If it's not, null is returned.
-            if (pm.getActivityInfo(compname,0) != null) {
+            if (pm.getActivityInfo(compname, 0) != null) {
                 enabled = true;
             }
         } catch (PackageManager.NameNotFoundException e) {
@@ -1541,10 +1599,16 @@ class NfcDispatcher {
     }
 
     boolean showWebLinkConfirmation(DispatchInfo dispatch) {
-        PendingIntent pIntent = PendingIntent.getActivity(mContext, 0, dispatch.rootIntent,
-                PendingIntent.FLAG_ONE_SHOT | PendingIntent.FLAG_IMMUTABLE
-                        | PendingIntent.FLAG_UPDATE_CURRENT);
-        mNfcInjector.createNfcWeblinkNotification(mContext, dispatch.getUri(), pIntent)
+        PendingIntent pIntent =
+                PendingIntent.getActivity(
+                        mContext,
+                        0,
+                        dispatch.rootIntent,
+                        PendingIntent.FLAG_ONE_SHOT
+                                | PendingIntent.FLAG_IMMUTABLE
+                                | PendingIntent.FLAG_UPDATE_CURRENT);
+        mNfcInjector
+                .createNfcWeblinkNotification(mContext, dispatch.getUri(), pIntent)
                 .startNotification();
         return true;
     }
@@ -1604,23 +1668,25 @@ class NfcDispatcher {
         return mMessageHandler;
     }
 
-    final BroadcastReceiver mBluetoothStatusReceiver = new BroadcastReceiver() {
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            String action = intent.getAction();
-            if (action.equals(BluetoothAdapter.ACTION_STATE_CHANGED)) {
-                handleBluetoothStateChanged(intent);
-            }
-        }
+    final BroadcastReceiver mBluetoothStatusReceiver =
+            new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context context, Intent intent) {
+                    String action = intent.getAction();
+                    if (action.equals(BluetoothAdapter.ACTION_STATE_CHANGED)) {
+                        handleBluetoothStateChanged(intent);
+                    }
+                }
 
-        private void handleBluetoothStateChanged(Intent intent) {
-            int state = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE,
-                    BluetoothAdapter.ERROR);
-            if (state == BluetoothAdapter.STATE_OFF) {
-                mBluetoothEnabledByNfc.set(false);
-            }
-        }
-    };
+                private void handleBluetoothStateChanged(Intent intent) {
+                    int state =
+                            intent.getIntExtra(
+                                    BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR);
+                    if (state == BluetoothAdapter.STATE_OFF) {
+                        mBluetoothEnabledByNfc.set(false);
+                    }
+                }
+            };
 
     List<String> extractOemPackages(NdefMessage message) {
         if (mNfcOemExtensionCallback != null) {
@@ -1634,8 +1700,8 @@ class NfcDispatcher {
                 return new LinkedList<String>();
             }
             try {
-                boolean success = latch.await(
-                        WAIT_FOR_OEM_CALLBACK_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+                boolean success =
+                        latch.await(WAIT_FOR_OEM_CALLBACK_TIMEOUT_MS, TimeUnit.MILLISECONDS);
                 if (!success) {
                     return new LinkedList<String>();
                 } else {

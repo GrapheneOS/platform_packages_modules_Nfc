@@ -23,8 +23,7 @@ import android.os.Bundle;
 public class BaseReaderActivity extends Activity {
 
     // Intent action that's sent after the test condition is met.
-    protected static final String ACTION_TEST_PASSED =
-            "com.android.nfc.reader.ACTION_TEST_PASSED";
+    protected static final String ACTION_TEST_PASSED = "com.android.nfc.reader.ACTION_TEST_PASSED";
 
     private static BaseReaderActivity sInstance;
     private static java.util.concurrent.CountDownLatch sResumedLatch =
@@ -52,10 +51,11 @@ public class BaseReaderActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        getWindow().addFlags(
-                android.view.WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
-                | android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
-                | android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        getWindow()
+                .addFlags(
+                        android.view.WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
+                                | android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+                                | android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setContentView(R.layout.base_reader);
         sInstance = this;
         mAdapter = NfcAdapter.getDefaultAdapter(this);

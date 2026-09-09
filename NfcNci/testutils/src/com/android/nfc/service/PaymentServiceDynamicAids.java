@@ -15,13 +15,15 @@
  */
 package com.android.nfc.service;
 
-import com.android.nfc.utils.HceUtils;
 import android.content.ComponentName;
+
+import com.android.nfc.utils.HceUtils;
 
 public class PaymentServiceDynamicAids extends HceService {
     public static final ComponentName COMPONENT =
             new ComponentName(
                     "com.android.nfc.emulator", PaymentServiceDynamicAids.class.getName());
+
     public PaymentServiceDynamicAids() {
         super(
                 HceUtils.COMMAND_APDUS_BY_SERVICE.get(PaymentServiceDynamicAids.class.getName()),

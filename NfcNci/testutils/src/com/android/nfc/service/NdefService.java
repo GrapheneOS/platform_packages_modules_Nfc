@@ -22,9 +22,7 @@ import com.android.nfc.utils.HceUtils;
 
 public class NdefService extends HceService {
     public static final ComponentName COMPONENT =
-            new ComponentName(
-                    "com.android.nfc.emulator", NdefService.class.getName());
-
+            new ComponentName("com.android.nfc.emulator", NdefService.class.getName());
 
     public NdefService() {
         super(
@@ -36,5 +34,4 @@ public class NdefService extends HceService {
     public ComponentName getComponent() {
         return NdefService.COMPONENT;
     }
-
 }

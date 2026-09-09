@@ -60,11 +60,10 @@ public class HostNfcFEmulationManager {
 
     final Context mContext;
     final RegisteredT3tIdentifiersCache mT3tIdentifiersCache;
-    final Messenger mMessenger = new Messenger (new MessageHandler());
+    final Messenger mMessenger = new Messenger(new MessageHandler());
     final Object mLock;
 
-    @NonNull
-    private final StatsdUtils mStatsdUtils;
+    @NonNull private final StatsdUtils mStatsdUtils;
 
     // All variables below protected by mLock
     ComponentName mEnabledFgServiceName;
@@ -85,20 +84,17 @@ public class HostNfcFEmulationManager {
     int mState;
     byte[] mPendingPacket;
 
-    public HostNfcFEmulationManager(Context context,
-            RegisteredT3tIdentifiersCache t3tIdentifiersCache) {
+    public HostNfcFEmulationManager(
+            Context context, RegisteredT3tIdentifiersCache t3tIdentifiersCache) {
         mContext = context;
         mLock = new Object();
         mEnabledFgServiceName = null;
         mT3tIdentifiersCache = t3tIdentifiersCache;
         mState = STATE_IDLE;
-        mStatsdUtils =
-                new StatsdUtils(StatsdUtils.SE_NAME_HCEF, new StatsdUtilsContext());
+        mStatsdUtils = new StatsdUtils(StatsdUtils.SE_NAME_HCEF, new StatsdUtilsContext());
     }
 
-    /**
-     * Enabled Foreground NfcF service changed
-     */
+    /** Enabled Foreground NfcF service changed */
     public void onEnabledForegroundNfcFServiceChanged(int userId, ComponentName service) {
         synchronized (mLock) {
             mEnabledFgServiceUserId = userId;
@@ -142,21 +138,26 @@ public class HostNfcFEmulationManager {
                     return;
                 }
             }
-            if (resolvedService == null && mEnabledFgServiceName != null
+            if (resolvedService == null
+                    && mEnabledFgServiceName != null
                     && mEnabledFgServiceName.equals(resolvedServiceName)) {
                 resolvedService = mT3tIdentifiersCache.getEnabledForegroundServiceInfo();
             }
             int uid = resolvedService != null ? resolvedService.getUid() : -1;
             mStatsdUtils.setCardEmulationEventUid(uid);
             // Check if resolvedService is actually currently enabled
-            if (mEnabledFgServiceName == null ||
-                    !mEnabledFgServiceName.equals(resolvedServiceName)) {
+            if (mEnabledFgServiceName == null
+                    || !mEnabledFgServiceName.equals(resolvedServiceName)) {
                 mStatsdUtils.logCardEmulationWrongSettingEvent();
                 return;
             }
             if (DBG) {
-                Log.d(TAG, "onHostEmulationData: resolvedServiceName: "
-                        + resolvedServiceName.toString() + "mState: " + String.valueOf(mState));
+                Log.d(
+                        TAG,
+                        "onHostEmulationData: resolvedServiceName: "
+                                + resolvedServiceName.toString()
+                                + "mState: "
+                                + String.valueOf(mState));
             }
             switch (mState) {
                 case STATE_IDLE:
@@ -165,8 +166,7 @@ public class HostNfcFEmulationManager {
                     if (resolvedService == null) {
                         userId = mEnabledFgServiceUserId;
                     } else {
-                        userId = UserHandle.getUserHandleForUid(uid)
-                                .getIdentifier();
+                        userId = UserHandle.getUserHandleForUid(uid).getIdentifier();
                     }
                     Messenger existingService =
                             bindServiceIfNeededLocked(userId, resolvedServiceName);
@@ -231,11 +231,15 @@ public class HostNfcFEmulationManager {
 
     void sendDataToServiceLocked(Messenger service, byte[] data) {
         if (DBG) Log.d(TAG, "sendDataToServiceLocked");
-        if (DBG)  {
-            Log.d(TAG, "sendDataToServiceLocked: service: "
-                    + (service != null ? service.toString() : "null"));
-            Log.d(TAG, "sendDataToServiceLocked: mActiveService: "
-                    + (mActiveService != null ? mActiveService.toString() : "null"));
+        if (DBG) {
+            Log.d(
+                    TAG,
+                    "sendDataToServiceLocked: service: "
+                            + (service != null ? service.toString() : "null"));
+            Log.d(
+                    TAG,
+                    "sendDataToServiceLocked: mActiveService: "
+                            + (mActiveService != null ? mActiveService.toString() : "null"));
         }
         if (service != mActiveService) {
             sendDeactivateToActiveServiceLocked(HostNfcFService.DEACTIVATION_LINK_LOSS);
@@ -280,16 +284,22 @@ public class HostNfcFEmulationManager {
             Intent bindIntent = new Intent(HostNfcFService.SERVICE_INTERFACE);
             bindIntent.setComponent(service);
             try {
-                mServiceBound = mContext.bindServiceAsUser(bindIntent, mConnection,
-                        Context.BIND_AUTO_CREATE, UserHandle.of(userId));
+                mServiceBound =
+                        mContext.bindServiceAsUser(
+                                bindIntent,
+                                mConnection,
+                                Context.BIND_AUTO_CREATE,
+                                UserHandle.of(userId));
                 if (!mServiceBound) {
                     Log.e(TAG, "bindServiceIfNeededLocked: Could not bind service");
                 } else {
                     mServiceUserId = userId;
                 }
             } catch (SecurityException e) {
-                Log.e(TAG, "bindServiceIfNeededLocked: Could not bind service due "
-                        + "to security exception");
+                Log.e(
+                        TAG,
+                        "bindServiceIfNeededLocked: Could not bind service due "
+                                + "to security exception");
             }
             return null;
         }
@@ -317,46 +327,51 @@ public class HostNfcFEmulationManager {
         return bytesToString(data, nfcid2Offset, NFCID2_LENGTH);
     }
 
-    private ServiceConnection mConnection = new ServiceConnection() {
-        @Override
-        public void onServiceConnected(ComponentName name, IBinder service) {
-            synchronized (mLock) {
-                mService = new Messenger(service);
-                mServiceBound = true;
-                mServiceName = name;
-                Log.d(TAG, "onServiceConnected: Service bound");
-                mState = STATE_XFER;
-                // Send pending packet
-                if (mPendingPacket != null) {
-                    mStatsdUtils.notifyCardEmulationEventServiceBound();
-                    sendDataToServiceLocked(mService, mPendingPacket);
-                    mPendingPacket = null;
+    private ServiceConnection mConnection =
+            new ServiceConnection() {
+                @Override
+                public void onServiceConnected(ComponentName name, IBinder service) {
+                    synchronized (mLock) {
+                        mService = new Messenger(service);
+                        mServiceBound = true;
+                        mServiceName = name;
+                        Log.d(TAG, "onServiceConnected: Service bound");
+                        mState = STATE_XFER;
+                        // Send pending packet
+                        if (mPendingPacket != null) {
+                            mStatsdUtils.notifyCardEmulationEventServiceBound();
+                            sendDataToServiceLocked(mService, mPendingPacket);
+                            mPendingPacket = null;
+                        }
+                    }
                 }
-            }
-        }
 
-        @Override
-        public void onServiceDisconnected(ComponentName name) {
-            synchronized (mLock) {
-                Log.d(TAG, "onServiceDisconnected");
-                mService = null;
-                mServiceBound = false;
-                mServiceName = null;
-            }
-        }
-    };
+                @Override
+                public void onServiceDisconnected(ComponentName name) {
+                    synchronized (mLock) {
+                        Log.d(TAG, "onServiceDisconnected");
+                        mService = null;
+                        mServiceBound = false;
+                        mServiceName = null;
+                    }
+                }
+            };
 
     class MessageHandler extends Handler {
         @Override
         public void handleMessage(Message msg) {
-            synchronized(mLock) {
+            synchronized (mLock) {
                 if (mActiveService == null) {
-                    Log.d(TAG, "handleMessage: Dropping service response message; "
-                            + "service no longer active.");
+                    Log.d(
+                            TAG,
+                            "handleMessage: Dropping service response message; "
+                                    + "service no longer active.");
                     return;
                 } else if (!msg.replyTo.getBinder().equals(mActiveService.getBinder())) {
-                    Log.d(TAG, "handleMessage: Dropping service response message; "
-                            + "service no longer bound.");
+                    Log.d(
+                            TAG,
+                            "handleMessage: Dropping service response message; "
+                                    + "service no longer bound.");
                     return;
                 }
             }
@@ -375,7 +390,7 @@ public class HostNfcFEmulationManager {
                     return;
                 }
                 int state;
-                synchronized(mLock) {
+                synchronized (mLock) {
                     state = mState;
                 }
                 if (state == STATE_XFER) {
@@ -384,7 +399,8 @@ public class HostNfcFEmulationManager {
                     NfcService.getInstance().sendData(data);
                     mStatsdUtils.notifyCardEmulationEventResponseReceived();
                 } else {
-                    Log.d(TAG,
+                    Log.d(
+                            TAG,
                             "handleMessage: Dropping data, wrong state " + Integer.toString(state));
                 }
             }
@@ -392,7 +408,9 @@ public class HostNfcFEmulationManager {
     }
 
     static String bytesToString(byte[] bytes, int offset, int length) {
-        final char[] hexChars = {'0','1','2','3','4','5','6','7','8','9','A','B','C','D','E','F'};
+        final char[] hexChars = {
+            '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'
+        };
         char[] chars = new char[length * 2];
         int byteValue;
         for (int j = 0; j < length; j++) {
@@ -433,11 +451,10 @@ public class HostNfcFEmulationManager {
     /**
      * Dump debugging information as a HostNfcFEmulationManagerProto
      *
-     * Note:
-     * See proto definition in frameworks/base/core/proto/android/nfc/card_emulation.proto
+     * <p>Note: See proto definition in frameworks/base/core/proto/android/nfc/card_emulation.proto
      * When writing a nested message, must call {@link ProtoOutputStream#start(long)} before and
-     * {@link ProtoOutputStream#end(long)} after.
-     * Never reuse a proto field number. When removing a field, mark it as reserved.
+     * {@link ProtoOutputStream#end(long)} after. Never reuse a proto field number. When removing a
+     * field, mark it as reserved.
      */
     void dumpDebug(ProtoOutputStream proto) {
         if (mServiceBound) {
@@ -445,6 +462,7 @@ public class HostNfcFEmulationManager {
                     mServiceName, proto, HostNfcFEmulationManagerProto.SERVICE_NAME);
         }
     }
+
     @VisibleForTesting
     public String getEnabledFgServiceName() {
         if (mEnabledFgServiceName != null) {
@@ -474,5 +492,4 @@ public class HostNfcFEmulationManager {
     public ComponentName getServiceName() {
         return mServiceName;
     }
-
 }

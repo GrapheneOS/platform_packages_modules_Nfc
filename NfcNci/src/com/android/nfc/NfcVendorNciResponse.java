@@ -33,10 +33,14 @@ public class NfcVendorNciResponse {
     @Override
     public String toString() {
         return "NfcVendorNciResponse{"
-                + "status=" + status
-                + ", gid=" + gid
-                + ", oid=" + oid
-                + ", payload=" + Arrays.toString(payload)
+                + "status="
+                + status
+                + ", gid="
+                + gid
+                + ", oid="
+                + oid
+                + ", payload="
+                + Arrays.toString(payload)
                 + '}';
     }
 }

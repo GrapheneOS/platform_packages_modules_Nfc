@@ -25,7 +25,6 @@ import android.nfc.NfcAdapter;
 import android.os.Handler;
 import android.util.Log;
 
-import com.android.nfc.SharedPreferencesMigration;
 import com.android.nfc.cardemulation.RegisteredServicesCacheMigration;
 
 import java.lang.reflect.Method;
@@ -53,32 +52,37 @@ public class NfcMigrationBootCompleteReceiver extends BroadcastReceiver {
         if (Intent.ACTION_BOOT_COMPLETED.equals(action)) {
             PackageManager pm = context.getPackageManager();
             if (!pm.hasSystemFeature(FEATURE_NFC_ANY)) {
-                pm.setApplicationEnabledSetting(context.getPackageName(),
-                        PackageManager.COMPONENT_ENABLED_STATE_DISABLED, 0);
+                pm.setApplicationEnabledSetting(
+                        context.getPackageName(),
+                        PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                        0);
             } else {
                 mNfcAdapter = NfcAdapter.getDefaultAdapter(context);
                 if (mNfcAdapter == null) {
-                    Log.e(TAG, "Failed to get NFC adapter"); return;
+                    Log.e(TAG, "Failed to get NFC adapter");
+                    return;
                 }
                 SharedPreferencesMigration preferencesMigration =
                         new SharedPreferencesMigration(context);
-               if (!preferencesMigration.hasAlreadyMigrated()) {
-                   Handler handler = new Handler();
-                   // Let NFC stack handle user unlock before doing the migration.
-                   handler.post(()  -> {
-                       Log.d(TAG, "onReceive: Starting NFC data Migration");
-                       indicateDataMigration(true);
-                       preferencesMigration.handleMigration();
-                       RegisteredServicesCacheMigration cacheMigration =
-                               new RegisteredServicesCacheMigration(context);
-                       cacheMigration.handleMigration();
-                       preferencesMigration.markMigrationComplete();
-                       indicateDataMigration(false);
-                       pm.setComponentEnabledSetting(new ComponentName(context, this.getClass()),
-                           PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                           PackageManager.DONT_KILL_APP);
-                   });
-               }
+                if (!preferencesMigration.hasAlreadyMigrated()) {
+                    Handler handler = new Handler();
+                    // Let NFC stack handle user unlock before doing the migration.
+                    handler.post(
+                            () -> {
+                                Log.d(TAG, "onReceive: Starting NFC data Migration");
+                                indicateDataMigration(true);
+                                preferencesMigration.handleMigration();
+                                RegisteredServicesCacheMigration cacheMigration =
+                                        new RegisteredServicesCacheMigration(context);
+                                cacheMigration.handleMigration();
+                                preferencesMigration.markMigrationComplete();
+                                indicateDataMigration(false);
+                                pm.setComponentEnabledSetting(
+                                        new ComponentName(context, this.getClass()),
+                                        PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                                        PackageManager.DONT_KILL_APP);
+                            });
+                }
             }
         }
     }

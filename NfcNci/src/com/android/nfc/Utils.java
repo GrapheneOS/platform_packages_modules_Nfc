@@ -45,8 +45,8 @@ import java.util.Objects;
 
 public final class Utils {
     private static final String TAG = "Utils";
-    private Utils() {
-    }
+
+    private Utils() {}
 
     /**
      * Returns true if the given {@code array} contains the given element.
@@ -67,8 +67,10 @@ public final class Utils {
         return false;
     }
 
-    /** Ported (this uses public API's as opposed to private fields used in the original impl from
-     * {@link IntentFilter#dumpDebug(ProtoOutputStream, long)} */
+    /**
+     * Ported (this uses public API's as opposed to private fields used in the original impl from
+     * {@link IntentFilter#dumpDebug(ProtoOutputStream, long)}
+     */
     public static void dumpDebugIntentFilter(
             @NonNull IntentFilter intentFilter, @NonNull ProtoOutputStream proto, long fieldId) {
         long token = proto.start(fieldId);
@@ -83,18 +85,17 @@ public final class Utils {
         }
         for (int i = 0; i < intentFilter.countDataSchemeSpecificParts(); i++) {
             dumpDebugPatternMatcher(
-                    intentFilter.getDataSchemeSpecificPart(i), proto,
+                    intentFilter.getDataSchemeSpecificPart(i),
+                    proto,
                     IntentFilterProto.DATA_SCHEME_SPECS);
         }
         for (int i = 0; i < intentFilter.countDataAuthorities(); i++) {
             dumpDebugAuthorityEntry(
-                    intentFilter.getDataAuthority(i), proto,
-                    IntentFilterProto.DATA_AUTHORITIES);
+                    intentFilter.getDataAuthority(i), proto, IntentFilterProto.DATA_AUTHORITIES);
         }
         for (int i = 0; i < intentFilter.countDataPaths(); i++) {
             dumpDebugPatternMatcher(
-                    intentFilter.getDataPath(i), proto,
-                    IntentFilterProto.DATA_PATHS);
+                    intentFilter.getDataPath(i), proto, IntentFilterProto.DATA_PATHS);
         }
         for (int i = 0; i < intentFilter.countDataTypes(); i++) {
             proto.write(IntentFilterProto.DATA_TYPES, intentFilter.getDataType(i));
@@ -105,7 +106,7 @@ public final class Utils {
         }*/
 
         if (intentFilter.getPriority() != 0
-                /* || TODO(b/271463752): Get this info - hasPartialTypes() */) {
+        /* || TODO(b/271463752): Get this info - hasPartialTypes() */ ) {
             proto.write(IntentFilterProto.PRIORITY, intentFilter.getPriority());
             proto.write(IntentFilterProto.HAS_PARTIAL_TYPES, false /* hasPartialTypes() */);
         }
@@ -113,10 +114,14 @@ public final class Utils {
         proto.end(token);
     }
 
-    /** Ported (this uses public API's as opposed to private fields used in the original impl from
-     * {@link PatternMatcher#dumpDebug(ProtoOutputStream, long)} */
-    private static void dumpDebugPatternMatcher(@NonNull PatternMatcher patternMatcher,
-            @NonNull ProtoOutputStream proto, long fieldId) {
+    /**
+     * Ported (this uses public API's as opposed to private fields used in the original impl from
+     * {@link PatternMatcher#dumpDebug(ProtoOutputStream, long)}
+     */
+    private static void dumpDebugPatternMatcher(
+            @NonNull PatternMatcher patternMatcher,
+            @NonNull ProtoOutputStream proto,
+            long fieldId) {
         long token = proto.start(fieldId);
         proto.write(PatternMatcherProto.PATTERN, patternMatcher.getPath());
         proto.write(PatternMatcherProto.TYPE, patternMatcher.getType());
@@ -125,10 +130,13 @@ public final class Utils {
         proto.end(token);
     }
 
-    /** Ported (this uses public API's as opposed to private fields used in the original impl from
-     * {@link IntentFilter.AuthorityEntry#dumpDebug(ProtoOutputStream, long)} */
+    /**
+     * Ported (this uses public API's as opposed to private fields used in the original impl from
+     * {@link IntentFilter.AuthorityEntry#dumpDebug(ProtoOutputStream, long)}
+     */
     private static void dumpDebugAuthorityEntry(
-            @NonNull IntentFilter.AuthorityEntry authorityEntry, ProtoOutputStream proto,
+            @NonNull IntentFilter.AuthorityEntry authorityEntry,
+            ProtoOutputStream proto,
             long fieldId) {
         long token = proto.start(fieldId);
         // The public API's only give the orig host name. The fields in the proto are derived from
@@ -142,8 +150,10 @@ public final class Utils {
         proto.end(token);
     }
 
-    /** Ported (this uses public API's as opposed to private fields used in the original impl from
-     * {@link PendingIntent#dumpDebug(ProtoOutputStream, long)} */
+    /**
+     * Ported (this uses public API's as opposed to private fields used in the original impl from
+     * {@link PendingIntent#dumpDebug(ProtoOutputStream, long)}
+     */
     public static void dumpDebugPendingIntent(
             @NonNull PendingIntent pendingIntent, @NonNull ProtoOutputStream proto, long fieldId) {
         final long token = proto.start(fieldId);
@@ -169,21 +179,27 @@ public final class Utils {
         try {
             PackageManager pm =
                     context.createPackageContextAsUser("android", 0, UserHandle.of(userId))
-                    .getPackageManager();
+                            .getPackageManager();
             if (pm.checkPermission(NFC, pkgName) != PackageManager.PERMISSION_GRANTED) {
                 return false;
             }
-            packageInfo = pm.getPackageInfo(pkgName,
-                    (PackageManager.GET_PERMISSIONS
-                            | PackageManager.GET_SERVICES
-                            | PackageManager.MATCH_DISABLED_COMPONENTS));
+            packageInfo =
+                    pm.getPackageInfo(
+                            pkgName,
+                            (PackageManager.GET_PERMISSIONS
+                                    | PackageManager.GET_SERVICES
+                                    | PackageManager.MATCH_DISABLED_COMPONENTS));
             if (packageInfo == null) return false;
-            return Arrays.stream(packageInfo.services).map(serviceInfo->serviceInfo.permission)
-                    .filter(permission-> TextUtils.equals(permission, BIND_NFC_SERVICE ))
-                    .findFirst().isPresent();
+            return Arrays.stream(packageInfo.services)
+                    .map(serviceInfo -> serviceInfo.permission)
+                    .filter(permission -> TextUtils.equals(permission, BIND_NFC_SERVICE))
+                    .findFirst()
+                    .isPresent();
         } catch (PackageManager.NameNotFoundException | NullPointerException e) {
-            Log.e(TAG, "hasCeServicesWithValidPermissions: Could not create user package context"
-                    + packageInfo);
+            Log.e(
+                    TAG,
+                    "hasCeServicesWithValidPermissions: Could not create user package context"
+                            + packageInfo);
             return false;
         }
     }

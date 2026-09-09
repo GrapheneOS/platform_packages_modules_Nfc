@@ -131,10 +131,11 @@ public class NativeNfcManager implements DeviceHost {
         mIsoDepMaxTransceiveLength = getIsoDepMaxTransceiveLength();
         return ret;
     }
+
     boolean isObserveModeSupportedWithoutRfDeactivation() {
-        return mProprietaryCaps != null &&
-                mProprietaryCaps.getPassiveObserveMode() ==
-                        NfcProprietaryCaps.PassiveObserveMode.SUPPORT_WITHOUT_RF_DEACTIVATION;
+        return mProprietaryCaps != null
+                && mProprietaryCaps.getPassiveObserveMode()
+                        == NfcProprietaryCaps.PassiveObserveMode.SUPPORT_WITHOUT_RF_DEACTIVATION;
     }
 
     private native void doSetPartialInitMode(int mode);
@@ -214,13 +215,13 @@ public class NativeNfcManager implements DeviceHost {
     /**
      * Injects a NTF to the HAL.
      *
-     * This is only used for testing.
+     * <p>This is only used for testing.
      */
     public native void injectNtf(byte[] data);
 
     public boolean isProprietaryGetCapsSupported() {
         return mContext.getResources()
-                .getBoolean(com.android.nfc.R.bool.nfc_proprietary_getcaps_supported)
+                        .getBoolean(com.android.nfc.R.bool.nfc_proprietary_getcaps_supported)
                 && NfcProperties.get_caps_supported().orElse(true);
     }
 
@@ -228,8 +229,8 @@ public class NativeNfcManager implements DeviceHost {
     public boolean isObserveModeSupported() {
         // Check if the device overlay and HAL capabilities indicate that observe
         // mode is supported.
-        if (!mContext.getResources().getBoolean(
-                com.android.nfc.R.bool.nfc_observe_mode_supported)) {
+        if (!mContext.getResources()
+                .getBoolean(com.android.nfc.R.bool.nfc_observe_mode_supported)) {
             return false;
         }
         if (!NfcProperties.observe_mode_supported().orElse(true)) {
@@ -269,7 +270,7 @@ public class NativeNfcManager implements DeviceHost {
     public native boolean setFirmwareExitFrameTable(ExitFrame[] exitFrames, byte[] timeoutMs);
 
     @Override
-    public int   getT4TNfceePowerState() {
+    public int getT4TNfceePowerState() {
         return mT4tNfceeMgr.getT4TNfceePowerState();
     }
 
@@ -376,7 +377,6 @@ public class NativeNfcManager implements DeviceHost {
             byte[] techAPollingLoopAnnotation,
             byte[] extraAnnotation,
             boolean restart);
-
 
     @Override
     public void enableDiscovery(NfcDiscoveryParameters params, boolean restart) {
@@ -507,7 +507,7 @@ public class NativeNfcManager implements DeviceHost {
 
     @Override
     public NfcVendorNciResponse sendRawVendorCmd(int mt, int gid, int oid, byte[] payload) {
-        NfcVendorNciResponse res= nativeSendRawVendorCmd(mt, gid, oid, payload);
+        NfcVendorNciResponse res = nativeSendRawVendorCmd(mt, gid, oid, payload);
         return res;
     }
 
@@ -549,8 +549,12 @@ public class NativeNfcManager implements DeviceHost {
     }
 
     private void notifyEeAidSelected(byte[] aid, String eeName) {
-        Log.i(TAG, "notifyEeAidSelected: AID= " + HexFormat.of().formatHex(aid) + " selected by "
-                + eeName);
+        Log.i(
+                TAG,
+                "notifyEeAidSelected: AID= "
+                        + HexFormat.of().formatHex(aid)
+                        + " selected by "
+                        + eeName);
         mListener.onEeAidSelected(aid, eeName);
     }
 
@@ -590,19 +594,30 @@ public class NativeNfcManager implements DeviceHost {
             int type = p_data[pos + TLV_type_offset];
             int length = p_data[pos + TLV_len_offset];
             if (TLV_len_offset + length < TLV_gain_offset) {
-                Log.e(TAG, "notifyPollingLoopFrame: Length (" + length
-                        + ") is less than a polling frame, dropping.");
+                Log.e(
+                        TAG,
+                        "notifyPollingLoopFrame: Length ("
+                                + length
+                                + ") is less than a polling frame, dropping.");
                 break;
             }
             if (pos + TLV_header_len + length > data_len) {
                 // Frame is bigger than buffer.
-                Log.e(TAG, "notifyPollingLoopFrame: Polling frame data (" + pos + ", " + length
-                        + ") is longer than buffer data length (" + data_len + ").");
+                Log.e(
+                        TAG,
+                        "notifyPollingLoopFrame: Polling frame data ("
+                                + pos
+                                + ", "
+                                + length
+                                + ") is longer than buffer data length ("
+                                + data_len
+                                + ").");
                 break;
             }
             switch (type) {
                 case TAG_FIELD_CHANGE:
-                    frameType = p_data[pos + TLV_data_offset] != 0x00
+                    frameType =
+                            p_data[pos + TLV_data_offset] != 0x00
                                     ? PollingFrame.POLLING_LOOP_TYPE_ON
                                     : PollingFrame.POLLING_LOOP_TYPE_OFF;
                     break;
@@ -624,8 +639,9 @@ public class NativeNfcManager implements DeviceHost {
             }
             byte[] frameData = null;
             if (pos + TLV_header_len + length <= data_len) {
-                frameData = Arrays.copyOfRange(p_data, pos + TLV_data_offset,
-                    pos + TLV_header_len + length);
+                frameData =
+                        Arrays.copyOfRange(
+                                p_data, pos + TLV_data_offset, pos + TLV_header_len + length);
             }
             int gain = -1;
             if (pos + TLV_gain_offset <= data_len) {
@@ -636,8 +652,11 @@ public class NativeNfcManager implements DeviceHost {
             }
             long timestamp = 0;
             if (pos + TLV_timestamp_offset + 3 < data_len) {
-                timestamp = Integer.toUnsignedLong(ByteBuffer.wrap(p_data,
-                        pos + TLV_timestamp_offset, 4).order(ByteOrder.BIG_ENDIAN).getInt());
+                timestamp =
+                        Integer.toUnsignedLong(
+                                ByteBuffer.wrap(p_data, pos + TLV_timestamp_offset, 4)
+                                        .order(ByteOrder.BIG_ENDIAN)
+                                        .getInt());
             }
             pos += (TLV_header_len + length);
             frames.add(new PollingFrame(frameType, frameData, gain, timestamp, false));
@@ -672,16 +691,20 @@ public class NativeNfcManager implements DeviceHost {
     private void notifyWlcStopped(int wpt_end_condition) {
         mListener.onWlcStopped(wpt_end_condition);
     }
+
     private void notifyTagDiscovered(boolean discovered) {
         mListener.onTagRfDiscovered(discovered);
     }
+
     private void notifyVendorSpecificEvent(int event, int dataLen, byte[] pData) {
         if (pData.length < NCI_HEADER_MIN_LEN || dataLen != pData.length) {
             Log.e(TAG, "notifyVendorSpecificEvent: Invalid data");
             return;
         }
         if (android.nfc.Flags.nfcVendorCmd()) {
-            mListener.onVendorSpecificEvent(pData[NCI_GID_INDEX], pData[NCI_OID_INDEX],
+            mListener.onVendorSpecificEvent(
+                    pData[NCI_GID_INDEX],
+                    pData[NCI_OID_INDEX],
                     Arrays.copyOfRange(pData, OP_CODE_INDEX, pData.length));
         }
     }
@@ -740,24 +763,25 @@ public class NativeNfcManager implements DeviceHost {
     /** wrappers for values */
     private static final int CAPS_OBSERVE_MODE_UNKNOWN =
             NFC_PROPRIETARY_CAPABILITIES_REPORTED__PASSIVE_OBSERVE_MODE__MODE_UNKNOWN;
+
     private static final int CAPS_OBSERVE_MODE_SUPPORT_WITH_RF_DEACTIVATION =
-          NFC_PROPRIETARY_CAPABILITIES_REPORTED__PASSIVE_OBSERVE_MODE__SUPPORT_WITH_RF_DEACTIVATION;
+            NFC_PROPRIETARY_CAPABILITIES_REPORTED__PASSIVE_OBSERVE_MODE__SUPPORT_WITH_RF_DEACTIVATION;
     private static final int CAPS_OBSERVE_MODE_SUPPORT_WITHOUT_RF_DEACTIVATION =
-       NFC_PROPRIETARY_CAPABILITIES_REPORTED__PASSIVE_OBSERVE_MODE__SUPPORT_WITHOUT_RF_DEACTIVATION;
+            NFC_PROPRIETARY_CAPABILITIES_REPORTED__PASSIVE_OBSERVE_MODE__SUPPORT_WITHOUT_RF_DEACTIVATION;
     private static final int CAPS_OBSERVE_MODE_NOT_SUPPORTED =
             NfcStatsLog.NFC_PROPRIETARY_CAPABILITIES_REPORTED__PASSIVE_OBSERVE_MODE__NOT_SUPPORTED;
 
     private static boolean isObserveModeSupportedCaps(NfcProprietaryCaps proprietaryCaps) {
         return proprietaryCaps.getPassiveObserveMode()
-            != NfcProprietaryCaps.PassiveObserveMode.NOT_SUPPORTED;
+                != NfcProprietaryCaps.PassiveObserveMode.NOT_SUPPORTED;
     }
 
-    private  boolean isReaderModeAnnotationSupportedCaps() {
+    private boolean isReaderModeAnnotationSupportedCaps() {
         return mProprietaryCaps != null && mProprietaryCaps.isReaderModeAnnotationSupported();
     }
 
     @Override
-    public  boolean isReaderModeAnnotationSupported() {
+    public boolean isReaderModeAnnotationSupported() {
         return isReaderModeAnnotationSupportedCaps();
     }
 
@@ -774,7 +798,8 @@ public class NativeNfcManager implements DeviceHost {
             observeModeStatsd = CAPS_OBSERVE_MODE_NOT_SUPPORTED;
         }
 
-        NfcStatsLog.write(NfcStatsLog.NFC_PROPRIETARY_CAPABILITIES_REPORTED,
+        NfcStatsLog.write(
+                NfcStatsLog.NFC_PROPRIETARY_CAPABILITIES_REPORTED,
                 observeModeStatsd,
                 proprietaryCaps.isPollingFrameNotificationSupported(),
                 proprietaryCaps.isPowerSavingModeSupported(),
@@ -786,10 +811,10 @@ public class NativeNfcManager implements DeviceHost {
     public void notifyObserveModeChanged(boolean enabled) {
         mListener.onObserveModeStateChanged(enabled);
     }
+
     /** Notifies remote endpoint removed */
     private void notifyEndpointRemoved(int reason) {
         mListener.onEndpointRemoved(reason);
-
     }
 
     @Override

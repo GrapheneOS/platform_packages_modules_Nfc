@@ -45,7 +45,7 @@ java_sdk_library {
     ],
     defaults: ["framework-module-defaults"],
     sdk_version: "module_current",
-    min_sdk_version: "37",
+    min_sdk_version: "36",
     installable: true,
     optimize: {
         enabled: false,

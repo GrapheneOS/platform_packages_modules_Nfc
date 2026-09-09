@@ -92,11 +92,10 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Pattern;
 
 /**
- * This class is inspired by android.content.pm.RegisteredServicesCache
- * That class was not re-used because it doesn't support dynamically
- * registering additional properties, but generates everything from
- * the manifest. Since we have some properties that are not in the manifest,
- * it's less suited.
+ * This class is inspired by android.content.pm.RegisteredServicesCache That class was not re-used
+ * because it doesn't support dynamically registering additional properties, but generates
+ * everything from the manifest. Since we have some properties that are not in the manifest, it's
+ * less suited.
  */
 public class RegisteredServicesCache {
     static final String XML_INDENT_OUTPUT_FEATURE =
@@ -112,6 +111,7 @@ public class RegisteredServicesCache {
     final AtomicReference<BroadcastReceiver> mReceiver;
 
     final Object mLock = new Object();
+
     // All variables below synchronized on mLock
 
     // mUserHandles holds the UserHandles of all the profiles that belong to current user
@@ -132,12 +132,10 @@ public class RegisteredServicesCache {
     static final String DEFAULT_T4T_NFCEE_AID = "D2760000850101";
 
     public interface Callback {
-        /**
-         * ServicesUpdated for specific userId.
-         */
-        void onServicesUpdated(int userId, List<ApduServiceInfo> services,
-                boolean validateInstalled);
-    };
+        /** ServicesUpdated for specific userId. */
+        void onServicesUpdated(
+                int userId, List<ApduServiceInfo> services, boolean validateInstalled);
+    }
 
     static class DynamicSettings {
         public final int uid;
@@ -152,7 +150,7 @@ public class RegisteredServicesCache {
         DynamicSettings(int uid) {
             this.uid = uid;
         }
-    };
+    }
 
     static class OtherServiceStatus {
         public final int uid;
@@ -162,24 +160,23 @@ public class RegisteredServicesCache {
             this.uid = uid;
             this.checked = checked;
         }
-    };
+    }
 
     @VisibleForTesting
     static class UserServices {
-        /**
-         * All services that have registered
-         */
+        /** All services that have registered */
         final HashMap<ComponentName, ApduServiceInfo> services =
                 new HashMap<>(); // Re-built at run-time
+
         final HashMap<ComponentName, DynamicSettings> dynamicSettings =
                 new HashMap<>(); // In memory cache of dynamic settings
-        final HashMap<ComponentName, OtherServiceStatus> others =
-                new HashMap<>();
-    };
+        final HashMap<ComponentName, OtherServiceStatus> others = new HashMap<>();
+    }
 
     @VisibleForTesting
     static class SettingsFile {
         final AtomicFile mFile;
+
         SettingsFile(Context context, String path) {
             File dir = context.getFilesDir();
             mFile = new AtomicFile(new File(dir, path));
@@ -216,16 +213,16 @@ public class RegisteredServicesCache {
 
     @VisibleForTesting
     interface ServiceParser {
-        ApduServiceInfo parseApduService(PackageManager packageManager,
-                                         ResolveInfo resolveInfo,
-                                         boolean onHost) throws XmlPullParserException, IOException;
+        ApduServiceInfo parseApduService(
+                PackageManager packageManager, ResolveInfo resolveInfo, boolean onHost)
+                throws XmlPullParserException, IOException;
     }
 
     private static class RealServiceParser implements ServiceParser {
 
         @Override
-        public ApduServiceInfo parseApduService(PackageManager packageManager,
-                                                ResolveInfo resolveInfo, boolean onHost)
+        public ApduServiceInfo parseApduService(
+                PackageManager packageManager, ResolveInfo resolveInfo, boolean onHost)
                 throws XmlPullParserException, IOException {
             return new ApduServiceInfo(packageManager, resolveInfo, onHost);
         }
@@ -254,7 +251,7 @@ public class RegisteredServicesCache {
         // Handle case where user context cannot be created
         Context userContext;
         try {
-            userContext = mContext.createContextAsUser(UserHandle.of(userId), /*flags=*/0);
+            userContext = mContext.createContextAsUser(UserHandle.of(userId), /* flags= */ 0);
         } catch (IllegalStateException e) {
             Log.e(TAG, "getProfileParentId: Cannot create context for user: " + userId);
             return userId; // Return original userId as fallback
@@ -263,39 +260,68 @@ public class RegisteredServicesCache {
     }
 
     public RegisteredServicesCache(Context context, Callback callback) {
-        this(context, callback, new SettingsFile(context, AID_XML_PATH),
-                new SettingsFile(context, OTHER_STATUS_PATH), new RealServiceParser(),
-                RoutingOptionManager.getInstance(), null);
+        this(
+                context,
+                callback,
+                new SettingsFile(context, AID_XML_PATH),
+                new SettingsFile(context, OTHER_STATUS_PATH),
+                new RealServiceParser(),
+                RoutingOptionManager.getInstance(),
+                null);
     }
 
-    public RegisteredServicesCache(Context context, Callback callback,
+    public RegisteredServicesCache(
+            Context context, Callback callback, com.android.nfc.NfcInjector nfcInjector) {
+        this(
+                context,
+                callback,
+                new SettingsFile(context, AID_XML_PATH),
+                new SettingsFile(context, OTHER_STATUS_PATH),
+                new RealServiceParser(),
+                RoutingOptionManager.getInstance(),
+                nfcInjector);
+    }
+
+    @VisibleForTesting
+    RegisteredServicesCache(
+            Context context, Callback callback, RoutingOptionManager routingOptionManager) {
+        this(
+                context,
+                callback,
+                new SettingsFile(context, AID_XML_PATH),
+                new SettingsFile(context, OTHER_STATUS_PATH),
+                new RealServiceParser(),
+                routingOptionManager,
+                null);
+    }
+
+    @VisibleForTesting
+    RegisteredServicesCache(
+            Context context,
+            Callback callback,
+            SettingsFile dynamicSettings,
+            SettingsFile otherSettings,
+            ServiceParser serviceParser,
+            RoutingOptionManager routingOptionManager) {
+        this(
+                context,
+                callback,
+                dynamicSettings,
+                otherSettings,
+                serviceParser,
+                routingOptionManager,
+                null);
+    }
+
+    @VisibleForTesting
+    RegisteredServicesCache(
+            Context context,
+            Callback callback,
+            SettingsFile dynamicSettings,
+            SettingsFile otherSettings,
+            ServiceParser serviceParser,
+            RoutingOptionManager routingOptionManager,
             com.android.nfc.NfcInjector nfcInjector) {
-        this(context, callback, new SettingsFile(context, AID_XML_PATH),
-                new SettingsFile(context, OTHER_STATUS_PATH), new RealServiceParser(),
-                RoutingOptionManager.getInstance(), nfcInjector);
-    }
-
-    @VisibleForTesting
-    RegisteredServicesCache(Context context, Callback callback,
-                                   RoutingOptionManager routingOptionManager) {
-        this(context, callback, new SettingsFile(context, AID_XML_PATH),
-                new SettingsFile(context, OTHER_STATUS_PATH), new RealServiceParser(),
-                routingOptionManager, null);
-    }
-
-    @VisibleForTesting
-    RegisteredServicesCache(Context context, Callback callback, SettingsFile dynamicSettings,
-                            SettingsFile otherSettings, ServiceParser serviceParser,
-                            RoutingOptionManager routingOptionManager) {
-        this(context, callback, dynamicSettings, otherSettings, serviceParser,
-                routingOptionManager, null);
-    }
-
-    @VisibleForTesting
-    RegisteredServicesCache(Context context, Callback callback, SettingsFile dynamicSettings,
-                            SettingsFile otherSettings, ServiceParser serviceParser,
-                            RoutingOptionManager routingOptionManager,
-                            com.android.nfc.NfcInjector nfcInjector) {
         mContext = context;
         mCallback = callback;
         mServiceParser = serviceParser;
@@ -303,83 +329,97 @@ public class RegisteredServicesCache {
 
         refreshUserProfiles(false);
 
-        final BroadcastReceiver receiver = new BroadcastReceiver() {
-            @Override
-            public void onReceive(Context context, Intent intent) {
-                final int uid = intent.getIntExtra(Intent.EXTRA_UID, -1);
-                String action = intent.getAction();
-                if (VDBG) Log.d(TAG, "onReceive: Intent action=" + action);
+        final BroadcastReceiver receiver =
+                new BroadcastReceiver() {
+                    @Override
+                    public void onReceive(Context context, Intent intent) {
+                        final int uid = intent.getIntExtra(Intent.EXTRA_UID, -1);
+                        String action = intent.getAction();
+                        if (VDBG) Log.d(TAG, "onReceive: Intent action=" + action);
 
-                if (mRoutingOptionManager.isRoutingTableOverrided()) {
-                    if (DEBUG) {
-                        Log.d(TAG, "onReceive: Routing table overrided. Skip invalidateCache()");
-                    }
-                }
-                if (uid == -1) return;
-                int userId = UserHandle.getUserHandleForUid(uid).getIdentifier();
-
-                int currentUser = ActivityManager.getCurrentUser();
-                if (currentUser != getProfileParentId(context, userId)) {
-                    // Cache will automatically be updated on user switch
-                    if (VDBG) {
-                        Log.d(TAG,
-                                "onReceive: Ignoring package change intent from non-current user");
-                    }
-                    return;
-                }
-                // If app not removed, check if the app has any valid CE services.
-                if (!Intent.ACTION_PACKAGE_REMOVED.equals(action) &&
-                        !Utils.hasCeServicesWithValidPermissions(mContext, intent, userId)) {
-                    if (VDBG) {
-                        Log.d(TAG, "onReceive: Ignoring package change intent from non-CE app");
-                    }
-                    return;
-                }
-
-                boolean replaced = intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)
-                        && (Intent.ACTION_PACKAGE_ADDED.equals(action)
-                        || Intent.ACTION_PACKAGE_REMOVED.equals(action));
-                if (!replaced) {
-                    if (DEBUG) {
-                        Uri uri = intent.getData();
-                        String pkg = uri != null ? uri.getSchemeSpecificPart() : null;
-                        Log.d(TAG, "onReceive: action=" + action + ", pkg=" + pkg);
-                    }
-                    if (Intent.ACTION_PACKAGE_CHANGED.equals(action)
-                            || Intent.ACTION_PACKAGE_ADDED.equals(action)
-                            || Intent.ACTION_PACKAGE_REPLACED.equals(action)) {
-
-                        // Get old + new services for this user
-                        List<ApduServiceInfo> oldList = getServices(userId);
-                        List<ApduServiceInfo> newList =
-                                getInstalledServices(userId /* existing method */);
-
-                        if (oldList != null && newList != null
-                                && isSameServices(oldList, newList)) {
+                        if (mRoutingOptionManager.isRoutingTableOverridden()) {
                             if (DEBUG) {
-                                Log.d(TAG,
-                                        "onReceive: CE services unchanged "
-                                        + "→ skipping invalidateCache()");
+                                Log.d(
+                                        TAG,
+                                        "onReceive: Routing table overridden. Skip"
+                                                + " invalidateCache()");
+                            }
+                        }
+                        if (uid == -1) return;
+                        int userId = UserHandle.getUserHandleForUid(uid).getIdentifier();
+
+                        int currentUser = ActivityManager.getCurrentUser();
+                        if (currentUser != getProfileParentId(context, userId)) {
+                            // Cache will automatically be updated on user switch
+                            if (VDBG) {
+                                Log.d(
+                                        TAG,
+                                        "onReceive: Ignoring package change intent from non-current"
+                                                + " user");
                             }
                             return;
                         }
+                        // If app not removed, check if the app has any valid CE services.
+                        if (!Intent.ACTION_PACKAGE_REMOVED.equals(action)
+                                && !Utils.hasCeServicesWithValidPermissions(
+                                        mContext, intent, userId)) {
+                            if (VDBG) {
+                                Log.d(
+                                        TAG,
+                                        "onReceive: Ignoring package change intent from non-CE"
+                                                + " app");
+                            }
+                            return;
+                        }
+
+                        boolean replaced =
+                                intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)
+                                        && (Intent.ACTION_PACKAGE_ADDED.equals(action)
+                                                || Intent.ACTION_PACKAGE_REMOVED.equals(action));
+                        if (!replaced) {
+                            if (DEBUG) {
+                                Uri uri = intent.getData();
+                                String pkg = uri != null ? uri.getSchemeSpecificPart() : null;
+                                Log.d(TAG, "onReceive: action=" + action + ", pkg=" + pkg);
+                            }
+                            if (Intent.ACTION_PACKAGE_CHANGED.equals(action)
+                                    || Intent.ACTION_PACKAGE_ADDED.equals(action)
+                                    || Intent.ACTION_PACKAGE_REPLACED.equals(action)) {
+
+                                // Get old + new services for this user
+                                List<ApduServiceInfo> oldList = getServices(userId);
+                                List<ApduServiceInfo> newList =
+                                        getInstalledServices(userId /* existing method */);
+
+                                if (oldList != null
+                                        && newList != null
+                                        && isSameServices(oldList, newList)) {
+                                    if (DEBUG) {
+                                        Log.d(
+                                                TAG,
+                                                "onReceive: CE services unchanged "
+                                                        + "→ skipping invalidateCache()");
+                                    }
+                                    return;
+                                }
+                            }
+                            if (Intent.ACTION_PACKAGE_REMOVED.equals(action)) {
+                                invalidateCache(
+                                        UserHandle.getUserHandleForUid(uid).getIdentifier(), true);
+                            } else {
+                                invalidateCache(
+                                        UserHandle.getUserHandleForUid(uid).getIdentifier(), false);
+                            }
+                        } else {
+                            if (VDBG) {
+                                Log.d(
+                                        TAG,
+                                        "onReceive: Ignoring package intent due to package "
+                                                + "being replaced");
+                            }
+                        }
                     }
-                    if (Intent.ACTION_PACKAGE_REMOVED.equals(action)) {
-                        invalidateCache(UserHandle.
-                                getUserHandleForUid(uid).getIdentifier(), true);
-                    } else {
-                        invalidateCache(UserHandle.
-                                getUserHandleForUid(uid).getIdentifier(), false);
-                    }
-                } else {
-                    if (VDBG) {
-                        Log.d(TAG,
-                                "onReceive: Ignoring package intent due to package "
-                                        + "being replaced");
-                    }
-                }
-            }
-        };
+                };
         mReceiver = new AtomicReference<BroadcastReceiver>(receiver);
 
         IntentFilter intentFilter = new IntentFilter();
@@ -403,12 +443,16 @@ public class RegisteredServicesCache {
         mContext.registerReceiverForAllUsers(mReceiver.get(), sdFilter, null, handler);
 
         IntentFilter localeChangedFilter = new IntentFilter(Intent.ACTION_LOCALE_CHANGED);
-        mContext.registerReceiverForAllUsers(new BroadcastReceiver() {
-            @Override
-            public void onReceive(Context context, Intent intent) {
-                onLocaleChanged();
-            }
-        }, localeChangedFilter, null, handler);
+        mContext.registerReceiverForAllUsers(
+                new BroadcastReceiver() {
+                    @Override
+                    public void onReceive(Context context, Intent intent) {
+                        onLocaleChanged();
+                    }
+                },
+                localeChangedFilter,
+                null,
+                handler);
 
         mDynamicSettingsFile = dynamicSettings;
         mOthersFile = otherSettings;
@@ -452,12 +496,21 @@ public class RegisteredServicesCache {
             return;
         }
         if (NfcFileUtils.moveFiles(ceFilesDir, deFilesDir) < 0) {
-            Log.e(TAG, "migrateFromCe: Failed to move directory from " + ceFilesDir + " to "
-                    + deFilesDir);
+            Log.e(
+                    TAG,
+                    "migrateFromCe: Failed to move directory from "
+                            + ceFilesDir
+                            + " to "
+                            + deFilesDir);
             return;
         }
-        Log.i(TAG, "migrateFromCe: Moved directory from " + ceFilesDir + " to " + deFilesDir
-            + ". Reinitializing cache.");
+        Log.i(
+                TAG,
+                "migrateFromCe: Moved directory from "
+                        + ceFilesDir
+                        + " to "
+                        + deFilesDir
+                        + ". Reinitializing cache.");
         mDynamicSettingsFile = new SettingsFile(mContext, AID_XML_PATH);
         mOthersFile = new SettingsFile(mContext, OTHER_STATUS_PATH);
     }
@@ -475,17 +528,23 @@ public class RegisteredServicesCache {
             // Get UserManager for current user - handle case where context creation fails
             UserManager um;
             try {
-                um = mContext.createContextAsUser(
-                        UserHandle.of(ActivityManager.getCurrentUser()), /*flags=*/0)
-                        .getSystemService(UserManager.class);
+                um =
+                        mContext.createContextAsUser(
+                                        UserHandle.of(ActivityManager.getCurrentUser()),
+                                        /* flags= */ 0)
+                                .getSystemService(UserManager.class);
             } catch (IllegalStateException e) {
-                Log.e(TAG, "refreshUserProfiles: Cannot create context for current user: "
-                        + ActivityManager.getCurrentUser());
+                Log.e(
+                        TAG,
+                        "refreshUserProfiles: Cannot create context for current user: "
+                                + ActivityManager.getCurrentUser());
                 return;
             }
             if (um == null) {
-                Log.e(TAG, "refreshUserProfiles: UserManager not available, "
-                        + "fallback to current user");
+                Log.e(
+                        TAG,
+                        "refreshUserProfiles: UserManager not available, "
+                                + "fallback to current user");
                 mUserHandles = new ArrayList<>();
                 mUserHandles.add(UserHandle.of(ActivityManager.getCurrentUser()));
             } else {
@@ -559,8 +618,12 @@ public class RegisteredServicesCache {
             }
         }
         if (DEBUG) {
-            Log.d(TAG, "getServicesForCategory: found " + services.size()
-                    + " services for category " + category);
+            Log.d(
+                    TAG,
+                    "getServicesForCategory: found "
+                            + services.size()
+                            + " services for category "
+                            + category);
         }
         return services;
     }
@@ -651,20 +714,30 @@ public class RegisteredServicesCache {
         try {
             userContext = mContext.createPackageContextAsUser("android", 0, UserHandle.of(userId));
         } catch (Exception e) {
-            Log.w(TAG, "createPackageContextAsUser failed for user: " + userId
-                    + ", falling back to createContextAsUser", e);
+            Log.w(
+                    TAG,
+                    "createPackageContextAsUser failed for user: "
+                            + userId
+                            + ", falling back to createContextAsUser",
+                    e);
         }
 
         if (userContext == null) {
             try {
                 userContext = mContext.createContextAsUser(UserHandle.of(userId), 0);
             } catch (IllegalStateException e) {
-                Log.e(TAG, "getInstalledServices: Cannot create context for user: " + userId
-                        + " - package not available for this user profile");
+                Log.e(
+                        TAG,
+                        "getInstalledServices: Cannot create context for user: "
+                                + userId
+                                + " - package not available for this user profile");
                 return new ArrayList<ApduServiceInfo>();
             } catch (Exception e) {
-                Log.e(TAG, "getInstalledServices: Failed to create fallback context for user: "
-                        + userId, e);
+                Log.e(
+                        TAG,
+                        "getInstalledServices: Failed to create fallback context for user: "
+                                + userId,
+                        e);
                 return new ArrayList<ApduServiceInfo>();
             }
         }
@@ -679,15 +752,18 @@ public class RegisteredServicesCache {
         ArrayList<ApduServiceInfo> validServices = new ArrayList<ApduServiceInfo>();
         ResolveInfoFlags resolveInfoFlags = null;
 
-        resolveInfoFlags = ResolveInfoFlags.of(PackageManager.GET_META_DATA
-               | PackageManager.MATCH_DIRECT_BOOT_AWARE
-               | PackageManager.MATCH_DIRECT_BOOT_UNAWARE);
-        List<ResolveInfo> resolvedServices = new ArrayList<>(pm.queryIntentServicesAsUser(
-                mHostApduServiceIntent, resolveInfoFlags,
-                UserHandle.of(userId)));
-        List<ResolveInfo> resolvedOffHostServices = pm.queryIntentServicesAsUser(
-                mOffHostApduServiceIntent, resolveInfoFlags,
-                UserHandle.of(userId));
+        resolveInfoFlags =
+                ResolveInfoFlags.of(
+                        PackageManager.GET_META_DATA
+                                | PackageManager.MATCH_DIRECT_BOOT_AWARE
+                                | PackageManager.MATCH_DIRECT_BOOT_UNAWARE);
+        List<ResolveInfo> resolvedServices =
+                new ArrayList<>(
+                        pm.queryIntentServicesAsUser(
+                                mHostApduServiceIntent, resolveInfoFlags, UserHandle.of(userId)));
+        List<ResolveInfo> resolvedOffHostServices =
+                pm.queryIntentServicesAsUser(
+                        mOffHostApduServiceIntent, resolveInfoFlags, UserHandle.of(userId));
         resolvedServices.addAll(resolvedOffHostServices);
 
         for (ResolveInfo resolvedService : resolvedServices) {
@@ -697,37 +773,47 @@ public class RegisteredServicesCache {
                 ComponentName componentName = new ComponentName(si.packageName, si.name);
                 // Check if the package exported the service in manifest
                 if (!si.exported) {
-                    Log.e(TAG, "getInstalledServices: Skipping application component "
-                            + componentName + ": it must configured as exported");
+                    Log.e(
+                            TAG,
+                            "getInstalledServices: Skipping application component "
+                                    + componentName
+                                    + ": it must configured as exported");
                     continue;
                 }
                 // Check if the package holds the NFC permission
-                if (pm.checkPermission(android.Manifest.permission.NFC, si.packageName) !=
-                        PackageManager.PERMISSION_GRANTED) {
-                    Log.e(TAG,
-                            "getInstalledServices: Skipping application component " + componentName
+                if (pm.checkPermission(android.Manifest.permission.NFC, si.packageName)
+                        != PackageManager.PERMISSION_GRANTED) {
+                    Log.e(
+                            TAG,
+                            "getInstalledServices: Skipping application component "
+                                    + componentName
                                     + ": it must request the permission "
                                     + android.Manifest.permission.NFC);
                     continue;
                 }
-                if (!android.Manifest.permission.BIND_NFC_SERVICE.equals(
-                        si.permission)) {
-                    Log.e(TAG,
-                            "getInstalledServices: Skipping APDU service " + componentName
+                if (!android.Manifest.permission.BIND_NFC_SERVICE.equals(si.permission)) {
+                    Log.e(
+                            TAG,
+                            "getInstalledServices: Skipping APDU service "
+                                    + componentName
                                     + ": it does not require the permission "
                                     + android.Manifest.permission.BIND_NFC_SERVICE);
                     continue;
                 }
-                ApduServiceInfo service = mServiceParser.parseApduService(pm, resolvedService,
-                        onHost);
+                ApduServiceInfo service =
+                        mServiceParser.parseApduService(pm, resolvedService, onHost);
 
                 // Check if the package declares GestureExchangeAid with permission
                 if (tapToX() && declaresAidOrPrefix(service, NfcService.GESTURE_EXCHANGE_AID)) {
-                    if (pm.checkPermission(android.Manifest.permission.PERFORM_GESTURE_EXCHANGE,
-                            si.packageName) != PackageManager.PERMISSION_GRANTED) {
-                        Log.e(TAG,
+                    if (pm.checkPermission(
+                                    android.Manifest.permission.PERFORM_GESTURE_EXCHANGE,
+                                    si.packageName)
+                            != PackageManager.PERMISSION_GRANTED) {
+                        Log.e(
+                                TAG,
                                 "getInstalledServices: Skipping application component "
-                                        + componentName + ": it must request the permission "
+                                        + componentName
+                                        + ": it must request the permission "
                                         + android.Manifest.permission.PERFORM_GESTURE_EXCHANGE);
                         continue;
                     }
@@ -754,14 +840,23 @@ public class RegisteredServicesCache {
                     validServices.add(service);
                 }
             } catch (XmlPullParserException e) {
-                Log.w(TAG, "getInstalledServices: Unable to load component info "
-                        + resolvedService.toString(), e);
+                Log.w(
+                        TAG,
+                        "getInstalledServices: Unable to load component info "
+                                + resolvedService.toString(),
+                        e);
             } catch (IOException e) {
-                Log.w(TAG, "getInstalledServices: Unable to load component info "
-                        + resolvedService.toString(), e);
+                Log.w(
+                        TAG,
+                        "getInstalledServices: Unable to load component info "
+                                + resolvedService.toString(),
+                        e);
             } catch (IndexOutOfBoundsException e) {
-                Log.e(TAG, "getInstalledServices: Failed to parse service "
-                        + resolvedService.toString(), e);
+                Log.e(
+                        TAG,
+                        "getInstalledServices: Failed to parse service "
+                                + resolvedService.toString(),
+                        e);
             }
         }
 
@@ -783,7 +878,9 @@ public class RegisteredServicesCache {
         }
         // Add NDEF-NFCEE AID - Only if NDEF-NFCEE feature supported
         // And only for user 0 to avoid adding several times (if multiple profiles)
-        if (!isManagedProfile && !isCloneProfile && !isPrivateProfile
+        if (!isManagedProfile
+                && !isCloneProfile
+                && !isPrivateProfile
                 && NfcService.getInstance().isNdefNfceefeatureEnabled()) {
             ResolveInfo ndefNfceeAppInfo = new ResolveInfo();
             ndefNfceeAppInfo.resolvePackageName = "NdefNfceeAidRoute";
@@ -802,27 +899,28 @@ public class RegisteredServicesCache {
             ArrayList<AidGroup> ndefNfceeAidStaticGroups = new ArrayList<>();
             ndefNfceeAidStaticGroups.add(ndefNfceeAidGroup);
             ArrayList<AidGroup> ndefNfceeAidDynamicGroups = new ArrayList<>();
-            ApduServiceInfo ndefNfceeAidService = new ApduServiceInfo(
-                    ndefNfceeAppInfo,
-                    false,
-                    mContext.getResources().getString(R.string.device_ndef_nfcee_service_name),
-                    ndefNfceeAidStaticGroups,
-                    ndefNfceeAidDynamicGroups,
-                    false,
-                    0,
-                    userId,
-                    mContext.getResources().getString(R.string.device_ndef_nfcee_service_name),
-                    RoutingOptionManager.SE_NDEF_NFCEE,
-                    RoutingOptionManager.SE_NDEF_NFCEE);
+            ApduServiceInfo ndefNfceeAidService =
+                    new ApduServiceInfo(
+                            ndefNfceeAppInfo,
+                            false,
+                            mContext.getResources()
+                                    .getString(R.string.device_ndef_nfcee_service_name),
+                            ndefNfceeAidStaticGroups,
+                            ndefNfceeAidDynamicGroups,
+                            false,
+                            0,
+                            userId,
+                            mContext.getResources()
+                                    .getString(R.string.device_ndef_nfcee_service_name),
+                            RoutingOptionManager.SE_NDEF_NFCEE,
+                            RoutingOptionManager.SE_NDEF_NFCEE);
             validServices.add(ndefNfceeAidService);
         }
 
         return validServices;
     }
 
-    /**
-     * invalidateCache for specific userId.
-     */
+    /** invalidateCache for specific userId. */
     public void invalidateCache(int userId, boolean validateInstalled) {
         if (DEBUG) {
             Log.d(TAG, "invalidateCache");
@@ -868,13 +966,12 @@ public class RegisteredServicesCache {
                     for (AidGroup group : dynamicSettings.aidGroups.values()) {
                         serviceInfo.setDynamicAidGroup(group);
                     }
-                    for (Map.Entry<String, Boolean> filter : dynamicSettings.pollingLoopFilters
-                            .entrySet()) {
+                    for (Map.Entry<String, Boolean> filter :
+                            dynamicSettings.pollingLoopFilters.entrySet()) {
                         serviceInfo.addPollingLoopFilter(filter.getKey(), filter.getValue());
                     }
-                    for (Map.Entry<String, Boolean> filter : dynamicSettings
-                            .pollingLoopPatternFilters
-                            .entrySet()) {
+                    for (Map.Entry<String, Boolean> filter :
+                            dynamicSettings.pollingLoopPatternFilters.entrySet()) {
                         serviceInfo.addPollingLoopPatternFilter(filter.getKey(), filter.getValue());
                     }
                     if (dynamicSettings.offHostSE != null) {
@@ -882,21 +979,21 @@ public class RegisteredServicesCache {
                     }
                     if (dynamicSettings.shouldDefaultToObserveModeStr != null) {
                         serviceInfo.setShouldDefaultToObserveMode(
-                                convertValueToBoolean(dynamicSettings.shouldDefaultToObserveModeStr,
-                                false));
+                                convertValueToBoolean(
+                                        dynamicSettings.shouldDefaultToObserveModeStr, false));
                     }
                     if (dynamicSettings.requireDeviceScreenOnStr != null
-                            && android.nfc.Flags.screenStateAttributeToggle()
-                    ) {
+                            && android.nfc.Flags.screenStateAttributeToggle()) {
                         serviceInfo.setRequiresScreenOn(
-                                convertValueToBoolean(dynamicSettings.requireDeviceScreenOnStr,
+                                convertValueToBoolean(
+                                        dynamicSettings.requireDeviceScreenOnStr,
                                         serviceInfo.requiresScreenOn()));
                     }
                     if (dynamicSettings.requireDeviceUnlockStr != null
-                            && android.nfc.Flags.screenStateAttributeToggle()
-                    ) {
+                            && android.nfc.Flags.screenStateAttributeToggle()) {
                         serviceInfo.setRequiresUnlock(
-                                convertValueToBoolean(dynamicSettings.requireDeviceUnlockStr,
+                                convertValueToBoolean(
+                                        dynamicSettings.requireDeviceUnlockStr,
                                         serviceInfo.requiresUnlock()));
                     }
                 }
@@ -911,12 +1008,12 @@ public class RegisteredServicesCache {
             }
         }
 
-        List<ApduServiceInfo> otherServices = getServicesForCategory(userId,
-                CardEmulation.CATEGORY_OTHER);
+        List<ApduServiceInfo> otherServices =
+                getServicesForCategory(userId, CardEmulation.CATEGORY_OTHER);
         invalidateOther(userId, otherServices);
 
-        mCallback.onServicesUpdated(userId, Collections.unmodifiableList(validServices),
-                validateInstalled);
+        mCallback.onServicesUpdated(
+                userId, Collections.unmodifiableList(validServices), validateInstalled);
         if (VDBG) {
             Log.i(TAG, "invalidateCache: Services => ");
             dump(validServices);
@@ -926,7 +1023,7 @@ public class RegisteredServicesCache {
                 Log.i(TAG, "invalidateCache: New Services => ");
                 dump(toBeAdded);
             }
-            if (toBeRemoved.size()  > 0) {
+            if (toBeRemoved.size() > 0) {
                 Log.i(TAG, "invalidateCache: Removed Services => ");
                 dump(toBeRemoved);
             }
@@ -946,8 +1043,8 @@ public class RegisteredServicesCache {
 
             while (it.hasNext()) {
                 Map.Entry<ComponentName, OtherServiceStatus> entry = it.next();
-                if (!containsServiceLocked((ArrayList<ApduServiceInfo>) validOtherServices,
-                        entry.getKey())
+                if (!containsServiceLocked(
+                                (ArrayList<ApduServiceInfo>) validOtherServices, entry.getKey())
                         && !userServices.services.containsKey(entry.getKey())) {
                     toBeRemoved.add(entry.getKey());
                     needToWrite = true;
@@ -957,8 +1054,9 @@ public class RegisteredServicesCache {
 
             Context userContext;
             try {
-                userContext = mContext.createContextAsUser(
-                        UserHandle.of(ActivityManager.getCurrentUser()), /*flags=*/0);
+                userContext =
+                        mContext.createContextAsUser(
+                                UserHandle.of(ActivityManager.getCurrentUser()), /* flags= */ 0);
             } catch (IllegalStateException e) {
                 Log.e(TAG, "invalidateOther: Could not create user context", e);
                 return;
@@ -970,16 +1068,26 @@ public class RegisteredServicesCache {
             } else {
                 Log.e(TAG, "invalidateOther: UserManager not available");
             }
-            Log.i(TAG, "invalidateOther: current user: " + ActivityManager.getCurrentUser()
-                    + ", is managed profile : " + isManagedProfile);
+            Log.i(
+                    TAG,
+                    "invalidateOther: current user: "
+                            + ActivityManager.getCurrentUser()
+                            + ", is managed profile : "
+                            + isManagedProfile);
             boolean isChecked = true;
-            if (NfcInjector.getInstance().getDeviceConfigFacade().getCeDisableOtherServicesOnManagedProfiles()) {
+            if (NfcInjector.getInstance()
+                    .getDeviceConfigFacade()
+                    .getCeDisableOtherServicesOnManagedProfiles()) {
                 isChecked = !(isManagedProfile);
             }
             for (ApduServiceInfo service : validOtherServices) {
                 if (VDBG) {
-                    Log.d(TAG, "invalidateOther: update valid otherService: "
-                            + service.getComponent() + " AIDs: " + service.getAids());
+                    Log.d(
+                            TAG,
+                            "invalidateOther: update valid otherService: "
+                                    + service.getComponent()
+                                    + " AIDs: "
+                                    + service.getAids());
                 }
                 if (!service.hasCategory(CardEmulation.CATEGORY_OTHER)) {
                     Log.e(TAG, "invalidateOther: service does not have other category");
@@ -1019,26 +1127,22 @@ public class RegisteredServicesCache {
     }
 
     private static final boolean convertValueToBoolean(CharSequence value, boolean defaultValue) {
-       boolean result = false;
+        boolean result = false;
 
         if (TextUtils.isEmpty(value)) {
             return defaultValue;
         }
 
-        if (value.equals("1")
-        ||  value.equals("true")
-        ||  value.equals("TRUE"))
-            result = true;
+        if (value.equals("1") || value.equals("true") || value.equals("TRUE")) result = true;
 
         return result;
     }
 
     @VisibleForTesting
-    static Map<Integer, List<Pair<ComponentName, DynamicSettings>>>
-    readDynamicSettingsFromFile(SettingsFile settingsFile) {
+    static Map<Integer, List<Pair<ComponentName, DynamicSettings>>> readDynamicSettingsFromFile(
+            SettingsFile settingsFile) {
         Log.d(TAG, "readDynamicSettingsFromFile");
-        Map<Integer, List<Pair<ComponentName, DynamicSettings>>> readSettingsMap =
-                new HashMap<>();
+        Map<Integer, List<Pair<ComponentName, DynamicSettings>>> readSettingsMap = new HashMap<>();
         InputStream fis = null;
         try {
             if (!settingsFile.exists()) {
@@ -1049,8 +1153,8 @@ public class RegisteredServicesCache {
             XmlPullParser parser = Xml.newPullParser();
             parser.setInput(fis, null);
             int eventType = parser.getEventType();
-            while (eventType != XmlPullParser.START_TAG &&
-                    eventType != XmlPullParser.END_DOCUMENT) {
+            while (eventType != XmlPullParser.START_TAG
+                    && eventType != XmlPullParser.END_DOCUMENT) {
                 eventType = parser.next();
             }
             String tagName = parser.getName();
@@ -1071,8 +1175,7 @@ public class RegisteredServicesCache {
                         if ("service".equals(tagName) && parser.getDepth() == 2) {
                             String compString = parser.getAttributeValue(null, "component");
                             String uidString = parser.getAttributeValue(null, "uid");
-                            String offHostString
-                                    = parser.getAttributeValue(null, "offHostSE");
+                            String offHostString = parser.getAttributeValue(null, "offHostSE");
                             shouldDefaultToObserveModeStr =
                                     parser.getAttributeValue(null, "shouldDefaultToObserveMode");
                             requireDeviceScreenOnStr =
@@ -1080,17 +1183,19 @@ public class RegisteredServicesCache {
                             requireDeviceUnlockStr =
                                     parser.getAttributeValue(null, "requireDeviceUnlock");
                             if (compString == null || uidString == null) {
-                                Log.e(TAG,
+                                Log.e(
+                                        TAG,
                                         "readDynamicSettingsFromFile: Invalid service attributes");
                             } else {
                                 try {
                                     currentUid = Integer.parseInt(uidString);
-                                    currentComponent = ComponentName
-                                            .unflattenFromString(compString);
+                                    currentComponent =
+                                            ComponentName.unflattenFromString(compString);
                                     currentOffHostSE = offHostString;
                                     inService = true;
                                 } catch (NumberFormatException e) {
-                                    Log.e(TAG,
+                                    Log.e(
+                                            TAG,
                                             "readDynamicSettingsFromFile: "
                                                     + "Could not parse service uid");
                                 }
@@ -1101,30 +1206,31 @@ public class RegisteredServicesCache {
                             if (group != null) {
                                 currentGroups.add(group);
                             } else {
-                                Log.e(TAG,
+                                Log.e(
+                                        TAG,
                                         "readDynamicSettingsFromFile: Could not parse AID group");
                             }
                         }
                         if ("pl_filter".equals(tagName) && parser.getDepth() == 4 && inService) {
                             String filter = parser.getAttributeValue(null, "value");
-                            String autoTransact = parser
-                                    .getAttributeValue(null, "auto_transact");
+                            String autoTransact = parser.getAttributeValue(null, "auto_transact");
                             plFilters.put(filter, Boolean.parseBoolean(autoTransact));
                         }
-                        if ("pl_pattern_filter".equals(tagName) && parser.getDepth() == 4
+                        if ("pl_pattern_filter".equals(tagName)
+                                && parser.getDepth() == 4
                                 && inService) {
                             String pattern = parser.getAttributeValue(null, "value");
-                            String autoTransact = parser
-                                    .getAttributeValue(null, "auto_transact");
+                            String autoTransact = parser.getAttributeValue(null, "auto_transact");
                             plPatternFilters.put(pattern, Boolean.parseBoolean(autoTransact));
                         }
                     } else if (eventType == XmlPullParser.END_TAG) {
                         if ("service".equals(tagName)) {
                             // See if we have a valid service
-                            if (currentComponent != null && currentUid >= 0 &&
-                                    (currentGroups.size() > 0 || currentOffHostSE != null)) {
-                                final int userId = UserHandle.
-                                        getUserHandleForUid(currentUid).getIdentifier();
+                            if (currentComponent != null
+                                    && currentUid >= 0
+                                    && (currentGroups.size() > 0 || currentOffHostSE != null)) {
+                                final int userId =
+                                        UserHandle.getUserHandleForUid(currentUid).getIdentifier();
                                 Log.d(TAG, "readDynamicSettingsFromFile: ## user id - " + userId);
                                 DynamicSettings dynSettings = new DynamicSettings(currentUid);
                                 for (AidGroup group : currentGroups) {
@@ -1133,14 +1239,15 @@ public class RegisteredServicesCache {
                                 dynSettings.pollingLoopFilters.putAll(plFilters);
                                 dynSettings.pollingLoopPatternFilters.putAll(plPatternFilters);
                                 dynSettings.offHostSE = currentOffHostSE;
-                                dynSettings.shouldDefaultToObserveModeStr
-                                        = shouldDefaultToObserveModeStr;
+                                dynSettings.shouldDefaultToObserveModeStr =
+                                        shouldDefaultToObserveModeStr;
                                 dynSettings.requireDeviceScreenOnStr = requireDeviceScreenOnStr;
                                 dynSettings.requireDeviceUnlockStr = requireDeviceUnlockStr;
                                 if (!readSettingsMap.containsKey(userId)) {
                                     readSettingsMap.put(userId, new ArrayList<>());
                                 }
-                                readSettingsMap.get(userId)
+                                readSettingsMap
+                                        .get(userId)
                                         .add(new Pair<>(currentComponent, dynSettings));
                             }
                             currentUid = -1;
@@ -1153,10 +1260,12 @@ public class RegisteredServicesCache {
                         }
                     }
                     eventType = parser.next();
-                };
+                }
             }
         } catch (Exception e) {
-            Log.e(TAG, "readDynamicSettingsFromFile: Could not parse dynamic AIDs file, trashing",
+            Log.e(
+                    TAG,
+                    "readDynamicSettingsFromFile: Could not parse dynamic AIDs file, trashing",
                     e);
             settingsFile.delete();
         } finally {
@@ -1171,24 +1280,24 @@ public class RegisteredServicesCache {
     }
 
     private void readDynamicSettingsLocked() {
-        Map<Integer, List<Pair<ComponentName, DynamicSettings>>> readSettingsMap
-                = readDynamicSettingsFromFile(mDynamicSettingsFile);
-        for (Integer userId: readSettingsMap.keySet()) {
+        Map<Integer, List<Pair<ComponentName, DynamicSettings>>> readSettingsMap =
+                readDynamicSettingsFromFile(mDynamicSettingsFile);
+        for (Integer userId : readSettingsMap.keySet()) {
             UserServices services = findOrCreateUserLocked(userId);
-            List<Pair<ComponentName, DynamicSettings>> componentNameDynamicServiceStatusPairs
-                    = readSettingsMap.get(userId);
+            List<Pair<ComponentName, DynamicSettings>> componentNameDynamicServiceStatusPairs =
+                    readSettingsMap.get(userId);
             int pairsSize = componentNameDynamicServiceStatusPairs.size();
             for (int i = 0; i < pairsSize; i++) {
-                Pair<ComponentName, DynamicSettings> pair
-                        = componentNameDynamicServiceStatusPairs.get(i);
+                Pair<ComponentName, DynamicSettings> pair =
+                        componentNameDynamicServiceStatusPairs.get(i);
                 services.dynamicSettings.put(pair.first, pair.second);
             }
         }
     }
 
     @VisibleForTesting
-    static Map<Integer, List<Pair<ComponentName, OtherServiceStatus>>>
-    readOtherFromFile(SettingsFile settingsFile) {
+    static Map<Integer, List<Pair<ComponentName, OtherServiceStatus>>> readOtherFromFile(
+            SettingsFile settingsFile) {
         Map<Integer, List<Pair<ComponentName, OtherServiceStatus>>> readSettingsMap =
                 new HashMap<>();
         Log.d(TAG, "readOtherFromFile");
@@ -1203,8 +1312,8 @@ public class RegisteredServicesCache {
             XmlPullParser parser = Xml.newPullParser();
             parser.setInput(fis, null);
             int eventType = parser.getEventType();
-            while (eventType != XmlPullParser.START_TAG &&
-                    eventType != XmlPullParser.END_DOCUMENT) {
+            while (eventType != XmlPullParser.START_TAG
+                    && eventType != XmlPullParser.END_DOCUMENT) {
                 eventType = parser.next();
             }
             String tagName = parser.getName();
@@ -1250,7 +1359,8 @@ public class RegisteredServicesCache {
                                 if (!readSettingsMap.containsKey(userId)) {
                                     readSettingsMap.put(userId, new ArrayList<>());
                                 }
-                                readSettingsMap.get(userId)
+                                readSettingsMap
+                                        .get(userId)
                                         .add(new Pair<>(currentComponent, status));
                             }
                             currentUid = -1;
@@ -1280,18 +1390,17 @@ public class RegisteredServicesCache {
         if (DEBUG) {
             Log.d(TAG, "readOthersLocked");
         }
-        Map<Integer, List<Pair<ComponentName, OtherServiceStatus>>> readSettingsMap
-                = readOtherFromFile(mOthersFile);
-        for (Integer userId: readSettingsMap.keySet()) {
+        Map<Integer, List<Pair<ComponentName, OtherServiceStatus>>> readSettingsMap =
+                readOtherFromFile(mOthersFile);
+        for (Integer userId : readSettingsMap.keySet()) {
             UserServices services = findOrCreateUserLocked(userId);
-            List<Pair<ComponentName, OtherServiceStatus>> componentNameOtherServiceStatusPairs
-                    = readSettingsMap.get(userId);
+            List<Pair<ComponentName, OtherServiceStatus>> componentNameOtherServiceStatusPairs =
+                    readSettingsMap.get(userId);
             int pairsSize = componentNameOtherServiceStatusPairs.size();
             for (int i = 0; i < pairsSize; i++) {
-                Pair<ComponentName, OtherServiceStatus> pair
-                        = componentNameOtherServiceStatusPairs.get(i);
-                services.others.put(pair.first,
-                        pair.second);
+                Pair<ComponentName, OtherServiceStatus> pair =
+                        componentNameOtherServiceStatusPairs.get(i);
+                services.others.put(pair.first, pair.second);
             }
         }
     }
@@ -1320,37 +1429,41 @@ public class RegisteredServicesCache {
                         out.attribute(null, "offHostSE", service.getValue().offHostSE);
                     }
                     if (service.getValue().shouldDefaultToObserveModeStr != null) {
-                        out.attribute(null, "shouldDefaultToObserveMode",
+                        out.attribute(
+                                null,
+                                "shouldDefaultToObserveMode",
                                 service.getValue().shouldDefaultToObserveModeStr);
                     }
                     if (service.getValue().requireDeviceScreenOnStr != null) {
-                        out.attribute(null, "requireDeviceScreenOn",
+                        out.attribute(
+                                null,
+                                "requireDeviceScreenOn",
                                 service.getValue().requireDeviceScreenOnStr);
                     }
                     if (service.getValue().requireDeviceUnlockStr != null) {
-                        out.attribute(null, "requireDeviceUnlock",
+                        out.attribute(
+                                null,
+                                "requireDeviceUnlock",
                                 service.getValue().requireDeviceUnlockStr);
                     }
                     for (AidGroup group : service.getValue().aidGroups.values()) {
                         group.writeAsXml(out);
                     }
-                    out.startTag(null , "pl_filters");
-                    for (Map.Entry<String, Boolean> filter
-                            : service.getValue().pollingLoopFilters.entrySet()) {
+                    out.startTag(null, "pl_filters");
+                    for (Map.Entry<String, Boolean> filter :
+                            service.getValue().pollingLoopFilters.entrySet()) {
                         out.startTag(null, "pl_filter");
                         out.attribute(null, "value", filter.getKey());
-                        out.attribute(null, "auto_transact",
-                                Boolean.toString(filter.getValue()));
+                        out.attribute(null, "auto_transact", Boolean.toString(filter.getValue()));
                         out.endTag(null, "pl_filter");
                     }
                     out.endTag(null, "pl_filters");
-                    out.startTag(null , "pl_pattern_filters");
-                    for (Map.Entry<String, Boolean> filter
-                            : service.getValue().pollingLoopPatternFilters.entrySet()) {
+                    out.startTag(null, "pl_pattern_filters");
+                    for (Map.Entry<String, Boolean> filter :
+                            service.getValue().pollingLoopPatternFilters.entrySet()) {
                         out.startTag(null, "pl_pattern_filter");
                         out.attribute(null, "value", filter.getKey());
-                        out.attribute(null, "auto_transact",
-                                Boolean.toString(filter.getValue()));
+                        out.attribute(null, "auto_transact", Boolean.toString(filter.getValue()));
                         out.endTag(null, "pl_pattern_filter");
                     }
                     out.endTag(null, "pl_pattern_filters");
@@ -1396,12 +1509,14 @@ public class RegisteredServicesCache {
                     Log.d(TAG, "writeOthersLocked: others size: " + user.others.size());
                 }
                 ArrayList<ComponentName> currentService = new ArrayList<ComponentName>();
-                for (Map.Entry<ComponentName, OtherServiceStatus> service : user.others
-                        .entrySet()) {
+                for (Map.Entry<ComponentName, OtherServiceStatus> service :
+                        user.others.entrySet()) {
                     if (VDBG) {
-                        Log.d(TAG,
+                        Log.d(
+                                TAG,
                                 "writeOthersLocked: component: "
-                                        + service.getKey().flattenToString() + ", checked: "
+                                        + service.getKey().flattenToString()
+                                        + ", checked: "
                                         + service.getValue().checked);
                     }
 
@@ -1441,11 +1556,15 @@ public class RegisteredServicesCache {
         }
     }
 
-    public boolean setOffHostSecureElement(int userId, int uid, ComponentName componentName,
-            String offHostSE) {
+    public boolean setOffHostSecureElement(
+            int userId, int uid, ComponentName componentName, String offHostSE) {
         if (DEBUG) {
-            Log.d(TAG, "setOffHostSecureElement: componentName: " + componentName.flattenToString()
-                    + " offHostSE=" + offHostSE);
+            Log.d(
+                    TAG,
+                    "setOffHostSecureElement: componentName: "
+                            + componentName.flattenToString()
+                            + " offHostSE="
+                            + offHostSE);
         }
         ArrayList<ApduServiceInfo> newServices = null;
         synchronized (mLock) {
@@ -1496,7 +1615,8 @@ public class RegisteredServicesCache {
             // Check if we can find this service
             ApduServiceInfo serviceInfo = getService(userId, componentName);
             if (serviceInfo == null) {
-                Log.e(TAG,
+                Log.e(
+                        TAG,
                         "resetOffHostSecureElement: Service " + componentName + " does not exist");
                 return false;
             }
@@ -1531,19 +1651,26 @@ public class RegisteredServicesCache {
         return true;
     }
 
-    public boolean setShouldDefaultToObserveModeForService(int userId, int uid,
-            ComponentName componentName, boolean enable) {
+    public boolean setShouldDefaultToObserveModeForService(
+            int userId, int uid, ComponentName componentName, boolean enable) {
         if (DEBUG) {
-            Log.d(TAG, "setShouldDefaultToObserveModeForService: componentName="
-                    + componentName.flattenToString() + " enable=" + enable);
+            Log.d(
+                    TAG,
+                    "setShouldDefaultToObserveModeForService: componentName="
+                            + componentName.flattenToString()
+                            + " enable="
+                            + enable);
         }
         synchronized (mLock) {
             UserServices services = findOrCreateUserLocked(userId);
             // Check if we can find this service
             ApduServiceInfo serviceInfo = getService(userId, componentName);
             if (serviceInfo == null) {
-                Log.e(TAG, "setShouldDefaultToObserveModeForService: Service " + componentName
-                        + " does not exist");
+                Log.e(
+                        TAG,
+                        "setShouldDefaultToObserveModeForService: Service "
+                                + componentName
+                                + " does not exist");
                 return false;
             }
             if (!NfcInjector.isPrivileged(uid) && serviceInfo.getUid() != uid) {
@@ -1561,16 +1688,20 @@ public class RegisteredServicesCache {
                 dynSettings.offHostSE = null;
                 services.dynamicSettings.put(componentName, dynSettings);
             }
-            dynSettings.shouldDefaultToObserveModeStr =  Boolean.toString(enable);
+            dynSettings.shouldDefaultToObserveModeStr = Boolean.toString(enable);
         }
         return true;
     }
 
-    public void setRequireDeviceScreenOnForService(int userId, int uid,
-            ComponentName componentName, boolean enable) {
+    public void setRequireDeviceScreenOnForService(
+            int userId, int uid, ComponentName componentName, boolean enable) {
         if (DEBUG) {
-            Log.d(TAG, "setRequireDeviceScreenOnForService: componentName="
-                    + componentName.flattenToString() + " enable=" + enable);
+            Log.d(
+                    TAG,
+                    "setRequireDeviceScreenOnForService: componentName="
+                            + componentName.flattenToString()
+                            + " enable="
+                            + enable);
         }
         ArrayList<ApduServiceInfo> newServices = null;
         synchronized (mLock) {
@@ -1582,8 +1713,8 @@ public class RegisteredServicesCache {
             }
             if (!NfcInjector.isPrivileged(uid) && serviceInfo.getUid() != uid) {
                 Log.e(TAG, "setRequireDeviceScreenOnForService UID mismatch");
-                throw new IllegalArgumentException("UID mismatch between caller and service "
-                        + componentName);
+                throw new IllegalArgumentException(
+                        "UID mismatch between caller and service " + componentName);
             }
             if (serviceInfo.requiresScreenOn() == enable) {
                 return;
@@ -1591,8 +1722,9 @@ public class RegisteredServicesCache {
             if (android.nfc.Flags.screenStateAttributeToggle()) {
                 serviceInfo.setRequiresScreenOn(enable);
             } else {
-                throw new IllegalStateException("setRequireDeviceScreenOnForService without "
-                        + "android.nfc.Flags.FLAG_SCREEN_STATE_ATTRIBUTE_TOGGLE");
+                throw new IllegalStateException(
+                        "setRequireDeviceScreenOnForService without "
+                                + "android.nfc.Flags.FLAG_SCREEN_STATE_ATTRIBUTE_TOGGLE");
             }
             DynamicSettings settings = getOrCreateSettings(services, componentName, uid);
             settings.requireDeviceScreenOnStr = Boolean.toString(enable);
@@ -1601,11 +1733,15 @@ public class RegisteredServicesCache {
         mCallback.onServicesUpdated(userId, newServices, true);
     }
 
-    public void setRequireDeviceUnlockForService(int userId, int uid,
-            ComponentName componentName, boolean enable) {
+    public void setRequireDeviceUnlockForService(
+            int userId, int uid, ComponentName componentName, boolean enable) {
         if (DEBUG) {
-            Log.d(TAG, "setRequireDeviceUnlockForService: componentName="
-                    + componentName.flattenToString() + " enable=" + enable);
+            Log.d(
+                    TAG,
+                    "setRequireDeviceUnlockForService: componentName="
+                            + componentName.flattenToString()
+                            + " enable="
+                            + enable);
         }
         ArrayList<ApduServiceInfo> newServices = null;
         synchronized (mLock) {
@@ -1617,8 +1753,8 @@ public class RegisteredServicesCache {
             }
             if (!NfcInjector.isPrivileged(uid) && serviceInfo.getUid() != uid) {
                 Log.e(TAG, "setRequireDeviceUnlockForService UID mismatch");
-                throw new IllegalArgumentException("UID mismatch between caller and service "
-                        + componentName);
+                throw new IllegalArgumentException(
+                        "UID mismatch between caller and service " + componentName);
             }
             if (serviceInfo.requiresUnlock() == enable) {
                 return;
@@ -1626,8 +1762,9 @@ public class RegisteredServicesCache {
             if (android.nfc.Flags.screenStateAttributeToggle()) {
                 serviceInfo.setRequiresUnlock(enable);
             } else {
-                throw new IllegalStateException("setRequireDeviceUnlockForService without "
-                        + "android.nfc.Flags.FLAG_SCREEN_STATE_ATTRIBUTE_TOGGLE");
+                throw new IllegalStateException(
+                        "setRequireDeviceUnlockForService without "
+                                + "android.nfc.Flags.FLAG_SCREEN_STATE_ATTRIBUTE_TOGGLE");
             }
             DynamicSettings settings = getOrCreateSettings(services, componentName, uid);
             settings.requireDeviceUnlockStr = Boolean.toString(enable);
@@ -1636,14 +1773,21 @@ public class RegisteredServicesCache {
         mCallback.onServicesUpdated(userId, newServices, true);
     }
 
-    public boolean registerPollingLoopFilterForService(int userId, int uid,
-            ComponentName componentName, String pollingLoopFilter,
+    public boolean registerPollingLoopFilterForService(
+            int userId,
+            int uid,
+            ComponentName componentName,
+            String pollingLoopFilter,
             boolean autoTransact) {
         if (DEBUG) {
-            Log.d(TAG,
+            Log.d(
+                    TAG,
                     "registerPollingLoopFilterForService: componentName="
-                            + componentName.flattenToString() + ", pollingLoopFilter="
-                            + pollingLoopFilter + ", autoTransact=" + autoTransact);
+                            + componentName.flattenToString()
+                            + ", pollingLoopFilter="
+                            + pollingLoopFilter
+                            + ", autoTransact="
+                            + autoTransact);
         }
         ArrayList<ApduServiceInfo> newServices = null;
         synchronized (mLock) {
@@ -1651,8 +1795,11 @@ public class RegisteredServicesCache {
             // Check if we can find this service
             ApduServiceInfo serviceInfo = getService(userId, componentName);
             if (serviceInfo == null) {
-                Log.e(TAG, "registerPollingLoopFilterForService: Service " + componentName
-                        + " does not exist");
+                Log.e(
+                        TAG,
+                        "registerPollingLoopFilterForService: Service "
+                                + componentName
+                                + " does not exist");
                 return false;
             }
             if (!NfcInjector.isPrivileged(uid) && serviceInfo.getUid() != uid) {
@@ -1667,9 +1814,8 @@ public class RegisteredServicesCache {
                 return false;
             }
             DynamicSettings dynamicSettings =
-                getOrCreateSettings(services, componentName, serviceInfo.getUid());
-            dynamicSettings.pollingLoopFilters.put(pollingLoopFilter,
-                    autoTransact);
+                    getOrCreateSettings(services, componentName, serviceInfo.getUid());
+            dynamicSettings.pollingLoopFilters.put(pollingLoopFilter, autoTransact);
             serviceInfo.addPollingLoopFilter(pollingLoopFilter, autoTransact);
             newServices = new ArrayList<ApduServiceInfo>(services.services.values());
         }
@@ -1677,11 +1823,15 @@ public class RegisteredServicesCache {
         return true;
     }
 
-    public boolean removePollingLoopFilterForService(int userId, int uid,
-            ComponentName componentName, String pollingLoopFilter) {
+    public boolean removePollingLoopFilterForService(
+            int userId, int uid, ComponentName componentName, String pollingLoopFilter) {
         if (DEBUG) {
-            Log.d(TAG, "removePollingLoopFilterForService: componentName="
-                    + componentName.flattenToString() + ", pollingLoopFilter=" + pollingLoopFilter);
+            Log.d(
+                    TAG,
+                    "removePollingLoopFilterForService: componentName="
+                            + componentName.flattenToString()
+                            + ", pollingLoopFilter="
+                            + pollingLoopFilter);
         }
         ArrayList<ApduServiceInfo> newServices = null;
         synchronized (mLock) {
@@ -1689,8 +1839,11 @@ public class RegisteredServicesCache {
             // Check if we can find this service
             ApduServiceInfo serviceInfo = getService(userId, componentName);
             if (serviceInfo == null) {
-                Log.e(TAG, "removePollingLoopFilterForService: Service " + componentName
-                        + " does not exist");
+                Log.e(
+                        TAG,
+                        "removePollingLoopFilterForService: Service "
+                                + componentName
+                                + " does not exist");
                 return false;
             }
             if (!NfcInjector.isPrivileged(uid) && serviceInfo.getUid() != uid) {
@@ -1711,15 +1864,17 @@ public class RegisteredServicesCache {
         return true;
     }
 
-    public Set<String> getPollingLoopFiltersForService(int userId, int uid,
-            ComponentName componentName) {
+    public Set<String> getPollingLoopFiltersForService(
+            int userId, int uid, ComponentName componentName) {
         synchronized (mLock) {
             UserServices services = findOrCreateUserLocked(userId);
             // Check if we can find this service
             ApduServiceInfo serviceInfo = getService(userId, componentName);
             if (serviceInfo == null) {
-                throw new IllegalArgumentException("getPollingLoopFiltersForService: Service "
-                                                       + componentName + " does not exist");
+                throw new IllegalArgumentException(
+                        "getPollingLoopFiltersForService: Service "
+                                + componentName
+                                + " does not exist");
             }
             if (!NfcInjector.isPrivileged(uid) && serviceInfo.getUid() != uid) {
                 // This is probably a good indication something is wrong here.
@@ -1734,14 +1889,21 @@ public class RegisteredServicesCache {
         }
     }
 
-    public boolean registerPollingLoopPatternFilterForService(int userId, int uid,
-            ComponentName componentName, String pollingLoopPatternFilter,
+    public boolean registerPollingLoopPatternFilterForService(
+            int userId,
+            int uid,
+            ComponentName componentName,
+            String pollingLoopPatternFilter,
             boolean autoTransact) {
         if (DEBUG) {
-            Log.d(TAG,
+            Log.d(
+                    TAG,
                     "registerPollingLoopPatternFilterForService: componentName="
-                            + componentName.flattenToString() + ", pollingLoopPatternFilter="
-                            + pollingLoopPatternFilter + ", autoTransact=" + autoTransact);
+                            + componentName.flattenToString()
+                            + ", pollingLoopPatternFilter="
+                            + pollingLoopPatternFilter
+                            + ", autoTransact="
+                            + autoTransact);
         }
         ArrayList<ApduServiceInfo> newServices = null;
         synchronized (mLock) {
@@ -1749,8 +1911,11 @@ public class RegisteredServicesCache {
             // Check if we can find this service
             ApduServiceInfo serviceInfo = getService(userId, componentName);
             if (serviceInfo == null) {
-                Log.e(TAG, "removePollingLoopFilterForService: Service " + componentName
-                        + " does not exist");
+                Log.e(
+                        TAG,
+                        "removePollingLoopFilterForService: Service "
+                                + componentName
+                                + " does not exist");
                 return false;
             }
             if (!NfcInjector.isPrivileged(uid) && serviceInfo.getUid() != uid) {
@@ -1765,9 +1930,8 @@ public class RegisteredServicesCache {
                 return false;
             }
             DynamicSettings dynamicSettings =
-                getOrCreateSettings(services, componentName, serviceInfo.getUid());
-            dynamicSettings.pollingLoopPatternFilters
-                    .put(pollingLoopPatternFilter, autoTransact);
+                    getOrCreateSettings(services, componentName, serviceInfo.getUid());
+            dynamicSettings.pollingLoopPatternFilters.put(pollingLoopPatternFilter, autoTransact);
             serviceInfo.addPollingLoopPatternFilter(pollingLoopPatternFilter, autoTransact);
             newServices = new ArrayList<ApduServiceInfo>(services.services.values());
         }
@@ -1775,12 +1939,14 @@ public class RegisteredServicesCache {
         return true;
     }
 
-    public boolean removePollingLoopPatternFilterForService(int userId, int uid,
-            ComponentName componentName, String pollingLoopPatternFilter) {
+    public boolean removePollingLoopPatternFilterForService(
+            int userId, int uid, ComponentName componentName, String pollingLoopPatternFilter) {
         if (DEBUG) {
-            Log.d(TAG,
+            Log.d(
+                    TAG,
                     "removePollingLoopPatternFilterForService: componentName="
-                            + componentName.flattenToString() + ", pollingLoopPatternFilter="
+                            + componentName.flattenToString()
+                            + ", pollingLoopPatternFilter="
                             + pollingLoopPatternFilter);
         }
         ArrayList<ApduServiceInfo> newServices = null;
@@ -1789,8 +1955,11 @@ public class RegisteredServicesCache {
             // Check if we can find this service
             ApduServiceInfo serviceInfo = getService(userId, componentName);
             if (serviceInfo == null) {
-                Log.e(TAG, "removePollingLoopPatternFilterForService: Service " + componentName
-                        + " does not exist");
+                Log.e(
+                        TAG,
+                        "removePollingLoopPatternFilterForService: Service "
+                                + componentName
+                                + " does not exist");
                 return false;
             }
             if (!NfcInjector.isPrivileged(uid) && serviceInfo.getUid() != uid) {
@@ -1811,15 +1980,17 @@ public class RegisteredServicesCache {
         return true;
     }
 
-    public Set<String> getPollingLoopPatternFiltersForService(int userId, int uid,
-            ComponentName componentName) {
+    public Set<String> getPollingLoopPatternFiltersForService(
+            int userId, int uid, ComponentName componentName) {
         synchronized (mLock) {
             UserServices services = findOrCreateUserLocked(userId);
             // Check if we can find this service
             ApduServiceInfo serviceInfo = getService(userId, componentName);
             if (serviceInfo == null) {
-                throw new IllegalArgumentException("getPollingLoopFiltersForService: Service "
-                                                       + componentName + " does not exist");
+                throw new IllegalArgumentException(
+                        "getPollingLoopFiltersForService: Service "
+                                + componentName
+                                + " does not exist");
             }
             if (!NfcInjector.isPrivileged(uid) && serviceInfo.getUid() != uid) {
                 // This is probably a good indication something is wrong here.
@@ -1834,11 +2005,11 @@ public class RegisteredServicesCache {
         }
     }
 
-
-    public boolean registerAidGroupForService(int userId, int uid,
-            ComponentName componentName, AidGroup aidGroup) {
+    public boolean registerAidGroupForService(
+            int userId, int uid, ComponentName componentName, AidGroup aidGroup) {
         if (DEBUG) {
-            Log.d(TAG,
+            Log.d(
+                    TAG,
                     "registerAidGroupForService: componentName=" + componentName.flattenToString());
         }
 
@@ -1849,9 +2020,12 @@ public class RegisteredServicesCache {
             // Check if we can find this service
             ApduServiceInfo serviceInfo = getService(userId, componentName);
             if (serviceInfo == null) {
-                Log.e(TAG,
+                Log.e(
+                        TAG,
                         "registerAidGroupForService: Service " + componentName + " does not exist");
-                logDynamicAidUpdate(uid, aidGroup,
+                logDynamicAidUpdate(
+                        uid,
+                        aidGroup,
                         StatsdUtils.DYNAMIC_AID_ACTION_REGISTERED,
                         StatsdUtils.DYNAMIC_AID_STATUS_FAILURE_SERVICE_NOT_FOUND);
                 return false;
@@ -1862,7 +2036,9 @@ public class RegisteredServicesCache {
                 // we should have known about it), or somebody calling us from
                 // a different uid.
                 Log.e(TAG, "registerAidGroupForService: UID mismatch");
-                logDynamicAidUpdate(uid, aidGroup,
+                logDynamicAidUpdate(
+                        uid,
+                        aidGroup,
                         StatsdUtils.DYNAMIC_AID_ACTION_REGISTERED,
                         StatsdUtils.DYNAMIC_AID_STATUS_FAILURE_UID_MISMATCH);
                 return false;
@@ -1873,7 +2049,9 @@ public class RegisteredServicesCache {
             for (String aid : aids) {
                 if (!CardEmulation.isValidAid(aid)) {
                     Log.e(TAG, "registerAidGroupForService: AID " + aid + " is not a valid AID");
-                    logDynamicAidUpdate(uid, aidGroup,
+                    logDynamicAidUpdate(
+                            uid,
+                            aidGroup,
                             StatsdUtils.DYNAMIC_AID_ACTION_REGISTERED,
                             StatsdUtils.DYNAMIC_AID_STATUS_FAILURE_INVALID_AID);
                     return false;
@@ -1906,21 +2084,23 @@ public class RegisteredServicesCache {
             dynSettings.aidGroups.put(aidGroup.getCategory(), aidGroup);
             success = writeDynamicSettingsLocked();
             if (success) {
-                newServices =
-                    new ArrayList<ApduServiceInfo>(services.services.values());
+                newServices = new ArrayList<ApduServiceInfo>(services.services.values());
             } else {
                 Log.e(TAG, "registerAidGroupForService: Failed to persist AID group");
                 // Undo registration
                 dynSettings.aidGroups.remove(aidGroup.getCategory());
             }
-            logDynamicAidUpdate(uid, aidGroup,
+            logDynamicAidUpdate(
+                    uid,
+                    aidGroup,
                     StatsdUtils.DYNAMIC_AID_ACTION_REGISTERED,
-                    success ? StatsdUtils.DYNAMIC_AID_STATUS_SUCCESS
+                    success
+                            ? StatsdUtils.DYNAMIC_AID_STATUS_SUCCESS
                             : StatsdUtils.DYNAMIC_AID_STATUS_FAILURE_PERSIST_FAILED);
         }
         if (success) {
-            List<ApduServiceInfo> otherServices = getServicesForCategory(userId,
-                    CardEmulation.CATEGORY_OTHER);
+            List<ApduServiceInfo> otherServices =
+                    getServicesForCategory(userId, CardEmulation.CATEGORY_OTHER);
             invalidateOther(userId, otherServices);
             // Make callback without the lock held
             mCallback.onServicesUpdated(userId, newServices, true);
@@ -1928,8 +2108,7 @@ public class RegisteredServicesCache {
         return success;
     }
 
-    public int registerOtherForService(int userId,
-            ComponentName componentName, boolean checked) {
+    public int registerOtherForService(int userId, ComponentName componentName, boolean checked) {
         if (DEBUG) {
             Log.d(TAG, "registerOtherForService: checked:" + checked + ", " + componentName);
         }
@@ -1938,7 +2117,6 @@ public class RegisteredServicesCache {
         int success = SET_SERVICE_ENABLED_STATUS_FAILURE_UNKNOWN_ERROR;
 
         synchronized (mLock) {
-
             Log.d(TAG, "registerOtherForService: / ComponentName" + componentName);
             ApduServiceInfo serviceInfo = getService(userId, componentName);
 
@@ -1947,9 +2125,10 @@ public class RegisteredServicesCache {
                 return SET_SERVICE_ENABLED_STATUS_FAILURE_INVALID_SERVICE;
             }
 
-            success = updateOtherServiceStatus(userId, serviceInfo, checked)
-                    ? SET_SERVICE_ENABLED_STATUS_OK
-                    : SET_SERVICE_ENABLED_STATUS_FAILURE_ALREADY_SET;
+            success =
+                    updateOtherServiceStatus(userId, serviceInfo, checked)
+                            ? SET_SERVICE_ENABLED_STATUS_OK
+                            : SET_SERVICE_ENABLED_STATUS_FAILURE_ALREADY_SET;
 
             if (success == SET_SERVICE_ENABLED_STATUS_OK) {
                 UserServices userService = findOrCreateUserLocked(userId);
@@ -1961,17 +2140,19 @@ public class RegisteredServicesCache {
 
         if (success == SET_SERVICE_ENABLED_STATUS_OK) {
             if (DEBUG) {
-                Log.d(TAG, "registerOtherForService: other list update due to User Select "
-                        + componentName);
+                Log.d(
+                        TAG,
+                        "registerOtherForService: other list update due to User Select "
+                                + componentName);
             }
-            mCallback.onServicesUpdated(userId, Collections.unmodifiableList(newServices),false);
+            mCallback.onServicesUpdated(userId, Collections.unmodifiableList(newServices), false);
         }
 
         return success;
     }
 
-    public AidGroup getAidGroupForService(int userId, int uid, ComponentName componentName,
-            String category) {
+    public AidGroup getAidGroupForService(
+            int userId, int uid, ComponentName componentName, String category) {
         if (DEBUG) {
             Log.d(TAG, "getAidGroupForService: componentName=" + componentName.flattenToString());
         }
@@ -1989,8 +2170,8 @@ public class RegisteredServicesCache {
         }
     }
 
-    public boolean removeAidGroupForService(int userId, int uid, ComponentName componentName,
-            String category) {
+    public boolean removeAidGroupForService(
+            int userId, int uid, ComponentName componentName, String category) {
         if (DEBUG) {
             Log.d(TAG, "removeAidGroupForService");
         }
@@ -2004,16 +2185,23 @@ public class RegisteredServicesCache {
                 if (!NfcInjector.isPrivileged(uid) && serviceInfo.getUid() != uid) {
                     // Calling from different uid
                     Log.e(TAG, "removeAidGroupForService: UID mismatch");
-                    logDynamicAidUpdate(uid, category, new String[0],
+                    logDynamicAidUpdate(
+                            uid,
+                            category,
+                            new String[0],
                             StatsdUtils.DYNAMIC_AID_ACTION_REMOVED,
                             StatsdUtils.DYNAMIC_AID_STATUS_FAILURE_UID_MISMATCH);
                     return false;
                 }
                 if (!serviceInfo.removeDynamicAidGroupForCategory(category)) {
-                    Log.e(TAG,
+                    Log.e(
+                            TAG,
                             "removeAidGroupForService: Could not find dynamic AIDs for category "
                                     + category);
-                    logDynamicAidUpdate(uid, category, new String[0],
+                    logDynamicAidUpdate(
+                            uid,
+                            category,
+                            new String[0],
                             StatsdUtils.DYNAMIC_AID_ACTION_REMOVED,
                             StatsdUtils.DYNAMIC_AID_STATUS_FAILURE_DYNAMIC_AID_GROUP_NOT_FOUND);
                     return false;
@@ -2025,59 +2213,77 @@ public class RegisteredServicesCache {
                     success = writeDynamicSettingsLocked();
                     if (success) {
                         newServices = new ArrayList<ApduServiceInfo>(services.services.values());
-                        logDynamicAidUpdate(uid, deletedGroup,
+                        logDynamicAidUpdate(
+                                uid,
+                                deletedGroup,
                                 StatsdUtils.DYNAMIC_AID_ACTION_REMOVED,
                                 StatsdUtils.DYNAMIC_AID_STATUS_SUCCESS);
                     } else {
                         Log.e(TAG, "removeAidGroupForService: Could not persist deleted AID group");
                         dynSettings.aidGroups.put(category, deletedGroup);
-                        logDynamicAidUpdate(uid, category, new String[0],
+                        logDynamicAidUpdate(
+                                uid,
+                                category,
+                                new String[0],
                                 StatsdUtils.DYNAMIC_AID_ACTION_REMOVED,
                                 StatsdUtils.DYNAMIC_AID_STATUS_FAILURE_PERSIST_FAILED);
                         return false;
                     }
                 } else {
-                    Log.e(TAG,
+                    Log.e(
+                            TAG,
                             "removeAidGroupForService: Could not find aid group in "
                                     + "local cache");
-                    logDynamicAidUpdate(uid, category, new String[0],
+                    logDynamicAidUpdate(
+                            uid,
+                            category,
+                            new String[0],
                             StatsdUtils.DYNAMIC_AID_ACTION_REMOVED,
                             StatsdUtils
                                     .DYNAMIC_AID_STATUS_FAILURE_AID_GROUP_NOT_FOUND_IN_LOCAL_CACHE);
                     return false;
                 }
             } else {
-                Log.e(TAG,
+                Log.e(
+                        TAG,
                         "removeAidGroupForService: Service " + componentName + " does not exist");
-                logDynamicAidUpdate(uid, category, new String[0],
+                logDynamicAidUpdate(
+                        uid,
+                        category,
+                        new String[0],
                         StatsdUtils.DYNAMIC_AID_ACTION_REMOVED,
                         StatsdUtils.DYNAMIC_AID_STATUS_FAILURE_SERVICE_NOT_FOUND);
             }
         }
         if (success) {
-            List<ApduServiceInfo> otherServices = getServicesForCategory(userId,
-                    CardEmulation.CATEGORY_OTHER);
+            List<ApduServiceInfo> otherServices =
+                    getServicesForCategory(userId, CardEmulation.CATEGORY_OTHER);
             invalidateOther(userId, otherServices);
             mCallback.onServicesUpdated(userId, newServices, true);
         }
         return success;
     }
 
-    private void logDynamicAidUpdate(
-            int uid, AidGroup aidGroup, int action, int status) {
+    private void logDynamicAidUpdate(int uid, AidGroup aidGroup, int action, int status) {
         String categoryStr = aidGroup != null ? aidGroup.getCategory() : null;
         List<String> aidList = aidGroup != null ? aidGroup.getAids() : Collections.emptyList();
         String[] aids = aidList.toArray(new String[0]);
         logDynamicAidUpdate(uid, categoryStr, aids, action, status);
     }
 
-    private void logDynamicAidUpdate(int uid, String categoryStr,
-            String[] aids, int action, int status) {
+    private void logDynamicAidUpdate(
+            int uid, String categoryStr, String[] aids, int action, int status) {
         int category = getAidCategoryEnum(categoryStr);
         int[] aidFilterTypes = getAidFilterTypes(aids);
 
-        NfcStatsLog.write(NfcStatsLog.NFC_DYNAMIC_AID_UPDATE_OCCURRED, uid, category, aids,
-                aidFilterTypes, action, status);
+        NfcStatsLog.write(
+                NfcStatsLog.NFC_DYNAMIC_AID_UPDATE_OCCURRED,
+                uid,
+                category,
+                aids,
+                aidFilterTypes,
+                action,
+                status);
     }
 
     private int getAidCategoryEnum(String category) {
@@ -2139,8 +2345,8 @@ public class RegisteredServicesCache {
         return writeOthersLocked();
     }
 
-    private DynamicSettings getOrCreateSettings(UserServices services, ComponentName componentName,
-            int uid) {
+    private DynamicSettings getOrCreateSettings(
+            UserServices services, ComponentName componentName, int uid) {
         if (!services.dynamicSettings.containsKey(componentName)) {
             services.dynamicSettings.put(componentName, new DynamicSettings(uid));
         }
@@ -2156,7 +2362,7 @@ public class RegisteredServicesCache {
                 for (UserHandle uh : mUserHandles) {
                     Context userContext;
                     try {
-                        userContext = mContext.createContextAsUser(uh, /*flags=*/0);
+                        userContext = mContext.createContextAsUser(uh, /* flags= */ 0);
                     } catch (IllegalStateException e) {
                         Log.e(TAG, "dump: Could not create user context", e);
                         continue;
@@ -2181,11 +2387,10 @@ public class RegisteredServicesCache {
     /**
      * Dump debugging information as a RegisteredServicesCacheProto
      *
-     * Note:
-     * See proto definition in frameworks/base/core/proto/android/nfc/card_emulation.proto
+     * <p>Note: See proto definition in frameworks/base/core/proto/android/nfc/card_emulation.proto
      * When writing a nested message, must call {@link ProtoOutputStream#start(long)} before and
-     * {@link ProtoOutputStream#end(long)} after.
-     * Never reuse a proto field number. When removing a field, mark it as reserved.
+     * {@link ProtoOutputStream#end(long)} after. Never reuse a proto field number. When removing a
+     * field, mark it as reserved.
      */
     void dumpDebug(ProtoOutputStream proto) {
         UserServices userServices = findOrCreateUserLocked(ActivityManager.getCurrentUser());
@@ -2201,8 +2406,8 @@ public class RegisteredServicesCache {
         if (oldList.size() != newList.size()) return false;
 
         for (ApduServiceInfo newService : newList) {
-            ApduServiceInfo oldService = findService(
-                    oldList, newService.getComponent(), newService.getUid());
+            ApduServiceInfo oldService =
+                    findService(oldList, newService.getComponent(), newService.getUid());
             if (oldService == null) {
                 return false;
             }
@@ -2229,8 +2434,7 @@ public class RegisteredServicesCache {
 
         if (s1.isOnHost() != s2.isOnHost()) return false;
         if (!Objects.equals(s1.getDescription(), s2.getDescription())) return false;
-        if (!Objects.equals(s1.getOffHostSecureElement(),
-                s2.getOffHostSecureElement())) {
+        if (!Objects.equals(s1.getOffHostSecureElement(), s2.getOffHostSecureElement())) {
             return false;
         }
         if (!isAidGroupsEqual(s1.getAidGroups(), s2.getAidGroups())) return false;
@@ -2238,8 +2442,8 @@ public class RegisteredServicesCache {
         if (s1.requiresScreenOn() != s2.requiresScreenOn()) return false;
         if (s1.requiresUnlock() != s2.requiresUnlock()) return false;
         if (!Objects.equals(s1.getPollingLoopFilters(), s2.getPollingLoopFilters())) return false;
-        if (!isPatternListEqual(s1.getPollingLoopPatternFilters(),
-                s2.getPollingLoopPatternFilters())) {
+        if (!isPatternListEqual(
+                s1.getPollingLoopPatternFilters(), s2.getPollingLoopPatternFilters())) {
             return false;
         }
 

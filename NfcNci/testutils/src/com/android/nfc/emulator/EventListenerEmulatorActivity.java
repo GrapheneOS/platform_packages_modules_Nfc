@@ -18,36 +18,34 @@ package com.android.nfc.emulator;
 import android.content.ComponentName;
 import android.nfc.cardemulation.CardEmulation;
 import android.os.Bundle;
-
 import android.util.Log;
-import androidx.annotation.NonNull;
-import com.android.nfc.utils.HceUtils;
+
 import com.android.nfc.service.TransportService1;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.List;
 
 public class EventListenerEmulatorActivity extends BaseEmulatorActivity {
 
     private ArrayList<Boolean> mFieldChanged = new ArrayList<>();
     private ArrayList<Boolean> mPreferredServiceChanged = new ArrayList<>();
 
-    private CardEmulation.NfcEventCallback mEventListener = new CardEmulation.NfcEventCallback() {
-        @Override
-        public void onRemoteFieldChanged(boolean isDetected) {
-            mFieldChanged.add(isDetected);
+    private CardEmulation.NfcEventCallback mEventListener =
+            new CardEmulation.NfcEventCallback() {
+                @Override
+                public void onRemoteFieldChanged(boolean isDetected) {
+                    mFieldChanged.add(isDetected);
 
-            if (!isDetected) {
-                finishTest();
-            }
-        }
+                    if (!isDetected) {
+                        finishTest();
+                    }
+                }
 
-        @Override
-        public void onPreferredServiceChanged(boolean isPreferred) {
-            mPreferredServiceChanged.add(isPreferred);
-        }
-    };
+                @Override
+                public void onPreferredServiceChanged(boolean isPreferred) {
+                    mPreferredServiceChanged.add(isPreferred);
+                }
+            };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -74,7 +72,8 @@ public class EventListenerEmulatorActivity extends BaseEmulatorActivity {
     }
 
     private void finishTest() {
-        Log.d("EventListenerEmulatorActivity",
+        Log.d(
+                "EventListenerEmulatorActivity",
                 "Preferred service changed: " + mPreferredServiceChanged);
         Log.d("EventListenerEmulatorActivity", "Field changed: " + mFieldChanged);
 
@@ -92,7 +91,7 @@ public class EventListenerEmulatorActivity extends BaseEmulatorActivity {
     }
 
     @Override
-    public ComponentName getPreferredServiceComponent(){
+    public ComponentName getPreferredServiceComponent() {
         return TransportService1.COMPONENT;
     }
 }

@@ -35,12 +35,13 @@ public class TechListChooserActivity extends ResolverActivity {
         Parcelable targetParcelable = intent.getParcelableExtra(Intent.EXTRA_INTENT);
         if (!(targetParcelable instanceof Intent)) {
             super.onCreate(savedInstanceState);
-            Log.w("TechListChooserActivity", "onCreate: Target is not an intent: "
-                    + targetParcelable);
+            Log.w(
+                    "TechListChooserActivity",
+                    "onCreate: Target is not an intent: " + targetParcelable);
             finish();
             return;
         }
-        Intent target = (Intent)targetParcelable;
+        Intent target = (Intent) targetParcelable;
         ArrayList<ResolveInfo> rList = intent.getParcelableArrayListExtra(EXTRA_RESOLVE_INFOS);
         CharSequence title = getResources().getText(com.android.internal.R.string.chooseActivity);
         super.onCreate(savedInstanceState, target, title, null, rList, false);

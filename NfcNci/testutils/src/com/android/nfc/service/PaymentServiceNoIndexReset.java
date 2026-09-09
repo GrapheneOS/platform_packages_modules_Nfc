@@ -26,8 +26,8 @@ public class PaymentServiceNoIndexReset extends PaymentService1 {
 
     private static final String TAG = "PaymentService3";
     public static final ComponentName COMPONENT =
-            new ComponentName("com.android.nfc.emulator",
-                    PaymentServiceNoIndexReset.class.getName());
+            new ComponentName(
+                    "com.android.nfc.emulator", PaymentServiceNoIndexReset.class.getName());
 
     @Override
     public ComponentName getComponent() {

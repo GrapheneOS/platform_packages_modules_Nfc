@@ -16,11 +16,6 @@
 
 package com.android.nfc.utils;
 
-import static android.Manifest.permission.INTERACT_ACROSS_USERS_FULL;
-import static android.Manifest.permission.MANAGE_DEFAULT_APPLICATIONS;
-import static android.Manifest.permission.MANAGE_ROLE_HOLDERS;
-import static android.Manifest.permission.WRITE_SECURE_SETTINGS;
-
 import android.app.role.RoleManager;
 import android.content.ComponentName;
 import android.content.Context;

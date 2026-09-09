@@ -9,7 +9,7 @@ aconfig_declarations {
 cc_aconfig_library {
     name: "libnfc-nci_flags",
     aconfig_declarations: "aconfig_system_nfc",
-    min_sdk_version: "37",
+    min_sdk_version: "36",
     host_supported: true,
     apex_available: [
         "//apex_available:platform",

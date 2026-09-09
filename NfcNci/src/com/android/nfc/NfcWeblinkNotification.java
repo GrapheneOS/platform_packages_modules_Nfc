@@ -23,12 +23,9 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 
-/**
- * This class handles the Notification Manager for the NDEF weblink info
- */
+/** This class handles the Notification Manager for the NDEF weblink info */
 public class NfcWeblinkNotification {
-    private static final String NFC_WEBLINK_NOTIFICATION_CHANNEL =
-            "nfc_weblink_channel";
+    private static final String NFC_WEBLINK_NOTIFICATION_CHANNEL = "nfc_weblink_channel";
     private NotificationChannel mNotificationChannel;
     public static final int NOTIFICATION_ID_NFC = -1000004;
     Context mContext;
@@ -48,9 +45,7 @@ public class NfcWeblinkNotification {
         mLaunchIntent = launchIntent;
     }
 
-    /**
-     * Start the notification.
-     */
+    /** Start the notification. */
     public void startNotification() {
         Notification.Builder builder =
                 new Notification.Builder(mContext, NFC_WEBLINK_NOTIFICATION_CHANNEL);
@@ -59,22 +54,38 @@ public class NfcWeblinkNotification {
         actionIntent.setAction(NfcWeblinkReceiver.ACTION_WEBLINK);
         actionIntent.putExtra(NfcWeblinkReceiver.EXTRA_PENDING_INTENT, mLaunchIntent);
 
-        PendingIntent actionPendingIntent = PendingIntent.getBroadcast(mContext, 0,
-                actionIntent, PendingIntent.FLAG_ONE_SHOT | PendingIntent.FLAG_IMMUTABLE
-                        | PendingIntent.FLAG_UPDATE_CURRENT);
+        PendingIntent actionPendingIntent =
+                PendingIntent.getBroadcast(
+                        mContext,
+                        0,
+                        actionIntent,
+                        PendingIntent.FLAG_ONE_SHOT
+                                | PendingIntent.FLAG_IMMUTABLE
+                                | PendingIntent.FLAG_UPDATE_CURRENT);
 
-        Notification.Action action = new Notification.Action.Builder(null,
-                mContext.getString(R.string.action_confirm_url_open), actionPendingIntent).build();
+        Notification.Action action =
+                new Notification.Action.Builder(
+                                null,
+                                mContext.getString(R.string.action_confirm_url_open),
+                                actionPendingIntent)
+                        .build();
 
         Intent cancelIntent = new Intent(mContext, NfcWeblinkReceiver.class);
         cancelIntent.setAction(NfcWeblinkReceiver.ACTION_WEBLINK_CANCEL);
 
-        PendingIntent cancelPendingIntent = PendingIntent.getBroadcast(mContext, 1,
-                cancelIntent, PendingIntent.FLAG_ONE_SHOT | PendingIntent.FLAG_IMMUTABLE
-                        | PendingIntent.FLAG_UPDATE_CURRENT);
+        PendingIntent cancelPendingIntent =
+                PendingIntent.getBroadcast(
+                        mContext,
+                        1,
+                        cancelIntent,
+                        PendingIntent.FLAG_ONE_SHOT
+                                | PendingIntent.FLAG_IMMUTABLE
+                                | PendingIntent.FLAG_UPDATE_CURRENT);
 
-        Notification.Action cancelAction = new Notification.Action.Builder(null,
-                mContext.getString(R.string.cancel), cancelPendingIntent).build();
+        Notification.Action cancelAction =
+                new Notification.Action.Builder(
+                                null, mContext.getString(R.string.cancel), cancelPendingIntent)
+                        .build();
 
         builder.setContentTitle(mContext.getString(R.string.title_confirm_nfc_url_open))
                 .setContentText(mUri)
@@ -86,9 +97,11 @@ public class NfcWeblinkNotification {
                 .addAction(cancelAction)
                 .setContentIntent(mLaunchIntent);
 
-        mNotificationChannel = new NotificationChannel(NFC_WEBLINK_NOTIFICATION_CHANNEL,
-                mContext.getString(R.string.nfcWeblinkUserLabel),
-                NotificationManager.IMPORTANCE_HIGH);
+        mNotificationChannel =
+                new NotificationChannel(
+                        NFC_WEBLINK_NOTIFICATION_CHANNEL,
+                        mContext.getString(R.string.nfcWeblinkUserLabel),
+                        NotificationManager.IMPORTANCE_HIGH);
         NotificationManager notificationManager =
                 mContext.getSystemService(NotificationManager.class);
         notificationManager.createNotificationChannel(mNotificationChannel);

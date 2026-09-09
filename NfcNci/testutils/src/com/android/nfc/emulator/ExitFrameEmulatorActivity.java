@@ -75,8 +75,7 @@ public class ExitFrameEmulatorActivity extends BaseEmulatorActivity {
 
     public void onResume() {
         super.onResume();
-        mServiceName =
-                new ComponentName(this.getApplicationContext(), ExitFrameService.class);
+        mServiceName = new ComponentName(this.getApplicationContext(), ExitFrameService.class);
         mCardEmulation.setPreferredService(this, mServiceName);
         waitForPreferredService();
 
@@ -84,13 +83,14 @@ public class ExitFrameEmulatorActivity extends BaseEmulatorActivity {
         registerEventListener(mEventListener);
 
         if (getIntent().hasExtra(REGISTER_PATTERNS_KEY)) {
-            getIntent().getStringArrayListExtra(REGISTER_PATTERNS_KEY).forEach(
-                    plpf -> {
-                        mCardEmulation.registerPollingLoopPatternFilterForService(mServiceName,
-                                plpf, true);
-                        mRegisteredPatterns.add(plpf);
-                    }
-            );
+            getIntent()
+                    .getStringArrayListExtra(REGISTER_PATTERNS_KEY)
+                    .forEach(
+                            plpf -> {
+                                mCardEmulation.registerPollingLoopPatternFilterForService(
+                                        mServiceName, plpf, true);
+                                mRegisteredPatterns.add(plpf);
+                            });
         }
     }
 
@@ -99,8 +99,9 @@ public class ExitFrameEmulatorActivity extends BaseEmulatorActivity {
         super.onPause();
 
         mRegisteredPatterns.forEach(
-                plpf -> mCardEmulation.removePollingLoopPatternFilterForService(mServiceName,
-                        plpf));
+                plpf ->
+                        mCardEmulation.removePollingLoopPatternFilterForService(
+                                mServiceName, plpf));
         mCardEmulation.unsetPreferredService(this);
     }
 
@@ -128,17 +129,27 @@ public class ExitFrameEmulatorActivity extends BaseEmulatorActivity {
         boolean success =
                 Pattern.compile(mIntendedExitFrameData).matcher(mReceivedExitFrame).matches();
         if (!success) {
-            Log.e(TAG, "Exit frame does not match the expected pattern."
-                    + "Expected exit frame: " + mIntendedExitFrameData
-                    + ", Received exit frame: " + mReceivedExitFrame);
+            Log.e(
+                    TAG,
+                    "Exit frame does not match the expected pattern."
+                            + "Expected exit frame: "
+                            + mIntendedExitFrameData
+                            + ", Received exit frame: "
+                            + mReceivedExitFrame);
         }
         if (mWaitForTransaction && success) {
-            success &= HexFormat.of().formatHex(mReceivedPollingFrames.getLast().getData())
-                    .equals(mReceivedExitFrame);
+            success &=
+                    HexFormat.of()
+                            .formatHex(mReceivedPollingFrames.getLast().getData())
+                            .equals(mReceivedExitFrame);
             if (!success) {
-                Log.e(TAG, "Exit frame not the last received polling frame."
-                        + "Exit frame: " + mReceivedExitFrame
-                        + ", Received Polling frames: " + mReceivedPollingFrames);
+                Log.e(
+                        TAG,
+                        "Exit frame not the last received polling frame."
+                                + "Exit frame: "
+                                + mReceivedExitFrame
+                                + ", Received Polling frames: "
+                                + mReceivedPollingFrames);
             }
         }
 
@@ -155,8 +166,7 @@ public class ExitFrameEmulatorActivity extends BaseEmulatorActivity {
                     if (action.equals(ExitFrameService.POLLING_FRAME_ACTION)) {
                         mReceivedPollingFrames.addAll(
                                 intent.getParcelableArrayListExtra(
-                                        ExitFrameService.POLLING_FRAME_EXTRA,
-                                        PollingFrame.class));
+                                        ExitFrameService.POLLING_FRAME_EXTRA, PollingFrame.class));
                     }
                 }
             };

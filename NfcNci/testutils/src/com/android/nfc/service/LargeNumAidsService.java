@@ -15,19 +15,20 @@
  */
 package com.android.nfc.service;
 
-import com.android.nfc.utils.HceUtils;
 import android.content.ComponentName;
 
-public class LargeNumAidsService  extends HceService {
-    public static final ComponentName COMPONENT = new ComponentName(
-            "com.android.nfc.emulator", LargeNumAidsService.class.getName()
-    );
+import com.android.nfc.utils.HceUtils;
+
+public class LargeNumAidsService extends HceService {
+    public static final ComponentName COMPONENT =
+            new ComponentName("com.android.nfc.emulator", LargeNumAidsService.class.getName());
 
     public LargeNumAidsService() {
         super(
                 HceUtils.COMMAND_APDUS_BY_SERVICE.get(LargeNumAidsService.class.getName()),
                 HceUtils.RESPONSE_APDUS_BY_SERVICE.get(LargeNumAidsService.class.getName()));
     }
+
     @Override
     public ComponentName getComponent() {
         return LargeNumAidsService.COMPONENT;

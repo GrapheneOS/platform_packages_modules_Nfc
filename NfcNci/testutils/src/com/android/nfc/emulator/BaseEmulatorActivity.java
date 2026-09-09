@@ -106,15 +106,17 @@ public abstract class BaseEmulatorActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        getWindow().addFlags(
-                android.view.WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
-                | android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
-                | android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        getWindow()
+                .addFlags(
+                        android.view.WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
+                                | android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+                                | android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setContentView(R.layout.base_emulator);
         sInstance = this;
 
         androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
-                .getUiAutomation().adoptShellPermissionIdentity();
+                .getUiAutomation()
+                .adoptShellPermissionIdentity();
 
         mAdapter = NfcAdapter.getDefaultAdapter(this);
         mCardEmulation = CardEmulation.getInstance(mAdapter);
@@ -247,7 +249,9 @@ public abstract class BaseEmulatorActivity extends Activity {
     void waitForObserveModeEnabled(boolean enabled) {
         Log.d(TAG, "waitForObserveModeEnabled: " + enabled);
         try {
-            CommonTestUtils.waitUntil("Observe mode has not been set", 6,
+            CommonTestUtils.waitUntil(
+                    "Observe mode has not been set",
+                    6,
                     () -> mAdapter.isObserveModeEnabled() == enabled);
         } catch (Exception | AssertionError e) {
             Log.e(TAG, "Observe mode not set to " + enabled + ". This may cause tests to fail", e);
@@ -273,9 +277,7 @@ public abstract class BaseEmulatorActivity extends Activity {
             }
         }
         ComponentName bogusComponent =
-                new ComponentName(
-                        PACKAGE_NAME,
-                        PACKAGE_NAME + ".BogusService");
+                new ComponentName(PACKAGE_NAME, PACKAGE_NAME + ".BogusService");
         mCardEmulation.isDefaultServiceForCategory(bogusComponent, CardEmulation.CATEGORY_PAYMENT);
 
         // Wait for services to be picked up by NFC service
@@ -303,13 +305,15 @@ public abstract class BaseEmulatorActivity extends Activity {
     public List<String> getAidsForService(ComponentName componentName) {
         // Combine services from both categories into a single stream
         List<ApduServiceInfo> allServices = new ArrayList<>();
-        List<ApduServiceInfo> paymentServices = mCardEmulation.getServices(
-                CardEmulation.CATEGORY_PAYMENT, ActivityManager.getCurrentUser());
+        List<ApduServiceInfo> paymentServices =
+                mCardEmulation.getServices(
+                        CardEmulation.CATEGORY_PAYMENT, ActivityManager.getCurrentUser());
         if (paymentServices != null) { // Add null check for robustness
             allServices.addAll(paymentServices);
         }
-        List<ApduServiceInfo> otherServices = mCardEmulation.getServices(
-                CardEmulation.CATEGORY_OTHER, ActivityManager.getCurrentUser());
+        List<ApduServiceInfo> otherServices =
+                mCardEmulation.getServices(
+                        CardEmulation.CATEGORY_OTHER, ActivityManager.getCurrentUser());
         if (otherServices != null) { // Add null check for robustness
             allServices.addAll(otherServices);
         }
@@ -362,9 +366,9 @@ public abstract class BaseEmulatorActivity extends Activity {
     /** Set Listen tech */
     public void setListenTech(int listenTech) {
         mAdapter.setDiscoveryTechnology(
-            this,
-            mIsNfcSupported ? NfcAdapter.FLAG_READER_KEEP : NfcAdapter.FLAG_READER_DISABLE,
-            listenTech);
+                this,
+                mIsNfcSupported ? NfcAdapter.FLAG_READER_KEEP : NfcAdapter.FLAG_READER_DISABLE,
+                listenTech);
     }
 
     /** Reset Listen tech */
@@ -376,9 +380,12 @@ public abstract class BaseEmulatorActivity extends Activity {
     private List<ComponentName> getServices() {
         List<ComponentName> services = new ArrayList<>();
         try {
-            PackageInfo packageInfo = getPackageManager().getPackageInfo(PACKAGE_NAME,
-                    PackageManager.GET_SERVICES
-                            | PackageManager.MATCH_DISABLED_COMPONENTS);
+            PackageInfo packageInfo =
+                    getPackageManager()
+                            .getPackageInfo(
+                                    PACKAGE_NAME,
+                                    PackageManager.GET_SERVICES
+                                            | PackageManager.MATCH_DISABLED_COMPONENTS);
 
             if (packageInfo.services != null) {
                 for (ServiceInfo info : packageInfo.services) {

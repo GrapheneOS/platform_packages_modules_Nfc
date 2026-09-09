@@ -18,7 +18,6 @@ package com.android.nfc.cardemulation.util;
 
 import static android.view.WindowManager.LayoutParams.SYSTEM_FLAG_HIDE_NON_SYSTEM_OVERLAY_WINDOWS;
 
-import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
@@ -27,27 +26,21 @@ import android.os.Bundle;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.accessibility.AccessibilityEvent;
-import android.widget.Button;
-
-import com.android.internal.annotations.VisibleForTesting;
 
 /**
  * An activity that follows the visual style of an AlertDialog.
  *
  * @see #mAlert
  * @see #setupAlert()
- *
- * Copied from {@code packages/modules/Bluetooth/android/app/src/com/android/bluetooth/
- * AlertActivity.java}
+ *     <p>Copied from {@code packages/modules/Bluetooth/android/app/src/com/android/bluetooth/
+ *     AlertActivity.java}
  */
-public abstract class AlertActivity extends Activity implements DialogInterface.OnDismissListener,
-        DialogInterface.OnCancelListener {
+public abstract class AlertActivity extends Activity
+        implements DialogInterface.OnDismissListener, DialogInterface.OnCancelListener {
 
-    /**
-     * The model for the alert.
-     *
-     */
+    /** The model for the alert. */
     protected AlertDialog.Builder mAlertBuilder;
+
     private AlertDialog mAlert;
 
     public AlertActivity() {}
@@ -82,14 +75,15 @@ public abstract class AlertActivity extends Activity implements DialogInterface.
         return dispatchPopulateAccessibilityEvent(this, event);
     }
 
-    private static boolean dispatchPopulateAccessibilityEvent(Activity act,
-            AccessibilityEvent event) {
+    private static boolean dispatchPopulateAccessibilityEvent(
+            Activity act, AccessibilityEvent event) {
         event.setClassName(Dialog.class.getName());
         event.setPackageName(act.getPackageName());
 
         ViewGroup.LayoutParams params = act.getWindow().getAttributes();
-        boolean isFullScreen = (params.width == ViewGroup.LayoutParams.MATCH_PARENT)
-                && (params.height == ViewGroup.LayoutParams.MATCH_PARENT);
+        boolean isFullScreen =
+                (params.width == ViewGroup.LayoutParams.MATCH_PARENT)
+                        && (params.height == ViewGroup.LayoutParams.MATCH_PARENT);
         event.setFullScreen(isFullScreen);
 
         return false;
@@ -107,5 +101,4 @@ public abstract class AlertActivity extends Activity implements DialogInterface.
         }
         super.onDestroy();
     }
-
 }

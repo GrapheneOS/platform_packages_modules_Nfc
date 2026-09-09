@@ -18,7 +18,6 @@ package com.android.nfc.emulator;
 import android.content.ComponentName;
 import android.nfc.cardemulation.CardEmulation;
 import android.os.Bundle;
-import android.util.Log;
 
 import com.android.nfc.service.PrefixAccessService;
 import com.android.nfc.service.PrefixTransportService1;
@@ -38,8 +37,7 @@ public class DualNonPaymentPrefixEmulatorActivity extends BaseEmulatorActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        mCardEmulation.setPreferredService(
-                this, PrefixAccessService.COMPONENT);
+        mCardEmulation.setPreferredService(this, PrefixAccessService.COMPONENT);
     }
 
     @Override
@@ -56,13 +54,9 @@ public class DualNonPaymentPrefixEmulatorActivity extends BaseEmulatorActivity {
         ArrayList<String> service2_aids = new ArrayList<>();
         service2_aids.add(HceUtils.ACCESS_PREFIX_AID + "*");
         mCardEmulation.registerAidsForService(
-                PrefixTransportService1.COMPONENT,
-                CardEmulation.CATEGORY_OTHER,
-                service1_aids);
+                PrefixTransportService1.COMPONENT, CardEmulation.CATEGORY_OTHER, service1_aids);
         mCardEmulation.registerAidsForService(
-                PrefixAccessService.COMPONENT,
-                CardEmulation.CATEGORY_OTHER,
-                service2_aids);
+                PrefixAccessService.COMPONENT, CardEmulation.CATEGORY_OTHER, service2_aids);
     }
 
     @Override

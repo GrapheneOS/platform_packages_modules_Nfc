@@ -40,8 +40,8 @@ public class NfcWeblinkReceiver extends BroadcastReceiver {
             }
 
             if (ACTION_WEBLINK.equals(action)) {
-                PendingIntent pendingIntent = intent.getParcelableExtra(
-                        EXTRA_PENDING_INTENT, PendingIntent.class);
+                PendingIntent pendingIntent =
+                        intent.getParcelableExtra(EXTRA_PENDING_INTENT, PendingIntent.class);
                 if (pendingIntent != null) {
                     try {
                         ActivityOptions options = ActivityOptions.makeBasic();

@@ -27,8 +27,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.android.dx.mockito.inline.extended.ExtendedMockito;
 import com.android.nfc.NfcStatsLog;
 import com.android.nfc.cardemulation.RegisteredAidCache.RegisteredAidEntry;
-
 import com.android.nfc.cardemulation.util.StatsdUtils;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;

@@ -21,9 +21,8 @@ import android.nfc.cardemulation.OffHostApduService;
 import android.os.IBinder;
 
 public class OffHostService extends OffHostApduService {
-    public static final ComponentName COMPONENT = new ComponentName(
-            "com.android.nfc.emulator", OffHostService.class.getName()
-    );
+    public static final ComponentName COMPONENT =
+            new ComponentName("com.android.nfc.emulator", OffHostService.class.getName());
 
     @Override
     public IBinder onBind(Intent intent) {

@@ -969,8 +969,7 @@ public final class NfcServiceTest {
         verify(mStatsdUtils)
                 .logCardEmulationOffhostEvent(
                         new String(
-                                NfcService.hexStringToBytes("03000000"),
-                                StandardCharsets.UTF_8));
+                                NfcService.hexStringToBytes("03000000"), StandardCharsets.UTF_8));
     }
 
     @Test
@@ -2367,10 +2366,10 @@ public final class NfcServiceTest {
 
         DeviceHost.TagEndpoint tagEndpoint = mock(DeviceHost.TagEndpoint.class);
         when(tagEndpoint.getConnectedTechnology()).thenReturn(TagTechnology.NDEF);
-        when(tagEndpoint.getUid()).thenReturn(NfcService
-                .hexStringToBytes("0x040000010100000000000000"));
-        when(tagEndpoint.getTechList()).thenReturn(new int[]{Ndef.NDEF});
-        when(tagEndpoint.getTechExtras()).thenReturn(new Bundle[]{});
+        when(tagEndpoint.getUid())
+                .thenReturn(NfcService.hexStringToBytes("0x040000010100000000000000"));
+        when(tagEndpoint.getTechList()).thenReturn(new int[] {Ndef.NDEF});
+        when(tagEndpoint.getTechExtras()).thenReturn(new Bundle[] {});
         when(tagEndpoint.getHandle()).thenReturn(1);
         NdefMessage ndefMessage = mock(NdefMessage.class);
         when(tagEndpoint.findAndReadNdef()).thenReturn(ndefMessage);
@@ -2380,11 +2379,10 @@ public final class NfcServiceTest {
 
         handler.handleMessage(msg);
 
-        verify(mVibrator).vibrate(
-                nullable(VibrationEffect.class), any(VibrationAttributes.class));
+        verify(mVibrator).vibrate(nullable(VibrationEffect.class), any(VibrationAttributes.class));
         verify(mSoundPool).play(anyInt(), anyFloat(), anyFloat(), anyInt(), anyInt(), anyFloat());
-        verify(mPowerManager).userActivity(
-                anyLong(), eq(PowerManager.USER_ACTIVITY_EVENT_OTHER), eq(0));
+        verify(mPowerManager)
+                .userActivity(anyLong(), eq(PowerManager.USER_ACTIVITY_EVENT_OTHER), eq(0));
     }
 
     @Test
@@ -2402,10 +2400,10 @@ public final class NfcServiceTest {
 
         DeviceHost.TagEndpoint tagEndpoint = mock(DeviceHost.TagEndpoint.class);
         when(tagEndpoint.getConnectedTechnology()).thenReturn(TagTechnology.NDEF);
-        when(tagEndpoint.getUid()).thenReturn(NfcService
-                .hexStringToBytes("0x040000010100000000000000"));
-        when(tagEndpoint.getTechList()).thenReturn(new int[]{Ndef.NDEF});
-        when(tagEndpoint.getTechExtras()).thenReturn(new Bundle[]{});
+        when(tagEndpoint.getUid())
+                .thenReturn(NfcService.hexStringToBytes("0x040000010100000000000000"));
+        when(tagEndpoint.getTechList()).thenReturn(new int[] {Ndef.NDEF});
+        when(tagEndpoint.getTechExtras()).thenReturn(new Bundle[] {});
         when(tagEndpoint.getHandle()).thenReturn(1);
         NdefMessage ndefMessage = mock(NdefMessage.class);
         when(tagEndpoint.findAndReadNdef()).thenReturn(ndefMessage);
@@ -2415,12 +2413,12 @@ public final class NfcServiceTest {
 
         handler.handleMessage(msg);
 
-        verify(mVibrator, never()).vibrate(
-                nullable(VibrationEffect.class), any(VibrationAttributes.class));
-        verify(mSoundPool, never()).play(
-                anyInt(), anyFloat(), anyFloat(), anyInt(), anyInt(), anyFloat());
-        verify(mPowerManager).userActivity(
-                anyLong(), eq(PowerManager.USER_ACTIVITY_EVENT_OTHER), eq(0));
+        verify(mVibrator, never())
+                .vibrate(nullable(VibrationEffect.class), any(VibrationAttributes.class));
+        verify(mSoundPool, never())
+                .play(anyInt(), anyFloat(), anyFloat(), anyInt(), anyInt(), anyFloat());
+        verify(mPowerManager)
+                .userActivity(anyLong(), eq(PowerManager.USER_ACTIVITY_EVENT_OTHER), eq(0));
     }
 
     @Test
@@ -3234,6 +3232,7 @@ public final class NfcServiceTest {
         verify(mDeviceHost).setNfcSecure(true);
         verify(mNfcEventLog, times(2)).logEvent(any());
         verify(mCardEmulationManager).onTriggerRoutingTableUpdate();
+        assertThat(mNfcService.getAndClearSecureNfcStateChange()).isTrue();
     }
 
     @Test
@@ -3396,16 +3395,19 @@ public final class NfcServiceTest {
 
         clearInvocations(mDeviceHost);
         Handler handler = mNfcService.getHandler();
-        Message msg = handler.obtainMessage(
-                NfcService.MSG_APPLY_SCREEN_STATE,
-                (Object) ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED);
+        Message msg =
+                handler.obtainMessage(
+                        NfcService.MSG_APPLY_SCREEN_STATE,
+                        (Object) ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED);
         handler.handleMessage(msg);
         mLooper.dispatchAll();
 
-        verify(mDeviceHost).doSetScreenState(
-                eq(ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED
-                        | ScreenStateHelper.SCREEN_POLLING_TAG_MASK),
-                anyBoolean());
+        verify(mDeviceHost)
+                .doSetScreenState(
+                        eq(
+                                ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED
+                                        | ScreenStateHelper.SCREEN_POLLING_TAG_MASK),
+                        anyBoolean());
     }
 
     @Test
@@ -3421,27 +3423,30 @@ public final class NfcServiceTest {
 
         clearInvocations(mDeviceHost);
         Handler handler = mNfcService.getHandler();
-        Message msg = handler.obtainMessage(
-                NfcService.MSG_APPLY_SCREEN_STATE,
-                (Object) ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED);
+        Message msg =
+                handler.obtainMessage(
+                        NfcService.MSG_APPLY_SCREEN_STATE,
+                        (Object) ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED);
         handler.handleMessage(msg);
         mLooper.dispatchAll();
 
-        verify(mDeviceHost).doSetScreenState(
-                eq(ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED),
-                anyBoolean());
+        verify(mDeviceHost)
+                .doSetScreenState(eq(ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED), anyBoolean());
     }
 
     @Test
     public void testRetailDemoMode_enforceAdminPermissions() throws Exception {
         when(com.android.nfc.module.flags.Flags.nfcstack27q2Updates()).thenReturn(true);
-        doThrow(new SecurityException()).when(mApplication).enforceCallingOrSelfPermission(
-                eq(android.Manifest.permission.WRITE_SECURE_SETTINGS), any());
+        doThrow(new SecurityException())
+                .when(mApplication)
+                .enforceCallingOrSelfPermission(
+                        eq(android.Manifest.permission.WRITE_SECURE_SETTINGS), any());
 
-        assertThrows(SecurityException.class,
+        assertThrows(
+                SecurityException.class,
                 () -> mNfcService.mNfcAdapter.setRetailDemoModeEnabled(true));
-        assertThrows(SecurityException.class,
-                () -> mNfcService.mNfcAdapter.isRetailDemoModeEnabled());
+        assertThrows(
+                SecurityException.class, () -> mNfcService.mNfcAdapter.isRetailDemoModeEnabled());
     }
 
     @Test
@@ -3596,8 +3601,7 @@ public final class NfcServiceTest {
     }
 
     @Test
-    public void testSetReaderMode_privilegedCallerAllowedWhenOverwriteBlocked()
-            throws Exception {
+    public void testSetReaderMode_privilegedCallerAllowedWhenOverwriteBlocked() throws Exception {
         when(com.android.nfc.module.flags.Flags.nfcstack27q2Updates()).thenReturn(true);
         mNfcService.mState.set(NfcAdapter.STATE_ON);
         mNfcService.mPollingDisableAllowed = true;
@@ -3647,8 +3651,7 @@ public final class NfcServiceTest {
 
         // Privileged caller updates discovery tech - should succeed despite overwrite blocked
         IBinder techBinder = mock(IBinder.class);
-        mNfcService.mNfcAdapter.updateDiscoveryTechnology(
-                techBinder, 0x01, 0x01, PKG_NAME);
+        mNfcService.mNfcAdapter.updateDiscoveryTechnology(techBinder, 0x01, 0x01, PKG_NAME);
         verify(techBinder, atLeastOnce()).linkToDeath(any(), anyInt());
         assertThat(mNfcService.mDiscoveryTechParams).isNotNull();
 
@@ -3696,12 +3699,16 @@ public final class NfcServiceTest {
     @Test
     public void testReaderModeOverwriteBlocked_enforceAdminPermissions() throws Exception {
         when(com.android.nfc.module.flags.Flags.nfcstack27q2Updates()).thenReturn(true);
-        doThrow(new SecurityException()).when(mApplication).enforceCallingOrSelfPermission(
-                eq(android.Manifest.permission.WRITE_SECURE_SETTINGS), any());
+        doThrow(new SecurityException())
+                .when(mApplication)
+                .enforceCallingOrSelfPermission(
+                        eq(android.Manifest.permission.WRITE_SECURE_SETTINGS), any());
 
-        assertThrows(SecurityException.class,
+        assertThrows(
+                SecurityException.class,
                 () -> mNfcService.mNfcAdapter.setReaderModeOverwriteBlocked(true));
-        assertThrows(SecurityException.class,
+        assertThrows(
+                SecurityException.class,
                 () -> mNfcService.mNfcAdapter.isReaderModeOverwriteBlocked());
     }
 
@@ -4457,6 +4464,9 @@ public final class NfcServiceTest {
 
     @Test
     public void testDeviceLockedStateChanged_duringWlc() throws Exception {
+        when(SdkLevel.isAtLeastC()).thenCallRealMethod();
+        if (!SdkLevel.isAtLeastC()) return;
+        createNfcService();
         mNfcService.mIsWlcCapable = true;
         mNfcCharging.NfcChargingOnGoing = true;
         mNfcService.mPendingPowerStateUpdate = false;
@@ -4561,8 +4571,7 @@ public final class NfcServiceTest {
 
         Bundle extras = new Bundle();
         extras.putByteArray(
-                NfcAdapter.EXTRA_READER_TECH_A_POLLING_LOOP_ANNOTATION,
-                new byte[] {0x01, 0x02});
+                NfcAdapter.EXTRA_READER_TECH_A_POLLING_LOOP_ANNOTATION, new byte[] {0x01, 0x02});
         IBinder binder = mock(IBinder.class);
         android.nfc.IAppCallback callback = mock(android.nfc.IAppCallback.class);
 
@@ -4602,8 +4611,7 @@ public final class NfcServiceTest {
 
         Bundle extras = new Bundle();
         extras.putByteArray(
-                NfcAdapter.EXTRA_READER_TECH_A_POLLING_LOOP_ANNOTATION,
-                new byte[] {0x01, 0x02});
+                NfcAdapter.EXTRA_READER_TECH_A_POLLING_LOOP_ANNOTATION, new byte[] {0x01, 0x02});
         extras.putByteArray(
                 NfcAdapter.EXTRA_READER_TECH_A_POLLING_LOOP_ANNOTATION_VENDOR_EXTENSION,
                 new byte[] {0x03, 0x04});
@@ -4626,8 +4634,7 @@ public final class NfcServiceTest {
         byte[] primaryAnnotation = new byte[] {0x01, 0x02};
         Bundle extras = new Bundle();
         extras.putByteArray(
-                NfcAdapter.EXTRA_READER_TECH_A_POLLING_LOOP_ANNOTATION,
-                primaryAnnotation);
+                NfcAdapter.EXTRA_READER_TECH_A_POLLING_LOOP_ANNOTATION, primaryAnnotation);
         IBinder binder = mock(IBinder.class);
         android.nfc.IAppCallback callback = mock(android.nfc.IAppCallback.class);
 
@@ -4642,8 +4649,7 @@ public final class NfcServiceTest {
     }
 
     @Test
-    public void testSetReaderMode_withVendorExtensionAnnotation_whenSupported()
-            throws Exception {
+    public void testSetReaderMode_withVendorExtensionAnnotation_whenSupported() throws Exception {
         enableAndVerify();
         when(mDeviceHost.isReaderModeAnnotationSupported()).thenReturn(true);
 
@@ -4674,8 +4680,7 @@ public final class NfcServiceTest {
         byte[] vendorAnnotation = new byte[] {0x03, 0x04};
         Bundle extras = new Bundle();
         extras.putByteArray(
-                NfcAdapter.EXTRA_READER_TECH_A_POLLING_LOOP_ANNOTATION,
-                primaryAnnotation);
+                NfcAdapter.EXTRA_READER_TECH_A_POLLING_LOOP_ANNOTATION, primaryAnnotation);
         extras.putByteArray(
                 NfcAdapter.EXTRA_READER_TECH_A_POLLING_LOOP_ANNOTATION_VENDOR_EXTENSION,
                 vendorAnnotation);
@@ -4865,14 +4870,12 @@ public final class NfcServiceTest {
     }
 
     @Test
-    public void testApplyRouting_whenNoTagPresent_clearsPendingDiscoveryParams()
-            throws Exception {
+    public void testApplyRouting_whenNoTagPresent_clearsPendingDiscoveryParams() throws Exception {
         enableAndVerify();
         mNfcService.mScreenState = ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED;
         mNfcService.mPendingDiscoveryParameters = true;
         Handler handler = mNfcService.getHandler();
-        handler.sendMessageDelayed(
-                handler.obtainMessage(NfcService.MSG_RESUME_POLLING), 5000);
+        handler.sendMessageDelayed(handler.obtainMessage(NfcService.MSG_RESUME_POLLING), 5000);
         assertTrue(handler.hasMessages(NfcService.MSG_RESUME_POLLING));
 
         clearInvocations(mDeviceHost);
@@ -4885,8 +4888,7 @@ public final class NfcServiceTest {
     }
 
     @Test
-    public void testOnTagDisconnected_appliesPendingDiscoveryParameters()
-            throws Exception {
+    public void testOnTagDisconnected_appliesPendingDiscoveryParameters() throws Exception {
         enableAndVerify();
         DeviceHost.TagEndpoint mockTagEndpoint = mock(DeviceHost.TagEndpoint.class);
         when(mockTagEndpoint.isPresent()).thenReturn(true);
@@ -4922,13 +4924,16 @@ public final class NfcServiceTest {
 
         INfcOemExtensionCallback mockOemCallback = mock(INfcOemExtensionCallback.class);
         when(mockOemCallback.asBinder()).thenReturn(mock(IBinder.class));
-        doAnswer(invocation -> {
-            ResultReceiver r = invocation.getArgument(0);
-            if (r != null) {
-                r.send(0, null);
-            }
-            return null;
-        }).when(mockOemCallback).onApplyRouting(any());
+        doAnswer(
+                        invocation -> {
+                            ResultReceiver r = invocation.getArgument(0);
+                            if (r != null) {
+                                r.send(0, null);
+                            }
+                            return null;
+                        })
+                .when(mockOemCallback)
+                .onApplyRouting(any());
         mNfcService.mNfcAdapter.registerOemExtensionCallback(mockOemCallback);
 
         NfcService.ReaderModeParams readerParams = mNfcService.new ReaderModeParams();
@@ -4962,13 +4967,16 @@ public final class NfcServiceTest {
 
         INfcOemExtensionCallback mockOemCallback = mock(INfcOemExtensionCallback.class);
         when(mockOemCallback.asBinder()).thenReturn(mock(IBinder.class));
-        doAnswer(invocation -> {
-            ResultReceiver r = invocation.getArgument(0);
-            if (r != null) {
-                r.send(0, null);
-            }
-            return null;
-        }).when(mockOemCallback).onApplyRouting(any());
+        doAnswer(
+                        invocation -> {
+                            ResultReceiver r = invocation.getArgument(0);
+                            if (r != null) {
+                                r.send(0, null);
+                            }
+                            return null;
+                        })
+                .when(mockOemCallback)
+                .onApplyRouting(any());
         doThrow(new RemoteException()).when(mockOemCallback).onTagConnected(anyBoolean());
         mNfcService.mNfcAdapter.registerOemExtensionCallback(mockOemCallback);
 
@@ -5081,12 +5089,9 @@ public final class NfcServiceTest {
     @Test
     public void testNotifyPollingLoop_withAdminPermission() {
         NfcService.NfcAdapterService adapterService = mNfcService.new NfcAdapterService();
-        PollingFrame frame = new PollingFrame(
-                PollingFrame.POLLING_LOOP_TYPE_A,
-                new byte[] {0x01, 0x02},
-                0,
-                1000L,
-                false);
+        PollingFrame frame =
+                new PollingFrame(
+                        PollingFrame.POLLING_LOOP_TYPE_A, new byte[] {0x01, 0x02}, 0, 1000L, false);
 
         adapterService.notifyPollingLoop(frame);
     }
@@ -5098,12 +5103,9 @@ public final class NfcServiceTest {
                 .when(mApplication)
                 .enforceCallingOrSelfPermission(
                         eq(android.Manifest.permission.WRITE_SECURE_SETTINGS), anyString());
-        PollingFrame frame = new PollingFrame(
-                PollingFrame.POLLING_LOOP_TYPE_A,
-                new byte[] {0x01, 0x02},
-                0,
-                1000L,
-                false);
+        PollingFrame frame =
+                new PollingFrame(
+                        PollingFrame.POLLING_LOOP_TYPE_A, new byte[] {0x01, 0x02}, 0, 1000L, false);
 
         assertThrows(SecurityException.class, () -> adapterService.notifyPollingLoop(frame));
     }
@@ -5202,12 +5204,9 @@ public final class NfcServiceTest {
         appInfo.flags = ApplicationInfo.FLAG_TEST_ONLY;
         when(mPackageManager.getApplicationInfoAsUser(eq("com.test.app"), eq(0), any()))
                 .thenReturn(appInfo);
-        PollingFrame frame = new PollingFrame(
-                PollingFrame.POLLING_LOOP_TYPE_A,
-                new byte[] {0x01, 0x02},
-                0,
-                1000L,
-                false);
+        PollingFrame frame =
+                new PollingFrame(
+                        PollingFrame.POLLING_LOOP_TYPE_A, new byte[] {0x01, 0x02}, 0, 1000L, false);
 
         adapterService.notifyPollingLoop(frame);
     }
@@ -5225,12 +5224,9 @@ public final class NfcServiceTest {
         appInfo.flags = 0;
         when(mPackageManager.getApplicationInfoAsUser(eq("com.normal.app"), eq(0), any()))
                 .thenReturn(appInfo);
-        PollingFrame frame = new PollingFrame(
-                PollingFrame.POLLING_LOOP_TYPE_A,
-                new byte[] {0x01, 0x02},
-                0,
-                1000L,
-                false);
+        PollingFrame frame =
+                new PollingFrame(
+                        PollingFrame.POLLING_LOOP_TYPE_A, new byte[] {0x01, 0x02}, 0, 1000L, false);
 
         adapterService.notifyPollingLoop(frame);
     }
@@ -5304,8 +5300,7 @@ public final class NfcServiceTest {
         when(mNfcInjector.isDebuggable()).thenReturn(false);
         when(mNfcInjector.isRunningInUserTestHarness()).thenReturn(true);
         when(mNfcInjector.getCallingUid()).thenReturn(10002);
-        when(mPackageManager.getPackagesForUid(10002))
-                .thenReturn(new String[] {"com.normal.app"});
+        when(mPackageManager.getPackagesForUid(10002)).thenReturn(new String[] {"com.normal.app"});
         ApplicationInfo appInfo = new ApplicationInfo();
         appInfo.flags = 0;
         when(mPackageManager.getApplicationInfoAsUser(eq("com.normal.app"), eq(0), any()))
@@ -5337,8 +5332,7 @@ public final class NfcServiceTest {
         when(mNfcInjector.isDebuggable()).thenReturn(false);
         when(mNfcInjector.isRunningInUserTestHarness()).thenReturn(false);
         when(mNfcInjector.getCallingUid()).thenReturn(10002);
-        when(mPackageManager.getPackagesForUid(10002))
-                .thenReturn(new String[] {"com.unknown.app"});
+        when(mPackageManager.getPackagesForUid(10002)).thenReturn(new String[] {"com.unknown.app"});
         when(mPackageManager.getApplicationInfoAsUser(eq("com.unknown.app"), eq(0), any()))
                 .thenThrow(new PackageManager.NameNotFoundException());
         byte[] data = new byte[] {0x01, 0x02};
@@ -5621,6 +5615,10 @@ public final class NfcServiceTest {
 
     @Test
     public void testUserSwitched_refreshesKeyguardListeners() throws Exception {
+        when(SdkLevel.isAtLeastC()).thenCallRealMethod();
+        if (!SdkLevel.isAtLeastC()) return;
+        createNfcService();
+
         int newUserId = 10;
         KeyguardManager newKeyguardManager = mock(KeyguardManager.class);
         when(newKeyguardManager.isKeyguardLocked()).thenReturn(false);
@@ -5639,6 +5637,33 @@ public final class NfcServiceTest {
         verify(mApplication, atLeastOnce())
                 .createContextAsUser(eq(UserHandle.of(newUserId)), anyInt());
         verify(newKeyguardManager).addDeviceLockedStateListener(any(), any());
+        verify(newKeyguardManager).addKeyguardLockedStateListener(any(), any());
+        verify(newKeyguardManager, atLeastOnce()).isKeyguardLocked();
+    }
+
+    @Test
+    public void testUserSwitched_refreshesKeyguardListeners_sdkBelowC() throws Exception {
+        when(SdkLevel.isAtLeastC()).thenReturn(false);
+        createNfcService();
+
+        int newUserId = 10;
+        KeyguardManager newKeyguardManager = mock(KeyguardManager.class);
+        when(newKeyguardManager.isKeyguardLocked()).thenReturn(false);
+        when(mApplication.getSystemService(KeyguardManager.class)).thenReturn(newKeyguardManager);
+
+        BroadcastReceiver receiver = mGlobalReceiver.getValue();
+        Assert.assertNotNull(receiver);
+        Intent intent = new Intent(Intent.ACTION_USER_SWITCHED);
+        intent.putExtra(Intent.EXTRA_USER_HANDLE, newUserId);
+
+        receiver.onReceive(mApplication, intent);
+        mLooper.dispatchAll();
+
+        verify(mKeyguardManager, never()).removeDeviceLockedStateListener(any());
+        verify(mKeyguardManager).removeKeyguardLockedStateListener(any());
+        verify(mApplication, atLeastOnce())
+                .createContextAsUser(eq(UserHandle.of(newUserId)), anyInt());
+        verify(newKeyguardManager, never()).addDeviceLockedStateListener(any(), any());
         verify(newKeyguardManager).addKeyguardLockedStateListener(any(), any());
         verify(newKeyguardManager, atLeastOnce()).isKeyguardLocked();
     }

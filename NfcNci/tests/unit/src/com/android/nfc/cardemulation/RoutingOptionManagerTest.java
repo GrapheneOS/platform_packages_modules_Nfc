@@ -245,10 +245,10 @@ public class RoutingOptionManagerTest {
     }
 
     @Test
-    public void testRecoverOverridedRoutingTable() {
+    public void testRecoverOverriddenRoutingTable() {
         mManager = new TestRoutingOptionManager();
 
-        mManager.recoverOverridedRoutingTable();
+        mManager.recoverOverriddenRoutingTable();
 
         verify(mNfcService).setIsoDepProtocolRoute(anyInt());
         verify(mNfcService).setTechnologyABFRoute(anyInt(), anyInt());
@@ -282,10 +282,10 @@ public class RoutingOptionManagerTest {
     }
 
     @Test
-    public void testIsRoutingTableOverrided() {
+    public void testIsRoutingTableOverridden() {
         mManager = new TestRoutingOptionManager();
 
-        boolean result = mManager.isRoutingTableOverrided();
+        boolean result = mManager.isRoutingTableOverridden();
         assertFalse(result);
     }
 

@@ -15,7 +15,6 @@
  */
 package com.android.nfc.emulator;
 
-
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
@@ -28,10 +27,8 @@ import android.util.Log;
 import com.android.nfc.service.PollingLoopService;
 import com.android.nfc.service.PollingLoopService2;
 
-import java.util.ArrayDeque;
 import java.util.HexFormat;
 import java.util.List;
-import java.util.Queue;
 
 public class TwoPollingFrameEmulatorActivity extends BaseEmulatorActivity {
     private static final String TAG = "TwoPollingFrameActivity";
@@ -95,8 +92,8 @@ public class TwoPollingFrameEmulatorActivity extends BaseEmulatorActivity {
         if (frame.getType() == PollingFrame.POLLING_LOOP_TYPE_UNKNOWN) {
             Log.e(TAG, "got custom frame: " + HexFormat.of().formatHex(frame.getData()));
             byte[] data = frame.getData();
-            if (serviceName.equals(PollingLoopService2.class.getName()) &&
-                    SERVICE_2_FRAME.equals(HexFormat.of().formatHex(data))) {
+            if (serviceName.equals(PollingLoopService2.class.getName())
+                    && SERVICE_2_FRAME.equals(HexFormat.of().formatHex(data))) {
                 Intent intent = new Intent(SEEN_CORRECT_POLLING_LOOP_ACTION);
                 sendBroadcast(intent);
                 mService2Matched = true;
@@ -119,8 +116,7 @@ public class TwoPollingFrameEmulatorActivity extends BaseEmulatorActivity {
                     if (action.equals(PollingLoopService.POLLING_FRAME_ACTION)) {
                         processPollingFrames(
                                 intent.getParcelableArrayListExtra(
-                                        PollingLoopService.POLLING_FRAME_EXTRA,
-                                        PollingFrame.class),
+                                        PollingLoopService.POLLING_FRAME_EXTRA, PollingFrame.class),
                                 intent.getStringExtra(PollingLoopService.SERVICE_NAME_EXTRA));
                     }
                 }

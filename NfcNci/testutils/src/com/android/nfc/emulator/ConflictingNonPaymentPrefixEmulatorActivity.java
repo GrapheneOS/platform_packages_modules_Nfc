@@ -29,18 +29,18 @@ public class ConflictingNonPaymentPrefixEmulatorActivity extends BaseEmulatorAct
 
     private String mAidConflictOccurred = null;
 
-    private CardEmulation.NfcEventCallback mEventListener = new CardEmulation.NfcEventCallback() {
-        @Override
-        public void onAidConflictOccurred(String aid) {
-            mAidConflictOccurred = aid;
-        }
-    };
+    private CardEmulation.NfcEventCallback mEventListener =
+            new CardEmulation.NfcEventCallback() {
+                @Override
+                public void onAidConflictOccurred(String aid) {
+                    mAidConflictOccurred = aid;
+                }
+            };
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setupServices(
-                PrefixTransportService1.COMPONENT, PrefixTransportService2.COMPONENT);
+        setupServices(PrefixTransportService1.COMPONENT, PrefixTransportService2.COMPONENT);
         registerEventListener(mEventListener);
     }
 
@@ -50,13 +50,9 @@ public class ConflictingNonPaymentPrefixEmulatorActivity extends BaseEmulatorAct
         ArrayList<String> service_aids = new ArrayList<>();
         service_aids.add(HceUtils.TRANSPORT_PREFIX_AID + "*");
         mCardEmulation.registerAidsForService(
-                PrefixTransportService1.COMPONENT,
-                CardEmulation.CATEGORY_OTHER,
-                service_aids);
+                PrefixTransportService1.COMPONENT, CardEmulation.CATEGORY_OTHER, service_aids);
         mCardEmulation.registerAidsForService(
-                PrefixTransportService2.COMPONENT,
-                CardEmulation.CATEGORY_OTHER,
-                service_aids);
+                PrefixTransportService2.COMPONENT, CardEmulation.CATEGORY_OTHER, service_aids);
     }
 
     @Override

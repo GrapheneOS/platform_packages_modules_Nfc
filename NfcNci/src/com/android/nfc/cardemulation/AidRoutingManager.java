@@ -60,7 +60,7 @@ public class AidRoutingManager {
     static final int AID_MATCHING_EXACT_OR_SUBSET_OR_PREFIX = 0x03;
 
     int mDefaultIsoDepRoute;
-    //Let mDefaultRoute as default aid route
+    // Let mDefaultRoute as default aid route
     int mDefaultRoute;
     int mPowerEmptyAid = 0x00;
 
@@ -83,8 +83,7 @@ public class AidRoutingManager {
 
     // mAidRoutingTable contains the current routing table. The index is the route ID.
     // The route can include routes to a eSE/UICC.
-    SparseArray<Set<String>> mAidRoutingTable =
-            new SparseArray<Set<String>>();
+    SparseArray<Set<String>> mAidRoutingTable = new SparseArray<Set<String>>();
 
     // Easy look-up what the route is for a certain AID
     HashMap<String, Integer> mRouteForAid = new HashMap<String, Integer>();
@@ -92,6 +91,7 @@ public class AidRoutingManager {
     HashMap<String, Integer> mPowerForAid = new HashMap<String, Integer>();
 
     RoutingOptionManager mRoutingOptionManager = RoutingOptionManager.getInstance();
+
     @VisibleForTesting
     public final class AidEntry {
         boolean isOnHost;
@@ -109,23 +109,19 @@ public class AidRoutingManager {
         }
         mDefaultOffHostRoute = mRoutingOptionManager.getDefaultOffHostRoute();
         if (DBG) {
-            Log.d(TAG, "mDefaultOffHostRoute=0x"
-                    + Integer.toHexString(mDefaultOffHostRoute));
+            Log.d(TAG, "mDefaultOffHostRoute=0x" + Integer.toHexString(mDefaultOffHostRoute));
         }
         mDefaultFelicaRoute = mRoutingOptionManager.getDefaultFelicaRoute();
         if (DBG) {
-            Log.d(TAG, "mDefaultFelicaRoute=0x"
-                    + Integer.toHexString(mDefaultFelicaRoute));
+            Log.d(TAG, "mDefaultFelicaRoute=0x" + Integer.toHexString(mDefaultFelicaRoute));
         }
         mDefaultSysCodeRoute = mRoutingOptionManager.getDefaultScRoute();
         if (DBG) {
-            Log.d(TAG, "mDefaultSysCodeRoute=0x"
-                    + Integer.toHexString(mDefaultSysCodeRoute));
+            Log.d(TAG, "mDefaultSysCodeRoute=0x" + Integer.toHexString(mDefaultSysCodeRoute));
         }
         mOffHostRouteUicc = mRoutingOptionManager.getOffHostRouteUicc();
         if (DBG) {
-            Log.d(TAG,
-                    "mOffHostRouteUicc=" + Arrays.toString(mOffHostRouteUicc));
+            Log.d(TAG, "mOffHostRouteUicc=" + Arrays.toString(mOffHostRouteUicc));
         }
         mOffHostRouteEse = mRoutingOptionManager.getOffHostRouteEse();
         if (DBG) {
@@ -133,13 +129,11 @@ public class AidRoutingManager {
         }
         mAidMatchingSupport = mRoutingOptionManager.getAidMatchingSupport();
         if (DBG) {
-            Log.d(TAG, "mAidMatchingSupport=0x"
-                    + Integer.toHexString(mAidMatchingSupport));
+            Log.d(TAG, "mAidMatchingSupport=0x" + Integer.toHexString(mAidMatchingSupport));
         }
         mDefaultIsoDepRoute = mRoutingOptionManager.getDefaultIsoDepRoute();
         if (DBG) {
-            Log.d(TAG, "mDefaultIsoDepRoute=0x"
-                    + Integer.toHexString(mDefaultIsoDepRoute));
+            Log.d(TAG, "mDefaultIsoDepRoute=0x" + Integer.toHexString(mDefaultIsoDepRoute));
         }
     }
 
@@ -163,12 +157,16 @@ public class AidRoutingManager {
             if (aid.endsWith("*")) {
                 routeTableSize += ((aid.length() - 0x01) / 0x02) + AID_HDR_LENGTH;
             } else {
-                routeTableSize += (aid.length() / 0x02)+ AID_HDR_LENGTH;
+                routeTableSize += (aid.length() / 0x02) + AID_HDR_LENGTH;
             }
         }
         if (DBG) {
-            Log.d(TAG, "calculateAidRouteSize: size for route "
-                    + String.format("%02X", mDefaultRoute) + "=" + routeTableSize);
+            Log.d(
+                    TAG,
+                    "calculateAidRouteSize: size for route "
+                            + String.format("%02X", mDefaultRoute)
+                            + "="
+                            + routeTableSize);
         }
         return routeTableSize;
     }
@@ -178,61 +176,62 @@ public class AidRoutingManager {
         NfcService.getInstance().clearRoutingTable(0x01);
     }
 
-    //Checking in case of power/route update of any AID after conflict
-    //resolution, is routing required or not?
-    private boolean isAidEntryUpdated(HashMap<String, Integer> currRouteForAid,
-                                                Map.Entry<String, Integer> aidEntry,
-                                                HashMap<String, Integer> prevPowerForAid) {
+    // Checking in case of power/route update of any AID after conflict
+    // resolution, is routing required or not?
+    private boolean isAidEntryUpdated(
+            HashMap<String, Integer> currRouteForAid,
+            Map.Entry<String, Integer> aidEntry,
+            HashMap<String, Integer> prevPowerForAid) {
         if (!Objects.equals(currRouteForAid.get(aidEntry.getKey()), aidEntry.getValue())
                 || !Objects.equals(
-                mPowerForAid.get(aidEntry.getKey()),
-                prevPowerForAid.get(aidEntry.getKey()))) {
+                        mPowerForAid.get(aidEntry.getKey()),
+                        prevPowerForAid.get(aidEntry.getKey()))) {
             return true;
         }
         return false;
     }
 
-    //Check if Any AID entry needs to be removed from previously registered
-    //entries in the Routing table. Current AID entries & power state are part of
-    //mRouteForAid & mPowerForAid respectively. previously registered AID entries &
-    //power states are part of input argument prevRouteForAid & prevPowerForAid respectively.
-    private boolean checkUnrouteAid(HashMap<String, Integer> prevRouteForAid,
-                                     HashMap<String, Integer> prevPowerForAid) {
-        for (Map.Entry<String, Integer> aidEntry : prevRouteForAid.entrySet())  {
+    // Check if Any AID entry needs to be removed from previously registered
+    // entries in the Routing table. Current AID entries & power state are part of
+    // mRouteForAid & mPowerForAid respectively. previously registered AID entries &
+    // power states are part of input argument prevRouteForAid & prevPowerForAid respectively.
+    private boolean checkUnrouteAid(
+            HashMap<String, Integer> prevRouteForAid, HashMap<String, Integer> prevPowerForAid) {
+        for (Map.Entry<String, Integer> aidEntry : prevRouteForAid.entrySet()) {
             if ((aidEntry.getValue() != mDefaultRoute)
                     && (!mRouteForAid.containsKey(aidEntry.getKey())
-                    || isAidEntryUpdated(mRouteForAid, aidEntry, prevPowerForAid))) {
+                            || isAidEntryUpdated(mRouteForAid, aidEntry, prevPowerForAid))) {
                 return true;
             }
         }
         return false;
     }
 
-    //Check if Any AID entry needs to be added to previously registered
-    //entries in the Routing table. Current AID entries & power state are part of
-    //mRouteForAid & mPowerForAid respectively. previously registered AID entries &
-    //power states are part of input argument prevRouteForAid & prevPowerForAid respectively.
-    private boolean checkRouteAid(HashMap<String, Integer> prevRouteForAid,
-                                   HashMap<String, Integer> prevPowerForAid) {
-        for (Map.Entry<String, Integer> aidEntry : mRouteForAid.entrySet())  {
+    // Check if Any AID entry needs to be added to previously registered
+    // entries in the Routing table. Current AID entries & power state are part of
+    // mRouteForAid & mPowerForAid respectively. previously registered AID entries &
+    // power states are part of input argument prevRouteForAid & prevPowerForAid respectively.
+    private boolean checkRouteAid(
+            HashMap<String, Integer> prevRouteForAid, HashMap<String, Integer> prevPowerForAid) {
+        for (Map.Entry<String, Integer> aidEntry : mRouteForAid.entrySet()) {
             if ((aidEntry.getValue() != mDefaultRoute)
                     && (!prevRouteForAid.containsKey(aidEntry.getKey())
-                    || isAidEntryUpdated(prevRouteForAid, aidEntry, prevPowerForAid))) {
+                            || isAidEntryUpdated(prevRouteForAid, aidEntry, prevPowerForAid))) {
                 return true;
             }
         }
         return false;
     }
 
-    private boolean checkRoutingOptionChanged(int prevDefaultRoute, int prevDefaultIsoDepRoute,
-                                              int prevDefaultOffHostRoute) {
+    private boolean checkRoutingOptionChanged(
+            int prevDefaultRoute, int prevDefaultIsoDepRoute, int prevDefaultOffHostRoute) {
         return (prevDefaultRoute != mDefaultRoute)
                 || (prevDefaultIsoDepRoute != mDefaultIsoDepRoute)
                 || (prevDefaultOffHostRoute != mDefaultOffHostRoute);
     }
 
     private void checkOffHostRouteToHost(HashMap<String, AidEntry> routeCache) {
-        Iterator<Map.Entry<String, AidEntry> > it = routeCache.entrySet().iterator();
+        Iterator<Map.Entry<String, AidEntry>> it = routeCache.entrySet().iterator();
         while (it.hasNext()) {
             Map.Entry<String, AidEntry> entry = it.next();
             String aid = entry.getKey();
@@ -241,15 +240,21 @@ public class AidRoutingManager {
             if (!aidEntry.isOnHost || aidEntry.unCheckedOffHostSE.size() == 0) {
                 continue;
             }
-            boolean mustHostRoute = aidEntry.unCheckedOffHostSE.stream()
-                    .anyMatch(offHost ->mRoutingOptionManager.getRouteForSecureElement(offHost)
-                            == mDefaultRoute);
+            boolean mustHostRoute =
+                    aidEntry.unCheckedOffHostSE.stream()
+                            .anyMatch(
+                                    offHost ->
+                                            mRoutingOptionManager.getRouteForSecureElement(offHost)
+                                                    == mDefaultRoute);
             if (mustHostRoute) {
                 if (DBG) {
-                    Log.d(TAG,
-                            "checkOffHostRouteToHost: " + aid
+                    Log.d(
+                            TAG,
+                            "checkOffHostRouteToHost: "
+                                    + aid
                                     + " is route to host due to unchecked off host and "
-                                    + "default route(0x" + Integer.toHexString(mDefaultRoute)
+                                    + "default route(0x"
+                                    + Integer.toHexString(mDefaultRoute)
                                     + ") is same");
                 }
             } else {
@@ -264,11 +269,14 @@ public class AidRoutingManager {
     public static final int CONFIGURE_ROUTING_SUCCESS = 0;
     public static final int CONFIGURE_ROUTING_FAILURE_TABLE_FULL = 1;
     public static final int CONFIGURE_ROUTING_FAILURE_UNKNOWN = 2;
-    @IntDef(flag = true, value = {
-        CONFIGURE_ROUTING_SUCCESS,
-        CONFIGURE_ROUTING_FAILURE_TABLE_FULL,
-        CONFIGURE_ROUTING_FAILURE_UNKNOWN,
-    })
+
+    @IntDef(
+            flag = true,
+            value = {
+                CONFIGURE_ROUTING_SUCCESS,
+                CONFIGURE_ROUTING_FAILURE_TABLE_FULL,
+                CONFIGURE_ROUTING_FAILURE_UNKNOWN,
+            })
     @Retention(RetentionPolicy.SOURCE)
     public @interface ConfigureRoutingResult {}
 
@@ -280,53 +288,72 @@ public class AidRoutingManager {
      * @param aidMap The map of AIDs to their corresponding {@link AidEntry}.
      * @param route Route of the AID
      */
-    void addAidToRoutingtable(String aid, HashMap<String, AidEntry> aidRoutingTableCache,
-            HashMap<String, AidEntry> aidMap, int route) {
+    void addAidToRoutingtable(
+            String aid,
+            HashMap<String, AidEntry> aidRoutingTableCache,
+            HashMap<String, AidEntry> aidMap,
+            int route) {
         if (aid.endsWith("*")) {
             if (mAidMatchingSupport == AID_MATCHING_EXACT_ONLY) {
-                Log.e(TAG,
-                        "configureRouting: This device does not support "
-                        + "prefix AIDs.");
+                Log.e(TAG, "configureRouting: This device does not support " + "prefix AIDs.");
             } else if (mAidMatchingSupport == AID_MATCHING_PREFIX_ONLY) {
                 if (VDBG) {
-                    Log.d(TAG,
-                            "configureRouting: Routing prefix AID " + aid + " to route "
-                            + Integer.toString(route));
+                    Log.d(
+                            TAG,
+                            "configureRouting: Routing prefix AID "
+                                    + aid
+                                    + " to route "
+                                    + Integer.toString(route));
                 }
                 // Cut off '*' since controller anyway treats all AIDs as a prefix
                 aidRoutingTableCache.put(aid.substring(0, aid.length() - 1), aidMap.get(aid));
             } else if (mAidMatchingSupport == AID_MATCHING_EXACT_OR_PREFIX
                     || mAidMatchingSupport == AID_MATCHING_EXACT_OR_SUBSET_OR_PREFIX) {
                 if (VDBG) {
-                    Log.d(TAG,
-                            "configureRouting: Routing prefix AID " + aid + " to route "
-                            + Integer.toString(route));
+                    Log.d(
+                            TAG,
+                            "configureRouting: Routing prefix AID "
+                                    + aid
+                                    + " to route "
+                                    + Integer.toString(route));
                 }
                 aidRoutingTableCache.put(aid.substring(0, aid.length() - 1), aidMap.get(aid));
             }
         } else if (aid.endsWith("#")) {
             if (mAidMatchingSupport == AID_MATCHING_EXACT_ONLY) {
-                Log.e(TAG,
+                Log.e(
+                        TAG,
                         "configureRouting: Device does not support subset "
-                        + "AIDs but AID [" + aid + "] is registered");
+                                + "AIDs but AID ["
+                                + aid
+                                + "] is registered");
             } else if (mAidMatchingSupport == AID_MATCHING_PREFIX_ONLY
                     || mAidMatchingSupport == AID_MATCHING_EXACT_OR_PREFIX) {
-                Log.e(TAG,
+                Log.e(
+                        TAG,
                         "configureRouting: Device does not support subset "
-                        + "AIDs but AID [" + aid + "] is registered");
+                                + "AIDs but AID ["
+                                + aid
+                                + "] is registered");
             } else if (mAidMatchingSupport == AID_MATCHING_EXACT_OR_SUBSET_OR_PREFIX) {
                 if (VDBG) {
-                    Log.d(TAG,
-                            "configureRouting: Routing subset AID " + aid + " to route "
-                            + Integer.toString(route));
+                    Log.d(
+                            TAG,
+                            "configureRouting: Routing subset AID "
+                                    + aid
+                                    + " to route "
+                                    + Integer.toString(route));
                 }
                 aidRoutingTableCache.put(aid.substring(0, aid.length() - 1), aidMap.get(aid));
             }
         } else {
             if (VDBG) {
-                Log.d(TAG,
-                        "configureRouting: Routing exact AID " + aid + " to route "
-                        + Integer.toString(route));
+                Log.d(
+                        TAG,
+                        "configureRouting: Routing exact AID "
+                                + aid
+                                + " to route "
+                                + Integer.toString(route));
             }
             aidRoutingTableCache.put(aid, aidMap.get(aid));
         }
@@ -338,21 +365,22 @@ public class AidRoutingManager {
      * @param aidMap The map of AIDs to their corresponding {@link AidEntry}.
      * @param force Whether to force the configuration even if the routing table is unchanged.
      * @param isOverrideOrRecover Whether the configuration is requested when override/recover
-     *                            routing table.
+     *     routing table.
      * @return The failure reason if the configuration failed.
      */
     @ConfigureRoutingResult
-    public int configureRouting(HashMap<String, AidEntry> aidMap, boolean force,
-            boolean isOverrideOrRecover) {
+    public int configureRouting(
+            HashMap<String, AidEntry> aidMap, boolean force, boolean isOverrideOrRecover) {
         boolean aidRouteResolved = false;
-        HashMap<String, AidEntry> aidRoutingTableCache = new HashMap<String, AidEntry>(aidMap.size());
+        HashMap<String, AidEntry> aidRoutingTableCache =
+                new HashMap<String, AidEntry>(aidMap.size());
         ArrayList<Integer> seList = new ArrayList<Integer>();
 
         int prevDefaultRoute = mDefaultRoute;
         int prevDefaultIsoDepRoute = mDefaultIsoDepRoute;
         int prevDefaultOffHostRoute = mDefaultOffHostRoute;
 
-        if (mRoutingOptionManager.isRoutingTableOverrided()) {
+        if (mRoutingOptionManager.isRoutingTableOverridden()) {
             mDefaultRoute = mRoutingOptionManager.getOverrideDefaultRoute();
             if (mDefaultRoute == RoutingOptionManager.ROUTE_UNKNOWN) {
                 mDefaultRoute = mRoutingOptionManager.getDefaultRoute();
@@ -381,8 +409,12 @@ public class AidRoutingManager {
             mDefaultSysCodeRoute = mRoutingOptionManager.getDefaultScRoute();
         }
         if (DBG) {
-            Log.d(TAG, "configureRouting: Nb of AIDs in aidMap=" + aidMap.size()
-                    + ", mDefaultRoute=" + String.format("0x%02X", mDefaultRoute));
+            Log.d(
+                    TAG,
+                    "configureRouting: Nb of AIDs in aidMap="
+                            + aidMap.size()
+                            + ", mDefaultRoute="
+                            + String.format("0x%02X", mDefaultRoute));
         }
 
         boolean isPowerStateUpdated = false;
@@ -398,13 +430,14 @@ public class AidRoutingManager {
         HashMap<String, Integer> prevRouteForAid = new HashMap<String, Integer>();
         HashMap<String, Integer> prevPowerForAid = new HashMap<String, Integer>();
         // Then, populate internal data structures first
-        for (Map.Entry<String, AidEntry> aidEntry : aidMap.entrySet())  {
+        for (Map.Entry<String, AidEntry> aidEntry : aidMap.entrySet()) {
             int route = ROUTE_HOST;
             if (!aidEntry.getValue().isOnHost) {
                 String offHostSE = aidEntry.getValue().offHostSE;
                 if (offHostSE == null) {
-                    route = mRoutingOptionManager.getRouteForSecureElement(
-                            RoutingOptionManager.SE_PREFIX_SIM);
+                    route =
+                            mRoutingOptionManager.getRouteForSecureElement(
+                                    RoutingOptionManager.SE_PREFIX_SIM);
                 } else {
                     route = mRoutingOptionManager.getRouteForSecureElement(offHostSE);
                     if (route == 0) {
@@ -413,14 +446,12 @@ public class AidRoutingManager {
                     }
                 }
             }
-            if (!seList.contains(route))
-                seList.add(route);
+            if (!seList.contains(route)) seList.add(route);
             aidEntry.getValue().route = route;
             int aidType = aidEntry.getValue().aidInfo;
             int power = aidEntry.getValue().power;
             String aid = aidEntry.getKey();
-            Set<String> entries =
-                    aidRoutingTable.get(route, new HashSet<String>());
+            Set<String> entries = aidRoutingTable.get(route, new HashSet<String>());
             entries.add(aid);
             aidRoutingTable.put(route, entries);
             routeForAid.put(aid, route);
@@ -429,8 +460,10 @@ public class AidRoutingManager {
         }
 
         if (DBG) {
-            Log.d(TAG, "configureRouting: Nb of different routes in routing table="
-                    + aidRoutingTable.size());
+            Log.d(
+                    TAG,
+                    "configureRouting: Nb of different routes in routing table="
+                            + aidRoutingTable.size());
         }
         if (!mRoutingOptionManager.isAutoChangeEnabled() && seList.size() >= 2) {
             Log.d(TAG, "configureRouting: AutoRouting is not enabled, make only one item in list");
@@ -444,8 +477,10 @@ public class AidRoutingManager {
         if (isSecureNfcStateChangedForUser) {
             force = true;
             if (DBG) {
-                Log.d(TAG, "configureRouting: Secure NFC state changed Force routing"
-                                 + " table updating");
+                Log.d(
+                        TAG,
+                        "configureRouting: Secure NFC state changed Force routing"
+                                + " table updating");
             }
         }
 
@@ -471,13 +506,16 @@ public class AidRoutingManager {
                 Log.d(TAG, "configureRouting: mMaxAidRoutingTableSize: " + mMaxAidRoutingTableSize);
             }
 
-            //calculate AidRoutingTableSize for existing route destination
+            // calculate AidRoutingTableSize for existing route destination
             for (int index = 0; index < seList.size(); index++) {
                 mDefaultRoute = seList.get(index);
                 if (index != 0) {
                     if (DBG) {
-                        Log.d(TAG, "configureRouting: AidRoutingTable is full, try to switch "
-                                + "mDefaultRoute to 0x" + Integer.toHexString(mDefaultRoute));
+                        Log.d(
+                                TAG,
+                                "configureRouting: AidRoutingTable is full, try to switch "
+                                        + "mDefaultRoute to 0x"
+                                        + Integer.toHexString(mDefaultRoute));
                     }
                 }
 
@@ -508,12 +546,16 @@ public class AidRoutingManager {
                                 int route = aidEntry.getValue();
                                 if (defaultRouteAid.startsWith(aid) && route != mDefaultRoute) {
                                     if (DBG) {
-                                        Log.d(TAG, "configureRouting: Adding AID " + defaultRouteAid
-                                                + " for default "
-                                                + "route, because a conflicting shorter "
-                                                + "AID will be added to the routing table");
+                                        Log.d(
+                                                TAG,
+                                                "configureRouting: Adding AID "
+                                                        + defaultRouteAid
+                                                        + " for default "
+                                                        + "route, because a conflicting shorter "
+                                                        + "AID will be added to the routing table");
                                     }
-                                    aidRoutingTableCache.put(defaultRouteAid, aidMap.get(defaultRouteAid));
+                                    aidRoutingTableCache.put(
+                                            defaultRouteAid, aidMap.get(defaultRouteAid));
                                 }
                             }
                         }
@@ -539,8 +581,9 @@ public class AidRoutingManager {
                     entry.route = mDefaultRoute;
                     if (mDefaultRoute == ROUTE_HOST) {
                         entry.isOnHost = true;
-                        default_route_power_state = RegisteredAidCache.POWER_STATE_SWITCH_ON
-                                | RegisteredAidCache.POWER_STATE_SCREEN_ON_LOCKED;
+                        default_route_power_state =
+                                RegisteredAidCache.POWER_STATE_SWITCH_ON
+                                        | RegisteredAidCache.POWER_STATE_SCREEN_ON_LOCKED;
                         Set<String> aidsForDefaultRoute = mAidRoutingTable.get(mDefaultRoute);
                         if (aidsForDefaultRoute != null) {
                             for (String aid : aidsForDefaultRoute) {
@@ -591,39 +634,53 @@ public class AidRoutingManager {
                     checkOffHostRouteToHost(aidRoutingTableCache);
                 }
 
-              if (calculateAidRouteSize(aidRoutingTableCache) <= mMaxAidRoutingTableSize ||
-                    mRoutingOptionManager.isRoutingTableOverrided()) {
-                  aidRouteResolved = true;
-                  break;
-              }
-          }
+                if (calculateAidRouteSize(aidRoutingTableCache) <= mMaxAidRoutingTableSize
+                        || mRoutingOptionManager.isRoutingTableOverridden()) {
+                    aidRouteResolved = true;
+                    break;
+                }
+            }
 
             boolean mIsUnrouteRequired = checkUnrouteAid(prevRouteForAid, prevPowerForAid);
             boolean isRouteTableUpdated = checkRouteAid(prevRouteForAid, prevPowerForAid);
-            boolean isRoutingOptionUpdated = checkRoutingOptionChanged(prevDefaultRoute,
-                    prevDefaultIsoDepRoute, prevDefaultOffHostRoute);
+            boolean isRoutingOptionUpdated =
+                    checkRoutingOptionChanged(
+                            prevDefaultRoute, prevDefaultIsoDepRoute, prevDefaultOffHostRoute);
 
-            if (isPowerStateUpdated || isRouteTableUpdated || mIsUnrouteRequired
-                    || isRoutingOptionUpdated || force) {
+            if (isPowerStateUpdated
+                    || isRouteTableUpdated
+                    || mIsUnrouteRequired
+                    || isRoutingOptionUpdated
+                    || force) {
                 if (aidRouteResolved) {
                     clearNfcRoutingTableLocked();
                     sendRoutingTable(isRoutingOptionUpdated, force);
                     int result = commit(aidRoutingTableCache, isOverrideOrRecover);
                     if (result != NfcOemExtension.COMMIT_ROUTING_STATUS_OK) {
-                        NfcStatsLog.write(NfcStatsLog.NFC_ERROR_OCCURRED,
-                                NfcStatsLog.NFC_ERROR_OCCURRED__TYPE__UNKNOWN, 0, 0);
+                        NfcStatsLog.write(
+                                NfcStatsLog.NFC_ERROR_OCCURRED,
+                                NfcStatsLog.NFC_ERROR_OCCURRED__TYPE__UNKNOWN,
+                                0,
+                                0);
                         return CONFIGURE_ROUTING_FAILURE_UNKNOWN;
                     }
                 } else {
-                    NfcStatsLog.write(NfcStatsLog.NFC_ERROR_OCCURRED,
-                            NfcStatsLog.NFC_ERROR_OCCURRED__TYPE__AID_OVERFLOW, 0, 0);
-                    Log.e(TAG, "configureRouting: RoutingTable unchanged because it's full, "
-                            + "not updating");
+                    NfcStatsLog.write(
+                            NfcStatsLog.NFC_ERROR_OCCURRED,
+                            NfcStatsLog.NFC_ERROR_OCCURRED__TYPE__AID_OVERFLOW,
+                            0,
+                            0);
+                    Log.e(
+                            TAG,
+                            "configureRouting: RoutingTable unchanged because it's full, "
+                                    + "not updating");
                     return CONFIGURE_ROUTING_FAILURE_TABLE_FULL;
                 }
             } else {
-                Log.e(TAG, "configureRouting: All AIDs routing to mDefaultRoute, RoutingTable"
-                        + " update is not required");
+                Log.e(
+                        TAG,
+                        "configureRouting: All AIDs routing to mDefaultRoute, RoutingTable"
+                                + " update is not required");
             }
         }
         return CONFIGURE_ROUTING_SUCCESS;
@@ -631,15 +688,22 @@ public class AidRoutingManager {
 
     private int commit(HashMap<String, AidEntry> routeCache, boolean isOverrideOrRecover) {
         if (routeCache != null) {
-            for (Map.Entry<String, AidEntry> aidEntry : routeCache.entrySet())  {
+            for (Map.Entry<String, AidEntry> aidEntry : routeCache.entrySet()) {
                 int route = aidEntry.getValue().route;
                 int aidType = aidEntry.getValue().aidInfo;
                 String aid = aidEntry.getKey();
                 int power = aidEntry.getValue().power;
-                if (VDBG)  {
-                    Log.d(TAG, "commit: aid:" + aid + ",route:" + Integer.toHexString(route)
-                            + ",aidtype:" + Integer.toHexString(aidType) + ", power state:"
-                            + Integer.toHexString(power));
+                if (VDBG) {
+                    Log.d(
+                            TAG,
+                            "commit: aid:"
+                                    + aid
+                                    + ",route:"
+                                    + Integer.toHexString(route)
+                                    + ",aidtype:"
+                                    + Integer.toHexString(aidType)
+                                    + ", power state:"
+                                    + Integer.toHexString(power));
                 }
                 NfcService.getInstance().routeAids(aid, route, aidType, power);
             }
@@ -650,23 +714,25 @@ public class AidRoutingManager {
     }
 
     private void sendRoutingTable(boolean optionChanged, boolean force) {
-        if (!mRoutingOptionManager.isRoutingTableOverrided()) {
+        if (!mRoutingOptionManager.isRoutingTableOverridden()) {
             if (force || optionChanged) {
                 Log.d(TAG, "sendRoutingTable");
                 NfcService.getInstance().setIsoDepProtocolRoute(mDefaultIsoDepRoute);
-                NfcService.getInstance().setTechnologyABFRoute(mDefaultOffHostRoute,
-                        mDefaultFelicaRoute);
+                NfcService.getInstance()
+                        .setTechnologyABFRoute(mDefaultOffHostRoute, mDefaultFelicaRoute);
                 NfcService.getInstance().setSystemCodeRoute(mDefaultSysCodeRoute);
             }
         } else {
-            Log.d(TAG, "sendRoutingTable: Routing table is override, "
-                    + "Do not send the protocol, tech");
+            Log.d(
+                    TAG,
+                    "sendRoutingTable: Routing table is override, "
+                            + "Do not send the protocol, tech");
         }
     }
 
     /**
-     * This notifies that the AID routing table in the controller
-     * has been cleared (usually due to NFC being turned off).
+     * This notifies that the AID routing table in the controller has been cleared (usually due to
+     * NFC being turned off).
      */
     public void onNfccRoutingTableCleared() {
         // The routing table in the controller was cleared
@@ -684,7 +750,8 @@ public class AidRoutingManager {
         synchronized (mLock) {
             for (int i = 0; i < mAidRoutingTable.size(); i++) {
                 Set<String> aids = mAidRoutingTable.valueAt(i);
-                pw.println("    Routed to 0x" + Integer.toHexString(mAidRoutingTable.keyAt(i)) + ":");
+                pw.println(
+                        "    Routed to 0x" + Integer.toHexString(mAidRoutingTable.keyAt(i)) + ":");
                 for (String aid : aids) {
                     pw.println("        \"" + aid + "\"");
                 }
@@ -695,11 +762,10 @@ public class AidRoutingManager {
     /**
      * Dump debugging information as a AidRoutingManagerProto
      *
-     * Note:
-     * See proto definition in frameworks/base/core/proto/android/nfc/card_emulation.proto
+     * <p>Note: See proto definition in frameworks/base/core/proto/android/nfc/card_emulation.proto
      * When writing a nested message, must call {@link ProtoOutputStream#start(long)} before and
-     * {@link ProtoOutputStream#end(long)} after.
-     * Never reuse a proto field number. When removing a field, mark it as reserved.
+     * {@link ProtoOutputStream#end(long)} after. Never reuse a proto field number. When removing a
+     * field, mark it as reserved.
      */
     void dumpDebug(ProtoOutputStream proto) {
         proto.write(AidRoutingManagerProto.DEFAULT_ROUTE, mDefaultRoute);
@@ -707,9 +773,12 @@ public class AidRoutingManager {
             for (int i = 0; i < mAidRoutingTable.size(); i++) {
                 long token = proto.start(AidRoutingManagerProto.ROUTES);
                 proto.write(AidRoutingManagerProto.Route.ID, mAidRoutingTable.keyAt(i));
-                mAidRoutingTable.valueAt(i).forEach(aid -> {
-                    proto.write(AidRoutingManagerProto.Route.AIDS, aid);
-                });
+                mAidRoutingTable
+                        .valueAt(i)
+                        .forEach(
+                                aid -> {
+                                    proto.write(AidRoutingManagerProto.Route.AIDS, aid);
+                                });
                 proto.end(token);
             }
         }
