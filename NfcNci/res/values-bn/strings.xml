@@ -40,7 +40,7 @@
     <string name="ask_nfc_tap" msgid="7921925213499063051">"সম্পূর্ণ করতে অন্য ডিভাইস আলতো চাপুন"</string>
     <string name="wifi_connect" msgid="2726973850576310336">"সংযুক্ত করুন"</string>
     <string name="status_unable_to_connect" msgid="3282224066213036023">"নেটওয়ার্কের সাথে সংযুক্ত হওয়া যায়নি"</string>
-    <string name="status_wifi_connected" msgid="8878112079913521399">"সংযুক্ত হয়েছে"</string>
+    <string name="status_wifi_connected" msgid="8878112079913521399">"কানেক্টেড"</string>
     <string name="title_connect_to_network" msgid="5617055452888255705">"নেটওয়ার্কের সাথে সংযোগ করুন"</string>
     <string name="prompt_connect_to_network" msgid="6954936151128422990">"<xliff:g id="NETWORK_SSID">%1$s</xliff:g> নেটওয়ার্কে সংযোগ করবেন?"</string>
     <string name="beam_requires_nfc_enabled" msgid="1943159298389147033">"Android Beam সক্ষম করতে NFC আবশ্যক। আপনি কি এটি সক্ষম করতে চান?"</string>
