@@ -314,6 +314,10 @@ public class NfcInjector {
                 == 1;
     }
 
+    int getAutoOffTimeoutMillis() {
+        return android.ext.settings.NfcAutoOffSetting.getValue(mContext);
+    }
+
     public static boolean isPrivileged(int callingUid) {
         // Check for root uid to help invoking privileged APIs from rooted shell only.
         return callingUid == Process.SYSTEM_UID

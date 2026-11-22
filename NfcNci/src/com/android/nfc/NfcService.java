@@ -280,6 +280,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     static final int TASK_BOOT = 3;
     static final int TASK_ENABLE_ALWAYS_ON = 4;
     static final int TASK_DISABLE_ALWAYS_ON = 5;
+    static final int TASK_AUTO_OFF = 6;
 
     // SE selected types
     public static final int SE_SELECTED_AID = 0x01;
@@ -578,6 +579,17 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     private VibrationEffect mVibrationEffect;
     private ISecureElementService mSEService;
     private final AlarmManager mAlarmManager;
+    private final AlarmManager.OnAlarmListener mAutoOffAlarm = this::onAutoOffAlarm;
+    @GuardedBy("this") private long mAutoOffDeadline; // 0 when no alarm is scheduled
+    private volatile int mAutoOffTimeoutMillis;
+    private static final int CONNECTION_TAG = 1;
+    private static final int CONNECTION_HOST_CARD = 1 << 1;
+    private static final int CONNECTION_SECURE_ELEMENT = 1 << 2;
+    private static final int ALL_CONNECTIONS =
+            CONNECTION_TAG | CONNECTION_HOST_CARD | CONNECTION_SECURE_ELEMENT;
+    @GuardedBy("mDiscoveryLock") private int mActiveConnections;
+    // Elapsed realtime of the last disconnect, or -1 while a connection is active.
+    private volatile long mIdleSince;
 
     private ScreenStateHelper mScreenStateHelper;
     private ForegroundUtils mForegroundUtils;
@@ -626,7 +638,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                 }
             };
 
-    private Object mDiscoveryLock = new Object();
+    private final Object mDiscoveryLock = new Object();
     private final Object mObjectMapLock = new Object();
     private final Object mRoutingWatchDogLock = new Object();
 
@@ -673,6 +685,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
     /** Notifies transaction */
     @Override
     public void onHostCardEmulationActivated(int technology) {
+        updateConnection(CONNECTION_HOST_CARD, true);
         mCardEmulationActivated = true;
         try {
             INfcOemExtensionCallback callback = mNfcOemExtensionCallback;
@@ -714,6 +727,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
 
     @Override
     public void onHostCardEmulationDeactivated(int technology) {
+        updateConnection(CONNECTION_HOST_CARD, false);
         mCardEmulationActivated = false;
         try {
             INfcOemExtensionCallback callback = mNfcOemExtensionCallback;
@@ -975,6 +989,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
 
     @Override
     public void onEeListenActivated(boolean isActivated) {
+        updateConnection(CONNECTION_SECURE_ELEMENT, isActivated);
         mEeListenActivated = isActivated;
         mCardEmulationManager.onEeListenActivated(isActivated);
         try {
@@ -989,6 +1004,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
 
     @Override
     public void onRfDiscoveryEvent(boolean isDiscoveryStarted) {
+        if (!isDiscoveryStarted) updateConnection(ALL_CONNECTIONS, false);
         synchronized (mDiscoveryLock) {
             mRfDiscoveryStarted = isDiscoveryStarted;
         }
@@ -1124,6 +1140,11 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         executeOemOnTagConnectedCallback(discovered);
     }
 
+    @Override
+    public void onTagConnectionChanged(boolean connected) {
+        updateConnection(CONNECTION_TAG, connected);
+    }
+
     final class ReaderModeParams {
         public int flags;
         public IAppCallback callback;
@@ -1149,11 +1170,112 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         }
     }
 
+    private void updateConnection(int mask, boolean connected) {
+        // Native callbacks must not wait for the service lock while it is waiting on the stack.
+        synchronized (mDiscoveryLock) {
+            int state = mState.get();
+            if (connected && state != NfcAdapter.STATE_ON && state != NfcAdapter.STATE_TURNING_ON) {
+                return;
+            }
+            boolean wasIdle = mActiveConnections == 0;
+            if (connected) {
+                mActiveConnections |= mask;
+            } else {
+                mActiveConnections &= ~mask;
+            }
+            boolean idle = mActiveConnections == 0;
+            if (idle == wasIdle) return;
+            mIdleSince = idle ? mNfcInjector.getElapsedSinceBootMillis() : -1;
+        }
+        if (mAutoOffTimeoutMillis > 0) mHandler.post(this::updateAutoOffAlarm);
+    }
+
     void saveNfcOnSetting(boolean on) {
         synchronized (NfcService.this) {
+            // An off/on request can overtake a queued timeout before the adapter changes state.
+            if (on && mAutoOffTimeoutMillis > 0 && mIdleSince >= 0 && !getNfcOnSetting()) {
+                scheduleAutoOffAlarm();
+            }
             mPrefsEditor.putBoolean(PREF_NFC_ON, on);
             mPrefsEditor.apply();
             mBackupManager.dataChanged();
+        }
+    }
+
+    private synchronized void updateAutoOffAlarm() {
+        int timeout = 0;
+        if (mState.get() == NfcAdapter.STATE_ON) {
+            int setting = mNfcInjector.getAutoOffTimeoutMillis();
+            if (setting > 0 && !isNfcUserChangeRestricted()) timeout = setting;
+        }
+        boolean timeoutChanged = timeout != mAutoOffTimeoutMillis;
+        // Publish the timeout before sampling usage so a concurrent callback can post an update.
+        mAutoOffTimeoutMillis = timeout;
+        long idleSince = mIdleSince;
+        long deadline = 0;
+        if (timeout > 0 && idleSince >= 0) {
+            // A whole tap can occur before the handler or an already queued alarm gets to run.
+            deadline = timeoutChanged
+                    ? mNfcInjector.getElapsedSinceBootMillis() + timeout
+                    : Math.max(mAutoOffDeadline, idleSince + timeout);
+        }
+        if (deadline != mAutoOffDeadline) setAutoOffAlarm(deadline);
+    }
+
+    @GuardedBy("this")
+    private void scheduleAutoOffAlarm() {
+        setAutoOffAlarm(mNfcInjector.getElapsedSinceBootMillis() + mAutoOffTimeoutMillis);
+    }
+
+    @GuardedBy("this")
+    private void setAutoOffAlarm(long deadline) {
+        mAutoOffDeadline = deadline;
+        if (deadline == 0) {
+            mAlarmManager.cancel(mAutoOffAlarm);
+        } else {
+            mAlarmManager.setExact(AlarmManager.ELAPSED_REALTIME_WAKEUP, deadline,
+                    "NfcAutoOff", mAutoOffAlarm, mHandler);
+        }
+    }
+
+    private void onAutoOffAlarm() {
+        // AlarmManager releases its wake lock when this callback returns. Keep the device
+        // awake until the adapter task queue has processed the timeout.
+        var wakeLock = mPowerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Nfc:AutoOff");
+        wakeLock.acquire(INIT_WATCHDOG_MS + ROUTING_WATCHDOG_MS);
+        new EnableDisableTask() {
+            @Override
+            protected Boolean doInBackground(Integer... params) {
+                try {
+                    return super.doInBackground(params);
+                } finally {
+                    wakeLock.release();
+                }
+            }
+        }.execute(TASK_AUTO_OFF);
+    }
+
+    private synchronized boolean isAutoOffDue() {
+        // A toggle or setting change may overtake an already delivered alarm.
+        updateAutoOffAlarm();
+        return mAutoOffDeadline != 0
+                && mNfcInjector.getElapsedSinceBootMillis() >= mAutoOffDeadline;
+    }
+
+    private boolean commitAutoOff() {
+        boolean allowed = allowOemDisable(); // May call back into the service.
+        synchronized (this) {
+            if (!isAutoOffDue()) return false;
+            if (!allowed) {
+                scheduleAutoOffAlarm();
+                return false;
+            }
+            saveNfcOnSetting(false);
+            if (android.nfc.Flags.nfcStateChangeSecurityLogEventEnabled()) {
+                SecurityLog.writeEvent(SecurityLog.TAG_NFC_DISABLED);
+            }
+            Log.i(TAG, "Turning off NFC after timeout");
+            return true;
         }
     }
 
@@ -1565,6 +1687,8 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
             Log.e(TAG, "Failed to load payment_aid_list", e);
         }
 
+        android.ext.settings.NfcAutoOffSetting.registerObserver(mContext, mHandler, this::updateAutoOffAlarm);
+
         Uri uri = Settings.Global.getUriFor(Constants.SETTINGS_SATELLITE_MODE_ENABLED);
         if (uri == null) {
             Log.e(TAG, "NfcService(constructor): satellite mode key does not exist in Settings");
@@ -1619,6 +1743,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                 new BroadcastReceiver() {
                     @Override
                     public void onReceive(Context context, Intent intent) {
+                        updateAutoOffAlarm();
                         if (mIsNfcUserRestricted == isNfcUserRestricted()) {
                             return;
                         }
@@ -2057,12 +2182,18 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                         result = false;
                     }
                     break;
+                case TASK_AUTO_OFF:
                 case TASK_DISABLE:
-                    if (allowOemDisable()) {
+                    if (action == TASK_AUTO_OFF && !isAutoOffDue()) {
+                        result = false;
+                        break;
+                    }
+                    result = action == TASK_AUTO_OFF ? commitAutoOff() : allowOemDisable();
+                    // Report completion even when the OEM vetoes the request.
+                    action = TASK_DISABLE;
+                    if (result) {
                         onOemPreExecute();
                         result = disableInternal();
-                    } else {
-                        result = false;
                     }
                     break;
                 case TASK_BOOT:
@@ -2453,7 +2584,9 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                 return;
             }
             mState.set(newState);
+            if (newState == NfcAdapter.STATE_OFF) updateConnection(ALL_CONNECTIONS, false);
             synchronized (NfcService.this) {
+                updateAutoOffAlarm();
                 if (android.nfc.Flags.nfcEventListener() && mCardEmulationManager != null) {
                     mCardEmulationManager.onNfcStateChanged(newState);
                 }
