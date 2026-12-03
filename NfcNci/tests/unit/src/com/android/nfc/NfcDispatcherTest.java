@@ -598,292 +598,43 @@ public final class NfcDispatcherTest {
     }
 
     @Test
-    public void testIsVerifiedAppLink_verifiedDomain_returnsTrue() throws Exception {
-        when(mResources.getBoolean(eq(R.bool.tag_intent_app_pref_supported))).thenReturn(true);
-        Tag tag = mock(Tag.class);
-        NdefMessage ndefMessage = mock(NdefMessage.class);
-        NdefRecord ndefRecord = NdefRecord.createUri("https://www.example.com/path");
-        when(ndefMessage.getRecords()).thenReturn(new NdefRecord[] {ndefRecord});
+    public void testTryNdef_verifiedAppLink_requiresConfirmation() throws Exception {
+        assertAppLinkRequiresConfirmation(DomainVerificationUserState.DOMAIN_STATE_VERIFIED);
+    }
 
-        UserHandle userHandle = UserHandle.of(0);
-        List<UserHandle> luh = new ArrayList<>();
-        luh.add(userHandle);
-        when(mUserManager.getEnabledProfiles()).thenReturn(luh);
-        when(mUserManager.isQuietModeEnabled(userHandle)).thenReturn(false);
+    @Test
+    public void testTryNdef_userSelectedAppLink_requiresConfirmation() throws Exception {
+        assertAppLinkRequiresConfirmation(DomainVerificationUserState.DOMAIN_STATE_SELECTED);
+    }
+
+    private void assertAppLinkRequiresConfirmation(int domainState) throws Exception {
+        String url = "https://www.example.com/path";
+        NdefMessage message = new NdefMessage(NdefRecord.createUri(url));
+        Tag tag = mock(Tag.class);
+        UserHandle user = UserHandle.SYSTEM;
+        ResolveInfo handler = createResolveInfo("com.example.app", "LinkActivity", 10001);
+        when(mUserManager.getEnabledProfiles()).thenReturn(List.of(user));
+        when(mPackageManager.queryIntentActivitiesAsUser(any(Intent.class), any(), eq(user)))
+                .thenReturn(List.of(handler));
 
         DomainVerificationManager dvm = mock(DomainVerificationManager.class);
-        when(mMockContext.getSystemService(DomainVerificationManager.class)).thenReturn(dvm);
-
-        ResolveInfo ri = mock(ResolveInfo.class);
-        ActivityInfo ai = mock(ActivityInfo.class);
-        ai.exported = true;
-        ai.packageName = "com.example.app";
-        ri.activityInfo = ai;
-        ri.handleAllWebDataURI = false;
-
-        List<ResolveInfo> activities = List.of(ri);
-        when(mPackageManager.queryIntentActivitiesAsUser(any(Intent.class), any(), eq(userHandle)))
-                .thenReturn(activities);
-
         DomainVerificationUserState userState = mock(DomainVerificationUserState.class);
+        when(mMockContext.getSystemService(DomainVerificationManager.class)).thenReturn(dvm);
+        when(dvm.getDomainVerificationUserState(handler.activityInfo.packageName))
+                .thenReturn(userState);
         when(userState.isLinkHandlingAllowed()).thenReturn(true);
-        Map<String, Integer> hostMap = new HashMap<>();
-        hostMap.put("www.example.com", DomainVerificationUserState.DOMAIN_STATE_VERIFIED);
-        when(userState.getHostToStateMap()).thenReturn(hostMap);
-        when(dvm.getDomainVerificationUserState("com.example.app")).thenReturn(userState);
+        when(userState.getHostToStateMap()).thenReturn(Map.of("www.example.com", domainState));
 
-        NfcDispatcher.DispatchInfo dispatchInfo =
-                new NfcDispatcher.DispatchInfo(mMockContext, mNfcInjector, tag, ndefMessage);
-        dispatchInfo.setViewIntent();
+        NfcDispatcher.DispatchInfo dispatch =
+                new NfcDispatcher.DispatchInfo(mMockContext, mNfcInjector, tag, message);
+        PendingIntent openLink = mock(PendingIntent.class);
+        when(PendingIntent.getActivity(eq(mMockContext), eq(0), eq(dispatch.rootIntent), anyInt()))
+                .thenReturn(openLink);
 
-        assertThat(dispatchInfo.isVerifiedAppLink()).isTrue();
-    }
-
-    @Test
-    public void testIsVerifiedAppLink_selectedDomain_returnsTrue() throws Exception {
-        when(mResources.getBoolean(eq(R.bool.tag_intent_app_pref_supported))).thenReturn(true);
-        Tag tag = mock(Tag.class);
-        NdefMessage ndefMessage = mock(NdefMessage.class);
-        NdefRecord ndefRecord = NdefRecord.createUri("https://www.example.com/path");
-        when(ndefMessage.getRecords()).thenReturn(new NdefRecord[] {ndefRecord});
-
-        UserHandle userHandle = UserHandle.of(0);
-        List<UserHandle> luh = new ArrayList<>();
-        luh.add(userHandle);
-        when(mUserManager.getEnabledProfiles()).thenReturn(luh);
-        when(mUserManager.isQuietModeEnabled(userHandle)).thenReturn(false);
-
-        DomainVerificationManager dvm = mock(DomainVerificationManager.class);
-        when(mMockContext.getSystemService(DomainVerificationManager.class)).thenReturn(dvm);
-
-        ResolveInfo ri = mock(ResolveInfo.class);
-        ActivityInfo ai = mock(ActivityInfo.class);
-        ai.exported = true;
-        ai.packageName = "com.example.app";
-        ri.activityInfo = ai;
-        ri.handleAllWebDataURI = false;
-
-        List<ResolveInfo> activities = List.of(ri);
-        when(mPackageManager.queryIntentActivitiesAsUser(any(Intent.class), any(), eq(userHandle)))
-                .thenReturn(activities);
-
-        DomainVerificationUserState userState = mock(DomainVerificationUserState.class);
-        when(userState.isLinkHandlingAllowed()).thenReturn(true);
-        Map<String, Integer> hostMap = new HashMap<>();
-        hostMap.put("www.example.com", DomainVerificationUserState.DOMAIN_STATE_SELECTED);
-        when(userState.getHostToStateMap()).thenReturn(hostMap);
-        when(dvm.getDomainVerificationUserState("com.example.app")).thenReturn(userState);
-
-        NfcDispatcher.DispatchInfo dispatchInfo =
-                new NfcDispatcher.DispatchInfo(mMockContext, mNfcInjector, tag, ndefMessage);
-        dispatchInfo.setViewIntent();
-
-        assertThat(dispatchInfo.isVerifiedAppLink()).isTrue();
-    }
-
-    @Test
-    public void testIsVerifiedAppLink_wildcardDomain_returnsTrue() throws Exception {
-        when(mResources.getBoolean(eq(R.bool.tag_intent_app_pref_supported))).thenReturn(true);
-        Tag tag = mock(Tag.class);
-        NdefMessage ndefMessage = mock(NdefMessage.class);
-        NdefRecord ndefRecord = NdefRecord.createUri("https://sub.example.com/path");
-        when(ndefMessage.getRecords()).thenReturn(new NdefRecord[] {ndefRecord});
-
-        UserHandle userHandle = UserHandle.of(0);
-        List<UserHandle> luh = new ArrayList<>();
-        luh.add(userHandle);
-        when(mUserManager.getEnabledProfiles()).thenReturn(luh);
-        when(mUserManager.isQuietModeEnabled(userHandle)).thenReturn(false);
-
-        DomainVerificationManager dvm = mock(DomainVerificationManager.class);
-        when(mMockContext.getSystemService(DomainVerificationManager.class)).thenReturn(dvm);
-
-        ResolveInfo ri = mock(ResolveInfo.class);
-        ActivityInfo ai = mock(ActivityInfo.class);
-        ai.exported = true;
-        ai.packageName = "com.example.app";
-        ri.activityInfo = ai;
-        ri.handleAllWebDataURI = false;
-
-        List<ResolveInfo> activities = List.of(ri);
-        when(mPackageManager.queryIntentActivitiesAsUser(any(Intent.class), any(), eq(userHandle)))
-                .thenReturn(activities);
-
-        DomainVerificationUserState userState = mock(DomainVerificationUserState.class);
-        when(userState.isLinkHandlingAllowed()).thenReturn(true);
-        Map<String, Integer> hostMap = new HashMap<>();
-        hostMap.put("*.example.com", DomainVerificationUserState.DOMAIN_STATE_VERIFIED);
-        when(userState.getHostToStateMap()).thenReturn(hostMap);
-        when(dvm.getDomainVerificationUserState("com.example.app")).thenReturn(userState);
-
-        NfcDispatcher.DispatchInfo dispatchInfo =
-                new NfcDispatcher.DispatchInfo(mMockContext, mNfcInjector, tag, ndefMessage);
-        dispatchInfo.setViewIntent();
-
-        assertThat(dispatchInfo.isVerifiedAppLink()).isTrue();
-    }
-
-    @Test
-    public void testIsVerifiedAppLink_unverifiedDomain_returnsFalse() throws Exception {
-        when(mResources.getBoolean(eq(R.bool.tag_intent_app_pref_supported))).thenReturn(true);
-        Tag tag = mock(Tag.class);
-        NdefMessage ndefMessage = mock(NdefMessage.class);
-        NdefRecord ndefRecord = NdefRecord.createUri("https://www.example.com/path");
-        when(ndefMessage.getRecords()).thenReturn(new NdefRecord[] {ndefRecord});
-
-        UserHandle userHandle = UserHandle.of(0);
-        List<UserHandle> luh = new ArrayList<>();
-        luh.add(userHandle);
-        when(mUserManager.getEnabledProfiles()).thenReturn(luh);
-        when(mUserManager.isQuietModeEnabled(userHandle)).thenReturn(false);
-
-        DomainVerificationManager dvm = mock(DomainVerificationManager.class);
-        when(mMockContext.getSystemService(DomainVerificationManager.class)).thenReturn(dvm);
-
-        ResolveInfo ri = mock(ResolveInfo.class);
-        ActivityInfo ai = mock(ActivityInfo.class);
-        ai.exported = true;
-        ai.packageName = "com.example.app";
-        ri.activityInfo = ai;
-        ri.handleAllWebDataURI = false;
-
-        List<ResolveInfo> activities = List.of(ri);
-        when(mPackageManager.queryIntentActivitiesAsUser(any(Intent.class), any(), eq(userHandle)))
-                .thenReturn(activities);
-
-        DomainVerificationUserState userState = mock(DomainVerificationUserState.class);
-        when(userState.isLinkHandlingAllowed()).thenReturn(true);
-        Map<String, Integer> hostMap = new HashMap<>();
-        hostMap.put("www.example.com", DomainVerificationUserState.DOMAIN_STATE_NONE);
-        when(userState.getHostToStateMap()).thenReturn(hostMap);
-        when(dvm.getDomainVerificationUserState("com.example.app")).thenReturn(userState);
-
-        NfcDispatcher.DispatchInfo dispatchInfo =
-                new NfcDispatcher.DispatchInfo(mMockContext, mNfcInjector, tag, ndefMessage);
-        dispatchInfo.setViewIntent();
-
-        assertThat(dispatchInfo.isVerifiedAppLink()).isFalse();
-    }
-
-    @Test
-    public void testIsVerifiedAppLink_linkHandlingDisabled_returnsFalse() throws Exception {
-        when(mResources.getBoolean(eq(R.bool.tag_intent_app_pref_supported))).thenReturn(true);
-        Tag tag = mock(Tag.class);
-        NdefMessage ndefMessage = mock(NdefMessage.class);
-        NdefRecord ndefRecord = NdefRecord.createUri("https://www.example.com/path");
-        when(ndefMessage.getRecords()).thenReturn(new NdefRecord[] {ndefRecord});
-
-        UserHandle userHandle = UserHandle.of(0);
-        List<UserHandle> luh = new ArrayList<>();
-        luh.add(userHandle);
-        when(mUserManager.getEnabledProfiles()).thenReturn(luh);
-        when(mUserManager.isQuietModeEnabled(userHandle)).thenReturn(false);
-
-        DomainVerificationManager dvm = mock(DomainVerificationManager.class);
-        when(mMockContext.getSystemService(DomainVerificationManager.class)).thenReturn(dvm);
-
-        ResolveInfo ri = mock(ResolveInfo.class);
-        ActivityInfo ai = mock(ActivityInfo.class);
-        ai.exported = true;
-        ai.packageName = "com.example.app";
-        ri.activityInfo = ai;
-        ri.handleAllWebDataURI = false;
-
-        List<ResolveInfo> activities = List.of(ri);
-        when(mPackageManager.queryIntentActivitiesAsUser(any(Intent.class), any(), eq(userHandle)))
-                .thenReturn(activities);
-
-        DomainVerificationUserState userState = mock(DomainVerificationUserState.class);
-        when(userState.isLinkHandlingAllowed()).thenReturn(false);
-        Map<String, Integer> hostMap = new HashMap<>();
-        hostMap.put("www.example.com", DomainVerificationUserState.DOMAIN_STATE_VERIFIED);
-        when(userState.getHostToStateMap()).thenReturn(hostMap);
-        when(dvm.getDomainVerificationUserState("com.example.app")).thenReturn(userState);
-
-        NfcDispatcher.DispatchInfo dispatchInfo =
-                new NfcDispatcher.DispatchInfo(mMockContext, mNfcInjector, tag, ndefMessage);
-        dispatchInfo.setViewIntent();
-
-        assertThat(dispatchInfo.isVerifiedAppLink()).isFalse();
-    }
-
-    @Test
-    public void testIsVerifiedAppLink_browserHandler_returnsFalse() throws Exception {
-        when(mResources.getBoolean(eq(R.bool.tag_intent_app_pref_supported))).thenReturn(true);
-        Tag tag = mock(Tag.class);
-        NdefMessage ndefMessage = mock(NdefMessage.class);
-        NdefRecord ndefRecord = NdefRecord.createUri("https://www.example.com/path");
-        when(ndefMessage.getRecords()).thenReturn(new NdefRecord[] {ndefRecord});
-
-        UserHandle userHandle = UserHandle.of(0);
-        List<UserHandle> luh = new ArrayList<>();
-        luh.add(userHandle);
-        when(mUserManager.getEnabledProfiles()).thenReturn(luh);
-        when(mUserManager.isQuietModeEnabled(userHandle)).thenReturn(false);
-
-        ResolveInfo ri = mock(ResolveInfo.class);
-        ActivityInfo ai = mock(ActivityInfo.class);
-        ai.exported = true;
-        ai.packageName = "com.android.chrome";
-        ri.activityInfo = ai;
-        ri.handleAllWebDataURI = true;
-
-        List<ResolveInfo> activities = List.of(ri);
-        when(mPackageManager.queryIntentActivitiesAsUser(any(Intent.class), any(), eq(userHandle)))
-                .thenReturn(activities);
-
-        NfcDispatcher.DispatchInfo dispatchInfo =
-                new NfcDispatcher.DispatchInfo(mMockContext, mNfcInjector, tag, ndefMessage);
-        dispatchInfo.setViewIntent();
-
-        assertThat(dispatchInfo.isVerifiedAppLink()).isFalse();
-    }
-
-    @Test
-    public void testTryNdef_withVerifiedAppLink_launchesActivityDirectly() throws Exception {
-        when(mResources.getBoolean(eq(R.bool.tag_intent_app_pref_supported))).thenReturn(true);
-        Tag tag = mock(Tag.class);
-        NdefMessage ndefMessage = mock(NdefMessage.class);
-        NdefRecord ndefRecord = NdefRecord.createUri("https://www.example.com/path");
-        when(ndefMessage.getRecords()).thenReturn(new NdefRecord[] {ndefRecord});
-
-        UserHandle userHandle = UserHandle.of(0);
-        List<UserHandle> luh = new ArrayList<>();
-        luh.add(userHandle);
-        when(mUserManager.getEnabledProfiles()).thenReturn(luh);
-        when(mUserManager.isQuietModeEnabled(userHandle)).thenReturn(false);
-
-        DomainVerificationManager dvm = mock(DomainVerificationManager.class);
-        when(mMockContext.getSystemService(DomainVerificationManager.class)).thenReturn(dvm);
-
-        ResolveInfo ri = mock(ResolveInfo.class);
-        ActivityInfo ai = mock(ActivityInfo.class);
-        ai.exported = true;
-        ai.packageName = "com.example.app";
-        ApplicationInfo applicationInfo = mock(ApplicationInfo.class);
-        applicationInfo.uid = 10001;
-        ai.applicationInfo = applicationInfo;
-        ri.activityInfo = ai;
-        ri.handleAllWebDataURI = false;
-
-        List<ResolveInfo> activities = List.of(ri);
-        when(mPackageManager.queryIntentActivitiesAsUser(any(Intent.class), any(), eq(userHandle)))
-                .thenReturn(activities);
-
-        DomainVerificationUserState userState = mock(DomainVerificationUserState.class);
-        when(userState.isLinkHandlingAllowed()).thenReturn(true);
-        Map<String, Integer> hostMap = new HashMap<>();
-        hostMap.put("www.example.com", DomainVerificationUserState.DOMAIN_STATE_VERIFIED);
-        when(userState.getHostToStateMap()).thenReturn(hostMap);
-        when(dvm.getDomainVerificationUserState("com.example.app")).thenReturn(userState);
-
-        NfcDispatcher.DispatchInfo dispatchInfo =
-                new NfcDispatcher.DispatchInfo(mMockContext, mNfcInjector, tag, ndefMessage);
-
-        boolean result = mNfcDispatcher.tryNdef(dispatchInfo, ndefMessage);
-        assertThat(result).isTrue();
-        verify(mMockContext).startActivityAsUser(any(Intent.class), eq(UserHandle.CURRENT));
-        verify(mNfcInjector, never()).createNfcWeblinkNotification(any(), any(), any());
+        assertThat(mNfcDispatcher.tryNdef(dispatch, message)).isTrue();
+        verify(mNfcInjector).createNfcWeblinkNotification(mMockContext, url, openLink);
+        verify(mNfcWeblinkNotification).startNotification();
+        verify(mMockContext, never()).startActivityAsUser(any(Intent.class), any());
     }
 
     @Test
