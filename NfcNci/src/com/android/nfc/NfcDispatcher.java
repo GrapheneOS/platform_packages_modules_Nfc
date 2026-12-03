@@ -42,8 +42,6 @@ import android.content.pm.PackageManager;
 import android.content.pm.PackageManager.NameNotFoundException;
 import android.content.pm.PackageManager.ResolveInfoFlags;
 import android.content.pm.ResolveInfo;
-import android.content.pm.verify.domain.DomainVerificationManager;
-import android.content.pm.verify.domain.DomainVerificationUserState;
 import android.content.res.Resources.NotFoundException;
 import android.net.Uri;
 import android.nfc.INfcOemExtensionCallback;
@@ -84,7 +82,6 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.StringJoiner;
@@ -400,84 +397,6 @@ class NfcDispatcher {
             return ndefUri != null
                     && ndefUri.normalizeScheme().getScheme() != null
                     && ndefUri.normalizeScheme().getScheme().startsWith("http");
-        }
-
-        public boolean isVerifiedAppLink() {
-            if (ndefUri == null) {
-                return false;
-            }
-            String host = ndefUri.getHost();
-            if (TextUtils.isEmpty(host)) {
-                return false;
-            }
-
-            List<UserHandle> userHandles = getCurrentActiveUserHandles();
-            for (UserHandle uh : userHandles) {
-                Context userContext = context.createContextAsUser(uh, /* flags= */ 0);
-                DomainVerificationManager dvm =
-                        userContext.getSystemService(DomainVerificationManager.class);
-                if (dvm == null) {
-                    continue;
-                }
-
-                List<ResolveInfo> activities =
-                        queryNfcIntentActivitiesAsUser(userContext.getPackageManager(), intent, uh);
-                for (ResolveInfo ri : activities) {
-                    if (ri.activityInfo == null || !ri.activityInfo.exported) {
-                        continue;
-                    }
-                    if (ri.handleAllWebDataURI) {
-                        continue;
-                    }
-
-                    String packageName = ri.activityInfo.packageName;
-                    try {
-                        DomainVerificationUserState userState =
-                                dvm.getDomainVerificationUserState(packageName);
-                        if (userState != null && userState.isLinkHandlingAllowed()) {
-                            if (isHostVerified(userState.getHostToStateMap(), host)) {
-                                return true;
-                            }
-                        }
-                    } catch (PackageManager.NameNotFoundException e) {
-                        if (DBG) {
-                            Log.w(
-                                    TAG,
-                                    "Package not found for domain verification: " + packageName,
-                                    e);
-                        }
-                    }
-                }
-            }
-            return false;
-        }
-
-        private static boolean isHostVerified(Map<String, Integer> hostToStateMap, String host) {
-            if (hostToStateMap == null || host == null) {
-                return false;
-            }
-            Integer state = hostToStateMap.get(host);
-            if (state != null
-                    && (state == DomainVerificationUserState.DOMAIN_STATE_VERIFIED
-                            || state == DomainVerificationUserState.DOMAIN_STATE_SELECTED)) {
-                return true;
-            }
-            for (Map.Entry<String, Integer> entry : hostToStateMap.entrySet()) {
-                String domain = entry.getKey();
-                if (domain.startsWith("*.")) {
-                    String rootDomain = domain.substring(2);
-                    if (host.equalsIgnoreCase(rootDomain)
-                            || host.toLowerCase(Locale.ROOT)
-                                    .endsWith("." + rootDomain.toLowerCase(Locale.ROOT))) {
-                        if (entry.getValue() == DomainVerificationUserState.DOMAIN_STATE_VERIFIED
-                                || entry.getValue()
-                                        == DomainVerificationUserState.DOMAIN_STATE_SELECTED) {
-                            return true;
-                        }
-                    }
-                }
-            }
-            return false;
         }
 
         public String getUri() {
@@ -1240,14 +1159,7 @@ class NfcDispatcher {
 
         if (dispatch.isWebIntent()) {
             dispatch.setViewIntent();
-            if (dispatch.isVerifiedAppLink()) {
-                // TODO(b/529748336): Support launching verified App Links in
-                // secondary/work profiles.
-                if (dispatch.tryStartActivity()) {
-                    if (DBG) Log.i(TAG, "tryNdef: matched verified App Link");
-                    return true;
-                }
-            }
+            // Require confirmation for each scanned web link, including App Links.
             if (dispatch.hasIntentReceiver()) {
                 if (showWebLinkConfirmation(dispatch)) {
                     if (DBG) Log.i(TAG, "tryNdef: matched Web link - prompting user");
