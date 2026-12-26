@@ -1508,13 +1508,15 @@ public final class NfcDispatcherTest {
         when(pm.getActivityInfo(any(ComponentName.class), anyInt())).thenReturn(activityInfo);
         when(mMockContext.getPackageManager()).thenReturn(pm);
         when(pm.getApplicationLabel(appInfo)).thenReturn("appname");
+        Context userContext = mock(Context.class);
+        when(mMockContext.createContextAsUser(eq(userHandle), anyInt())).thenReturn(userContext);
         when(userHandle.getIdentifier()).thenReturn(0);
         when(mNfcAdapter.getTagIntentAppPreferenceForUser(0)).thenReturn(prefList);
         when(dispatch.tryStartActivity()).thenReturn(true);
 
         assertTrue(mNfcDispatcher.tryTech(dispatch, tag));
         verify(mNfcAdapter).setTagIntentAppPreferenceForUser(0, packageName, true);
-        verify(mNfcInjector).createNfcTagAllowNotification(any(), any(), eq(true));
+        verify(mNfcInjector).createNfcTagAllowNotification(eq(userContext), any(), eq(true));
         verify(mNfcTagAllowNotification).startNotification();
     }
 
@@ -1832,6 +1834,26 @@ public final class NfcDispatcherTest {
 
         // Verify the notification indicates the app is allowed
         verify(mNfcInjector).createNfcTagAllowNotification(any(), any(), eq(true));
+        verify(mNfcTagAllowNotification).startNotification();
+    }
+
+    @Test
+    public void testCheckPrefList_notifiesUserOfApp() {
+        UserHandle user = UserHandle.of(11);
+        Context userContext = mock(Context.class);
+        when(mMockContext.createContextAsUser(eq(user), anyInt())).thenReturn(userContext);
+        when(mPackageManager.getApplicationLabel(any())).thenReturn("App");
+        NdefMessage message = new NdefMessage(NdefRecord.createUri("example:1"));
+        NfcDispatcher.DispatchInfo dispatch =
+                new NfcDispatcher.DispatchInfo(
+                        mMockContext, mNfcInjector, mock(Tag.class), message);
+        dispatch.setNdefIntent();
+
+        dispatch.checkPrefList(
+                List.of(createResolveInfo("com.example.app", "TestActivity", 1110001)),
+                user.getIdentifier());
+
+        verify(mNfcInjector).createNfcTagAllowNotification(userContext, List.of("App"), true);
         verify(mNfcTagAllowNotification).startNotification();
     }
 

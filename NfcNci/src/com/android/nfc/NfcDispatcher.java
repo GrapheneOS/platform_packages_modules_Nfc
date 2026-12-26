@@ -257,6 +257,26 @@ class NfcDispatcher {
                 intent, ResolveInfoFlags.of(MATCH_DEFAULT_ONLY | MATCH_CLONE_PROFILE), uh);
     }
 
+    /** Shows the notifications to the user that has the apps, their names are private to it. */
+    private static void showTagAppNotifications(
+            Context context,
+            NfcInjector injector,
+            UserHandle user,
+            List<String> allowAppNames,
+            List<String> muteAppNames) {
+        if (allowAppNames.isEmpty() && muteAppNames.isEmpty()) return;
+
+        Context userContext = context.createContextAsUser(user, /* flags= */ 0);
+        if (!allowAppNames.isEmpty()) {
+            injector.createNfcTagAllowNotification(userContext, allowAppNames, true)
+                    .startNotification();
+        }
+        if (!muteAppNames.isEmpty()) {
+            injector.createNfcTagAllowNotification(userContext, muteAppNames, false)
+                    .startNotification();
+        }
+    }
+
     private static boolean isMatchAdditionalActivityFilters(ResolveInfo info) {
         // check sdk version and contains permission
         if (info.activityInfo.applicationInfo.targetSdkVersion <= Build.VERSION_CODES.BAKLAVA) {
@@ -570,16 +590,8 @@ class NfcDispatcher {
                     }
                 }
             }
-            if (!allowAppNames.isEmpty()) {
-                mInjector
-                        .createNfcTagAllowNotification(context, allowAppNames, true)
-                        .startNotification();
-            }
-            if (!muteAppNames.isEmpty()) {
-                mInjector
-                        .createNfcTagAllowNotification(context, muteAppNames, false)
-                        .startNotification();
-            }
+            showTagAppNotifications(
+                    context, mInjector, UserHandle.of(userId), allowAppNames, muteAppNames);
             return filtered;
         }
 
@@ -1354,10 +1366,6 @@ class NfcDispatcher {
         ArrayList<ResolveInfo> matches = new ArrayList<ResolveInfo>();
         List<ComponentInfo> registered = mTechListFilters.getComponents();
 
-        // Collect AppNames to notify user about App launch for the first time
-        List<String> allowAppNames = new ArrayList<>();
-        List<String> muteAppNames = new ArrayList<>();
-
         PackageManager pm;
         List<UserHandle> luh = dispatch.getCurrentActiveUserHandles();
 
@@ -1368,6 +1376,9 @@ class NfcDispatcher {
                 Log.e(TAG, "tryTech: Could not create user package context");
                 return false;
             }
+            // Collect AppNames to notify user about App launch for the first time
+            List<String> allowAppNames = new ArrayList<>();
+            List<String> muteAppNames = new ArrayList<>();
             // Check each registered activity to see if it matches
             for (ComponentInfo info : registered) {
                 // Don't allow wild card matching
@@ -1419,17 +1430,7 @@ class NfcDispatcher {
                     }
                 }
             }
-        }
-
-        if (!allowAppNames.isEmpty()) {
-            mNfcInjector
-                    .createNfcTagAllowNotification(mContext, allowAppNames, true)
-                    .startNotification();
-        }
-        if (!muteAppNames.isEmpty()) {
-            mNfcInjector
-                    .createNfcTagAllowNotification(mContext, muteAppNames, false)
-                    .startNotification();
+            showTagAppNotifications(mContext, mNfcInjector, uh, allowAppNames, muteAppNames);
         }
 
         if (matches.size() == 1) {
