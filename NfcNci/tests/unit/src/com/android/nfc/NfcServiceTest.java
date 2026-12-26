@@ -65,12 +65,14 @@ import android.app.AlarmManager;
 import android.app.AppOpsManager;
 import android.app.Application;
 import android.app.KeyguardManager;
+import android.app.NotificationManager;
 import android.app.VrManager;
 import android.app.backup.BackupManager;
 import android.app.role.RoleManager;
 import android.content.BroadcastReceiver;
 import android.content.ContentResolver;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
@@ -257,6 +259,7 @@ public final class NfcServiceTest {
                         .mockStatic(android.app.Flags.class)
                         .mockStatic(com.android.nfc.module.flags.Flags.class)
                         .mockStatic(SdkLevel.class)
+                        .spyStatic(ActivityManager.class)
                         .strictness(Strictness.LENIENT)
                         .startMocking();
         MockitoAnnotations.initMocks(this);
@@ -2677,6 +2680,47 @@ public final class NfcServiceTest {
         verify(mSoundPool).play(anyInt(), anyFloat(), anyFloat(), anyInt(), anyInt(), anyFloat());
         verify(mPowerManager)
                 .userActivity(anyLong(), eq(PowerManager.USER_ACTIVITY_EVENT_OTHER), eq(0));
+    }
+
+    @Test
+    public void testMsg_NDEF_TAG_repeatedDispatchFailure_notifiesCurrentUser()
+            throws Exception {
+        enableAndVerify();
+        mNfcService.mAntennaBlockedMessageShown = false;
+        when(ActivityManager.getCurrentUser()).thenReturn(10);
+        NotificationManager notificationManager = mock(NotificationManager.class);
+        Context targetContext = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        Context userContext =
+                new ContextWrapper(targetContext) {
+                    @Override
+                    public Object getSystemService(String name) {
+                        return Context.NOTIFICATION_SERVICE.equals(name)
+                                ? notificationManager
+                                : super.getSystemService(name);
+                    }
+
+                    @Override
+                    public Resources getResources() {
+                        return mResources;
+                    }
+                };
+        when(mApplication.createContextAsUser(eq(UserHandle.of(10)), anyInt()))
+                .thenReturn(userContext);
+        mNfcService.mScreenState = ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED;
+        when(mNfcDispatcher.dispatchTag(any())).thenReturn(NfcDispatcher.DISPATCH_FAIL);
+        DeviceHost.TagEndpoint tagEndpoint = mock(DeviceHost.TagEndpoint.class);
+        when(tagEndpoint.getUid()).thenReturn(new byte[] {1, 2, 3, 4});
+        when(tagEndpoint.getTechList()).thenReturn(new int[] {Ndef.NDEF});
+        when(tagEndpoint.getTechExtras()).thenReturn(new Bundle[] {});
+        when(tagEndpoint.findAndReadNdef()).thenReturn(mock(NdefMessage.class));
+        Handler handler = mNfcService.getHandler();
+
+        // The limit is 0 failures in this test, the notification is shown when it's exceeded.
+        for (int i = 0; i < 2; i++) {
+            handler.handleMessage(handler.obtainMessage(NfcService.MSG_NDEF_TAG, tagEndpoint));
+        }
+
+        verify(notificationManager).notify(eq(NfcBlockedNotification.NOTIFICATION_ID_NFC), any());
     }
 
     @Test

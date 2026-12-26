@@ -7598,7 +7598,11 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                     }
                     if (!mAntennaBlockedMessageShown
                             && mDispatchFailedCount++ > mDispatchFailedMax) {
-                        new NfcBlockedNotification(mContext).startNotification();
+                        new NfcBlockedNotification(
+                                        mContext.createContextAsUser(
+                                                UserHandle.of(ActivityManager.getCurrentUser()),
+                                                /* flags= */ 0))
+                                .startNotification();
                         synchronized (NfcService.this) {
                             mPrefsEditor.putBoolean(PREF_ANTENNA_BLOCKED_MESSAGE_SHOWN, true);
                             mPrefsEditor.apply();
