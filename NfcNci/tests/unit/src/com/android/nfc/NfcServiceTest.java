@@ -5952,12 +5952,31 @@ public final class NfcServiceTest {
     }
 
     @Test
+    public void testServiceCreated_observesKeyguardOfCurrentUser() throws Exception {
+        when(SdkLevel.isAtLeastC()).thenCallRealMethod();
+        if (!SdkLevel.isAtLeastC()) return;
+        when(ActivityManager.getCurrentUser()).thenReturn(10);
+        Context userContext = mock(Context.class);
+        KeyguardManager userKeyguardManager = mock(KeyguardManager.class);
+        when(mApplication.createContextAsUser(eq(UserHandle.of(10)), anyInt()))
+                .thenReturn(userContext);
+        when(userContext.getSystemService(KeyguardManager.class)).thenReturn(userKeyguardManager);
+        when(userContext.getSystemService(UserManager.class)).thenReturn(mUserManager);
+
+        createNfcService();
+
+        verify(userKeyguardManager).addDeviceLockedStateListener(any(), any());
+        verify(userKeyguardManager).addKeyguardLockedStateListener(any(), any());
+    }
+
+    @Test
     public void testUserSwitched_refreshesKeyguardListeners() throws Exception {
         when(SdkLevel.isAtLeastC()).thenCallRealMethod();
         if (!SdkLevel.isAtLeastC()) return;
         createNfcService();
 
         int newUserId = 10;
+        when(ActivityManager.getCurrentUser()).thenReturn(newUserId);
         KeyguardManager newKeyguardManager = mock(KeyguardManager.class);
         when(newKeyguardManager.isKeyguardLocked()).thenReturn(false);
         when(mApplication.getSystemService(KeyguardManager.class)).thenReturn(newKeyguardManager);
@@ -5980,11 +5999,34 @@ public final class NfcServiceTest {
     }
 
     @Test
+    public void testUserSwitched_handledAfterNextSwitch_observesKeyguardOfCurrentUser()
+            throws Exception {
+        createNfcService();
+        when(ActivityManager.getCurrentUser()).thenReturn(11);
+        clearInvocations(mApplication);
+        Context currentUserContext = mock(Context.class);
+        KeyguardManager currentUserKeyguardManager = mock(KeyguardManager.class);
+        when(mApplication.createContextAsUser(eq(UserHandle.of(11)), anyInt()))
+                .thenReturn(currentUserContext);
+        when(currentUserContext.getSystemService(KeyguardManager.class))
+                .thenReturn(currentUserKeyguardManager);
+        when(currentUserContext.getSystemService(UserManager.class)).thenReturn(mUserManager);
+
+        Intent intent = new Intent(Intent.ACTION_USER_SWITCHED);
+        intent.putExtra(Intent.EXTRA_USER_HANDLE, 10);
+        mGlobalReceiver.getValue().onReceive(mApplication, intent);
+        mLooper.dispatchAll();
+
+        verify(currentUserKeyguardManager).addKeyguardLockedStateListener(any(), any());
+    }
+
+    @Test
     public void testUserSwitched_refreshesKeyguardListeners_sdkBelowC() throws Exception {
         when(SdkLevel.isAtLeastC()).thenReturn(false);
         createNfcService();
 
         int newUserId = 10;
+        when(ActivityManager.getCurrentUser()).thenReturn(newUserId);
         KeyguardManager newKeyguardManager = mock(KeyguardManager.class);
         when(newKeyguardManager.isKeyguardLocked()).thenReturn(false);
         when(mApplication.getSystemService(KeyguardManager.class)).thenReturn(newKeyguardManager);

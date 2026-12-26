@@ -1515,7 +1515,10 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                                 | PowerManager.ON_AFTER_RELEASE,
                         "NfcService:mRequireUnlockWakeLock");
 
-        mKeyguard = mContext.getSystemService(KeyguardManager.class);
+        // This process can be restarted while a secondary user is active.
+        mKeyguard =
+                mContext.createContextAsUser(UserHandle.of(mUserId), /* flags= */ 0)
+                        .getSystemService(KeyguardManager.class);
         mUserManager = mContext.getSystemService(UserManager.class);
         mActivityManager = mContext.getSystemService(ActivityManager.class);
         mVibrator = mContext.getSystemService(Vibrator.class);
@@ -5817,8 +5820,9 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         }
     }
 
+    /** Handling of quick user switches can finish out of order, always use the current user. */
     @SuppressWarnings("NewApi")
-    private void refreshKeyguardListeners(int userId) {
+    private synchronized void refreshKeyguardListeners() {
         if (SdkLevel.isAtLeastC() && mDeviceLockedStateListener != null) {
             try {
                 mKeyguard.removeDeviceLockedStateListener(mDeviceLockedStateListener);
@@ -5832,11 +5836,12 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
             Log.e(TAG, "refreshKeyguardListeners remove keyguard lock: e=" + e);
         }
         mKeyguard =
-                mContext.createContextAsUser(UserHandle.of(userId), 0)
+                mContext.createContextAsUser(UserHandle.of(ActivityManager.getCurrentUser()), 0)
                         .getSystemService(KeyguardManager.class);
-        mIsKeyguardLocked = mKeyguard.isKeyguardLocked();
         addDeviceLockedStateListener();
         addKeyguardLockedStateListener();
+        // The state can change before the listener is added.
+        mIsKeyguardLocked = mKeyguard.isKeyguardLocked();
     }
 
     /** Receives KeyGuard lock state updates */
@@ -7865,7 +7870,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                                                 }
 
                                                 mNfcInjector.onUserSwitched();
-                                                refreshKeyguardListeners(userId);
+                                                refreshKeyguardListeners();
                                                 applyScreenState(
                                                         mScreenStateHelper.checkScreenState());
 
