@@ -396,6 +396,24 @@ class NfcDispatcher {
             return status;
         }
 
+        /**
+         * Returns the user that has an activity for the intent, in the same order of preference as
+         * in tryStartActivity(). It's the current user if there's no such activity. Apps that are
+         * turned off in "Launch via NFC" aren't skipped, the user confirms the launch.
+         */
+        UserHandle getIntentReceiverUser(UserHandle currentUser) {
+            if (hasIntentReceiver(currentUser)) return currentUser;
+            for (UserHandle uh : getActiveUserHandles(currentUser)) {
+                if (hasIntentReceiver(uh)) return uh;
+            }
+            return currentUser;
+        }
+
+        private boolean hasIntentReceiver(UserHandle user) {
+            return queryNfcIntentActivitiesAsUser(packageManager, intent, user).stream()
+                    .anyMatch(activity -> activity.activityInfo.exported);
+        }
+
         public boolean isWebIntent() {
             return ndefUri != null
                     && ndefUri.normalizeScheme().getScheme() != null
@@ -744,9 +762,12 @@ class NfcDispatcher {
         }
 
         List<UserHandle> getCurrentActiveUserHandles() {
+            return getActiveUserHandles(UserHandle.of(ActivityManager.getCurrentUser()));
+        }
+
+        private List<UserHandle> getActiveUserHandles(UserHandle user) {
             UserManager um =
-                    context.createContextAsUser(
-                                    UserHandle.of(ActivityManager.getCurrentUser()), /* flags= */ 0)
+                    context.createContextAsUser(user, /* flags= */ 0)
                             .getSystemService(UserManager.class);
             if (um == null) {
                 return Collections.emptyList();
@@ -1599,16 +1620,22 @@ class NfcDispatcher {
     }
 
     boolean showWebLinkConfirmation(DispatchInfo dispatch) {
+        // This process runs as user 0, notifications are shown only to the user they're posted to.
+        UserHandle currentUser = UserHandle.of(ActivityManager.getCurrentUser());
+        Context userContext = mContext.createContextAsUser(currentUser, /* flags= */ 0);
+        // The link can be handled only by another profile of the current user, e.g. a work profile.
+        UserHandle linkUser = dispatch.getIntentReceiverUser(currentUser);
+        dispatch.rootIntent.putExtra(NfcRootActivity.EXTRA_LAUNCH_INTENT_USER_HANDLE, linkUser);
         PendingIntent pIntent =
                 PendingIntent.getActivity(
-                        mContext,
+                        mContext.createContextAsUser(linkUser, /* flags= */ 0),
                         0,
                         dispatch.rootIntent,
                         PendingIntent.FLAG_ONE_SHOT
                                 | PendingIntent.FLAG_IMMUTABLE
                                 | PendingIntent.FLAG_UPDATE_CURRENT);
         mNfcInjector
-                .createNfcWeblinkNotification(mContext, dispatch.getUri(), pIntent)
+                .createNfcWeblinkNotification(userContext, dispatch.getUri(), pIntent)
                 .startNotification();
         return true;
     }
