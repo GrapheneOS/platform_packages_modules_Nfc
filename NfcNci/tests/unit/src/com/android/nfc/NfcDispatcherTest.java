@@ -25,6 +25,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.doReturn;
@@ -32,6 +33,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -56,6 +58,7 @@ import android.content.pm.verify.domain.DomainVerificationManager;
 import android.content.pm.verify.domain.DomainVerificationUserState;
 import android.content.res.Resources;
 import android.hardware.display.DisplayManager;
+import android.net.Uri;
 import android.nfc.INfcOemExtensionCallback;
 import android.nfc.INfcUnlockHandler;
 import android.nfc.NdefMessage;
@@ -133,6 +136,7 @@ public final class NfcDispatcherTest {
     @Mock private Context mMockContext;
     @Mock private Resources mResources;
     @Mock private PackageManager mPackageManager;
+    @Mock private PackageManager mUserPackageManager;
     @Mock private PowerManager mPowerManager;
     @Mock KeyguardManager mKeyguardManager;
     @Mock DisplayManager mDisplayManager;
@@ -887,6 +891,170 @@ public final class NfcDispatcherTest {
         assertThat(result).isTrue();
         verify(mMockContext).startActivityAsUser(any(Intent.class), eq(UserHandle.CURRENT));
         verify(mNfcInjector, never()).createNfcWeblinkNotification(any(), any(), any());
+    }
+
+    private void assertStartedInOtherProfile(
+            NfcDispatcher.DispatchInfo dispatch, String launchAction) {
+        UserHandle profile = UserHandle.of(11);
+        Intent rootIntent = dispatch.rootIntent;
+        verify(mMockContext).startActivityAsUser(rootIntent, profile);
+        assertThat(
+                        rootIntent.getParcelableExtra(
+                                NfcRootActivity.EXTRA_LAUNCH_INTENT_USER_HANDLE, UserHandle.class))
+                .isEqualTo(profile);
+        assertThat(
+                        rootIntent
+                                .getParcelableExtra(
+                                        NfcRootActivity.EXTRA_LAUNCH_INTENT, Intent.class)
+                                .getAction())
+                .isEqualTo(launchAction);
+    }
+
+    /** Adds profile 11 to user 10 and returns its context. */
+    private Context addProfile(ResolveInfo linkHandler) {
+        UserHandle profile = UserHandle.of(11);
+        Context profileContext = mock(Context.class);
+        when(mMockContext.createContextAsUser(eq(profile), anyInt())).thenReturn(profileContext);
+        when(profileContext.getPackageManager()).thenReturn(mPackageManager);
+        when(mUserManager.getEnabledProfiles()).thenReturn(List.of(UserHandle.of(10), profile));
+        when(mPackageManager.queryIntentActivitiesAsUser(any(Intent.class), any(), eq(profile)))
+                .thenReturn(List.of(linkHandler));
+        return profileContext;
+    }
+
+    @Test
+    public void testTryActivityOrLaunchAppStore_mutedApp_startsNothing() throws Exception {
+        assertAppRecordStartsActivity("com.example.app", Map.of("com.example.app", false), false);
+    }
+
+    @Test
+    public void testTryActivityOrLaunchAppStore_mutedApp_doesNotStartAppStore() throws Exception {
+        ResolveInfo appStore = createResolveInfo("com.example.store", "Store", 1010002);
+        NfcDispatcher.DispatchInfo dispatch =
+                createWebLinkDispatch(List.of(appStore), Map.of("com.example.app", false));
+        setPackageContext();
+        setNoTagActivities(dispatch);
+
+        assertThat(
+                        mNfcDispatcher.tryActivityOrLaunchAppStore(
+                                dispatch, List.of("com.example.app"), /* isAar= */ true))
+                .isFalse();
+
+        verify(mMockContext, never()).startActivityAsUser(any(Intent.class), any());
+    }
+
+    @Test
+    public void testTryActivityOrLaunchAppStore_appMutedOnlyInCurrentUser_startsInOtherProfile()
+            throws Exception {
+        ResolveInfo launcher = createResolveInfo("com.example.app", "Launcher", 1010001);
+        NfcDispatcher.DispatchInfo dispatch =
+                createWebLinkDispatch(List.of(launcher), Map.of("com.example.app", false));
+        addProfile(createResolveInfo("com.example.app", "Launcher", 1110001));
+        setLaunchIntent(launcher);
+        setNoTagActivities(dispatch);
+
+        assertThat(
+                        mNfcDispatcher.tryActivityOrLaunchAppStore(
+                                dispatch, List.of("com.example.app"), /* isAar= */ true))
+                .isTrue();
+
+        assertStartedInOtherProfile(dispatch, Intent.ACTION_MAIN);
+    }
+
+    @Test
+    public void testTryActivityOrLaunchAppStore_unlistedApp_startsApp() throws Exception {
+        assertAppRecordStartsActivity("com.example.app", Map.of(), true);
+    }
+
+    @Test
+    public void testTryActivityOrLaunchAppStore_mutedAppIsNotInstalled_startsAppStore()
+            throws Exception {
+        when(mUserPackageManager.getApplicationInfo("com.example.app", 0))
+                .thenThrow(new PackageManager.NameNotFoundException());
+        ResolveInfo appStore = createResolveInfo("com.example.store", "Store", 1010002);
+        NfcDispatcher.DispatchInfo dispatch =
+                createWebLinkDispatch(List.of(appStore), Map.of("com.example.app", false));
+        setPackageContext();
+
+        setNoTagActivities(dispatch);
+
+        assertThat(
+                        mNfcDispatcher.tryActivityOrLaunchAppStore(
+                                dispatch, List.of("com.example.app"), /* isAar= */ true))
+                .isTrue();
+        assertThat(
+                        dispatch.rootIntent
+                                .getParcelableExtra(
+                                        NfcRootActivity.EXTRA_LAUNCH_INTENT, Intent.class)
+                                .getData())
+                .isEqualTo(Uri.parse("market://details?id=com.example.app"));
+    }
+
+    /** Dispatches an app record of an app that has only a launcher activity. */
+    private void assertAppRecordStartsActivity(
+            String packageName, Map<String, Boolean> prefList, boolean isStarted)
+            throws Exception {
+        ResolveInfo launcher = createResolveInfo(packageName, "Launcher", 1010001);
+        NfcDispatcher.DispatchInfo dispatch = createWebLinkDispatch(List.of(launcher), prefList);
+        setLaunchIntent(launcher);
+        setNoTagActivities(dispatch);
+
+        assertThat(
+                        mNfcDispatcher.tryActivityOrLaunchAppStore(
+                                dispatch, List.of(packageName), /* isAar= */ true))
+                .isEqualTo(isStarted);
+        verify(mMockContext, isStarted ? times(1) : never())
+                .startActivityAsUser(any(Intent.class), any());
+    }
+
+    private void setPackageContext() throws Exception {
+        Context packageContext = mock(Context.class);
+        when(mMockContext.createPackageContextAsUser("android", 0, UserHandle.of(10)))
+                .thenReturn(packageContext);
+        when(packageContext.getPackageManager()).thenReturn(mUserPackageManager);
+    }
+
+    private void setLaunchIntent(ResolveInfo launcher) throws Exception {
+        String packageName = launcher.activityInfo.packageName;
+        Intent launchIntent = new Intent(Intent.ACTION_MAIN).setPackage(packageName);
+        setPackageContext();
+        when(mUserPackageManager.getLaunchIntentForPackage(packageName)).thenReturn(launchIntent);
+        when(mUserPackageManager.resolveActivity(launchIntent, 0)).thenReturn(launcher);
+    }
+
+    private void setNoTagActivities(NfcDispatcher.DispatchInfo dispatch) {
+        when(mPackageManager.queryIntentActivitiesAsUser(
+                        argThat(
+                                intent ->
+                                        intent != null
+                                                && NfcAdapter.ACTION_NDEF_DISCOVERED.equals(
+                                                        intent.getAction())),
+                        any(),
+                        any()))
+                .thenReturn(List.of());
+        dispatch.setNdefIntent();
+    }
+
+    /** Creates dispatch of a web link in user 10 that has the given activities for all intents. */
+    private NfcDispatcher.DispatchInfo createWebLinkDispatch(
+            List<ResolveInfo> matches, Map<String, Boolean> prefList) {
+        int userId = 10;
+        UserHandle user = UserHandle.of(userId);
+        Context userContext = mock(Context.class);
+        when(ActivityManager.getCurrentUser()).thenReturn(userId);
+        when(mMockContext.createContextAsUser(eq(user), anyInt())).thenReturn(userContext);
+        when(userContext.getPackageManager()).thenReturn(mUserPackageManager);
+        when(userContext.getSystemService(UserManager.class)).thenReturn(mUserManager);
+        when(mUserManager.getEnabledProfiles()).thenReturn(List.of(user));
+        when(mNfcAdapter.getTagIntentAppPreferenceForUser(userId)).thenReturn(prefList);
+        for (PackageManager pm : List.of(mPackageManager, mUserPackageManager)) {
+            when(pm.queryIntentActivitiesAsUser(any(Intent.class), any(), eq(user)))
+                    .thenReturn(matches);
+        }
+        when(userContext.getSystemService(DomainVerificationManager.class))
+                .thenReturn(mock(DomainVerificationManager.class));
+        return new NfcDispatcher.DispatchInfo(
+                mMockContext, mNfcInjector, mock(Tag.class), WEB_LINK_MESSAGE);
     }
 
     @Test
