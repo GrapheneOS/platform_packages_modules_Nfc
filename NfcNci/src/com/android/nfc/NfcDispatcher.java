@@ -449,6 +449,7 @@ class NfcDispatcher {
                     && ndefUri.normalizeScheme().getScheme().startsWith("http");
         }
 
+        /** Returns whether tryStartActivity() would open the link in an app verified for it. */
         public boolean isVerifiedAppLink() {
             if (ndefUri == null) {
                 return false;
@@ -458,21 +459,31 @@ class NfcDispatcher {
                 return false;
             }
 
-            List<UserHandle> userHandles = getCurrentActiveUserHandles();
+            UserHandle currentUser = UserHandle.of(ActivityManager.getCurrentUser());
+            List<UserHandle> userHandles = new ArrayList<>(getActiveUserHandles(currentUser));
+            userHandles.remove(currentUser);
+            userHandles.add(0, currentUser);
             for (UserHandle uh : userHandles) {
-                Context userContext = context.createContextAsUser(uh, /* flags= */ 0);
-                DomainVerificationManager dvm =
-                        userContext.getSystemService(DomainVerificationManager.class);
-                if (dvm == null) {
+                List<ResolveInfo> activities =
+                        queryNfcIntentActivitiesAsUser(packageManager, intent, uh).stream()
+                                .filter(ri -> ri.activityInfo != null && ri.activityInfo.exported)
+                                .filter(
+                                        ri ->
+                                                !isMutedApp(
+                                                        ri.activityInfo.packageName,
+                                                        uh.getIdentifier()))
+                                .toList();
+                if (activities.isEmpty()) {
                     continue;
                 }
-
-                List<ResolveInfo> activities =
-                        queryNfcIntentActivitiesAsUser(userContext.getPackageManager(), intent, uh);
+                // The link would be opened in this user, other users don't matter.
+                DomainVerificationManager dvm =
+                        context.createContextAsUser(uh, /* flags= */ 0)
+                                .getSystemService(DomainVerificationManager.class);
+                if (dvm == null) {
+                    return false;
+                }
                 for (ResolveInfo ri : activities) {
-                    if (ri.activityInfo == null || !ri.activityInfo.exported) {
-                        continue;
-                    }
                     if (ri.handleAllWebDataURI) {
                         continue;
                     }
@@ -495,6 +506,7 @@ class NfcDispatcher {
                         }
                     }
                 }
+                return false;
             }
             return false;
         }
