@@ -123,6 +123,8 @@ public final class NfcDispatcherTest {
     public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
     private static final String TAG = NfcDispatcherTest.class.getSimpleName();
+    private static final NdefMessage WEB_LINK_MESSAGE =
+            new NdefMessage(NdefRecord.createUri("https://www.example.com"));
     @Mock private NfcInjector mNfcInjector;
     private MockitoSession mStaticMockSession;
     private NfcDispatcher mNfcDispatcher;
@@ -150,6 +152,7 @@ public final class NfcDispatcherTest {
         mLooper = new TestLooper();
         mStaticMockSession =
                 ExtendedMockito.mockitoSession()
+                        .mockStatic(ActivityManager.class)
                         .mockStatic(NfcStatsLog.class)
                         .mockStatic(android.nfc.Flags.class)
                         .mockStatic(com.android.nfc.module.flags.Flags.class)
@@ -1830,6 +1833,61 @@ public final class NfcDispatcherTest {
         // Verify the notification indicates the app is allowed
         verify(mNfcInjector).createNfcTagAllowNotification(any(), any(), eq(true));
         verify(mNfcTagAllowNotification).startNotification();
+    }
+
+    @Test
+    public void testShowWebLinkNotification_usesCurrentUser() {
+        int userId = 10;
+        Context userContext = mock(Context.class);
+        PendingIntent openLink = mock(PendingIntent.class);
+        when(ActivityManager.getCurrentUser()).thenReturn(userId);
+        when(mMockContext.createContextAsUser(eq(UserHandle.of(userId)), anyInt()))
+                .thenReturn(userContext);
+        when(PendingIntent.getActivity(eq(userContext), anyInt(), any(), anyInt()))
+                .thenReturn(openLink);
+        String url = "https://www.example.com";
+        NdefMessage message = new NdefMessage(NdefRecord.createUri(url));
+        NfcDispatcher.DispatchInfo dispatch =
+                new NfcDispatcher.DispatchInfo(
+                        mMockContext, mNfcInjector, mock(Tag.class), message);
+
+        mNfcDispatcher.showWebLinkConfirmation(dispatch);
+
+        verify(mNfcInjector).createNfcWeblinkNotification(userContext, url, openLink);
+        verify(mNfcWeblinkNotification).startNotification();
+    }
+
+    @Test
+    public void testShowWebLinkNotification_linkHandledByOtherProfile() {
+        UserHandle currentUser = UserHandle.of(10);
+        UserHandle profile = UserHandle.of(11);
+        Context currentUserContext = mock(Context.class);
+        Context profileContext = mock(Context.class);
+        PendingIntent openLink = mock(PendingIntent.class);
+        when(ActivityManager.getCurrentUser()).thenReturn(currentUser.getIdentifier());
+        when(mMockContext.createContextAsUser(eq(currentUser), anyInt()))
+                .thenReturn(currentUserContext);
+        when(mMockContext.createContextAsUser(eq(profile), anyInt())).thenReturn(profileContext);
+        when(currentUserContext.getSystemService(UserManager.class)).thenReturn(mUserManager);
+        when(mUserManager.getEnabledProfiles()).thenReturn(List.of(currentUser, profile));
+        when(mPackageManager.queryIntentActivitiesAsUser(any(Intent.class), any(), eq(profile)))
+                .thenReturn(List.of(createResolveInfo("com.example.app", "Link", 1110001)));
+        when(PendingIntent.getActivity(eq(profileContext), anyInt(), any(), anyInt()))
+                .thenReturn(openLink);
+        NfcDispatcher.DispatchInfo dispatch =
+                new NfcDispatcher.DispatchInfo(
+                        mMockContext, mNfcInjector, mock(Tag.class), WEB_LINK_MESSAGE);
+        dispatch.setViewIntent();
+
+        mNfcDispatcher.showWebLinkConfirmation(dispatch);
+
+        assertThat(
+                        dispatch.rootIntent.getParcelableExtra(
+                                NfcRootActivity.EXTRA_LAUNCH_INTENT_USER_HANDLE, UserHandle.class))
+                .isEqualTo(profile);
+        verify(mNfcInjector)
+                .createNfcWeblinkNotification(
+                        currentUserContext, "https://www.example.com", openLink);
     }
 
     @Test
