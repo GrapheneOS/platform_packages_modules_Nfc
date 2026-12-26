@@ -522,6 +522,37 @@ class NfcDispatcher {
             return ndefUri.toString();
         }
 
+        /** Returns whether the user has turned off "Launch via NFC" for the app. */
+        private boolean isMutedApp(String packageName, int userId) {
+            return mIsTagAppPrefSupported
+                    && !mNfcAdapter
+                            .getTagIntentAppPreferenceForUser(userId)
+                            .getOrDefault(packageName, true);
+        }
+
+        /** Returns whether "Launch via NFC" is turned off in all active users that have the app. */
+        boolean isMutedApp(String packageName) {
+            boolean isMuted = false;
+            for (UserHandle uh : getCurrentActiveUserHandles()) {
+                // The list can contain apps that were uninstalled while the user wasn't active.
+                if (!isInstalled(context.createContextAsUser(uh, /* flags= */ 0), packageName)) {
+                    continue;
+                }
+                if (!isMutedApp(packageName, uh.getIdentifier())) return false;
+                isMuted = true;
+            }
+            return isMuted;
+        }
+
+        private static boolean isInstalled(Context userContext, String packageName) {
+            try {
+                userContext.getPackageManager().getApplicationInfo(packageName, /* flags= */ 0);
+                return true;
+            } catch (NameNotFoundException e) {
+                return false;
+            }
+        }
+
         List<ResolveInfo> checkPrefList(List<ResolveInfo> activities, int userId) {
             if (!mIsTagAppPrefSupported) return activities;
             ArrayList<ResolveInfo> filtered = new ArrayList<>(activities);
@@ -719,6 +750,11 @@ class NfcDispatcher {
             activities =
                     activities.stream()
                             .filter(activity -> activity.activityInfo.exported)
+                            .filter(
+                                    activity ->
+                                            !isMutedApp(
+                                                    activity.activityInfo.packageName,
+                                                    ActivityManager.getCurrentUser()))
                             .collect(Collectors.toList());
             if (activities.size() > 0) {
                 if (DBG) Log.d(TAG, "tryStartActivity: currentUser");
@@ -1175,6 +1211,10 @@ class NfcDispatcher {
         // Try to perform regular launch of the first Application Record
         if (packages.size() > 0) {
             String firstPackage = packages.get(0);
+            if (dispatch.isMutedApp(firstPackage)) {
+                if (DBG) Log.d(TAG, "tryActivityOrLaunchAppStore: mute:" + firstPackage);
+                return false;
+            }
             PackageManager pm;
             for (UserHandle uh : luh) {
                 try {
