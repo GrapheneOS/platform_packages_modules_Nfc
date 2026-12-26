@@ -893,6 +893,55 @@ public final class NfcDispatcherTest {
         verify(mNfcInjector, never()).createNfcWeblinkNotification(any(), any(), any());
     }
 
+    @Test
+    public void testTryNdef_appLinkVerifiedOnlyInOtherProfile_browserRequiresConfirmation()
+            throws Exception {
+        ResolveInfo browser = createResolveInfo("com.example.browser", "Browser", 1010001);
+        browser.handleAllWebDataURI = true;
+        NfcDispatcher.DispatchInfo dispatch =
+                createWebLinkDispatch(List.of(browser), Map.of());
+        addProfileWithVerifiedApp();
+
+        assertThat(mNfcDispatcher.tryNdef(dispatch, WEB_LINK_MESSAGE)).isTrue();
+
+        verify(mNfcWeblinkNotification).startNotification();
+        verify(mMockContext, never()).startActivityAsUser(any(Intent.class), any());
+    }
+
+    @Test
+    public void testTryNdef_verifiedAppIsMuted_browserOfOtherProfileRequiresConfirmation()
+            throws Exception {
+        ResolveInfo app = createResolveInfo("com.example.app", "LinkActivity", 1010001);
+        NfcDispatcher.DispatchInfo dispatch =
+                createWebLinkDispatch(List.of(app), Map.of("com.example.app", false));
+        setAppVerified(mMockContext.createContextAsUser(UserHandle.of(10), 0));
+        ResolveInfo browser = createResolveInfo("com.example.browser", "Browser", 1110001);
+        browser.handleAllWebDataURI = true;
+        addProfile(browser);
+
+        assertThat(mNfcDispatcher.tryNdef(dispatch, WEB_LINK_MESSAGE)).isTrue();
+
+        verify(mNfcWeblinkNotification).startNotification();
+        verify(mMockContext, never()).startActivityAsUser(any(Intent.class), any());
+        // The confirmed link opens in the app, it isn't sent to the browser of the other profile.
+        assertThat(
+                        dispatch.rootIntent.getParcelableExtra(
+                                NfcRootActivity.EXTRA_LAUNCH_INTENT_USER_HANDLE, UserHandle.class))
+                .isEqualTo(UserHandle.of(10));
+    }
+
+    @Test
+    public void testTryNdef_appLinkHandledOnlyByVerifiedAppOfOtherProfile_opensInThatProfile()
+            throws Exception {
+        NfcDispatcher.DispatchInfo dispatch = createWebLinkDispatch(List.of(), Map.of());
+        addProfileWithVerifiedApp();
+
+        assertThat(mNfcDispatcher.tryNdef(dispatch, WEB_LINK_MESSAGE)).isTrue();
+
+        assertStartedInOtherProfile(dispatch, Intent.ACTION_VIEW);
+        verify(mNfcWeblinkNotification, never()).startNotification();
+    }
+
     private void assertStartedInOtherProfile(
             NfcDispatcher.DispatchInfo dispatch, String launchAction) {
         UserHandle profile = UserHandle.of(11);
@@ -910,6 +959,10 @@ public final class NfcDispatcherTest {
                 .isEqualTo(launchAction);
     }
 
+    private void addProfileWithVerifiedApp() throws Exception {
+        setAppVerified(addProfile(createResolveInfo("com.example.app", "LinkActivity", 1110001)));
+    }
+
     /** Adds profile 11 to user 10 and returns its context. */
     private Context addProfile(ResolveInfo linkHandler) {
         UserHandle profile = UserHandle.of(11);
@@ -920,6 +973,20 @@ public final class NfcDispatcherTest {
         when(mPackageManager.queryIntentActivitiesAsUser(any(Intent.class), any(), eq(profile)))
                 .thenReturn(List.of(linkHandler));
         return profileContext;
+    }
+
+    /** Makes com.example.app verified for the host of WEB_LINK_MESSAGE. */
+    private static void setAppVerified(Context userContext) throws Exception {
+        DomainVerificationManager dvm = mock(DomainVerificationManager.class);
+        DomainVerificationUserState state = mock(DomainVerificationUserState.class);
+        when(userContext.getSystemService(DomainVerificationManager.class)).thenReturn(dvm);
+        when(dvm.getDomainVerificationUserState("com.example.app")).thenReturn(state);
+        when(state.isLinkHandlingAllowed()).thenReturn(true);
+        when(state.getHostToStateMap())
+                .thenReturn(
+                        Map.of(
+                                "www.example.com",
+                                DomainVerificationUserState.DOMAIN_STATE_VERIFIED));
     }
 
     @Test
