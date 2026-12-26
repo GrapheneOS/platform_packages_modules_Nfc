@@ -923,6 +923,64 @@ public final class NfcDispatcherTest {
     }
 
     @Test
+    public void testTryNdef_webLinkWithAppRecord_requiresConfirmation() {
+        ResolveInfo browser = createResolveInfo("com.example.browser", "Browser", 1010001);
+        NfcDispatcher.DispatchInfo dispatch =
+                createWebLinkDispatch(List.of(browser), Map.of("com.example.app", true));
+
+        assertThat(mNfcDispatcher.tryNdef(dispatch, webLinkWithAppRecord("com.example.app")))
+                .isTrue();
+
+        verify(mNfcWeblinkNotification).startNotification();
+        verify(mMockContext, never()).startActivityAsUser(any(Intent.class), any());
+        assertThat(dispatch.intent.getAction()).isEqualTo(Intent.ACTION_VIEW);
+        assertThat(dispatch.intent.getPackage()).isNull();
+    }
+
+    @Test
+    public void testTryNdef_webLinkWithoutHandler_usesAppRecord() {
+        ResolveInfo app = createResolveInfo("com.example.app", "TagActivity", 1010001);
+        NfcDispatcher.DispatchInfo dispatch =
+                createWebLinkDispatch(List.of(app), Map.of("com.example.app", true));
+        when(mPackageManager.queryIntentActivitiesAsUser(
+                        argThat(
+                                intent ->
+                                        intent != null
+                                                && Intent.ACTION_VIEW.equals(intent.getAction())),
+                        any(),
+                        any()))
+                .thenReturn(List.of());
+
+        assertThat(mNfcDispatcher.tryNdef(dispatch, webLinkWithAppRecord("com.example.app")))
+                .isTrue();
+
+        verify(mMockContext).startActivityAsUser(dispatch.rootIntent, UserHandle.CURRENT);
+        verify(mNfcWeblinkNotification, never()).startNotification();
+        assertThat(dispatch.intent.getAction()).isEqualTo(NfcAdapter.ACTION_NDEF_DISCOVERED);
+        assertThat(dispatch.intent.getPackage()).isEqualTo("com.example.app");
+        assertThat(dispatch.intent.getCategories()).isNull();
+    }
+
+    @Test
+    public void testSetTechAndTagIntent_removeViewCategories() {
+        NfcDispatcher.DispatchInfo dispatch =
+                new NfcDispatcher.DispatchInfo(
+                        mMockContext, mNfcInjector, mock(Tag.class), WEB_LINK_MESSAGE);
+
+        dispatch.setViewIntent();
+        assertThat(dispatch.setTechIntent().getCategories()).isNull();
+
+        dispatch.setViewIntent();
+        assertThat(dispatch.setTagIntent().getCategories()).isNull();
+    }
+
+    private static NdefMessage webLinkWithAppRecord(String packageName) {
+        return new NdefMessage(
+                WEB_LINK_MESSAGE.getRecords()[0],
+                NdefRecord.createApplicationRecord(packageName));
+    }
+
+    @Test
     public void testTryActivityOrLaunchAppStore_mutedApp_startsNothing() throws Exception {
         assertAppRecordStartsActivity("com.example.app", Map.of("com.example.app", false), false);
     }
