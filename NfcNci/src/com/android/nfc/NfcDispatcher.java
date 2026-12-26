@@ -361,6 +361,7 @@ class NfcDispatcher {
 
         public Intent setNdefIntent() {
             intent.setAction(NfcAdapter.ACTION_NDEF_DISCOVERED);
+            removeViewCategories();
             if (ndefUri != null) {
                 intent.setData(ndefUri);
                 return intent;
@@ -385,10 +386,17 @@ class NfcDispatcher {
             return null;
         }
 
+        /** Removes the categories added by setViewIntent(). */
+        private void removeViewCategories() {
+            intent.removeCategory(Intent.CATEGORY_DEFAULT);
+            intent.removeCategory(Intent.CATEGORY_BROWSABLE);
+        }
+
         public Intent setTechIntent() {
             intent.setData(null);
             intent.setType(null);
             intent.setAction(NfcAdapter.ACTION_TECH_DISCOVERED);
+            removeViewCategories();
             return intent;
         }
 
@@ -396,6 +404,7 @@ class NfcDispatcher {
             intent.setData(null);
             intent.setType(null);
             intent.setAction(NfcAdapter.ACTION_TAG_DISCOVERED);
+            removeViewCategories();
             return intent;
         }
 
@@ -1294,23 +1303,7 @@ class NfcDispatcher {
             Log.d(TAG, "tryNdef: message: " + message.toString());
         }
 
-        // Try to start AAR activity (OEM proprietary format) with matching filter
-        List<String> oemPackages = extractOemPackages(message);
-        if (oemPackages.size() > 0) {
-            return tryActivityOrLaunchAppStore(dispatch, oemPackages, false, provisioningOnly);
-        }
-
-        // Try to start AAR activity with matching filter
-        List<String> aarPackages = extractAarPackages(message);
-        if (aarPackages.size() > 0) {
-            return tryActivityOrLaunchAppStore(dispatch, aarPackages, true, provisioningOnly);
-        }
-
-        List<UserHandle> luh = dispatch.getCurrentActiveUserHandles();
-
-        // regular launch
-        dispatch.intent.setPackage(null);
-
+        // App records must not be used to open web links without confirmation.
         if (dispatch.isWebIntent()) {
             dispatch.setViewIntent();
             if (dispatch.isVerifiedAppLink()) {
@@ -1335,7 +1328,25 @@ class NfcDispatcher {
                 }
                 return false;
             }
+            dispatch.setNdefIntent();
         }
+
+        // Try to start AAR activity (OEM proprietary format) with matching filter
+        List<String> oemPackages = extractOemPackages(message);
+        if (oemPackages.size() > 0) {
+            return tryActivityOrLaunchAppStore(dispatch, oemPackages, false, provisioningOnly);
+        }
+
+        // Try to start AAR activity with matching filter
+        List<String> aarPackages = extractAarPackages(message);
+        if (aarPackages.size() > 0) {
+            return tryActivityOrLaunchAppStore(dispatch, aarPackages, true, provisioningOnly);
+        }
+
+        List<UserHandle> luh = dispatch.getCurrentActiveUserHandles();
+
+        // regular launch
+        dispatch.intent.setPackage(null);
 
         for (UserHandle uh : luh) {
             try {
