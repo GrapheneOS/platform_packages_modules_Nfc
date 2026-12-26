@@ -88,7 +88,7 @@ public class NfcInjector {
     private final NfcDiagnostics mNfcDiagnostics;
     private final NfcServiceManager.ServiceRegisterer mNfcManagerRegisterer;
     private final NfcWatchdog mNfcWatchdog;
-    private KeyguardManager mKeyguardManager;
+    private volatile KeyguardManager mKeyguardManager;
     private static NfcInjector sInstance;
     private CardEmulationManager mCardEmulationManager;
 
@@ -443,9 +443,10 @@ public class NfcInjector {
     /**
      * Refresh context when user switched
      *
-     * <p>isDeviceLocked() is based on context userId.
+     * <p>isDeviceLocked() is based on context userId. Handling of quick user switches can finish
+     * out of order.
      */
-    public void onUserSwitched() {
+    public synchronized void onUserSwitched() {
         mKeyguardManager =
                 mContext.createContextAsUser(UserHandle.of(ActivityManager.getCurrentUser()), 0)
                         .getSystemService(KeyguardManager.class);
