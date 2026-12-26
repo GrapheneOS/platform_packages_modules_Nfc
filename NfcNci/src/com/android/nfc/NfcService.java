@@ -2393,7 +2393,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
             if (mScreenState == ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED) {
                 if (!mIsRetailDemoModeEnabled
                         && android.app.Flags.deviceUnlockListener()
-                        && mKeyguard.isKeyguardLocked()) {
+                        && isKeyguardLocked()) {
                     Log.d(TAG, "enableInternal: Don't start polling when KeyguardLocked");
                 } else {
                     screenStateMask |= ScreenStateHelper.SCREEN_POLLING_TAG_MASK;
@@ -5800,6 +5800,14 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
         }
     }
 
+    /**
+     * KeyguardManager can still report that keyguard is locked for a moment after the listener was
+     * notified that it's unlocked. The listener isn't notified again when that changes.
+     */
+    private boolean isKeyguardLocked() {
+        return mIsKeyguardLocked && mKeyguard.isKeyguardLocked();
+    }
+
     private void addKeyguardLockedStateListener() {
         try {
             mKeyguard.addKeyguardLockedStateListener(
@@ -6919,7 +6927,7 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                                         mIsRequestUnlockShowed.set(false);
                                         if (!mIsRetailDemoModeEnabled
                                                 && android.app.Flags.deviceUnlockListener()
-                                                && mKeyguard.isKeyguardLocked()) {
+                                                && isKeyguardLocked()) {
                                             Log.d(TAG, "Don't start polling when KeyguardLocked");
                                         } else {
                                             screenStateMask |=

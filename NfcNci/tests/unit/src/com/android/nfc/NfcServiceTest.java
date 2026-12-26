@@ -6010,6 +6010,7 @@ public final class NfcServiceTest {
     public void testApplyScreenState_onUnlocked_keyguardLocked_pollingDisabled() {
         when(android.app.Flags.deviceUnlockListener()).thenReturn(true);
         when(mKeyguardManager.isKeyguardLocked()).thenReturn(true);
+        mNfcService.mIsKeyguardLocked = true;
         clearInvocations(mDeviceHost);
 
         mNfcService.sendMessage(
@@ -6066,6 +6067,33 @@ public final class NfcServiceTest {
     }
 
     @Test
+    public void testKeyguardUnlocked_keyguardManagerUpdatedLater_pollingEnabled() throws Exception {
+        when(android.app.Flags.deviceUnlockListener()).thenReturn(true);
+        when(mScreenStateHelper.checkScreenState())
+                .thenReturn(ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED);
+        when(mKeyguardManager.isKeyguardLocked()).thenReturn(true);
+        clearInvocations(mDeviceHost);
+
+        java.lang.reflect.Field field =
+                NfcService.class.getDeclaredField("mIKeyguardLockedStateListener");
+        field.setAccessible(true);
+        KeyguardManager.KeyguardLockedStateListener listener =
+                (KeyguardManager.KeyguardLockedStateListener) field.get(mNfcService);
+
+        mNfcService.mIsKeyguardLocked = true;
+        listener.onKeyguardLockedStateChanged(false);
+        mLooper.dispatchAll();
+
+        assertThat(mNfcService.mIsKeyguardLocked).isFalse();
+        verify(mDeviceHost)
+                .doSetScreenState(
+                        eq(
+                                ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED
+                                        | ScreenStateHelper.SCREEN_POLLING_TAG_MASK),
+                        anyBoolean());
+    }
+
+    @Test
     public void testEnable_onUnlocked_keyguardLocked_pollingDisabled() throws Exception {
         when(android.app.Flags.deviceUnlockListener()).thenReturn(true);
         when(mDeviceHost.initialize()).thenReturn(true);
@@ -6073,6 +6101,7 @@ public final class NfcServiceTest {
         when(mScreenStateHelper.checkScreenState())
                 .thenReturn(ScreenStateHelper.SCREEN_STATE_ON_UNLOCKED);
         when(mKeyguardManager.isKeyguardLocked()).thenReturn(true);
+        mNfcService.mIsKeyguardLocked = true;
         clearInvocations(mDeviceHost);
 
         mNfcService.mNfcAdapter.enable(PKG_NAME);
